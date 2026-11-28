@@ -48,6 +48,9 @@ for (const file of [...SHARED.before, ...pack.scripts, ...SHARED.after]) {
   vm.runInNewContext(read(file), { window: curriculumWindow, Math });
 }
 const REALM = curriculumWindow.REALM;
+/* realm.html writes the 3D bench (scene3d.js, labs3d.js, labs3d/<id>.js) just before app.js when labs has 'scene3d' (docs/LABS3D.md). */
+const labs3dFiles = ['scene3d.js', 'labs3d.js', `labs3d/${realm}.js`], has3d = !!REALM?.features?.labs?.includes('scene3d');
+if (has3d) for (const file of labs3dFiles) vm.runInNewContext(read(file), { window: curriculumWindow, Math });
 assert.ok(REALM && REALM.id === realm, `the ${realm} pack sets window.REALM with id "${realm}"`);
 assert.ok(curriculumWindow.Outpost, 'outpost gameplay module loads before app');
 if (!curriculumWindow.ConceptLab) curriculumWindow.ConceptLab = { html: () => '', mount() {} };
@@ -76,6 +79,8 @@ assert.ok(ranks.filter(r => r.top).length === 1 && ranks[ranks.length - 1].top, 
 const featureFiles = { docking: ['docking.js'], contracts: ['contracts.js'], board: ['board.js'], handson: ['handson.js'] }, labFiles = { vector3d: 'lab3d.js', graph2d: 'graph-lab.js', concept: 'concept-lab.js' };
 for (const [feature, files] of Object.entries(featureFiles)) for (const file of files) assert.equal(pack.scripts.includes(file), !!REALM.features[feature], `${file} is loaded exactly when features.${feature} is on`);
 for (const [name, file] of Object.entries(labFiles)) assert.equal(pack.scripts.includes(file), REALM.features.labs.includes(name), `${file} is loaded exactly when labs includes ${name}`);
+assert.ok(labs3dFiles.every(f => !pack.scripts.includes(f)) && read('realm.html').includes("if(f==='app.js')document.write('<script>VG_LABS3D()<\\/script>')"), 'realm.html, not the pack list, loads the 3D bench');
+if (has3d) assert.ok(curriculumWindow.Scene3D && curriculumWindow.Labs3D && curriculumWindow.Labs3D.models(realm).length > 0, `labs has scene3d, so game/labs3d/${realm}.js registers at least one model`);
 assert.ok(!pack.scripts.includes('app.js') && pack.scripts.indexOf('realms/' + realm + '/pack.js') === 0, 'the pack config loads first; realm.html adds app.js last');
 
 if (isLA) assert.ok(questCount >= 50, 'full campaign loaded');
@@ -246,6 +251,7 @@ function boot(storage = new Map(), page = {}) {
     /* A module the pack does not load stays undefined, as on the page. */
     VisualLab: curriculumWindow.VisualLab && { ...curriculumWindow.VisualLab, mount() {} },
     Graph2D: curriculumWindow.Graph2D && { ...curriculumWindow.Graph2D, mount() {} },
+    Labs3D: curriculumWindow.Labs3D && { ...curriculumWindow.Labs3D, mount() {} },
     ConceptLab: { ...curriculumWindow.ConceptLab, mount() {} },
     Docking: curriculumWindow.Docking && { ...curriculumWindow.Docking, supported: () => false, html: () => '', mount: () => null },
     Contracts: curriculumWindow.Contracts, Board: curriculumWindow.Board, Variants: curriculumWindow.Variants, Gen: curriculumWindow.Gen, Math, document,
@@ -591,6 +597,14 @@ if (!isLA && learn.length) {
   for (const name of ['Docking', 'Contracts', 'Board', 'HandsOn', 'VisualLab', 'Graph2D']) if (!pack.scripts.some(f => ({ Docking: 'docking.js', Contracts: 'contracts.js', Board: 'board.js', HandsOn: 'handson.js', VisualLab: 'lab3d.js', Graph2D: 'graph-lab.js' })[name] === f)) assert.equal(curriculumWindow[name], undefined, `${name} is not loaded`);
   const fill = (inputs, values) => { assert.equal(inputs.length, values.length); inputs.forEach((x, i) => x.value = String(values[i])); };
   const first = quests[0], play = boot();
+  if (has3d) {
+    /* The 3D bench in a mission (its learn and practice missions) and in the Visual lab tab, on a page of its own. */
+    const page3d = boot(), model = curriculumWindow.Labs3D.models(realm)[0], learnId = model.missions[0], prac = practice.find(q => q.parent === learnId);
+    page3d.qa.mission(learnId); assert.ok(page3d.dc.innerHTML.includes(`data-l3-model="${model.id}"`), `${learnId}: the mission dialog shows the 3D model ${model.id}`);
+    if (prac) { page3d.qa.mission(prac.id); assert.ok(page3d.dc.innerHTML.includes(`data-l3-model="${model.id}"`), `${prac.id}: a practice mission shows its parent's 3D model`); }
+    const visual3d = page3d.qa.show('visual');
+    assert.ok(curriculumWindow.Labs3D.models(realm).every(m => visual3d.includes(m.id === model.id ? `data-l3-model="${m.id}"` : `<option value="${m.id}">`)), 'the Visual lab tab offers every 3D model');
+  }
   assert.equal(play.qa.rank(), ranks[0].title, 'a new player holds the first rank');
   play.qa.mission(first.id); play.el('#ready').onclick();
   assert.equal(play.qa.getMain().length, first.answer.length, 'answer boxes match the answer key');

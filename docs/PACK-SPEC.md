@@ -67,6 +67,7 @@ Plain JSON. "Text" means a non-empty string. Everything not marked optional is r
 | `chapters[i].sector` | object | `{ "name": text, "purpose": text }`: the place in the outpost where the chapter's missions happen (every mission's `sector` field is this name) and what it is for. The purpose completes "we have to …" and "so we can …". Names differ between chapters. |
 | `chapters[i].landmark` | object | `{ "name": text, "glyph": key, optional, "art": SVG, optional, "at": [x, y], optional }`. The drawing is `glyph` from the library (§5), or your own `art` (shapes only: no script, handler, text or id); default glyphs differ per chapter. `at` defaults to the place every pack uses for that chapter. |
 | `landmarkCost` | whole number, optional | Skill points per landmark. Default 4. |
+| `labs` | list, optional | `["concept"]` (the default) or `["concept", "scene3d"]`. `scene3d` adds the 3D bench: `realm.html` then loads `scene3d.js`, `labs3d.js` and `game/labs3d/<id>.js`, the pack's 3D models (`docs/LABS3D.md`). |
 | `ranks` | list of 9 texts | Rank titles, lowest first, all different. Their steps are fixed (§4). |
 | `source` | object | The source rule: `{ "pattern": text, "flags": optional, "label": text, "book": optional, "url": optional, "example": optional }`. Every mission needs at least one source whose `title` matches `new RegExp(pattern, flags)`; `qa/harness.js` reads the rule from the pack (`REALM.sourceRule`). `label` names the source in messages. `book`, `url` and `example` go into the comments of the stubs; `example`, if given, must match the pattern. Examples below. |
 | `mentor` | object | `{ "name", "role", "cardEyebrow", "opening", "closing" }`, all text. `opening` is the mentor's first line of every briefing, with placeholders `{purpose}` (the sector's purpose), `{title}`, `{brief}`, `{topic}` and `{topic.lower}`; no other `{…}`. |
@@ -108,7 +109,7 @@ It is idempotent. A file that is missing or empty is written; a file that alread
 
 - 40 learn missions q01–q40 in 7 chapters of 5 or 6, and three practice missions per concept (`b` setting, `c` applied, `d` challenge): 160 missions.
 - Ranks: `at` 0, 8, 24, 44, 68, 96, 128, 144, 160 and `learnAt` –, 4, 10, 16, 22, 28, 34, 40, – (the last rank, `top: true`, needs every mission; the one below it all 40 concepts). Tiers Basic, Intermediate, Advanced at 100, 150 and 200 XP.
-- Features: the concept bench only (`labs: ['concept']`; no workshop, contracts, board, docking or hands-on benches). Styles `styles.css`, `update.css`.
+- Features: the concept bench (`labs: ['concept']`, or `['concept', 'scene3d']` with the 3D bench, §2; no workshop, contracts, board, docking or hands-on benches). Styles `styles.css`, `update.css`.
 - The celebration after a first solve: "You learned: `<topic>` ✦" and "That is right. `<solution>` `<sector>` has a new part now, so we can `<purpose>`." (`qa/harness.js` checks this wording for every pack but linear algebra.)
 - Every rule of `docs/PACK-FORMAT.md` and the shared content rules of `qa/pack-checks.js` (§11 there), which `qa/generators.js` runs for every pack after Foundations.
 

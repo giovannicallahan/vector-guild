@@ -86,6 +86,9 @@ function normalize(raw) {
   need(typeof s.concepts === 'object' && !Array.isArray(s.concepts) && Object.entries(s.concepts).every(([k, v]) => /^q\d{2}$/.test(k) && Number(k.slice(1)) >= 1 && Number(k.slice(1)) <= LEARN && isText(v)), 'concepts: { "q01": "topic", … } for q01–q40');
   s.landmarkCost = s.landmarkCost === undefined ? 4 : s.landmarkCost;
   need(Number.isInteger(s.landmarkCost) && s.landmarkCost > 0, 'landmarkCost: a positive whole number');
+  /* labs: the concept bench always; 'scene3d' adds the 3D bench, whose models are game/labs3d/<id>.js (docs/LABS3D.md). */
+  s.labs = s.labs === undefined ? ['concept'] : s.labs;
+  need(Array.isArray(s.labs) && s.labs[0] === 'concept' && s.labs.every(l => ['concept', 'scene3d'].includes(l)) && new Set(s.labs).size === s.labs.length, "labs: ['concept'] or ['concept', 'scene3d']");
   need(Array.isArray(s.ranks) && s.ranks.length === RANK_AT.length && s.ranks.every(isText) && new Set(s.ranks).size === s.ranks.length, `ranks: ${RANK_AT.length} different titles, lowest first`);
   /* source rule */
   const src = s.source || {};
@@ -204,7 +207,7 @@ ${s.chapters.map(ch => `  { name: ${str(ch.landmark.name)}, at: [${ch.landmark.a
  tierXp: { Basic: 100, Intermediate: 150, Advanced: 200 },
  /* Every mission cites at least one source whose title matches publisherPattern${s.source.book ? ` (${s.source.book.replace(/\*\//g, '* /')})` : ''}; qa/harness.js checks it. */
  sourceRule: { publisherPattern: ${regexLiteral(s.source.pattern, s.source.flags)}, label: ${str(s.source.label)} },
- features: { workshop: false, contracts: false, board: false, docking: false, handson: false, labs: ['concept'] },
+ features: { workshop: false, contracts: false, board: false, docking: false, handson: false, labs: ${list(s.labs)} },
  mentor: {
   name: ${str(s.mentor.name)}, role: ${str(s.mentor.role)}, cardEyebrow: ${str(s.mentor.cardEyebrow)},
   opening: (q, purpose) => ${opening(s.mentor.opening)},

@@ -5,6 +5,7 @@
  "description": "Vectors in space, functions of several variables, multiple integrals, vector fields and the great theorems, taught at the Kepler outpost.",
  "about": "Calculus 3 realm (\"Calculus 3: many variables\"): space, vectors, functions of several variables, multiple integrals,\nvector fields and the theorems that link a boundary to its inside, for an adult who has finished Foundations, Calculus 1\nand Calculus 2. Same Kepler outpost, now working in three dimensions, and Mira is still the mentor. The concept plan is\ndocs/plans/CALC3-PLAN.md.",
  "registry": {"part": "calc3"},
+ "labs": ["concept", "scene3d"],
  "achievements": {"done": "Every direction", "master": "The whole of space"},
  "chapters": [
   {

@@ -60,7 +60,7 @@ window.REALM = {
  tierXp: { Basic: 100, Intermediate: 150, Advanced: 200 },
  /* Every mission cites at least one source whose title matches publisherPattern (OpenStax Calculus Volume 3); qa/harness.js checks it. */
  sourceRule: { publisherPattern: /OpenStax/, label: 'OpenStax' },
- features: { workshop: false, contracts: false, board: false, docking: false, handson: false, labs: ['concept'] },
+ features: { workshop: false, contracts: false, board: false, docking: false, handson: false, labs: ['concept', 'scene3d'] },
  mentor: {
   name: 'Mira', role: 'field engineer', cardEyebrow: 'MIRA / YOUR FIELD ENGINEER',
   opening: (q, purpose) => `I’m Mira. Nothing here lies flat any more, and we have to ${purpose}. Your task is “${q.title}.” ${q.brief} The idea we need: ${q.topic}.`,
