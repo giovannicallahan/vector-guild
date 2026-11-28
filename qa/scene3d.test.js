@@ -114,20 +114,25 @@ test('the animation hook honours reduced motion', () => {
   } finally { delete globalThis.requestAnimationFrame; delete globalThis.matchMedia; }
 });
 
-test('input on a stand-in canvas: drag, pinch, keys, focus and size', () => {
+test('input on a stand-in canvas: drag, touch, keys, focus and size', () => {
   const handlers = {}, calls = { fill: 0 }, attrs = {};
   const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'fill' ? () => calls.fill++ : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   const canvas = { clientWidth: 360, style: {}, width: 0, height: 0, isConnected: true, getContext: () => ctx, setAttribute: (k, v) => { attrs[k] = v; }, hasAttribute: k => k in attrs,
     addEventListener: (t, f) => { handlers[t] = f; }, removeEventListener: t => { delete handlers[t]; }, setPointerCapture() {}, closest: () => null };
   const sc = S.create(canvas, { label: 'Test view', view: { yaw: 0, pitch: 0 } });
-  assert.equal(attrs['aria-label'], 'Test view'); assert.equal(attrs.tabindex, '0'); assert.equal(canvas.style.touchAction, 'none');
+  assert.equal(attrs['aria-label'], 'Test view'); assert.equal(attrs.tabindex, '0'); assert.equal(canvas.style.touchAction, 'pan-y', 'a vertical swipe scrolls the page');
   assert.equal(canvas.width, 360); assert.equal(canvas.style.height, Math.round(360 * 0.92) + 'px', 'narrow: nearly square');
   sc.surface((u, v) => [u, v, u * v], { nu: 4, nv: 4 }).drawNow(); assert.ok(calls.fill >= 16, 'the background and every face are painted');
-  const ev = (id, x, y) => ({ pointerId: id, clientX: x, clientY: y, preventDefault() {} });
+  let blocked = 0; const ev = (id, x, y, type) => ({ pointerId: id, pointerType: type || 'mouse', clientX: x, clientY: y, preventDefault() { blocked++; } });
   handlers.pointerdown(ev(1, 100, 100)); handlers.pointermove(ev(1, 150, 120)); handlers.pointerup(ev(1, 150, 120));
-  assert.ok(near(sc.camera().yaw, -0.5) && near(sc.camera().pitch, 0.2), 'a drag turns and tilts the view');
-  handlers.pointerdown(ev(1, 100, 100)); handlers.pointerdown(ev(2, 200, 100)); handlers.pointermove(ev(2, 300, 100));
-  assert.ok(near(sc.camera().zoom, 2), 'spreading two fingers zooms in'); handlers.pointerup(ev(1)); handlers.pointerup(ev(2));
+  assert.ok(near(sc.camera().yaw, -0.5) && near(sc.camera().pitch, 0.2), 'a mouse drag turns and tilts the view');
+  sc.setCamera({ yaw: 0, pitch: 0 }); blocked = 0;
+  handlers.pointerdown(ev(3, 100, 100, 'touch')); handlers.pointermove(ev(3, 100, 160, 'touch'));
+  assert.ok(near(sc.camera().yaw, 0) && near(sc.camera().pitch, 0) && blocked === 0, 'an up-and-down swipe leaves the view alone and the scroll to the page');
+  handlers.pointerdown(ev(4, 200, 100, 'touch')); handlers.pointermove(ev(4, 300, 100, 'touch')); handlers.pointermove(ev(3, 150, 160, 'touch'));
+  assert.ok(near(sc.camera().yaw, -0.5) && near(sc.camera().zoom, 1), 'a sideways drag turns it; a second finger neither turns nor zooms');
+  handlers.pointercancel(ev(3, 150, 160, 'touch')); handlers.pointerup(ev(4));
+  sc.zoomBy(2); assert.ok(near(sc.camera().zoom, 2), 'zoom is on the keys and buttons'); sc.setCamera({ yaw: -0.5, pitch: 0.2 });
   let prevented = 0; const key = k => handlers.keydown({ key: k, preventDefault: () => prevented++ });
   key('ArrowLeft'); assert.ok(near(sc.camera().yaw, -0.65)); key('-'); assert.ok(sc.camera().zoom < 2); key('Home'); assert.deepEqual(sc.camera(), { yaw: 0, pitch: 0, zoom: 1 });
   key('a'); assert.equal(prevented, 3, 'only the view keys are taken from the page');

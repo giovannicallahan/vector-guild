@@ -21,6 +21,7 @@ const SURFACES = {
   saddle: { f: (x, y) => (x * x - y * y) / 4, fx: x => x / 2, fy: (x, y) => -y / 2 },
   ripple: { f: (x, y) => Math.sin(x) * Math.cos(y), fx: (x, y) => Math.cos(x) * Math.cos(y), fy: (x, y) => -Math.sin(x) * Math.sin(y) }
 };
+const FLAT = 1e-9; // below this steepness the ground is level: no arrows, no uphill direction
 const at = p => { const s = SURFACES[p.surface] || SURFACES.bowl, x = p.x, y = p.y; return { x, y, z: s.f(x, y), gx: s.fx(x, y), gy: s.fy(x, y), s }; };
 L.register('calc3', 'tangent-plane', {
   title: 'A point, its tangent plane and the uphill arrow',
@@ -35,7 +36,7 @@ L.register('calc3', 'tangent-plane', {
   ],
   notice: p => {
     const a = at(p);
-    return Math.hypot(a.gx, a.gy) < 0.02
+    return Math.hypot(a.gx, a.gy) < FLAT
       ? 'Here the ground is level: the orange plane lies flat and the pink arrow has shrunk to nothing. Tops, bottoms and saddle points all look like this.'
       : 'The orange plane touches the surface at P and tilts exactly as the ground does there. The cyan arrow climbs the steepest way up from P. Its shadow on the floor (pink, seen through the surface) is the gradient ∇f: the steeper the spot, the longer it is.';
   },
@@ -47,7 +48,7 @@ L.register('calc3', 'tangent-plane', {
     scene.surface(plane, { u: [a.x - 0.75, a.x + 0.75], v: [a.y - 0.75, a.y + 0.75], nu: 6, nv: 6, color: C.amber, alpha: 0.75, bias: 0.06 });
     scene.line([a.x, a.y, a.z], [a.x, a.y, 0], { color: C.muted, dash: [4, 4], segments: 6 });
     scene.point([a.x, a.y, 0], { color: C.muted, size: 3 });
-    if (g > 0.02) {
+    if (g >= FLAT) {
       scene.arrow([a.x, a.y, 0], [a.x + a.gx, a.y + a.gy, 0], { color: C.pink, segments: 6 });
       const k = 0.8 / g;
       scene.arrow([a.x, a.y, a.z], [a.x + a.gx * k, a.y + a.gy * k, a.z + g * g * k], { color: C.cyan, label: 'uphill', segments: 6, bias: 0.08 });
@@ -61,7 +62,7 @@ L.register('calc3', 'tangent-plane', {
       ['Slope going in the x direction (∂f/∂x)', a.gx],
       ['Slope going in the y direction (∂f/∂y)', a.gy],
       ['Steepness: length of the arrow |∇f|', g],
-      ['Uphill direction, measured from the x axis', g < 1e-12 ? 0 : Math.atan2(a.gy, a.gx) * 180 / Math.PI, 'degrees']
+      ['Uphill direction, measured from the x axis', g < FLAT ? null : Math.atan2(a.gy, a.gx) * 180 / Math.PI, 'degrees', 'none: the ground is level here']
     ];
   }
 });
@@ -142,9 +143,9 @@ L.register('calc3', 'line-plane', {
   ],
   notice: p => {
     const s = linePlane(p);
-    return Math.abs(s.signed) < 0.05
-      ? 'The dot is on the plane: the line pierces the sheet at this value of t. The plane’s equation holds for the dot’s coordinates.'
-      : 'The normal arrow is always at a right angle to the sheet, so it fixes the tilt: change its parts and the sheet tilts. The dashed line is measured along the normal, and its length is the distance from the dot to the plane.';
+    if (Math.abs(s.signed) < 1e-9) return 'The dot is on the plane: the line pierces the sheet at this value of t. The plane’s equation holds for the dot’s coordinates.';
+    return (Math.abs(s.signed) < 0.1 ? 'The dot is close to the plane but not on it: the line pierces the sheet between two steps of the t slider, where the distance would read 0. ' : '')
+      + 'The normal arrow is always at a right angle to the sheet, so it fixes the tilt: change its parts and the sheet tilts. The dashed line is measured along the normal, and its length is the distance from the dot to the plane.';
   },
   build(scene, p) {
     const C = scene.colors, s = linePlane(p), nu = unit3(s.n), c = V.mul(nu, PL_D / s.nn);
@@ -183,12 +184,23 @@ const contour = (f, h, n) => {
   }
   return segs;
 };
+/* Grid points where the surface is exactly at height h and every neighbour is on one side: the sheet only touches the
+   surface there (a summit, a pit, or a corner of the drawn square), which the sign-crossing contour cannot see. */
+const touches = (f, h, n) => {
+  const step = 4 / n, out = [], g = (i, j) => f(-2 + i * step, -2 + j * step) - h;
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+    if (Math.abs(g(i, j)) > 1e-9) continue;
+    const nb = [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a <= n && b <= n).map(([a, b]) => g(a, b));
+    if (nb.every(v => v < -1e-9) || nb.every(v => v > 1e-9)) out.push([-2 + i * step, -2 + j * step]);
+  }
+  return out;
+};
 const slice = p => {
-  const m = HILLS[p.shape] || HILLS.hill, segs = contour(m.f, p.h, 40);
+  const m = HILLS[p.shape] || HILLS.hill, segs = contour(m.f, p.h, 40).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-9), pts = touches(m.f, p.h, 40);
   let length = 0, above = 0;
   for (const [a, b] of segs) length += Math.hypot(a[0] - b[0], a[1] - b[1]);
   for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) if (m.f(-2 + (i + 0.5) * 0.1, -2 + (j + 0.5) * 0.1) > p.h) above += 0.01;
-  return { m, segs, length, above };
+  return { m, segs, pts, length, above };
 };
 L.register('calc3', 'level-slice', {
   title: 'Slicing a surface into level curves',
@@ -200,9 +212,11 @@ L.register('calc3', 'level-slice', {
     { id: 'shape', label: 'Surface', type: 'select', value: 'hill', options: Object.keys(HILLS).map(k => ({ value: k, label: HILLS[k].name })) },
     { id: 'h', label: 'Height of the slicing sheet (h)', type: 'range', min: -0.8, max: 2.4, step: 0.1, value: 0.7 }
   ],
-  notice: p => slice(p).segs.length === 0
+  notice: p => { const s = slice(p); return s.segs.length === 0 && s.pts.length
+    ? `The sheet only just touches the surface, at ${s.pts.length === 1 ? 'a single point (the lime dot)' : s.pts.length + ' separate points (the lime dots)'}: at this exact height the level curve has shrunk to ${s.pts.length === 1 ? 'a point' : 'points'}. A little higher or lower and it is either a small loop or nothing.`
+    : s.segs.length === 0
     ? 'The sheet does not touch the surface at this height, so this level has no curve at all.'
-    : 'Every point on the lime curve is at exactly the same height h. Where the curves for neighbouring heights run close together, the ground is steep; where they are far apart, it is gentle.',
+    : 'Every point on the lime curve is at exactly the same height h. Where the curves for neighbouring heights run close together, the ground is steep; where they are far apart, it is gentle.'; },
   build(scene, p) {
     const C = scene.colors, s = slice(p), h = p.h;
     scene.axes({ size: 2.6 });
@@ -212,6 +226,7 @@ L.register('calc3', 'level-slice', {
       scene.line([a[0], a[1], h], [b[0], b[1], h], { color: C.lime, width: 3, segments: 1 });
       scene.line([a[0], a[1], 0], [b[0], b[1], 0], { color: C.pink, width: 2, segments: 1 });
     }
+    for (const [x, y] of s.pts) { scene.point([x, y, h], { color: C.lime, size: 6 }); scene.point([x, y, 0], { color: C.pink, size: 4 }); }
   },
   readout(p) {
     const s = slice(p);

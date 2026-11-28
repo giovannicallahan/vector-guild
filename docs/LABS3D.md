@@ -1,6 +1,6 @@
 # 3D bench models (Labs3D)
 
-The 3D bench draws CPU-projected 3D on a plain canvas (`game/scene3d.js`, no WebGL, offline). Each realm's models live in one file, `game/labs3d/<pack id>.js`. To turn the bench on for a realm: write that file and add `"labs": ["concept", "scene3d"]` to `tools/packs/<id>.json` (and the same `labs` in `pack.js`; `node tools/new-pack.js --print` shows it). `realm.html` then loads `scene3d.js`, `labs3d.js` and your file. Touch nothing else. Then run `node qa/labs3d.test.js`, `node qa/harness.js --realm <id>` and `node tools/build-sw.js`.
+The 3D bench draws CPU-projected 3D on a plain canvas (`game/scene3d.js`, no WebGL, offline). Each realm's models live in one file, `game/labs3d/<pack id>.js`. To turn the bench on for a realm: write that file and add `"labs": ["concept", "scene3d"]` to `tools/packs/<id>.json` (and the same `labs` in `pack.js`; `node tools/new-pack.js --print` shows it). `realm.html` then loads `scene3d.js`, `labs3d.js` and your file. Touch nothing else. Then run `node qa/labs3d.test.js`, `node qa/labs3d-models.test.js`, `node qa/harness.js --realm <id>` and `node tools/build-sw.js`.
 
 ## register
 
@@ -14,7 +14,7 @@ window.Labs3D.register(realmId, modelId, {
     { id: 'shape', label: 'Surface', type: 'select', value: 'bowl', options: [{ value: 'bowl', label: 'Bowl' }] }
   ],
   build(scene, params) { /* draw with the primitives below; params = { n: 3, shape: 'bowl' } */ },
-  readout(params) { return [['Label', number, 'unit (optional)'], ...]; },   // at least one row, every number finite
+  readout(params) { return [['Label', number, 'unit (optional)'], ...]; },   // at least one row; number finite, or null (see Rules)
   view: { yaw: 0.65, pitch: 0.45, zoom: 1, center: [0, 0, 0], radius: 3 },  // optional; set radius so sliders do not rescale
   animate: { control: 'n', seconds: 6 }                                       // optional, see Rules
 });
@@ -50,10 +50,12 @@ Points are `[x, y, z]`. Every method returns `scene`, so calls chain. A point th
 
 1. **Never preload the mission's answer.** Defaults are the model's own surface and numbers. The test fails if a default readout value equals an answer of a listed mission or its practice missions.
 2. **Plain language.** The player has no maths background: name what they see ("the orange plane"), say what changes and why it matters. Symbols only in brackets after words: "Slope in the x direction (∂f/∂x)".
-3. **Readout.** Every row is `[label, finite number, unit]` and changes with the controls. No text in the number slot.
-4. **Mission mapping.** List the learn missions whose topic the model shows (`game/realms/<id>/missions-*.js`). Practice missions follow their parent; the Visual lab tab offers every model of the realm in a chooser.
-5. **Motion.** `animate` sweeps one range control from min to max once when the model first appears, with a Play button. With `prefers-reduced-motion` it never plays: the static frame and the slider stay.
-6. The host draws the canvas (focusable; drag, pinch, arrow keys, + and −, Home), view buttons, controls, notice and readout at 44 px touch targets without sideways scrolling at 375 px. Add no HTML of your own.
+3. **Readout.** Every row is `[label, finite number, unit]` and changes with the controls. No text in the number slot. Where the quantity has no value at a setting (at a point charge, a direction of a zero arrow, a ray that does not get out), give `null` and the text to show instead: `[label, null, unit, 'undefined at the charge']` (default text: "undefined"). Never a stand-in 0.
+4. **Picture, readout and notice agree at every setting**, including slider ends and singular spots. Compute all three from one function of the params; do not test the notice with its own looser threshold (say "on the plane" only when the readout shows 0, and "almost" otherwise). Do not clamp a marker to an edge: if it leaves the drawing, hide it or say where it is.
+5. **Mission mapping.** List the learn missions whose topic the model shows (`game/realms/<id>/missions-*.js`). Practice missions follow their parent; the Visual lab tab offers every model of the realm in a chooser.
+6. **Motion.** `animate` sweeps one range control from min to max once when the model first appears, with a Play button. With `prefers-reduced-motion` it never plays: the static frame and the slider stay.
+7. The host draws the canvas (focusable; mouse drag turns and tilts; on a touch screen a sideways drag turns it and an up-or-down swipe scrolls the page, `touch-action: pan-y`, so there is no pinch; arrow keys, + and −, Home), view buttons (turn, tilt, zoom, reset), controls, notice and readout at 44 px touch targets without sideways scrolling at 375 px. Without a 2D canvas it hides the canvas and view buttons and keeps the controls, notice and numbers. Add no HTML of your own.
+8. **Lifetime.** `Labs3D.mount(root, q)` returns a disposer; app.js calls it when the mission dialog closes or its content is replaced and when the page view is re-rendered or left, and the Visual lab chooser disposes the old model before drawing the next. `scene.destroy()` cancels queued paints, animations and listeners.
 
 ## Minimal example: `game/labs3d/<id>.js`
 

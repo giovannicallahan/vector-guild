@@ -90,9 +90,10 @@ L.register('la', 'span-plane', {
     { id: 'wz', label: 'Third vector, z part', type: 'range', min: -2, max: 2, step: 0.1, value: 1.7 }
   ],
   notice: p => {
-    const n = unit(cross(SU, SV)), w = [p.wx, p.wy, p.wz], off = dot(w, n);
-    return Math.abs(off) < 0.05
+    const n = unit(cross(SU, SV)), w = [p.wx, p.wy, p.wz], off = Math.abs(clean(dot(w, n)));
+    return off === 0
       ? 'The lime arrow lies in the sheet, so it is a mix of the other two: it adds nothing new. Vectors like this are called dependent.'
+      : off < 0.05 ? 'The lime arrow sits just off the sheet, by the small distance in the readout. However small, that is enough: no mix of the other two reaches it, so it still points in a new direction.'
       : 'The lime arrow sticks out of the sheet, so no mix of the other two can reach it: it points in a genuinely new direction. Slide it onto the sheet and the box they form flattens to nothing.';
   },
   build(scene, p) {
@@ -102,7 +103,7 @@ L.register('la', 'span-plane', {
     scene.arrow([0, 0, 0], SU, { color: C.pink, label: 'first' });
     scene.arrow([0, 0, 0], SV, { color: C.cyan, label: 'second' });
     scene.arrow([0, 0, 0], w, { color: C.lime, label: 'third' });
-    if (Math.abs(off) > 0.02) { scene.line(w, foot, { color: C.muted, dash: [4, 4], segments: 4 }); scene.point(foot, { color: C.muted, size: 3 }); }
+    if (Math.abs(clean(off)) > 0) { scene.line(w, foot, { color: C.muted, dash: [4, 4], segments: 4 }); scene.point(foot, { color: C.muted, size: 3 }); }
   },
   readout(p) {
     const n = unit(cross(SU, SV)), w = [p.wx, p.wy, p.wz], off = dot(w, n);
@@ -130,7 +131,7 @@ L.register('la', 'three-planes', {
   notice: p => {
     const s = planes3(p);
     if (s.cut) return 'All three sheets pass through one single point (the lime dot). Move the third sheet and the point slides along the line where the first two cross: there is exactly one answer.';
-    return s.gap < 0.03 ? 'The third sheet now contains the whole crossing line, so every point on the line solves all three equations: there are endless answers.'
+    return clean(s.gap) === 0 ? 'The third sheet now contains the whole crossing line, so every point on the line solves all three equations: there are endless answers.'
       : 'The third sheet runs parallel to the crossing line but misses it, so no point lies on all three sheets: there is no answer. Slide the sheet until it holds the line.';
   },
   build(scene, p) {
@@ -140,13 +141,13 @@ L.register('la', 'three-planes', {
     const u = unit(s.dir);
     scene.line(sub(s.p0, mul(u, 2.4)), add(s.p0, mul(u, 2.4)), { color: C.ivory, dash: [5, 4], segments: 6 });
     if (s.cut) scene.point(s.hit, { color: C.lime, size: 6, label: 'meeting point' });
-    else if (s.gap < 0.03) scene.line(sub(s.p0, mul(u, 2.4)), add(s.p0, mul(u, 2.4)), { color: C.lime, width: 4, segments: 6 });
+    else if (clean(s.gap) === 0) scene.line(sub(s.p0, mul(u, 2.4)), add(s.p0, mul(u, 2.4)), { color: C.lime, width: 4, segments: 6 });
   },
   readout(p) {
     const s = planes3(p);
     return s.cut
       ? [['Volume of the box the three normals make', Math.abs(s.det), 'cubic units'], ['Meeting point, distance from the origin', len(s.hit)], ['Meeting point, height z', s.hit[2]]]
-      : [['Volume of the box the three normals make', Math.abs(clean(s.det)), 'cubic units'], ['Gap between the third sheet and the line', s.gap], ['Third sheet, distance from the origin', Math.abs(s.d3) / len(s.n3)]];
+      : [['Volume of the box the three normals make', Math.abs(clean(s.det)), 'cubic units'], ['Gap between the third sheet and the line', clean(s.gap)], ['Third sheet, distance from the origin', Math.abs(s.d3) / len(s.n3)]];
   }
 });
 
@@ -250,9 +251,10 @@ L.register('la', 'eigen-turn', {
     { id: 'az', label: 'Aim v: turn around (degrees)', type: 'range', min: 0, max: 360, step: 5, value: 100 },
     { id: 'el', label: 'Aim v: tilt up (degrees)', type: 'range', min: -90, max: 90, step: 5, value: 25 }
   ],
-  notice: p => turn(p).ang < 1.5
+  notice: p => { const a = clean(turn(p).ang); return a === 0
     ? 'The two arrows lie on one line: v is only stretched, not turned. That is a special direction (an eigenvector) and the stretch factor is its eigenvalue.'
-    : 'The amber arrow does not line up with the cyan one, so the matrix turned v as well as stretching it. Sweep the sliders to find the directions where the angle drops to zero.',
+    : a < 3 ? 'The two arrows almost line up: v is very close to a special direction (an eigenvector), and the small angle left in the readout is the turn. The exact direction lies between two steps of the sliders.'
+    : 'The amber arrow does not line up with the cyan one, so the matrix turned v as well as stretching it. Sweep the sliders to find the directions where the angle drops to zero.'; },
   build(scene, p) {
     const C = scene.colors, t = turn(p);
     scene.axes({ size: 1.6 });
@@ -289,9 +291,10 @@ L.register('la', 'null-column', {
     { id: 'x2', label: 'Input x, second part', type: 'range', min: -1.5, max: 1.5, step: 0.1, value: -0.6 },
     { id: 'x3', label: 'Input x, third part', type: 'range', min: -1.5, max: 1.5, step: 0.1, value: 1.4 }
   ],
-  notice: p => nc(p).ax && nc(p).nullPart > 1e-6 && len(nc(p).ax) < 0.05
+  notice: p => { const s = nc(p), out = clean(len(s.ax)); return s.nx > 1e-9 && out === 0
     ? 'The input lies in the null space, so the matrix sends it to zero: the amber arrow has shrunk to nothing.'
-    : 'The amber output never leaves the orange column space, however you move x. Slide x along the green null space and the output does not change, because that part of x is wiped out.',
+    : s.nx > 1e-9 && out < 0.05 ? 'The input lies almost in the null space, so nearly all of it is wiped out and the output is tiny, but not zero.'
+    : 'The amber output never leaves the orange column space, however you move x. Slide x along the green null space and the output does not change, because that part of x is wiped out.'; },
   build(scene, p) {
     const C = scene.colors, s = nc(p), m = s.m;
     scene.axes({ size: 2.4 });
@@ -304,7 +307,7 @@ L.register('la', 'null-column', {
   },
   readout(p) {
     const s = nc(p);
-    return [['Length of the input x', s.nx], ['Length of the output', len(s.ax)], ['Part of x lost in the null space', s.nullPart], ['Part of x that is passed on', s.rowPart]];
+    return [['Length of the input x', s.nx], ['Length of the output', clean(len(s.ax))], ['Part of x lost in the null space', s.nullPart], ['Part of x that is passed on', s.rowPart]];
   }
 });
 })();

@@ -76,7 +76,7 @@ L.register('topo', 'mesh-count', {
     { id: 'shape', label: 'Surface', type: 'select', value: 'sheet', options: Object.keys(MESH).map(k => ({ value: k, label: MESH[k].name })) },
     { id: 's', label: 'How finely it is cut', type: 'range', min: 2, max: 10, step: 1, value: 3 }
   ],
-  notice: p => { const m = meshOf(p); return `The three counts all grow as the tiles shrink, yet V − E + F stays at ${m.chi} for this surface. Switch surface: the answer is the same for any cutting of one surface, and it tells different surfaces apart.`; },
+  notice: p => { const m = meshOf(p); return `The three counts all grow as the tiles shrink, yet V − E + F stays at ${m.chi} for this surface. The answer is the same for any cutting of one surface. So two surfaces with different answers are certainly different shapes; but the same answer does not prove they are alike: the tube, the doughnut and the twisted band all give 0.`; },
   build(scene, p) {
     const m = meshOf(p), C = scene.colors;
     scene.surface(m.M.P, { u: [0, 1], v: [0, 1], nu: m.n, nv: m.m, color: C.teal, alpha: 0.95, stroke: C.lime, strokeAlpha: 0.9 });
@@ -221,7 +221,12 @@ L.register('topo', 'cut-pieces', {
     { id: 'pos', label: 'Where to cut (distance along the wire)', type: 'range', min: 0, max: 1, step: 0.005, value: 0 }
   ],
   animate: { control: 'pos', seconds: 8 },
-  notice: p => { const c = cutOf(p); return c.degree === 1 ? 'You cut at an end of a wire. Taking away an end point leaves the figure in one piece: nothing is split off. Slide the mark to the middle of a wire or to a place where wires meet.' : c.after > c.before ? `Cutting here splits the figure into ${c.after} pieces. The number of wires that meet at the point, ${c.degree}, is what decides it, unless the figure loops back round.` : 'This cut does not split the figure: you can still walk between every two parts of it, going round the other way.'; },
+  notice: p => {
+    const c = cutOf(p), n = k => k === 1 ? 'one piece' : (k === 2 ? 'two' : String(k)) + ' pieces', was = c.before === 1 ? 'the figure' : `the piece it is on (the figure has ${n(c.before)})`;
+    if (c.after > c.before) return `Cutting here splits ${was} in ${c.after - c.before + 1}, so ${n(c.after)} are left. The number of wires that meet at the point, ${c.degree}, is what decides it, unless the figure loops back round.`;
+    if (c.degree === 1) return `You cut at an end of a wire. Taking away an end point splits nothing off, so the figure is still in ${n(c.after)}${c.after > 1 ? ', as before: they were never joined' : ''}. Slide the mark to the middle of a wire or to a place where wires meet.`;
+    return `This cut does not split ${c.before === 1 ? 'the figure' : 'the piece it is on'}: you can still walk between every two parts of it, going round the other way. ${c.after === 1 ? 'It stays in one piece.' : `The figure still has ${n(c.after)}.`}`;
+  },
   build(scene, p) {
     const c = cutOf(p), C = scene.colors, cols = [C.teal, C.amber, C.cyan, C.pink, C.sage], ids = Array.from(new Set(c.root)), lift = i => 0.35 * ids.indexOf(c.root[i]);
     const colour = i => cols[ids.indexOf(c.root[i]) % cols.length], pt = (i, z) => [c.ns[i][0], c.ns[i][1], z === undefined ? lift(i) : z];

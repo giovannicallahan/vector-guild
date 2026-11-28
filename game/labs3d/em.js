@@ -69,7 +69,9 @@ L.register('em', 'field-two-charges', {
     { id: 'q2', label: 'Right charge (µC)', type: 'range', min: -4, max: 4, step: 0.5, value: -1.5 },
     { id: 's', label: 'Gap between the charges (m)', type: 'range', min: 0.6, max: 2, step: 0.1, value: 1.3 }
   ],
-  notice: 'Arrows point away from a positive charge and toward a negative one, and they are brightest close to a charge. The amber arrow at the probe is the sum of the two single-charge fields there; its size and direction are in the readout.',
+  notice: p => p.q1 === 0 && p.q2 === 0
+    ? 'With no charge on either side there is no field anywhere: no arrows, and the field at the probe has no direction.'
+    : 'Arrows point away from a positive charge and toward a negative one, and they are brightest close to a charge. The amber arrow at the probe is the sum of the two single-charge fields there; its size and direction are in the readout.',
   build(scene, p) {
     const C = scene.colors, h = p.s / 2, L0 = 0.34;
     /* Seen from above. Every arrow has the same length and shows only the direction; a brighter arrow is a stronger field. */
@@ -90,16 +92,17 @@ L.register('em', 'field-two-charges', {
   },
   readout(p) {
     const [ex, ey] = fieldAt(p, 0.3, 1), m = Math.hypot(ex, ey);
-    return [['Net charge of the pair', p.q1 + p.q2, 'µC'], ['Field at the probe', m, 'newtons per coulomb'], ['Field direction at the probe (from the x axis)', m < 1e-9 ? 0 : Math.atan2(ey, ex) / DEG, 'degrees']];
+    return [['Net charge of the pair', p.q1 + p.q2, 'µC'], ['Field at the probe', m, 'newtons per coulomb'], ['Field direction at the probe (from the x axis)', m < 1e-9 ? null : Math.atan2(ey, ex) / DEG, 'degrees', 'none: there is no field here']];
   }
 });
 
 /* (c) Potential as a height surface over a plane. */
-const potAt = (p, x, y) => {
-  let v = 0;
-  for (const [q, cx] of [[p.q1, -0.8], [p.q2, 0.8]]) { const r = Math.hypot(x - cx, y); v += r < 1e-6 ? 0 : K * q * 1e-6 / r; }
-  return v;
-};
+/* One charge's potential at (x, y), in volts. Exactly at a (non-zero) charge it has no finite value: null. */
+const onePot = (q, cx, x, y) => { const r = Math.hypot(x - cx, y); return q === 0 ? 0 : r < 1e-6 ? null : K * q * 1e-6 / r; };
+const pots = (p, x, y) => { const a = onePot(p.q1, -0.8, x, y), b = onePot(p.q2, 0.8, x, y); return { a, b, total: a === null || b === null ? null : a + b }; };
+/* For the sheet: the total, with a charge's own spot taken as an endless hill or well (the sheet caps it). */
+const potAt = (p, x, y) => { const v = pots(p, x, y); if (v.total !== null) return v.total; const q = v.a === null ? p.q1 : p.q2; return q > 0 ? Infinity : -Infinity; };
+const atCharge = p => pots(p, p.px, p.py).total === null;
 L.register('em', 'potential-surface', {
   title: 'Potential as a hill or a well',
   intro: 'The sheet\'s height shows the electric potential at each spot on the floor: a hill around a positive charge, a well around a negative one. Heights are squashed so very tall peaks stay on screen; the readout is exact. A picture, not a simulation.',
@@ -111,19 +114,22 @@ L.register('em', 'potential-surface', {
     { id: 'px', label: 'Marker, x position (m)', type: 'range', min: -1.8, max: 1.8, step: 0.1, value: 0.3 },
     { id: 'py', label: 'Marker, y position (m)', type: 'range', min: -1.8, max: 1.8, step: 0.1, value: 0.7 }
   ],
-  notice: 'Potentials add as plain numbers, point by point: the sheet over two charges is the sum of two hills or wells. Where it is high, a positive charge would roll away; where it is low, it would roll in.',
+  notice: p => atCharge(p)
+    ? 'The marker sits right on a charge. There the potential has no value: it grows without limit as you come closer, so the readout cannot give a number and the sheet is cut off at its top (or bottom) height. Move the marker off the charge.'
+    : 'Potentials add as plain numbers, point by point: the sheet over two charges is the sum of two hills or wells. Where it is high, a positive charge would roll away; where it is low, it would roll in.',
   build(scene, p) {
+    /* Heights are squashed (tanh), so a charge's endless peak is capped at 1.4 units. */
     const C = scene.colors, z = (x, y) => 1.4 * Math.tanh(potAt(p, x, y) / 40000);
     scene.axes({ size: 2.2 });
     scene.surface((u, v) => [u, v, z(u, v)], { u: [-2, 2], v: [-2, 2], nu: 22, nv: 22, color: C.teal, stroke: C.bg, strokeAlpha: 0.4 });
     scene.point([-0.8, 0, z(-0.8, 0.02)], { color: chargeColor(scene, p.q1), size: 5, label: chargeText(p.q1) });
     scene.point([0.8, 0, z(0.8, 0.02)], { color: chargeColor(scene, p.q2), size: 5, label: chargeText(p.q2) });
     scene.line([p.px, p.py, 0], [p.px, p.py, z(p.px, p.py)], { color: C.muted, dash: [4, 4], segments: 6 });
-    scene.point([p.px, p.py, z(p.px, p.py)], { color: C.amber, size: 6, label: 'marker' });
+    scene.point([p.px, p.py, z(p.px, p.py)], { color: C.amber, size: 6, label: atCharge(p) ? 'marker (on a charge)' : 'marker' });
   },
   readout(p) {
-    const r1 = Math.hypot(p.px + 0.8, p.py), r2 = Math.hypot(p.px - 0.8, p.py);
-    return [['Potential from the left charge', r1 < 1e-6 ? 0 : K * p.q1 * 1e-6 / r1 / 1000, 'kilovolts'], ['Potential from the right charge', r2 < 1e-6 ? 0 : K * p.q2 * 1e-6 / r2 / 1000, 'kilovolts'], ['Total potential at the marker', potAt(p, p.px, p.py) / 1000, 'kilovolts']];
+    const v = pots(p, p.px, p.py), kv = x => x === null ? null : x / 1000, HERE = 'undefined at the charge';
+    return [['Potential from the left charge', kv(v.a), 'kilovolts', HERE], ['Potential from the right charge', kv(v.b), 'kilovolts', HERE], ['Total potential at the marker', kv(v.total), 'kilovolts', HERE]];
   }
 });
 

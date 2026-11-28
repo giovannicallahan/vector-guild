@@ -277,7 +277,7 @@ button.gloss:focus-visible{outline:2px solid var(--cyan);outline-offset:-11px}
 .op3-toggle button[aria-pressed="true"]{background:#24403f;border-color:var(--cyan);color:var(--ivory)}
 .op3{margin-top:14px}
 .op3[hidden],.op3-flat[hidden]{display:none}
-.op3-canvas{display:block;width:100%;max-width:100%;border:1px solid #354448;border-radius:14px;background:#10232e;cursor:grab}
+.op3-canvas{display:block;width:100%;max-width:100%;border:1px solid #354448;border-radius:14px;background:#10232e;cursor:grab;touch-action:pan-y}
 .op3-info{margin:10px 0 0;min-height:1.6em;color:#dce8df;font-size:14px;line-height:1.55}
 .op3-list{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .op3-plot{margin:0;width:100%;min-height:44px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;text-align:left;background:#152b31;border:1px solid #3d5a59;border-radius:8px;color:var(--ivory);font-size:13px}

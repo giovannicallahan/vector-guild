@@ -157,7 +157,8 @@ function create(canvas, opts) {
   let dpr = 1;
   /* Built geometry: vertices flat in V (x, y, z ...); items are polygons, line segments and points; labels draw last. */
   const V = [], items = [], labels = [], bmin = [Infinity, Infinity, Infinity], bmax = [-Infinity, -Infinity, -Infinity];
-  let skipped = 0, PX = new Float64Array(0), depths = [], order = [], pending = false, visibleOnce = null, wasVisible = false;
+  let skipped = 0, PX = new Float64Array(0), depths = [], order = [], pending = false, visibleOnce = null, wasVisible = false, raf = 0, destroyed = false;
+  const plays = new Set(); // stop functions of the animations still running
   const B = new Array(9);
   const sc = { ok: !!ctx, colors: COLORS };
 
@@ -307,7 +308,8 @@ function create(canvas, opts) {
   sc.items = () => items;
 
   function paint() {
-    pending = false;
+    pending = false; raf = 0;
+    if (destroyed) return;
     if (!ctx) { layout(); return; }
     if (canvas.clientWidth === 0 && opts.autosize !== false) return; // hidden (a closed drop-down): drawn once shown
     layout();
@@ -361,29 +363,33 @@ function create(canvas, opts) {
     });
   }
   function request() {
-    if (pending) return;
+    if (pending || destroyed) return;
     pending = true;
-    if (ctx && typeof root.requestAnimationFrame === 'function') root.requestAnimationFrame(paint); else paint();
+    if (ctx && typeof root.requestAnimationFrame === 'function') raf = root.requestAnimationFrame(paint); else paint();
   }
   sc.render = () => { request(); return sc; };
   sc.drawNow = () => { paint(); return sc; };
   /* fn runs once, the first time the scene is actually painted at a visible size. */
-  sc.whenVisible = fn => { if (wasVisible) fn(); else visibleOnce = fn; return sc; };
+  sc.whenVisible = fn => { if (destroyed) return sc; if (wasVisible) fn(); else visibleOnce = fn; return sc; };
 
   /* Animation hook: onFrame(t) for t from 0 to 1 over the given seconds, then onDone(). Returns a stop function, or
      null without running anything when the player asked for reduced motion (show a static frame and a slider). */
   sc.play = (seconds, onFrame, onDone) => {
-    if (reducedMotion() || typeof root.requestAnimationFrame !== 'function') return null;
-    let start = null, stopped = false;
+    if (destroyed || reducedMotion() || typeof root.requestAnimationFrame !== 'function') return null;
+    let start = null, stopped = false, id = 0;
+    const stop = () => { if (stopped) return; stopped = true; plays.delete(stop); if (id && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(id); id = 0; };
     const step = now => {
-      if (stopped) return;
+      id = 0;
+      if (stopped || destroyed) return;
       if (start === null) start = now;
       const t = Math.min(1, (now - start) / (Math.max(0.1, seconds) * 1000));
       onFrame(t);
-      if (t < 1) root.requestAnimationFrame(step); else if (onDone) onDone();
+      if (stopped || destroyed) return;
+      if (t < 1) id = root.requestAnimationFrame(step); else { stop(); if (onDone) onDone(); }
     };
-    root.requestAnimationFrame(step);
-    return () => { stopped = true; };
+    plays.add(stop);
+    id = root.requestAnimationFrame(step);
+    return stop;
   };
 
   /* ---------- size and input (browser only) ---------- */
@@ -406,31 +412,31 @@ function create(canvas, opts) {
   if (ctx) {
     if (opts.label) canvas.setAttribute('aria-label', opts.label);
     if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '0');
-    canvas.style.touchAction = 'none';
+    /* A vertical swipe on a touch screen scrolls the page (touch-action: pan-y); a sideways drag turns the model. The
+       mouse turns and tilts. Tilt and zoom are also on the arrow and + / − keys and on the host's view buttons. */
+    canvas.style.touchAction = 'pan-y';
     let ro = null;
     if (typeof root.ResizeObserver === 'function') { ro = new root.ResizeObserver(() => { if (!canvas.isConnected) { ro.disconnect(); return; } resize(); }); ro.observe(canvas); cleanup.push(() => ro.disconnect()); }
-    else if (typeof root.addEventListener === 'function') { const onWin = () => resize(); root.addEventListener('resize', onWin); cleanup.push(() => root.removeEventListener('resize', onWin)); }
+    else if (typeof root.addEventListener === 'function') { const onWin = () => { if (canvas.isConnected === false) { sc.destroy(); return; } resize(); }; root.addEventListener('resize', onWin); cleanup.push(() => root.removeEventListener('resize', onWin)); }
     const det = canvas.closest && canvas.closest('details');
     if (det) { const onT = () => resize(); det.addEventListener('toggle', onT); cleanup.push(() => det.removeEventListener('toggle', onT)); }
     if (opts.interactive !== false) {
-      /* One finger or the mouse turns the view; two fingers pinch to zoom. Pointer records are made on touch-down only. */
-      const pts = []; let pinch = 0;
-      const find = id => { for (let i = 0; i < pts.length; i++) if (pts[i].id === id) return pts[i]; return null; };
-      const gap = () => Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      /* One pointer at a time. The mouse turns and tilts the view; a finger or pen only turns it (sideways drag), since
+         the up-and-down part of a swipe belongs to the page's scrolling. No pinch: with pan-y the browser may take a
+         two-finger gesture as a scroll, so zoom is on the buttons and keys. */
+      let pt = null;
       const down = e => {
-        if (pts.length >= 2 || find(e.pointerId)) return;
-        pts.push({ id: e.pointerId, x: e.clientX, y: e.clientY });
+        if (pt) return;
+        pt = { id: e.pointerId, x: e.clientX, y: e.clientY, mouse: !e.pointerType || e.pointerType === 'mouse' };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not captured: moves still arrive over the canvas */ }
-        if (pts.length === 2) pinch = gap();
         canvas.style.cursor = 'grabbing';
       };
       const move = e => {
-        const p = find(e.pointerId); if (!p) return;
-        e.preventDefault();
-        if (pts.length === 1) { const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; sc.orbit(-dx * 0.01, dy * 0.01); }
-        else { p.x = e.clientX; p.y = e.clientY; const g = gap(); if (pinch > 0 && g > 0) sc.zoomBy(g / pinch); pinch = g; }
+        if (!pt || pt.id !== e.pointerId) return;
+        const dx = e.clientX - pt.x, dy = e.clientY - pt.y; pt.x = e.clientX; pt.y = e.clientY;
+        if (pt.mouse) { e.preventDefault(); sc.orbit(-dx * 0.01, dy * 0.01); } else sc.orbit(-dx * 0.01, 0);
       };
-      const up = e => { const p = find(e.pointerId); if (!p) return; pts.splice(pts.indexOf(p), 1); pinch = pts.length === 2 ? gap() : 0; if (!pts.length) canvas.style.cursor = ''; };
+      const up = e => { if (!pt || pt.id !== e.pointerId) return; pt = null; canvas.style.cursor = ''; };
       const key = e => {
         const k = e.key, s = 0.15;
         if (k === 'ArrowLeft') sc.orbit(-s, 0); else if (k === 'ArrowRight') sc.orbit(s, 0);
@@ -444,7 +450,16 @@ function create(canvas, opts) {
     }
     resize();
   }
-  sc.destroy = () => { cleanup.forEach(f => f()); cleanup.length = 0; };
+  /* Stop everything: queued paints, running animations, a pending whenVisible call, and the listeners. Calls after
+     this draw nothing. A host calls it when the view is closed or replaced. */
+  sc.destroy = () => {
+    if (destroyed) return;
+    destroyed = true; pending = false; visibleOnce = null;
+    if (raf && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(raf); raf = 0;
+    Array.from(plays).forEach(stop => stop()); plays.clear();
+    cleanup.forEach(f => f()); cleanup.length = 0;
+  };
+  sc.destroyed = () => destroyed;
   return sc;
 }
 

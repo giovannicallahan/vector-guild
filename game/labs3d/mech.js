@@ -42,7 +42,8 @@ const vecs = p => {
   const A = [p.a * Math.cos(p.alpha * D), p.a * Math.sin(p.alpha * D), p.az];
   const B = [p.b * Math.cos(p.beta * D), p.b * Math.sin(p.beta * D), p.bz];
   const R = add(A, B);
-  return { A, B, R, mag: Math.hypot(R[0], R[1], R[2]), dir: ((Math.atan2(R[1], R[0]) / D) + 360) % 360 };
+  const flat = Math.hypot(R[0], R[1]) < 1e-9; // the sum points straight up or down (or is zero): no direction on the floor
+  return { A, B, R, flat, mag: Math.hypot(R[0], R[1], R[2]), dir: flat ? null : ((Math.atan2(R[1], R[0]) / D) + 360) % 360 };
 };
 L.register('mech', 'vector-add', {
   title: 'Two arrows added tip to tail',
@@ -57,7 +58,8 @@ L.register('mech', 'vector-add', {
     { id: 'beta', label: 'Arrow B, direction on the floor from the x axis (degrees)', type: 'range', min: 0, max: 360, step: 5, value: 115 },
     { id: 'bz', label: 'Arrow B, rise upward', type: 'range', min: -3, max: 3, step: 0.5, value: 2 }
   ],
-  notice: 'Each arrow splits into an x, a y and a z part (its components). The sum\'s components are just the matching components added; that is why adding vectors is done part by part.',
+  notice: p => 'Each arrow splits into an x, a y and a z part (its components). The sum\'s components are just the matching components added; that is why adding vectors is done part by part.'
+    + (vecs(p).flat ? ' Here the floor parts cancel, so the sum points straight up or down and has no direction on the floor.' : ''),
   build(scene, p) {
     const v = vecs(p), C = scene.colors, o = [0, 0, 0];
     scene.grid({ size: 4, step: 1 });
@@ -72,7 +74,7 @@ L.register('mech', 'vector-add', {
   },
   readout(p) {
     const v = vecs(p);
-    return [['Sum, x part', v.R[0]], ['Sum, y part', v.R[1]], ['Sum, z part', v.R[2]], ['Length of the sum', v.mag], ['Direction of the sum on the floor', v.dir, 'degrees']];
+    return [['Sum, x part', v.R[0]], ['Sum, y part', v.R[1]], ['Sum, z part', v.R[2]], ['Length of the sum', v.mag], ['Direction of the sum on the floor', v.dir, 'degrees', 'none: the sum has no floor part']];
   }
 });
 
@@ -108,9 +110,10 @@ L.register('mech', 'dot-angle', {
 /* (c) Projectile: closed-form path, time slider. Scale 0.1 world units per metre. */
 const K = 0.1;
 const proj = p => {
-  const th = p.theta * D, vx = p.v * Math.cos(th), vy0 = p.v * Math.sin(th), T = 2 * vy0 / G;
-  const t = Math.min(p.t, T), vy = vy0 - G * t;
-  return { vx, vy0, T, t, x: vx * t, z: Math.max(0, vy0 * t - 0.5 * G * t * t), vy, range: vx * T, hmax: vy0 * vy0 / (2 * G) };
+  const th = p.theta * D, vx = p.v * Math.cos(th), vy0 = p.v * Math.sin(th), T = 2 * vy0 / G, landed = p.t >= T;
+  /* After landing the ball rests where it came down: no velocity, no arrows. */
+  const t = Math.min(p.t, T), vy = landed ? 0 : vy0 - G * t;
+  return { vx, vy0, T, t, landed, vxNow: landed ? 0 : vx, x: vx * t, z: landed ? 0 : Math.max(0, vy0 * t - 0.5 * G * t * t), vy, range: vx * T, hmax: vy0 * vy0 / (2 * G) };
 };
 L.register('mech', 'projectile', {
   title: 'A launch: the path and the two motions inside it',
@@ -123,7 +126,9 @@ L.register('mech', 'projectile', {
     { id: 'theta', label: 'Launch angle above the ground (degrees)', type: 'range', min: 5, max: 85, step: 1, value: 37 },
     { id: 't', label: 'Time since launch (s)', type: 'range', min: 0, max: 6.5, step: 0.1, value: 1.7 }
   ],
-  notice: 'The orange arrow is the velocity. Its sideways part (cyan) never changes; its upward part (lime) shrinks, is zero at the top of the path and then points down. Once the time passes the flight time, the ball stays where it landed.',
+  notice: p => { const r = proj(p); return r.landed
+    ? `The flight is over: the ball landed after ${L.format(r.T)} s and now rests where it came down, so it has no velocity and no arrows. Move the time below ${L.format(r.T)} s to see it in the air.`
+    : 'The orange arrow is the velocity. Its sideways part (cyan) never changes during the flight; its upward part (lime) shrinks, is zero at the top of the path and then points down.'; },
   build(scene, p) {
     const r = proj(p), C = scene.colors, T = r.T;
     /* Rulers: 0 to 90 m along the ground, 0 to 30 m up, ticks every 10 m. */
@@ -141,14 +146,16 @@ L.register('mech', 'projectile', {
     const pos = [r.x * K, 0, r.z * K], s = 0.11;
     scene.line(pos, [pos[0], 0, 0], { color: C.muted, dash: [4, 4] });
     scene.point([r.range * K, 0, 0], { color: C.muted, size: 4, label: 'lands' });
-    scene.arrow(pos, add(pos, [r.vx * s, 0, 0]), { color: C.cyan, alpha: 0.85 });
-    scene.arrow(pos, add(pos, [0, 0, r.vy * s]), { color: C.lime, alpha: 0.85 });
-    scene.arrow(pos, add(pos, [r.vx * s, 0, r.vy * s]), { color: C.amber, label: 'velocity' });
-    scene.point(pos, { color: C.pink, size: 6, label: 'ball' });
+    if (!r.landed) {
+      scene.arrow(pos, add(pos, [r.vx * s, 0, 0]), { color: C.cyan, alpha: 0.85 });
+      scene.arrow(pos, add(pos, [0, 0, r.vy * s]), { color: C.lime, alpha: 0.85 });
+      scene.arrow(pos, add(pos, [r.vx * s, 0, r.vy * s]), { color: C.amber, label: 'velocity' });
+    }
+    scene.point(pos, { color: C.pink, size: 6, label: r.landed ? 'ball (landed)' : 'ball' });
   },
   readout(p) {
     const r = proj(p);
-    return [['Distance along the ground now', r.x, 'm'], ['Height now', r.z, 'm'], ['Sideways speed', r.vx, 'm/s'], ['Upward speed (negative: falling)', r.vy, 'm/s'],
+    return [['Distance along the ground now', r.x, 'm'], ['Height now', r.z, 'm'], ['Sideways speed now (0 once landed)', r.vxNow, 'm/s'], ['Upward speed now (negative: falling; 0 once landed)', r.vy, 'm/s'],
       ['Total flight time', r.T, 's'], ['Highest point of the whole flight', r.hmax, 'm'], ['Range (where it lands)', r.range, 'm']];
   }
 });
@@ -192,8 +199,10 @@ L.register('mech', 'circle', {
 const ramp = p => {
   const th = p.th * D, W = p.m * G, par = W * Math.sin(th), N = W * Math.cos(th), maxS = p.mu * N;
   const slides = par > maxS + 1e-9, fr = slides ? maxS : par, net = par - fr, acc = net / p.m;
-  const Lr = Math.min(6, 4 / Math.sin(th)), d0 = Lr - 0.7, s = slides ? Math.min(0.5 * acc * p.t * p.t, d0 - 0.6) : 0;
-  return { th, W, par, N, fr, slides, net, acc, s, Lr, d0 };
+  /* The block starts 0.7 m from the top and can slide until it is 0.6 m from the bottom; there it stops. */
+  const Lr = Math.min(6, 4 / Math.sin(th)), d0 = Lr - 0.7, room = d0 - 0.6, free = slides ? 0.5 * acc * p.t * p.t : 0;
+  const bottom = slides && free >= room, s = bottom ? room : free;
+  return { th, W, par, N, fr, slides, net, acc, s, bottom, room, Lr, d0 };
 };
 L.register('mech', 'ramp', {
   title: 'Forces on a block on a ramp',
@@ -207,7 +216,9 @@ L.register('mech', 'ramp', {
     { id: 'mu', label: 'Friction coefficient (stickiness)', type: 'range', min: 0, max: 1, step: 0.05, value: 0.3 },
     { id: 't', label: 'Time (s), if it slides', type: 'range', min: 0, max: 3, step: 0.1, value: 0 }
   ],
-  notice: p => { const r = ramp(p); return r.slides ? 'Friction is too weak: the part of the weight along the ramp (dashed) is bigger, so the block slides and the leftover force speeds it up.' : 'Friction exactly cancels the part of the weight along the ramp (dashed), so the block stays still. Steepen the ramp or lower the stickiness until it lets go.'; },
+  notice: p => { const r = ramp(p); return !r.slides ? 'Friction exactly cancels the part of the weight along the ramp (dashed), so the block stays still. Steepen the ramp or lower the stickiness until it lets go.'
+    : 'Friction is too weak: the part of the weight along the ramp (dashed) is bigger, so the block slides and the leftover force speeds it up.'
+      + (r.bottom ? ` By this time it has slid the whole ${L.format(r.room)} m of the ramp and stopped at the bottom.` : ''); },
   build(scene, p) {
     const r = ramp(p), C = scene.colors, c = Math.cos(r.th), s = Math.sin(r.th), k = 0.019;
     const up = [c, 0, s], n = [-s, 0, c], X = r.Lr * c;
@@ -228,7 +239,7 @@ L.register('mech', 'ramp', {
   readout(p) {
     const r = ramp(p);
     return [['Weight', r.W, 'N'], ['Weight along the ramp', r.par, 'N'], ['Weight into the ramp (normal force)', r.N, 'N'], ['Friction acting', r.fr, 'N'],
-      ['Leftover force down the ramp', r.net, 'N'], ['Acceleration down the ramp', r.acc, 'm/s²']];
+      ['Leftover force down the ramp', r.net, 'N'], ['Acceleration down the ramp while it slides', r.acc, 'm/s²'], ['Distance slid so far', r.s, 'm']];
   }
 });
 
@@ -268,6 +279,7 @@ L.register('mech', 'torque', {
 });
 
 /* (g) Two carts colliding on a line: momentum before and after. Scale 0.4 world units per metre. */
+const T0 = -1.5, GAP = 1; // the time slider's start; if the carts never meet, their faces are GAP m apart then
 const col = p => {
   const hit = p.u1 > p.u2, M = p.m1 + p.m2;
   let v1 = p.u1, v2 = p.u2;
@@ -275,9 +287,13 @@ const col = p => {
     if (p.kind === 'stick') { v1 = v2 = (p.m1 * p.u1 + p.m2 * p.u2) / M; }
     else { v1 = ((p.m1 - p.m2) * p.u1 + 2 * p.m2 * p.u2) / M; v2 = ((p.m2 - p.m1) * p.u2 + 2 * p.m1 * p.u1) / M; }
   }
-  const t = p.t, w = 0; // positions of the touching faces: they meet at x = 0 when t = 0
-  const x1 = t < 0 || !hit ? -w + p.u1 * t : -w + v1 * t, x2 = t < 0 || !hit ? w + p.u2 * t : w + v2 * t;
-  return { hit, v1, v2, t, x1, x2, pb: p.m1 * p.u1 + p.m2 * p.u2, pa: p.m1 * v1 + p.m2 * v2,
+  /* Positions of the facing sides. Carts that meet touch at x = 0 at time 0. Carts that never meet start GAP apart at
+     the start of the slider and the gap only grows, so they never pass through each other. */
+  const t = p.t, at = (u1, u2, v1, v2, tt) => hit ? (tt < 0 ? [u1 * tt, u2 * tt] : [v1 * tt, v2 * tt]) : [-GAP / 2 + u1 * (tt - T0), GAP / 2 + u2 * (tt - T0)];
+  const [x1, x2] = at(p.u1, p.u2, v1, v2, t);
+  /* Metres to world units: as large as fits the rail at both ends of the time slider. */
+  const reach = Math.max(1, ...[T0, -T0].flatMap(tt => at(p.u1, p.u2, v1, v2, tt).map(Math.abs)));
+  return { hit, v1, v2, t, x1, x2, gap: x2 - x1, k: Math.min(0.4, 5.2 / reach), pb: p.m1 * p.u1 + p.m2 * p.u2, pa: p.m1 * v1 + p.m2 * v2,
     keb: 0.5 * p.m1 * p.u1 * p.u1 + 0.5 * p.m2 * p.u2 * p.u2, kea: 0.5 * p.m1 * v1 * v1 + 0.5 * p.m2 * v2 * v2 };
 };
 L.register('mech', 'collision', {
@@ -292,15 +308,18 @@ L.register('mech', 'collision', {
     { id: 'u1', label: 'Velocity of the left cart before (m/s, + is to the right)', type: 'range', min: -4, max: 6, step: 0.5, value: 4.5 },
     { id: 'm2', label: 'Mass of the right cart (kg)', type: 'range', min: 1, max: 10, step: 0.5, value: 2 },
     { id: 'u2', label: 'Velocity of the right cart before (m/s, + is to the right)', type: 'range', min: -4, max: 6, step: 0.5, value: -1.5 },
-    { id: 't', label: 'Time from the bump (s)', type: 'range', min: -1.5, max: 1.5, step: 0.1, value: -1.2 }
+    { id: 't', label: 'Time (s): 0 is the moment of the bump, if they meet', type: 'range', min: -1.5, max: 1.5, step: 0.1, value: -1.2 }
   ],
-  notice: 'Add the two momentum arrows: their total (pink) is the same before and after the bump. The carts\' movement energy is also kept when they bounce, but some is lost when they stick. If the left cart is not faster than the right one, they never meet.',
+  notice: p => col(p).hit
+    ? 'Add the two momentum arrows: their total (pink) is the same before and after the bump at time 0. The carts\' movement energy is also kept when they bounce, but some is lost when they stick.'
+    : `The left cart is not faster than the right one, so the gap between them never closes: they never meet, nothing changes and the total momentum (pink) stays the same. Here the time slider just runs them on from where they start, ${GAP} m apart at ${L.format(T0)} s.`,
   build(scene, p) {
-    const c = col(p), C = scene.colors, k = 0.4, mk = 0.1;
+    const c = col(p), C = scene.colors, k = c.k, mk = 0.1;
     scene.line([-6, 0, 0], [6, 0, 0], { color: C.muted, width: 3 });
-    for (let x = -6; x <= 6; x += 1.5) scene.line([x, -0.25, 0], [x, 0.25, 0], { color: C.grid, width: 1, segments: 1 });
+    /* A tick every 2 m of rail (the scale shrinks when fast carts need more room). */
+    for (let m = 0; m * k <= 6 + 1e-9; m += 2) for (const x of m ? [m * k, -m * k] : [0]) scene.line([x, -0.25, 0], [x, 0.25, 0], { color: C.grid, width: 1, segments: 1 });
     const cart = (x, m, color, side) => {
-      const s = 0.26 + 0.06 * Math.cbrt(m), cx = Math.max(-6, Math.min(6, x * k + side * s));
+      const s = 0.26 + 0.06 * Math.cbrt(m), cx = x * k + side * s;
       scene.box([cx - s, -s, 0], [cx + s, s, 2 * s], { color });
       return [cx, 0, 2 * s];
     };
@@ -313,7 +332,7 @@ L.register('mech', 'collision', {
   },
   readout(p) {
     const c = col(p);
-    return [['Total momentum before', c.pb, 'kg·m/s'], ['Total momentum after', c.pa, 'kg·m/s'], ['Left cart velocity after', c.v1, 'm/s'], ['Right cart velocity after', c.v2, 'm/s'],
+    return [['Gap between the carts now', c.gap, 'm'], ['Total momentum before', c.pb, 'kg·m/s'], ['Total momentum after', c.pa, 'kg·m/s'], ['Left cart velocity after', c.v1, 'm/s'], ['Right cart velocity after', c.v2, 'm/s'],
       ['Movement energy before', c.keb, 'J'], ['Movement energy after', c.kea, 'J']];
   }
 });

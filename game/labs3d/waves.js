@@ -71,17 +71,28 @@ L.register('waves', 'travelling-wave', {
   readout(p) { const q = trav(p); return [['Speed of the wave (frequency × wavelength)', q.v, 'm/s'], ['Time for one wave to pass (period)', q.T, 's'], ['Wave number (k)', q.k, 'rad/m'], ['Angular frequency (ω)', q.w, 'rad/s'], ['Height of the lime dot now', p.A * Math.sin(q.k * tx - q.w * p.t), 'm']]; }
 });
 
-/* (c) Two sources: the ripple surface, and the height at a listening point. */
+/* (c) Two sources: the ripple surface, and the height at a listening point. A ripple spreading in a circle weakens
+   with distance: its size is 1 ÷ √(distance + 0.25) (the 0.25 keeps it finite at the source). The sheet, the readout
+   and the notice all use these sizes. The combined size is given as a multiple of the two waves' average size there,
+   so 2 means fully in step and a small number means they almost cancel. */
+const rippleSize = r => 1 / Math.sqrt(r + 0.25);
 const rip = p => {
   const s1 = [-p.d / 2, 0], s2 = [p.d / 2, 0], q = [p.px, 4.2];
   const r1 = Math.hypot(q[0] - s1[0], q[1]), r2 = Math.hypot(q[0] - s2[0], q[1]), dl = Math.abs(r1 - r2);
-  return { s1, s2, q, r1, r2, dl, ratio: dl / p.lam, amp: 2 * Math.abs(Math.cos(Math.PI * dl / p.lam)) };
+  const a1 = rippleSize(r1), a2 = rippleSize(r2), ph = TAU * dl / p.lam, both = Math.sqrt(Math.max(0, a1 * a1 + a2 * a2 + 2 * a1 * a2 * Math.cos(ph)));
+  const off = dl / p.lam - Math.floor(dl / p.lam); // how far the path difference is past a whole number of wavelengths
+  return { s1, s2, q, r1, r2, dl, a1, a2, ratio: dl / p.lam, off, amp: both / ((a1 + a2) / 2), strength: a1 / a2 };
 };
 L.register('waves', 'two-source-ripples', {
   title: 'Ripples from two sources',
   intro: 'Two speakers, or two taps on a pond, send out ripples. The sheet shows the combined height of both sets of ripples at one moment. The green dot is a listening point you can slide along a far row. A picture of adding waves, not a simulation.',
   missions: ['q12', 'q22'],
-  notice: p => rip(p).amp > 1.8 ? 'The two waves arrive in step here, crest with crest, so they add to a double-size wave: a loud spot.' : rip(p).amp < 0.2 ? 'The two waves arrive out of step, crest with trough, so they cancel: a quiet spot.' : 'The waves are partly in step, so this spot is somewhere between loud and quiet. Slide the point and watch the number follow the path difference.',
+  notice: p => {
+    const r = rip(p), inStep = r.off < 0.1 || r.off > 0.9, outStep = Math.abs(r.off - 0.5) < 0.1;
+    if (inStep) return `The paths differ by about a whole number of wavelengths, so the two waves arrive in step, crest with crest, and add up to a wave about ${L.format(r.amp)} times their average size: a loud spot.`;
+    if (outStep) return `The paths differ by about a half wavelength more than a whole number, so the waves arrive out of step, crest with trough, and mostly cancel: a quiet spot. They do not cancel completely, because the nearer source\'s ripple has spread less and is a little stronger here, so a small wave (size ${L.format(r.amp)}) is left.`;
+    return 'The waves are partly in step, so this spot is somewhere between loud and quiet. Slide the point and watch the combined size follow the path difference.';
+  },
   view: { yaw: -1.4, pitch: 0.75, center: [0, 2.2, 0], radius: 3.8 },
   animate: { control: 'ph', seconds: 6 },
   controls: [
@@ -92,7 +103,7 @@ L.register('waves', 'two-source-ripples', {
   ],
   build(scene, p) {
     const C = scene.colors, r = rip(p), k = TAU / p.lam;
-    const h = (x, y) => { const a = Math.hypot(x - r.s1[0], y - r.s1[1]) + 0.25, b = Math.hypot(x - r.s2[0], y - r.s2[1]) + 0.25; return 0.2 * (Math.cos(k * a - TAU * p.ph) / Math.sqrt(a) + Math.cos(k * b - TAU * p.ph) / Math.sqrt(b)); };
+    const h = (x, y) => { const a = Math.hypot(x - r.s1[0], y - r.s1[1]), b = Math.hypot(x - r.s2[0], y - r.s2[1]); return 0.2 * (Math.cos(k * a - TAU * p.ph) * rippleSize(a) + Math.cos(k * b - TAU * p.ph) * rippleSize(b)); };
     scene.surface((u, v) => [u, v, h(u, v)], { u: [-3.2, 3.2], v: [-0.4, 4.8], nu: 36, nv: 30, color: C.teal, stroke: C.bg, strokeAlpha: 0.25 });
     scene.point([r.s1[0], 0, 0.3], { color: C.amber, size: 6, label: 'source 1' });
     scene.point([r.s2[0], 0, 0.3], { color: C.amber, size: 6, label: 'source 2' });
@@ -100,7 +111,7 @@ L.register('waves', 'two-source-ripples', {
     scene.line([r.s2[0], 0, 0.3], [r.q[0], r.q[1], 0.3], { color: C.cyan, alpha: 0.8, segments: 8 });
     scene.point([r.q[0], r.q[1], 0.3], { color: C.lime, size: 7, label: 'listener' });
   },
-  readout(p) { const r = rip(p); return [['Path from source 1', r.r1, 'm'], ['Path from source 2', r.r2, 'm'], ['Path difference', r.dl, 'm'], ['Path difference in wavelengths', r.ratio], ['Size of the combined wave here (1 = one source alone)', r.amp]]; }
+  readout(p) { const r = rip(p); return [['Path from source 1', r.r1, 'm'], ['Path from source 2', r.r2, 'm'], ['Path difference', r.dl, 'm'], ['Path difference in wavelengths', r.ratio], ['Wave from source 1 ÷ wave from source 2, here', r.strength], ['Size of the combined wave here (1 = one wave of the two waves\' average size)', r.amp]]; }
 });
 
 /* (d) A standing wave on a string fixed at both ends, harmonic n. */
@@ -139,13 +150,19 @@ L.register('waves', 'standing-wave', {
 const CL = 3.0;
 const refr = p => {
   const t1 = p.th * DEG, s = p.n1 * Math.sin(t1) / p.n2, tir = s > 1;
-  return { t1, t2: tir ? 0 : Math.asin(s), tir, crit: Math.asin(Math.min(1, p.n2 / p.n1)) / DEG, v1: CL / p.n1, v2: CL / p.n2 };
+  return { t1, t2: tir ? null : Math.asin(s), tir, crit: p.n2 >= p.n1 ? null : Math.asin(p.n2 / p.n1) / DEG, v1: CL / p.n1, v2: CL / p.n2 };
 };
 L.register('waves', 'ray-boundary', {
   title: 'A ray of light meeting glass or water',
   intro: 'A ray of light comes down onto the boundary between two clear materials. The top block has the first refractive index and the bottom block the second. Part of the light bounces back (dim line) and part carries on bent (bright line). An illustration of the rules, not a simulation.',
   missions: ['q24', 'q25', 'q26'],
-  notice: p => refr(p).tir ? 'The ray is now inside the denser material and leaning so far that no light can get out: all of it bounces back. This is total internal reflection.' : refr(p).t2 < refr(p).t1 - 1e-9 ? 'Going into the material with the bigger index, the light slows down and bends toward the dotted normal line.' : refr(p).t2 > refr(p).t1 + 1e-9 ? 'Going into the material with the smaller index, the light speeds up and bends away from the dotted normal line.' : 'Both materials slow the light equally, so the ray goes straight on.',
+  notice: p => {
+    const r = refr(p);
+    if (r.tir) return 'The ray is inside the material with the bigger index and leaning so far that no light can get out: all of it bounces back. This is total internal reflection.';
+    if (p.n1 === p.n2) return 'Both materials slow the light equally, so the ray goes straight on.';
+    if (p.th === 0) return `The ray meets the boundary head-on, along the dotted normal line, so it goes straight on without bending. It still ${p.n2 > p.n1 ? 'slows down' : 'speeds up'} as it crosses.`;
+    return p.n2 > p.n1 ? 'Going into the material with the bigger index, the light slows down and bends toward the dotted normal line.' : 'Going into the material with the smaller index, the light speeds up and bends away from the dotted normal line.';
+  },
   view: { yaw: -1.4, pitch: 0.15, center: [0, 0, 0], radius: 2.6 },
   controls: [
     { id: 'th', label: 'Angle of the incoming ray from the normal (degrees)', type: 'range', min: 0, max: 89, step: 1, value: 33 },
@@ -162,7 +179,7 @@ L.register('waves', 'ray-boundary', {
     if (!r.tir) scene.arrow([0, 0, 0], [R * Math.sin(r.t2), 0, -R * Math.cos(r.t2)], { color: C.lime, label: 'out', segments: 8 });
     scene.label([2.2, 0, 1.7], 'n₁ = ' + p.n1.toFixed(2), { color: C.cyan }); scene.label([2.2, 0, -1.7], 'n₂ = ' + p.n2.toFixed(2), { color: C.blue });
   },
-  readout(p) { const r = refr(p); return [['Speed of light in the top material (÷10⁸)', r.v1, '×10⁸ m/s'], ['Speed of light in the bottom material (÷10⁸)', r.v2, '×10⁸ m/s'], ['Angle of the bent ray (0 if none gets out)', r.t2 / DEG, 'degrees'], ['Angle of the bounced ray', p.th, 'degrees'], ['Largest incoming angle that still gets out (90 = no limit)', r.crit, 'degrees']]; }
+  readout(p) { const r = refr(p); return [['Speed of light in the top material (÷10⁸)', r.v1, '×10⁸ m/s'], ['Speed of light in the bottom material (÷10⁸)', r.v2, '×10⁸ m/s'], ['Angle of the bent ray', r.t2 === null ? null : r.t2 / DEG, 'degrees', 'none: no light gets out'], ['Angle of the bounced ray', p.th, 'degrees'], ['Largest incoming angle that still gets out', r.crit, 'degrees', 'no limit: light always gets out']]; }
 });
 
 /* (f) Polarised light: crossed E and B arrows, and a second filter at an angle (Malus's law). */
@@ -202,13 +219,14 @@ L.register('waves', 'polarised-light', {
 /* (g) Young's double slit: bright bands on a screen. */
 const slit = p => {
   const lam = p.lam * 1e-9, d = p.d * 1e-6, sp = lam * p.D / d, th1 = Math.asin(Math.min(1, lam / d));
-  return { lam, d, sp, th1, win: 60, bands: 2 * Math.floor(60 / (sp * 1000)) + 1 };
+  return { lam, d, sp, th1, win: 60, bands: 2 * Math.floor(60 / (sp * 1000)) + 1, sideOff: sp * 1000 > 60 };
 };
 L.register('waves', 'double-slit', {
   title: 'Light through two narrow slits',
   intro: 'Light from the left reaches a wall with two narrow slits, then lands on a screen. The ridge on the screen shows how bright each spot is: where the two beams arrive in step it is bright, where they arrive out of step it is dark. The sizes drawn are not to scale; the numbers are.',
   missions: ['q30', 'q31'],
-  notice: 'Longer-wavelength light, a farther screen or closer slits spreads the bands further apart. Red light makes wider bands than blue.',
+  notice: p => (slit(p).sideOff ? `The bands are now so far apart that the first side band, ${L.format(slit(p).sp * 1000)} mm from the middle, lands beyond the edge of this 120 mm screen: only the middle band is on it. ` : 'The pink lines run from the two slits to the first side band. ')
+    + 'Longer-wavelength light, a farther screen or closer slits spreads the bands further apart. Red light makes wider bands than blue.',
   view: { yaw: -2.4, pitch: 0.5, center: [1.2, 0, 0.6], radius: 3.2 },
   controls: [
     { id: 'lam', label: 'Wavelength of the light (nm)', type: 'range', min: 400, max: 700, step: 10, value: 540 },
@@ -224,8 +242,11 @@ L.register('waves', 'double-slit', {
     poly(scene, sample(-W, W, 160, y => [X, y, 0.15 + 1.2 * Math.pow(Math.cos(Math.PI * mm(y) * 1e-3 / q.sp), 2)]), { color: C.amber, width: 2.5 });
     for (let m = -4; m <= 4; m++) { const y = m * q.sp * 1000 / q.win * W; if (Math.abs(y) <= W) scene.point([X, y, 0.04], { color: C.lime, size: 4 }); }
     scene.arrow([-1.6, 0, 0.8], [-0.1, 0, 0.8], { color: C.cyan, label: 'light', segments: 4 });
-    const y1 = Math.min(W, q.sp * 1000 / q.win * W);
-    scene.line([0, -sg, 0.8], [X, y1, 0.8], { color: C.pink, alpha: 0.6, segments: 6 }); scene.line([0, sg, 0.8], [X, y1, 0.8], { color: C.pink, alpha: 0.6, segments: 6 });
+    /* The two paths to the first side band, only when that band is on the screen. */
+    if (!q.sideOff) {
+      const y1 = q.sp * 1000 / q.win * W;
+      scene.line([0, -sg, 0.8], [X, y1, 0.8], { color: C.pink, alpha: 0.6, segments: 6 }); scene.line([0, sg, 0.8], [X, y1, 0.8], { color: C.pink, alpha: 0.6, segments: 6 });
+    } else scene.label([X, W, 0.15], 'first side band: off the screen', { color: C.pink, size: 11 });
   },
   readout(p) { const q = slit(p); return [['Gap from one bright band to the next', q.sp * 1000, 'mm'], ['Angle of the first bright band', q.th1 / DEG, 'degrees'], ['Bright bands on a 120 mm wide screen', q.bands]]; }
 });

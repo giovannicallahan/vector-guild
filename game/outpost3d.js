@@ -177,7 +177,7 @@ const plotLabel = p => `Sector ${p.index + 1}, ${p.name}. ${p.n} of ${p.total} m
 function panel(L, mode) {
   const show = mode !== 'flat';
   return `<div class="op3" data-op3${show ? '' : ' hidden'}>`
-    + `<canvas class="op3-canvas" tabindex="0" role="img" aria-label="Your outpost in 3D: ${L.online} of ${L.plots.length} sectors online, ${L.solved} of ${L.total} missions. Drag or use the arrow keys to turn it. The sector list below gives the same information."></canvas>`
+    + `<canvas class="op3-canvas" tabindex="0" role="img" aria-label="Your outpost in 3D: ${L.online} of ${L.plots.length} sectors online, ${L.solved} of ${L.total} missions. Drag sideways or use the arrow keys to turn it; up and down arrows tilt it, plus and minus zoom. The sector list below gives the same information."></canvas>`
     + `<p class="op3-info" data-op3-info aria-live="polite">Tap a sector, or choose one in the list, to see what it does.</p>`
     + `<ul class="op3-list" aria-label="Sectors of the outpost">${L.plots.map(p => `<li><button type="button" class="op3-plot${p.online ? ' online' : p.n ? ' building' : ''}" data-op3-plot="${p.index}" aria-label="${esc(plotLabel(p))}"><b>${p.index + 1}</b><span>${esc(p.name)}</span><small>${p.n}/${p.total}</small></button></li>`).join('')}</ul></div>`;
 }
@@ -254,6 +254,8 @@ function mount(rootEl, L, opts) {
   current = { destroy() { if (stop) stop(); if (canvas && canvas.removeEventListener) { canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); } if (scene) scene.destroy(); scene = null; }, pick, setMode, scene: () => scene };
   return current;
 }
+/* Stop the outpost drawn last (its scene, animation and listeners): called when the Campaign view is re-rendered or left. */
+function unmount() { if (current) { try { current.destroy(); } catch (e) { /* gone */ } current = null; } }
 /* The plot under screen point (x, y): inside a plot's projected square, the nearest; else a plot centre within 36 px. */
 function hit(scene, L, x, y) {
   let best = -1, bestD = Infinity;
@@ -267,7 +269,7 @@ function hit(scene, L, x, y) {
   return bestD < 36 ? best : -1;
 }
 
-const Outpost3D = { layout, build, wrap, panel, mount, hit, pref, setPref, stageOf, shapeOf, plotText, available, KEY, SHAPES, STAGES, RISE, PAL };
+const Outpost3D = { layout, build, wrap, panel, mount, unmount, hit, pref, setPref, stageOf, shapeOf, plotText, available, KEY, SHAPES, STAGES, RISE, PAL };
 if (typeof module !== 'undefined' && module.exports) module.exports = Outpost3D;
 if (root) root.Outpost3D = Outpost3D;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this);

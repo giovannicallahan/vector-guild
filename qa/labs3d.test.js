@@ -80,14 +80,14 @@ for (const f of files) {
       assert.ok(st.items > 0, where + ': draws something'); assert.equal(st.skipped, 0, where + ': every point is finite');
       assert.ok(scene.drawOrder().length === st.items, where + ': sorts');
       const rows = L.readRows(m, p);
-      assert.ok(rows.every(r => r[0].trim() && Number.isFinite(r[1]) && (r[2] === undefined || typeof r[2] === 'string')), where + ': readout rows are [label, finite number, unit]');
+      assert.ok(rows.every(r => r[0].trim() && (Number.isFinite(r[1]) || r[1] === null) && (r[2] === undefined || typeof r[2] === 'string') && (r[3] === undefined || typeof r[3] === 'string')), where + ': readout rows are [label, finite number or null, unit, text for null]');
       const notice = L.noticeOf(m, p);
       assert.ok(typeof notice === 'string' && notice.trim().length > 20 && !/undefined|NaN/.test(notice), where + ': a "What to notice" line');
     }
   });
 
   for (const m of all) test(`${realm}/${m.id}: opens on its own numbers, not a mission's answer`, () => {
-    const values = L.readRows(m, L.defaults(m)).map(r => r[1]);
+    const values = L.readRows(m, L.defaults(m)).map(r => r[1]).filter(Number.isFinite);
     for (const id of m.missions) for (const q of [byId.get(id), ...quests.filter(x => x.parent === id)]) for (const a of (q.answer || []).filter(Number.isFinite)) assert.ok(!values.some(v => Math.abs(v - a) <= 1e-6 * Math.max(1, Math.abs(a))), `${m.id}: a default readout equals ${q.id}'s answer ${a}; open on other numbers`);
   });
 
@@ -124,6 +124,7 @@ test('register refuses a malformed model', () => {
     ['demo', 'x', Object.assign(good(), { build: null }), /build/], ['demo', 'x', Object.assign(good(), { animate: { control: 'b', seconds: 2 } }), /animate/]];
   for (const [r, id, m, why] of bad) assert.throws(() => L.register(r, id, m), why);
   assert.throws(() => L.readRows(Object.assign(good(), { readout: () => [['a', NaN]] }), {}), /finite/);
+  assert.equal(L.readRows(Object.assign(good(), { readout: () => [['a', null, 'V', 'undefined at the charge']] }), {})[0][1], null, 'null: no value at this setting');
   assert.equal(L.conceptId({ id: 'q07c' }), 'q07'); assert.equal(L.conceptId({ id: 'q07' }), 'q07'); assert.equal(L.conceptId({ id: 'x', parent: 'q03' }), 'q03');
   assert.equal(L.format(-2.5), '−2.5'); assert.equal(L.format(1234567), '1235000'); assert.equal(L.format(1e-12), '0');
 });
