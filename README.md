@@ -1,6 +1,6 @@
 # MathCosmos for Android
 
-**Current: version 2.10.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 2.11.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
 
@@ -167,3 +167,13 @@ On phones, a lesson's explanation paragraph shows its first five lines with **Re
 
 ## Version 2.5.1
 - **Shorter mission screen on phones:** the lesson steps, worked example, common mistakes and sources are drop-downs under the explanation, and Mira's briefing shows four lines with "Read the full briefing" on narrow screens.
+
+## Version 2.11.0
+
+3D inside the realms. No missions changed; still 3,152 missions in nineteen realms.
+
+- **3D outpost.** Every realm's campaign page shows its outpost as a 3D model you can turn: one plot per sector, a building that rises as that sector's learn missions are solved, and a spire for each landmark. A "3D view / Flat view" switch keeps the earlier picture; the choice is remembered on the device.
+- **3D bench.** 41 interactive models in six realms (Linear algebra 7, Calculus 3 6, Topology 7, Mechanics 7, Electricity and magnetism 7, Waves 7). A model appears inside the missions it helps and all of a realm's models are in its Visual lab. Each has sliders, a "What to notice" line and a live readout, and opens on its own numbers, never a mission's answer.
+- Drawn on a plain canvas (`game/scene3d.js`), so it needs no WebGL, no model files and no network. Authoring guide: `docs/LABS3D.md`.
+
+Checks: the 2.10 commands, plus `node qa/scene3d.test.js`, `node qa/labs3d.test.js`, `node qa/outpost3d.test.js`.

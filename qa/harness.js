@@ -48,9 +48,18 @@ for (const file of [...SHARED.before, ...pack.scripts, ...SHARED.after]) {
   vm.runInNewContext(read(file), { window: curriculumWindow, Math });
 }
 const REALM = curriculumWindow.REALM;
-/* realm.html writes the 3D bench (scene3d.js, labs3d.js, labs3d/<id>.js) just before app.js when labs has 'scene3d' (docs/LABS3D.md). */
+/* realm.html writes Scene3D and the 3D outpost (scene3d.js, outpost3d.js) on every realm page, and the 3D bench
+   (labs3d.js, labs3d/<id>.js) as well when labs has 'scene3d' (docs/LABS3D.md), each once, just before app.js. */
 const labs3dFiles = ['scene3d.js', 'labs3d.js', `labs3d/${realm}.js`], has3d = !!REALM?.features?.labs?.includes('scene3d');
-if (has3d) for (const file of labs3dFiles) vm.runInNewContext(read(file), { window: curriculumWindow, Math });
+for (const file of ['scene3d.js', 'outpost3d.js']) vm.runInNewContext(read(file), { window: curriculumWindow, Math });
+if (has3d) for (const file of labs3dFiles.slice(1)) vm.runInNewContext(read(file), { window: curriculumWindow, Math });
+{
+  /* The loader in realm.html, run for this pack: every file once, in order, before app.js. */
+  const page = read('realm.html'), src = (page.match(/window\.VG_LABS3D=function\(\)\{[^\n]*?\};/) || [])[0], written = [];
+  assert.ok(src, 'realm.html defines VG_LABS3D');
+  const w = { REALM, VG_PACK_ID: realm }; vm.runInNewContext(src, { window: w, document: { write: t => written.push((t.match(/src="([^"]+)"/) || [])[1]) } }); w.VG_LABS3D();
+  assert.deepEqual(written, has3d ? ['scene3d.js', 'outpost3d.js', 'labs3d.js', `labs3d/${realm}.js`] : ['scene3d.js', 'outpost3d.js'], 'realm.html loads Scene3D and the 3D outpost on every realm page, Scene3D once');
+}
 assert.ok(REALM && REALM.id === realm, `the ${realm} pack sets window.REALM with id "${realm}"`);
 assert.ok(curriculumWindow.Outpost, 'outpost gameplay module loads before app');
 if (!curriculumWindow.ConceptLab) curriculumWindow.ConceptLab = { html: () => '', mount() {} };
@@ -270,6 +279,21 @@ boot.storeOver = storage => {
   const w = { VG_SEED: 0, localStorage: { getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) } };
   vm.runInNewContext(storeSource, { window: w, Math, JSON }); return w.VGSave;
 };
+/* The 3D outpost on the campaign card (outpost3d.js): one plot per sector and a toggle, with the flat picture kept
+   whole behind it; without Scene3D or outpost3d.js the card is exactly the flat one. */
+{
+  const html = boot().qa.show('campaign');
+  assert.equal((html.match(/data-op3-plot="/g) || []).length, REALM.sectors.length, 'the 3D outpost has one plot per sector');
+  assert.ok(html.includes('data-op3-view="3d"') && html.includes('data-op3-view="flat"') && html.includes('aria-pressed="true">3D view'), 'a 3D view / Flat view toggle, 3D by default');
+  assert.ok(/<div class="op3-flat" data-op3-flat hidden><svg class="outpost-scene"/.test(html) && html.includes('class="outpost-status"') && html.includes('class="construction-key"'), 'the flat picture, its status list and key are kept behind the toggle');
+  assert.ok(html.indexOf('id="begin"') < html.indexOf('data-op3'), 'the next-mission button stays above the outpost picture');
+  const without = boot(new Map(), { Outpost3D: undefined }).qa.show('campaign');
+  const S = curriculumWindow.Scene3D; delete curriculumWindow.Scene3D;
+  let noScene; try { noScene = boot().qa.show('campaign'); } finally { curriculumWindow.Scene3D = S; }
+  assert.ok(!without.includes('data-op3') && without.includes('<svg class="outpost-scene"'), 'without outpost3d.js the flat outpost is shown');
+  const ids = t => t.replace(/vg-(sky|terrain)-\d+/g, 'vg-$1'); // each picture numbers its gradients
+  assert.equal(ids(noScene), ids(without), 'without Scene3D the campaign page is the flat one, unchanged');
+}
 let forged = null, h = null, qa = null, el = null; // the linear algebra flows below share these
 if (isLA) {
   h = boot();

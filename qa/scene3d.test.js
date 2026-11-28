@@ -121,7 +121,7 @@ test('input on a stand-in canvas: drag, pinch, keys, focus and size', () => {
     addEventListener: (t, f) => { handlers[t] = f; }, removeEventListener: t => { delete handlers[t]; }, setPointerCapture() {}, closest: () => null };
   const sc = S.create(canvas, { label: 'Test view', view: { yaw: 0, pitch: 0 } });
   assert.equal(attrs['aria-label'], 'Test view'); assert.equal(attrs.tabindex, '0'); assert.equal(canvas.style.touchAction, 'none');
-  assert.equal(canvas.width, 360); assert.equal(canvas.style.height, Math.round(360 * 0.72) + 'px');
+  assert.equal(canvas.width, 360); assert.equal(canvas.style.height, Math.round(360 * 0.92) + 'px', 'narrow: nearly square');
   sc.surface((u, v) => [u, v, u * v], { nu: 4, nv: 4 }).drawNow(); assert.ok(calls.fill >= 16, 'the background and every face are painted');
   const ev = (id, x, y) => ({ pointerId: id, clientX: x, clientY: y, preventDefault() {} });
   handlers.pointerdown(ev(1, 100, 100)); handlers.pointermove(ev(1, 150, 120)); handlers.pointerup(ev(1, 150, 120));
@@ -132,6 +132,37 @@ test('input on a stand-in canvas: drag, pinch, keys, focus and size', () => {
   key('ArrowLeft'); assert.ok(near(sc.camera().yaw, -0.65)); key('-'); assert.ok(sc.camera().zoom < 2); key('Home'); assert.deepEqual(sc.camera(), { yaw: 0, pitch: 0, zoom: 1 });
   key('a'); assert.equal(prevented, 3, 'only the view keys are taken from the page');
   sc.destroy(); assert.equal(Object.keys(handlers).length, 0);
+});
+
+test('labels never overlap: the lower priority one moves or is hidden', () => {
+  const m = (t, size) => t.length * size * 0.6;
+  const at = (text, priority, px = 100, py = 100) => ({ text, size: 13, dx: 6, dy: -6, priority, px, py });
+  const out = S.placeLabels([at('∇f', 1), at('uphill', 1, 104, 102), at('P', 2, 102, 98)], m, 300, 220);
+  const boxes = out.filter(Boolean).map(o => o.box);
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j]; assert.ok(!(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]), 'no two label boxes overlap');
+  }
+  assert.ok(out[2], 'the point name (highest priority) is always shown');
+  assert.ok(out[2].x === 108 && out[2].y === 92, 'and keeps its own place');
+  const crowd = S.placeLabels(Array.from({ length: 40 }, (_, i) => at('label' + i, 0, 20, 20)), m, 120, 80);
+  assert.ok(crowd.some(x => x === null) && crowd.some(Boolean), 'with no room left, labels are hidden rather than piled up');
+  for (const o of crowd.filter(Boolean)) assert.ok(o.box[0] >= 0 && o.box[1] >= 0 && o.box[0] + o.box[2] <= 120 && o.box[1] + o.box[3] <= 80, 'inside the canvas');
+  const sc = S.create(null, { view: { yaw: 0.65, pitch: 0.45, center: [0, 0, 0], radius: 3 } });
+  sc.point([0, 0, 0], { label: 'P' }).arrow([0, 0, 0], [0.05, 0, 0], { label: 'uphill' }).arrow([0, 0, 0], [0, 0.05, 0], { label: '∇f' });
+  const lay = sc.labelLayout(); assert.ok(lay.some(l => l.text === 'P'));
+});
+
+test('the fit uses the canvas: the drawing fills most of the width', () => {
+  const sc = S.create(null, { view: { yaw: 0.65, pitch: 0.45, center: [0, 0, 0], radius: 3.2 } });
+  sc.axes({ size: 2.6 }).surface((u, v) => [u, v, (u * u + v * v) / 4], { u: [-2, 2], v: [-2, 2], nu: 8, nv: 8 });
+  const v = sc.view(), base = 0.45 * Math.min(v.width, v.height) / v.radius;
+  assert.ok(v.scale >= 0.85 * base && v.scale <= 2.2 * base, 'kept near the sphere fit');
+  let lo = Infinity, hi = -Infinity, top = Infinity, bottom = -Infinity;
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const u = -2 + i / 2, w = -2 + j / 2, p = sc.project([u, w, (u * u + w * w) / 4]); lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); top = Math.min(top, p[1]); bottom = Math.max(bottom, p[1]); }
+  assert.ok((hi - lo) / v.width > 0.6, 'the surface spans well over half the width (' + ((hi - lo) / v.width).toFixed(2) + ')');
+  assert.ok(lo >= 0 && hi <= v.width && top >= 0 && bottom <= v.height, 'and stays inside the canvas');
+  const before = sc.view().scale; sc.clear(); sc.surface((u, v) => [u, v, 0], { u: [-0.2, 0.2], v: [-0.2, 0.2], nu: 1, nv: 1 }); assert.equal(sc.view().scale, before, 'a rebuild (a slider) does not rescale');
+  assert.equal(S.fitScale({ width: 400, height: 300, radius: 2 }, null), 0.45 * 300 / 2);
 });
 
 test('a 24 × 24 surface lays out fast enough to drag', () => {

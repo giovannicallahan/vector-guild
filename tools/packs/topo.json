@@ -7,6 +7,7 @@
  "registry": {
   "part": "topo"
  },
+ "labs": ["concept","scene3d"],
  "achievements": {
   "done": "Same shape, any size",
   "master": "Every surface named"

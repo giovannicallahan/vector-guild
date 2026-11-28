@@ -15,7 +15,7 @@ const COLORS = {
 const LIMITS = { pitch: 1.45, zoomMin: 0.5, zoomMax: 4 };
 const DEFAULT_VIEW = { yaw: 0.65, pitch: 0.5, zoom: 1 };
 const LIGHT = (() => { const l = [0.35, 0.25, 0.9], n = Math.hypot(l[0], l[1], l[2]); return [l[0] / n, l[1] / n, l[2] / n]; })();
-const NO_DASH = [];
+const NO_DASH = [], NO_OFF = [0, 0];
 const finite3 = p => !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]);
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -38,15 +38,51 @@ function basis(cam, out) {
   out[6] = cp * cy; out[7] = cp * sy; out[8] = sp;
   return out;
 }
-/* Pixels per world unit, and the camera distance (mild perspective: the camera sits 4 radii from the centre). */
-const scaleOf = (view, cam) => cam.zoom * 0.45 * Math.min(view.width, view.height) / view.radius;
+/* Pixels per world unit, and the camera distance (mild perspective: the camera sits 4 radii from the centre).
+   view.fit, when a scene has measured its drawing (fitScale below), is the scale at zoom 1; without it the framed
+   sphere fills 90% of the shorter side. */
+const scaleOf = (view, cam) => cam.zoom * (view.fit > 0 ? view.fit : 0.45 * Math.min(view.width, view.height) / view.radius);
+/* The fit: the drawing's own extent on screen at the home camera, measured once (ex, ey: half-width and half-height in
+   world units, perspective included), fills FILL of the canvas each way. It is kept between 0.85 and 2.2 times the
+   sphere fit, so an odd drawing can neither vanish nor blow up. A landscape canvas then uses its width too. */
+const FILL = [0.92, 0.86];
+/* ext: [half-width, half-height] of the drawing; its middle is moved to the middle of the canvas (view.off). */
+function fitScale(view, ext) {
+  const base = 0.45 * Math.min(view.width, view.height) / view.radius;
+  if (!ext || !(ext[0] > 1e-9) || !(ext[1] > 1e-9)) return base;
+  const s = Math.min(FILL[0] * view.width / 2 / ext[0], FILL[1] * view.height / 2 / ext[1]);
+  return Number.isFinite(s) ? clamp(s, 0.85 * base, 2.2 * base) : base;
+}
+/* Labels: lay them out so none overlaps another. Each label is tried at its own offset, then above, below, left and
+   right of its point; one that fits nowhere is hidden. Higher priority first (then the order they were added), so a
+   point's name wins over an arrow's, and an arrow's over an axis name. Boxes are [x, y, w, h] with (x, y) top-left.
+   measure(text, size) gives the text width in px. Returns one entry per label: { x, y, box } or null (hidden). */
+const PAD = 3;
+function placeLabels(list, measure, width, height) {
+  const out = new Array(list.length).fill(null), placed = [];
+  const idx = list.map((_, i) => i).sort((a, b) => (list[b].priority || 0) - (list[a].priority || 0) || a - b);
+  const hits = b => placed.some(p => b[0] < p[0] + p[2] && p[0] < b[0] + b[2] && b[1] < p[1] + p[3] && p[1] < b[1] + b[3]);
+  for (const i of idx) {
+    const L = list[i]; if (!Number.isFinite(L.px) || !Number.isFinite(L.py)) continue;
+    const w = measure(L.text, L.size) + 2 * PAD, h = L.size + 2 * PAD, g = 4;
+    const tries = [[L.dx, L.dy], [-w / 2 + PAD, -h / 2 - g - 2], [-w / 2 + PAD, h / 2 + g + 2], [-w - g + PAD, 0], [g + 6, 0], [L.dx, L.dy - h - 2], [L.dx, L.dy + h + 2]];
+    /* An arrow's label tries first to sit just beyond its tip, in the direction the arrow points. */
+    if (L.ux !== undefined) tries.unshift([L.ux * (w / 2 + 6) - w / 2 + PAD, L.uy * (h / 2 + 5)]);
+    for (const [dx, dy] of tries) {
+      const x = L.px + dx, y = L.py + dy, box = [x - PAD, y - h / 2, w, h];
+      if (box[0] < 0 || box[1] < 0 || box[0] + w > width || box[1] + h > height || hits(box)) continue;
+      placed.push(box); out[i] = { x, y, box }; break;
+    }
+  }
+  return out;
+}
 /* One point to the screen: [x, y, depth]; a larger depth is further from the camera. */
 function project(p, cam, view, B) {
   B = B || basis(cam, new Array(9));
   const c = view.center || [0, 0, 0], x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2];
   const rx = x * B[0] + y * B[1] + z * B[2], uy = x * B[3] + y * B[4] + z * B[5], dz = x * B[6] + y * B[7] + z * B[8];
-  const dist = 4 * view.radius, k = dist / Math.max(dist - dz, 0.25 * dist), s = scaleOf(view, cam);
-  return [view.width / 2 + rx * k * s, view.height / 2 - uy * k * s, -dz];
+  const dist = 4 * view.radius, k = dist / Math.max(dist - dz, 0.25 * dist), s = scaleOf(view, cam), o = view.off || NO_OFF;
+  return [view.width / 2 + (rx * k - o[0]) * s, view.height / 2 - (uy * k - o[1]) * s, -dz];
 }
 
 /* ---------- geometry helpers ---------- */
@@ -99,6 +135,8 @@ function sortOrder(depths, order) {
   sortDepths = depths; order.sort(byDepth); sortDepths = null;
   return order;
 }
+const BACKING = 'rgba(16,35,46,0.82)'; // COLORS.bg, a little see-through
+const estimate = (text, size) => String(text).length * size * 0.58; // label width without a canvas (Node)
 const reducedMotion = () => { try { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
 
 /* ---------- the scene ---------- */
@@ -107,10 +145,13 @@ const reducedMotion = () => { try { return !!(root.matchMedia && root.matchMedia
            onChange(): called after the camera moves }. */
 function create(canvas, opts) {
   opts = opts || {};
+  /* opts.pitch: [min, max] for a scene that should not be seen from below (the outpost); within LIMITS. */
+  const pitchLim = Array.isArray(opts.pitch) && opts.pitch.every(Number.isFinite) ? [Math.max(-LIMITS.pitch, opts.pitch[0]), Math.min(LIMITS.pitch, opts.pitch[1])] : null;
+  const limit = c => { clampInto(c); if (pitchLim) c.pitch = clamp(c.pitch, pitchLim[0], pitchLim[1]); return c; };
   const preset = opts.view || {};
-  const home = clampCamera({ yaw: preset.yaw, pitch: preset.pitch, zoom: preset.zoom });
-  const cam = clampCamera(home);
-  let frame = preset.radius > 0 ? { center: finite3(preset.center) ? preset.center.slice() : [0, 0, 0], radius: preset.radius } : null, fitted = null;
+  const home = limit(clampCamera({ yaw: preset.yaw, pitch: preset.pitch, zoom: preset.zoom }));
+  const cam = limit(clampCamera(home));
+  let frame = preset.radius > 0 ? { center: finite3(preset.center) ? preset.center.slice() : [0, 0, 0], radius: preset.radius } : null, fitted = null, extent = null;
   const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
   const view = { width: 640, height: 440, radius: 1, center: [0, 0, 0] };
   let dpr = 1;
@@ -134,10 +175,10 @@ function create(canvas, opts) {
     let prev = vert(a);
     for (let s = 1; s <= n; s++) {
       const t = s / n, k = vert([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
-      items.push({ kind: 'seg', vi: [prev, k], color, width, dash, head: kind === 'arrow' && s === n ? (style && style.head > 0 ? +style.head : 11) : 0, bias: 0.01 });
+      items.push({ kind: 'seg', vi: [prev, k], color, width, dash, head: kind === 'arrow' && s === n ? (style && style.head > 0 ? +style.head : 11) : 0, bias: style && Number.isFinite(style.bias) ? style.bias : 0.01 });
       prev = k;
     }
-    if (style && style.label != null) sc.label(b, style.label, { color: style.color || fallback, dx: 6, dy: -6 });
+    if (style && style.label != null) { sc.label(b, style.label, { color: style.color || fallback, dx: 6, dy: -6 }); if (kind === 'arrow' && labels.length) labels[labels.length - 1].from = vert(a); }
     return sc;
   }
   sc.line = (a, b, style) => segs(a, b, style, 'line', COLORS.ivory);
@@ -148,12 +189,12 @@ function create(canvas, opts) {
   sc.point = (p, style) => {
     const k = vert(p); if (k < 0) { skipped++; return sc; }
     items.push({ kind: 'pt', vi: [k], color: colorOf(style, COLORS.lime), r: style && style.size > 0 ? +style.size : 5, bias: 0.03 });
-    if (style && style.label != null) sc.label(p, style.label, { color: style.color || COLORS.lime, dx: 8, dy: -8 });
+    if (style && style.label != null) sc.label(p, style.label, { color: style.color || COLORS.lime, dx: 8, dy: -8, priority: 2 });
     return sc;
   };
   sc.label = (p, text, style) => {
     const k = vert(p); if (k < 0) { skipped++; return sc; }
-    labels.push({ vi: k, text: String(text), color: (style && style.color) || COLORS.text, size: style && style.size > 0 ? +style.size : 13, dx: style && Number.isFinite(style.dx) ? style.dx : 6, dy: style && Number.isFinite(style.dy) ? style.dy : -6 });
+    labels.push({ vi: k, text: String(text), color: (style && style.color) || COLORS.text, size: style && style.size > 0 ? +style.size : 13, dx: style && Number.isFinite(style.dx) ? style.dx : 6, dy: style && Number.isFinite(style.dy) ? style.dy : -6, priority: style && Number.isFinite(style.priority) ? +style.priority : 1 });
     return sc;
   };
   sc.polygon = (pts, style) => {
@@ -195,7 +236,7 @@ function create(canvas, opts) {
     const s = style && style.size > 0 ? +style.size : 2, names = style && style.labels || ['x', 'y', 'z'];
     [[1, 0, 0, COLORS.x], [0, 1, 0, COLORS.y], [0, 0, 1, COLORS.z]].forEach(([x, y, z, color], i) => {
       sc.line([-x * s, -y * s, -z * s], [x * s, y * s, z * s], { color, width: 1.5, segments: 8 });
-      if (names[i]) sc.label([x * s * 1.08, y * s * 1.08, z * s * 1.08], names[i], { color, size: 14, dx: 2, dy: 4 });
+      if (names[i]) sc.label([x * s * 1.08, y * s * 1.08, z * s * 1.08], names[i], { color, size: 14, dx: 2, dy: 4, priority: 0 });
     });
     return sc;
   };
@@ -207,15 +248,17 @@ function create(canvas, opts) {
     return sc;
   };
   /* Fix the part of space the view frames. Without it, the first build is fitted and kept until Reset view. */
-  sc.frame = f => { if (f && f.radius > 0) { frame = { center: finite3(f.center) ? f.center.slice() : [0, 0, 0], radius: +f.radius }; request(); } return sc; };
+  sc.frame = f => { if (f && f.radius > 0) { frame = { center: finite3(f.center) ? f.center.slice() : [0, 0, 0], radius: +f.radius }; extent = null; request(); } return sc; };
   sc.clear = () => { V.length = 0; items.length = 0; labels.length = 0; skipped = 0; bmin.fill(Infinity); bmax.fill(-Infinity); return sc; };
   sc.stats = () => ({ verts: V.length / 3, items: items.length, polygons: items.filter(i => i.kind === 'poly').length, lines: items.filter(i => i.kind === 'seg').length, points: items.filter(i => i.kind === 'pt').length, labels: labels.length, skipped });
   sc.camera = () => ({ yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom });
-  sc.setCamera = c => { Object.assign(cam, c); clampInto(cam); request(); if (opts.onChange) opts.onChange(); return sc; };
-  sc.orbit = (dyaw, dpitch) => { cam.yaw += dyaw || 0; cam.pitch += dpitch || 0; clampInto(cam); request(); if (opts.onChange) opts.onChange(); return sc; };
+  sc.setCamera = c => { Object.assign(cam, c); limit(cam); request(); if (opts.onChange) opts.onChange(); return sc; };
+  sc.orbit = (dyaw, dpitch) => { cam.yaw += dyaw || 0; cam.pitch += dpitch || 0; limit(cam); request(); if (opts.onChange) opts.onChange(); return sc; };
   sc.zoomBy = f => { if (f > 0) { cam.zoom *= f; clampInto(cam); request(); if (opts.onChange) opts.onChange(); } return sc; };
-  sc.resetView = () => { Object.assign(cam, home); fitted = null; request(); if (opts.onChange) opts.onChange(); return sc; };
-  sc.view = () => { prepare(); return { width: view.width, height: view.height, radius: view.radius, center: view.center.slice() }; };
+  sc.resetView = () => { Object.assign(cam, home); fitted = null; extent = null; request(); if (opts.onChange) opts.onChange(); return sc; };
+  sc.view = () => { prepare(); return { width: view.width, height: view.height, radius: view.radius, center: view.center.slice(), scale: scaleOf(view, cam) }; };
+  /* Lay the labels out as paint does (for tests): one { text, box } per shown label. */
+  sc.labelLayout = measure => { layout(); return placeLabels(labelInputs(), measure || estimate, view.width, view.height).map((p, i) => p && { text: labels[i].text, box: p.box }).filter(Boolean); };
   sc.project = p => { prepare(); return project(p, cam, view, basis(cam, B)); };
 
   function prepare() {
@@ -225,13 +268,28 @@ function create(canvas, opts) {
       return (fitted = { center: c, radius: r > 1e-9 ? r : 1 });
     })() : { center: [0, 0, 0], radius: 1 });
     view.center = f.center; view.radius = f.radius;
+    /* Measured once, on the first drawing at the home camera, and kept (sliders do not rescale) until Reset view or a
+       new frame. Perspective is taken at the home zoom, so a point near the camera counts as wider. */
+    if (!extent && V.length) {
+      const H = basis(home, new Array(9)), c = view.center, dist = 4 * view.radius, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+      for (let k = 0; k < V.length; k += 3) {
+        const x = V[k] - c[0], y = V[k + 1] - c[1], z = V[k + 2] - c[2], dz = x * H[6] + y * H[7] + z * H[8], kk = dist / Math.max(dist - dz, 0.25 * dist);
+        const sx = (x * H[0] + y * H[1] + z * H[2]) * kk, sy = (x * H[3] + y * H[4] + z * H[5]) * kk;
+        if (sx < lo[0]) lo[0] = sx; if (sx > hi[0]) hi[0] = sx; if (sy < lo[1]) lo[1] = sy; if (sy > hi[1]) hi[1] = sy;
+      }
+      /* The drawing's middle goes to the middle of the canvas, but never further than a quarter radius from the centre. */
+      const q = 0.25 * view.radius, off = [clamp((lo[0] + hi[0]) / 2, -q, q), clamp((lo[1] + hi[1]) / 2, -q, q)];
+      extent = { ext: [Math.max(hi[0] - off[0], off[0] - lo[0]), Math.max(hi[1] - off[1], off[1] - lo[1])], off };
+    }
+    view.fit = extent ? fitScale(view, extent.ext) / (home.zoom || 1) : 0;
+    view.off = extent ? extent.off : NO_OFF;
   }
   /* Project every vertex once, then give each item the mean depth of its vertices less a small bias (lines and points
      sit just in front of the face they lie on), and sort. No allocation unless the scene grew. */
   function layout() {
     prepare(); basis(cam, B);
     const n = V.length / 3; if (PX.length < n * 3) PX = new Float64Array(n * 3 + 96);
-    const c = view.center, dist = 4 * view.radius, s = scaleOf(view, cam), w2 = view.width / 2, h2 = view.height / 2;
+    const c = view.center, dist = 4 * view.radius, s = scaleOf(view, cam), o = view.off || NO_OFF, w2 = view.width / 2 - o[0] * s, h2 = view.height / 2 + o[1] * s;
     for (let k = 0, o = 0; k < n; k++, o += 3) {
       const x = V[o] - c[0], y = V[o + 1] - c[1], z = V[o + 2] - c[2];
       const dz = x * B[6] + y * B[7] + z * B[8], kk = dist / Math.max(dist - dz, 0.25 * dist) * s;
@@ -282,13 +340,25 @@ function create(canvas, opts) {
       }
     }
     ctx.setLineDash(NO_DASH); ctx.textBaseline = 'middle';
+    const measure = (text, size) => { ctx.font = `600 ${size}px "DM Sans", sans-serif`; return ctx.measureText(text).width; };
+    const spots = placeLabels(labelInputs(), measure, view.width, view.height);
     for (let i = 0; i < labels.length; i++) {
-      const L = labels[i], x = PX[L.vi * 3] + L.dx, y = PX[L.vi * 3 + 1] + L.dy;
-      ctx.font = `600 ${L.size}px "DM Sans", sans-serif`;
-      ctx.lineWidth = 3; ctx.strokeStyle = COLORS.bg; ctx.strokeText(L.text, x, y); // keeps text readable over the mesh
-      ctx.fillStyle = L.color; ctx.fillText(L.text, x, y);
+      const L = labels[i], at = spots[i]; if (!at) continue; // no room: a lower-priority label gives way
+      const b = at.box;
+      ctx.fillStyle = BACKING; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(b[0], b[1], b[2], b[3], 4); else ctx.rect(b[0], b[1], b[2], b[3]);
+      ctx.fill(); // a dark backing keeps the text readable over a surface
+      ctx.font = `600 ${L.size}px "DM Sans", sans-serif`; ctx.fillStyle = L.color; ctx.fillText(L.text, at.x, at.y);
     }
     if (!wasVisible) { wasVisible = true; if (visibleOnce) { const f = visibleOnce; visibleOnce = null; f(); } }
+  }
+  /* An arrow's label also gets the arrow's direction on screen, so it can sit beyond the tip instead of on the shaft. */
+  function labelInputs() {
+    return labels.map(L => {
+      const o = { text: L.text, size: L.size, dx: L.dx, dy: L.dy, priority: L.priority, px: PX[L.vi * 3], py: PX[L.vi * 3 + 1] };
+      if (L.from >= 0) { const ux = o.px - PX[L.from * 3], uy = o.py - PX[L.from * 3 + 1], n = Math.hypot(ux, uy); if (n > 4) { o.ux = ux / n; o.uy = uy / n; } }
+      return o;
+    });
   }
   function request() {
     if (pending) return;
@@ -320,7 +390,10 @@ function create(canvas, opts) {
   function resize() {
     if (!ctx) return;
     const w = Math.round(canvas.clientWidth || 0); if (!w) return;
-    const h = Math.round(Math.min(Math.max(w * 0.72, 220), 460));
+    /* Narrow (a phone): nearly square, so a model is not a thin strip; wider: 0.72 of the width. Never taller than
+       about 70% of the window, so the controls stay in reach. opts.aspect overrides the ratio. */
+    const vh = root.innerHeight > 0 ? root.innerHeight : 800, ratio = opts.aspect > 0 ? +opts.aspect : w < 560 ? 0.92 : 0.72;
+    const h = Math.round(Math.min(Math.max(w * ratio, 220), 460, Math.max(220, vh * 0.7)));
     dpr = Math.min(2, root.devicePixelRatio || 1);
     if (view.width !== w || view.height !== h || canvas.width !== Math.round(w * dpr)) {
       view.width = w; view.height = h; canvas.style.height = h + 'px';
@@ -375,7 +448,7 @@ function create(canvas, opts) {
   return sc;
 }
 
-const Scene3D = { create, mesh, normal, shade, project, basis, clampCamera, sortOrder, reducedMotion, COLORS, LIMITS, DEFAULT_VIEW, LIGHT };
+const Scene3D = { create, mesh, normal, shade, project, basis, clampCamera, sortOrder, reducedMotion, placeLabels, fitScale, COLORS, LIMITS, DEFAULT_VIEW, LIGHT };
 if (typeof module !== 'undefined' && module.exports) module.exports = Scene3D;
 if (root) root.Scene3D = Scene3D;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this);

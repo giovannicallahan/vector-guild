@@ -5,6 +5,7 @@
  "description": "Oscillations, travelling waves, sound, light, interference and diffraction, taught at the Kepler outpost.",
  "about": "Waves realm (\"Waves: sound and light\"): oscillations, travelling waves, superposition, sound, light, interference and\ndiffraction, for an adult who has finished Foundations, Calculus 1 and Mechanics and nothing more. Same Kepler outpost, now\nlistening and looking: the Signal Ridge. Mira is still the mentor. The concept plan is docs/plans/WAVES-PLAN.md.",
  "registry": {"part": "waves"},
+ "labs": ["concept","scene3d"],
  "achievements": {"done": "Perfect pitch", "master": "Interference pattern"},
  "chapters": [
   {

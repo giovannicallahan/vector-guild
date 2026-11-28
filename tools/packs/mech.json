@@ -15,6 +15,7 @@
   {"name":"Energy and momentum","blurb":"Stored energy, energy that is kept, collisions and the centre of mass.","tier":"Advanced","size":5,"sector":{"name":"Docking Ring","purpose":"bring cargo pods together safely"},"landmark":{"name":"Docking ring","glyph":"torus-ring"}},
   {"name":"Spin and orbit","blurb":"Rotation, torque, angular momentum and the gravity that holds a satellite up.","tier":"Advanced","size":6,"sector":{"name":"Flywheel Vault","purpose":"keep the flywheels and satellites turning"},"landmark":{"name":"Orbit beacon","glyph":"beacon"}}
  ],
+ "labs": ["concept","scene3d"],
  "landmarkCost": 4,
  "ranks": ["APPRENTICE","SURVEYOR","SLED MARSHAL","BALLISTICIAN","RIGGER","POWER ENGINEER","DOCKING OFFICER","ORBIT PLANNER","MASTER OF MOTION"],
  "source": {"pattern":"OpenStax","label":"OpenStax","book":"OpenStax University Physics Volume 1","url":"https://openstax.org/books/university-physics-volume-1/pages/<section-slug>","example":"OpenStax University Physics Volume 1 — 3.4 Motion with Constant Acceleration"},

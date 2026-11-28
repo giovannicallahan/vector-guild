@@ -60,7 +60,7 @@ window.REALM = {
  tierXp: { Basic: 100, Intermediate: 150, Advanced: 200 },
  /* Every mission cites at least one source whose title matches publisherPattern (Jiří Lebl, Basic Analysis: Introduction to Real Analysis; Hitchman, Geometry with an Introduction to Cosmic Topology; Wikibooks, Topology); qa/harness.js checks it. */
  sourceRule: { publisherPattern: /LibreTexts|Wikibooks/, label: 'LibreTexts or Wikibooks' },
- features: { workshop: false, contracts: false, board: false, docking: false, handson: false, labs: ['concept'] },
+ features: { workshop: false, contracts: false, board: false, docking: false, handson: false, labs: ['concept', 'scene3d'] },
  mentor: {
   name: 'Mira', role: 'field engineer', cardEyebrow: 'MIRA / YOUR FIELD ENGINEER',
   opening: (q, purpose) => `I’m Mira. Every cable, panel and dome in the Shape Lab changes its measurements when we bend it, and we have to ${purpose}. Your task is “${q.title}.” ${q.brief} The idea we need: ${q.topic}.`,

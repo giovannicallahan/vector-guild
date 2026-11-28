@@ -31,7 +31,7 @@ Points are `[x, y, z]`. Every method returns `scene`, so calls chain. A point th
 
 | Call | Style keys (all optional) |
 |---|---|
-| `scene.line(a, b, style)` | `color`, `alpha`, `width` (px, 1.5), `dash` (e.g. `[4, 4]`), `segments` (4), `label` |
+| `scene.line(a, b, style)` | `color`, `alpha`, `width` (px, 1.5), `dash` (e.g. `[4, 4]`), `segments` (4), `label`, `bias` (0.01; raise it for a line lying on a biased plane) |
 | `scene.arrow(from, to, style)` | as line, plus `head` (px, 11); width 2.5. A zero arrow draws a point |
 | `scene.point(p, style)` | `color`, `alpha`, `size` (radius px, 5), `label` |
 | `scene.label(p, text, style)` | `color`, `size` (px, 13), `dx`, `dy` (px offset, 6 and −6). Labels draw on top of everything |

@@ -60,7 +60,7 @@ window.REALM = {
  ],
  tiers: ['Basic', 'Intermediate', 'Advanced'],
  sourceRule: { publisherPattern: /MIT OpenCourseWare/, label: 'MIT OpenCourseWare' },
- features: { workshop: true, contracts: true, board: true, docking: true, handson: true, labs: ['concept', 'vector3d', 'graph2d'] },
+ features: { workshop: true, contracts: true, board: true, docking: true, handson: true, labs: ['concept', 'vector3d', 'graph2d', 'scene3d'] },
  mentor: {
   name: 'Mira', role: 'field engineer', cardEyebrow: 'MIRA / YOUR FIELD ENGINEER',
   opening: (q, purpose) => `I’m Mira, your field engineer. We need to ${purpose}. Your assignment is “${q.title}.” ${q.brief} Use ${q.topic.toLowerCase()} to check the design before we install it.`,

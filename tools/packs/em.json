@@ -5,6 +5,7 @@
  "description": "Charges, fields, circuits, magnetism and light, taught at the Kepler outpost.",
  "about": "Electricity and magnetism realm (\"Electricity and magnetism: fields\"): charges, fields, potentials, circuits, magnetism\nand induction, for an adult who has finished Foundations, Calculus 1, Calculus 2 and Mechanics. Same Kepler outpost, now making\nits own power: the Power Hall. Mira is still the mentor. The concept plan is docs/plans/EM-PLAN.md.",
  "registry": {"part":"em"},
+ "labs": ["concept","scene3d"],
  "achievements": {"done":"Closed circuit","master":"Maxwell's heir"},
  "chapters": [
   {"name":"Charges and fields","blurb":"Charge, Coulomb's law, the electric field and the field of a charged rod.","tier":"Basic","size":6,"sector":{"name":"Panel Field","purpose":"keep charged dust from clinging to the solar panels"},"landmark":{"name":"Dust shield","glyph":"solar-field"}},
