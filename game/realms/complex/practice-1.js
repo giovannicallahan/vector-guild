@@ -112,8 +112,8 @@ mk({
 });
 
 mk({
- id: 'q01d', parent: 'q01', kind: 'challenge', title: 'The three-stage relay',
- brief: 'A test pulse crosses three relay stages in a row at the end of the mast, and the log needs the pulse that comes out of the last one.',
+ id: 'q01d', parent: 'q01', kind: 'challenge', title: 'The two-stage relay',
+ brief: 'A test pulse crosses two relay stages in a row at the end of the mast, and the log needs the pulse that comes out of the last one.',
  labels: ['Re of the final signal', 'Im of the final signal'], tolerance: 0.01,
  gl: [['Re(zu)'], ['Im(zu)'], ['Re of the final signal'], ['Im of the final signal']]
 }, {
@@ -121,7 +121,7 @@ mk({
  canonical: { a: 2, b: 3, c: 4, d: -5, e: -3, f: 1 },
  draw: R => pick(() => ({ a: R.nz(-7, 7), b: R.nz(-7, 7), c: R.nz(-7, 7), d: R.nz(-7, 7), e: R.nz(-7, 7), f: R.nz(-7, 7) }), p => { const [x, y] = mul(p.a, p.b, p.c, p.d); return x !== 0 && y !== 0; }, { a: 2, b: 3, c: 4, d: -5, e: -3, f: 1 }),
  build: ({ a, b, c, d, e, f }) => { const [pr, pi] = mul(a, b, c, d), [re, im] = mul(pr, pi, e, f); return {
-  prompt: `A test pulse z = ${cx(a, b)} crosses three relay stages in turn. Stage one multiplies it by u = ${cx(c, d)}, and stage two multiplies the result by v = ${cx(e, f)}. The pulse that comes out is z × u × v, and it does not matter which two you multiply first. Enter the real part and the imaginary part of the final signal (type them without commas).`,
+  prompt: `A test pulse z = ${cx(a, b)} crosses two relay stages in turn. Stage one multiplies it by u = ${cx(c, d)}, and stage two multiplies the result by v = ${cx(e, f)}. The pulse that comes out is z × u × v, and it does not matter which two you multiply first. Enter the real part and the imaginary part of the final signal (type them without commas).`,
   answer: [re, im],
   hints: ['Do the multiplications one at a time: first z × u, then multiply that result by v. Each time, multiply every part by every part and replace i² by −1.', 'After each product, collect the real terms into one number and the i terms into another before you start the next product.'],
   solution: `First z × u: ${prodText(a, b, c, d)}. ${prodSum(a, b, c, d)}. Now multiply that by v: ${prodText(pr, pi, e, f)}. ${prodSum(pr, pi, e, f)}. So the final signal is ${cx(re, im)}: real part ${n(re)}, imaginary part ${n(im)}.`,
