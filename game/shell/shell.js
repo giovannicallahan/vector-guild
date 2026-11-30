@@ -604,7 +604,7 @@ function startMap(flashIn){
   phase='map';mapT=clock;mapFlash=!!flashIn;if(!mapFlash)flash.style.opacity='0';tunnel.visible=false;map.visible=true;stars.visible=true;scene.fog.density=0.0035;
   camera.fov=58;camera.updateProjectionMatrix();
   hint.textContent=narrow&&narrow.matches?'Drag to turn. Tap a realm.':'Drag to turn the map. Pick a realm.';
-  var skip=$('vg-skip'),hadFocus=document.activeElement===skip;skip.hidden=true;$('vg-replay').hidden=reduced;listBtn.hidden=false;
+  var skip=$('vg-skip'),hadFocus=document.activeElement===skip;skip.hidden=true;$('vg-replay').hidden=reduced;listBtn.hidden=mapMode;/* opened from the home page: its "List view" button (#vg-homebtn) goes back to the cards */
   REALMS.forEach(function(r){var n=nodes[r.node];n.btn.hidden=false;n.dy=null});
   layoutMap();
   if(hadFocus){var f=nodes[REALMS[0]&&REALMS[0].node];if(f)f.btn.focus({preventScroll:true})}

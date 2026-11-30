@@ -248,6 +248,9 @@ check(() => {
   assert.match(shellSrc, /listBack\.hidden=contextLost/);
   /* The home view hides the list; the map must unhide it, or "List view" covers an inert stage with nothing (2.11.1 froze here). */
   assert.match(shellSrc, /function startMap\(flashIn\)\{[\s\S]*?list\.hidden=false;\s*phase='map'/);
+  /* Opened from the home page, the map offers one way back, to the cards with the 3D icons: the plain list button stays hidden. */
+  assert.match(shellSrc, /listBtn\.hidden=mapMode;/);
+  assert.match(fs.readFileSync(path.join(__dirname,'..','game','index.html'),'utf8'), /id="vg-homebtn" type="button" hidden>List view</);
 }, 'list overlay guards');
 
 check(() => {
