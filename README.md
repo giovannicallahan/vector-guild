@@ -1,6 +1,6 @@
 # MathCosmos for Android
 
-**Current: version 2.11.1, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 2.11.2, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
 
@@ -184,3 +184,7 @@ Two mission prompts corrected after a full audit of all 3,152 missions. No answe
 
 - **Real analysis, "limit of the readings" (practice):** the prompt now shows the number the readings settle toward, which the answer needs.
 - **Complex numbers, "The two-stage relay" (practice):** the title, briefing and prompt now say two relay stages, matching the calculation.
+
+## Version 2.11.2
+
+One fix. Opening the 3D star map from the home page and then choosing "List view" left a frozen-looking screen: the map paused but the realm list stayed hidden. The list now shows.
