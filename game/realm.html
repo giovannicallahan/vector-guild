@@ -6,4 +6,4 @@
 /* Every realm page gets Scene3D and the 3D outpost (outpost3d.js), once, just before app.js once pack.js has run; a pack whose REALM.features.labs has 'scene3d' also gets the 3D bench and its own models (docs/LABS3D.md). */
 window.VG_LABS3D=function(){var R=window.REALM,l=R&&R.features&&R.features.labs||[],seen={},files=['scene3d.js','outpost3d.js'];if(!(l.indexOf('scene3d')<0))files=files.concat(['scene3d.js','labs3d.js','labs3d/'+window.VG_PACK_ID+'.js']);files.forEach(function(f){if(seen[f])return;seen[f]=1;document.write('<script src="'+f+'"><\/script>')})};
 (function(){var pack=window.VG_PACK_ID&&window.VG_PACKS[window.VG_PACK_ID];if(!pack)return;var shared=window.VG_REALM_SHARED||{};(shared.before||[]).concat(pack.scripts,shared.after||[],'app.js').forEach(function(f){if(f==='app.js')document.write('<script>VG_LABS3D()<\/script>');document.write('<script src="'+f+'"><\/script>')})})();
-</script><script src="install.js"></script><script src="life.js"></script></body></html>
+</script><script src="signkey.js"></script><script src="install.js"></script><script src="life.js"></script></body></html>
