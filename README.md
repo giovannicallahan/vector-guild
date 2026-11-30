@@ -1,6 +1,6 @@
 # MathCosmos for Android
 
-**Current: version 2.11.3, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 2.11.4, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
 
@@ -192,3 +192,7 @@ One fix. Opening the 3D star map from the home page and then choosing "List view
 ## Version 2.11.3
 
 On the 3D star map opened from the home page, "List view" now goes back to the realm cards with the turning 3D icons (it replaces the "Home" button there). The plain list without icons is kept only for devices where 3D cannot run.
+
+## Version 2.11.4
+
+Number answer boxes show a "+/−" key while you type. It adds or removes the minus sign, for phone number pads that have no minus key. It appears on missions, checks, drills, the daily review and the five-minute run.
