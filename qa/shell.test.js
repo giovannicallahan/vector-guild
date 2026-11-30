@@ -246,6 +246,8 @@ check(() => {
   assert.match(shellSrc, /function openList\(auto\)\{[\s\S]*?setStageInert\(true\)/);
   assert.match(shellSrc, /closeList=function\(\)\{\s*if\(!listOverlay\|\|contextLost\)return;[\s\S]*?setStageInert\(false\)/);
   assert.match(shellSrc, /listBack\.hidden=contextLost/);
+  /* The home view hides the list; the map must unhide it, or "List view" covers an inert stage with nothing (2.11.1 froze here). */
+  assert.match(shellSrc, /function startMap\(flashIn\)\{[\s\S]*?list\.hidden=false;\s*phase='map'/);
 }, 'list overlay guards');
 
 check(() => {

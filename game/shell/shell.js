@@ -599,6 +599,8 @@ function startMap(flashIn){
     if(move){var h1=document.getElementById('vgh-title');if(h1)h1.focus({preventScroll:true})}
     return;
   }
+  /* The home view hides the list (showHome); the map needs it back, as its "List view" and its screen-reader copy. */
+  list.hidden=false;
   phase='map';mapT=clock;mapFlash=!!flashIn;if(!mapFlash)flash.style.opacity='0';tunnel.visible=false;map.visible=true;stars.visible=true;scene.fog.density=0.0035;
   camera.fov=58;camera.updateProjectionMatrix();
   hint.textContent=narrow&&narrow.matches?'Drag to turn. Tap a realm.':'Drag to turn the map. Pick a realm.';
