@@ -1,0 +1,38 @@
+/* Mission finder on the home page. Keep the regular realm grid in the same scrolling layer. */
+.vgf{min-width:0;margin-top:4px}
+.vgf-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,28%);gap:10px}
+.vgf-field{min-width:0;position:relative}
+.vgf-field:before,.vgf-field:after{content:'';position:absolute;pointer-events:none}
+.vgf-field:before{top:calc(50% - 9px);left:15px;width:11px;height:11px;border:2px solid var(--cyan);border-radius:50%}
+.vgf-field:after{top:calc(50% + 5px);left:26px;width:8px;height:2px;background:var(--cyan);transform:rotate(45deg)}
+.vgf-input,.vgf-realm,.vgf-more{display:block;color-scheme:dark;width:100%;min-width:0;min-height:48px;padding:10px 12px;
+  font:16px/1.4 var(--body);color:var(--ivory);border:1px solid #5d7374;background:#102025;border-radius:6px}
+.vgf-input{padding-left:44px}
+.vgf-input::placeholder{color:#b8c7be;opacity:1}
+.vgf-realm{cursor:pointer;text-overflow:ellipsis}
+.vgf-input:focus,.vgf-realm:focus{outline:2px solid var(--cyan);outline-offset:2px}
+.vgf-head{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.vgf-count{font-size:14px;color:#c5d2c9}
+.vgf-clear{flex:none;background:none;border:0;padding:0 2px;color:var(--cyan);min-height:44px;
+  font:600 14px var(--body);text-decoration:underline;text-underline-offset:4px}
+.vgf-results{list-style:none;margin:0;padding:0}
+.vgf-row{border-bottom:1px solid var(--line)}
+.vgf-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;
+  padding:13px 12px;color:var(--ivory);text-decoration:none;border-radius:4px}
+.vgf-link:hover,.vgf-link:focus-visible{background:var(--panel2)}
+.vgf-body{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.vgf-id,.vgf-state{font:700 12px/1.4 var(--mono);letter-spacing:.55px;text-transform:uppercase}
+.vgf-id{color:#acc1bf}
+.vgf-topic{font:600 17px/1.25 var(--display)}
+.vgf-title{font:14px/1.35 var(--body);color:#c5d2c9}
+.vgf-state{flex:none}
+.vgf-solved{color:var(--lime)}
+.vgf-ready{color:var(--cyan)}
+.vgf-preview{color:var(--amber)}
+.vgf-more{margin-top:12px;font-size:14px;font-weight:700;color:var(--cyan)}
+.vgf-more:hover{border-color:var(--cyan)}
+@media(max-width:600px){
+  .vgf-controls{grid-template-columns:minmax(0,1fr);gap:8px}
+  .vgf-link{gap:8px;padding:12px 4px}
+  .vgf-head{gap:8px}
+}

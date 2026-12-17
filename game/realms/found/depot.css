@@ -1,0 +1,33 @@
+/* Interactive stations share a frame and button hierarchy with the rivet crane. */
+.mc-depot-lab{max-width:730px;margin:16px 0 28px;scroll-margin:12px}
+.mc-lab-nav,.mc-sim-controls{display:flex;gap:6px}
+.mc-sim,.mc-work{border:1px solid #41575a;border-radius:12px;overflow:hidden;background:#17282d}
+.mc-lab-nav{border-bottom:1px solid #446166;margin-bottom:14px;gap:0}
+.mc-lab-nav button,.mc-sim-controls button{font:600 14px/1.3 'Space Grotesk',sans-serif;min-height:46px;min-width:0;flex:1;color:var(--ivory);cursor:pointer}
+.mc-lab-nav button{border:0;border-bottom:3px solid transparent;background:none;padding:10px 2px}
+.mc-lab-nav button[aria-pressed=true]{color:var(--lime);border-color:currentColor}
+.mc-lab-nav button:hover,.mc-sim-controls button:not(:disabled):hover{background:#2e4247}
+.mc-station-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mc-station-head h3{margin:0;letter-spacing:-.3px;font-size:20px}
+.mc-station-head .secondary{padding:8px 12px;font-size:13px;min-height:44px}
+.mc-sim-question{padding:13px 14px;font-size:16px;line-height:1.45;color:var(--ivory)}
+.mc-sim-world{background:#0e1a26;overflow:hidden}
+.mc-sim-world>svg{display:block;width:100%;height:auto}
+.mc-sim-controls{padding:11px 11px 0}
+.mc-sim-controls button{border:1px solid #4e696a;background:#223438;border-radius:7px;padding:8px 3px;color:#c9dfd9}
+.mc-sim-controls button:disabled{opacity:.48;cursor:default}
+.mc-sim-controls button[aria-pressed=true],.mc-sim-controls button[aria-pressed=true]:hover{border-color:var(--lime);background:#304243;color:#e2f9a4;opacity:1}
+.mc-sim-controls button b{display:block;color:inherit;font:bold 16px/1.35 ui-monospace,monospace;letter-spacing:-.6px}
+.mc-sim-caption{padding:12px 14px;color:#c4dcdb;font-size:15px;line-height:1.4;min-height:4.4em}
+.mc-sim-done .mc-sim-caption{font-weight:600;color:var(--lime);white-space:pre-wrap}
+.mc-work{margin:10px 0}
+.mc-work summary{cursor:pointer;color:var(--cyan);padding:13px 16px;min-height:44px}
+.mc-work p{padding:0 16px 14px;margin:0;font-size:17px}
+.mc-lab-nav button:focus-visible,.mc-sim-controls button:focus-visible,.mc-work summary:focus-visible{outline:2px solid var(--cyan);outline-offset:-3px}
+@media(max-width:500px){
+  .mc-sim-controls{padding:8px 7px 0;gap:5px}
+  .mc-sim-controls button{font-size:12px}
+  .mc-sim-controls button b{font-size:14px}
+  .mc-sim-question,.mc-sim-caption{padding:10px 11px;font-size:15px}
+  .mc-lab-nav button{font-size:13px}
+}

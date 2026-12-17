@@ -250,6 +250,7 @@ function boot(storage = new Map(), page = {}) {
   /* The dialog keeps its listeners, so a test can close it as the browser would (closeDialog fires "close"). */
   const dialogListeners = {};
   const dialog = element('#dialog'); dialog.showModal = () => {}; dialog.close = () => {}; dialog.addEventListener = (type, fn) => { dialogListeners[type] = fn; };
+  dialog.fire = (type, event) => dialogListeners[type]?.(event);
   const document = {
     querySelector: s => s === '#content' ? content : s === '#dialog' ? dialog : s === '#dialog-content' ? dc :
       s === '#mission-stage' ? stage : s === '#guided' ? guided : element(s),

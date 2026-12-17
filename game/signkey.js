@@ -13,7 +13,7 @@ root.VGSignKey={flip:flip};
 var doc=root.document;if(!doc||!doc.addEventListener)return;
 
 var btn=null,target=null,hideTimer=0;
-function wanted(e){return !!e&&e.tagName==='INPUT'&&!e.disabled&&!e.readOnly&&(e.getAttribute('inputmode')==='decimal'||e.getAttribute('inputmode')==='numeric')}
+function wanted(e){return !!e&&e.tagName==='INPUT'&&!e.disabled&&!e.readOnly&&e.getAttribute('data-no-sign')!=='true'&&(e.getAttribute('inputmode')==='decimal'||e.getAttribute('inputmode')==='numeric')}
 function make(){
   var b=doc.createElement('button');b.type='button';b.id='vg-signkey';b.textContent='+/−';
   b.setAttribute('aria-label','Make the number negative or positive');
@@ -34,11 +34,12 @@ function place(){
   if(!btn||!target)return;
   if(!target.isConnected){hide();return}
   var r=target.getBoundingClientRect(),w=btn.offsetWidth||44,h=36;
-  /* Wide box: over its right end. Narrow box: just above its right corner, so the digits stay visible. */
-  var inside=r.width>=150,top=inside?r.top+(r.height-h)/2:r.top-h-4,left=r.right-w-(inside?4:0);
+  /* Answer grids reserve space on the right. On other narrow fields keep the key outside. */
+  var inside=r.width>=150||(r.width>=108&&target.closest?.('.answer-grid')),top=inside?r.top+(r.height-h)/2:r.top-h-4,left=r.right-w-(inside?4:0);
   if(top<4)top=r.bottom+4;
   btn.style.top=Math.round(top)+'px';btn.style.left=Math.round(Math.max(4,left))+'px';
 }
+root.VGSignKey.place=place;
 function show(input){
   clearTimeout(hideTimer);target=input;
   if(!btn)btn=make();

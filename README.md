@@ -1,8 +1,53 @@
 # MathCosmos for Android
 
-**Current: version 2.12.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 4.2.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.2
+
+[Play online](https://giovannicallahan.github.io/vector-guild/)
+
+- **Home.** Your next mission fills the top as a mission deck: its realm's shape turning in 3D, your progress and one Play button. The Supply Depot stations and quick methods sit under it. The daily review and the five-minute run are two small tiles, and every realm is a tile in its own colour.
+- **Game feel.** Sound effects (made on the device, no files), a combo for right answers in a row with a little bonus stardust, and vibration. Switches for sound and vibration are in Save & settings. Vibration uses the phone's own touch feedback and needs no permission.
+- **Pictures.** Every concept has its own picture, 701 in all (`docs/PICTURES.md`). Tips about a wrong size now fit the numbers on the page.
+- **Logo.** A ringed planet with a pi, drawn everywhere from `tools/make-icons.py`.
+
+## MathCosmos 4.1
+
+[Play online](https://giovannicallahan.github.io/vector-guild/) · [Signed Android release](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.1.0)
+
+- Lessons and questions start at the top. Solving a mission keeps your reading position. Tap **Rewards** to visit the outpost scene or **Next** to continue.
+- Tap an answer box to bring it above the keypad. The label and nearby question stay with it when space allows. Use the keyboard’s Next key to move between fields. Long questions still scroll.
+- Each of the 788 concepts has a **Quick method** with a worked example. Practice missions use the method for their parent concept. Open [Square roots](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&method=q31) or [Percentages](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&method=q11) from Home to step through ten examples without changing your progress.
+- Install over the signed 3.0 or 4.0 series to keep your save. The APK uses the same signing certificate and save format.
+
+When editing examples in `game/methods/`, run `node qa/methods.test.js` and rebuild the offline cache with `node tools/build-sw.js`. Run `node qa/reading.test.js` and `node qa/routes.test.js` to check keyboard positioning and navigation.
+
+## MathCosmos 4.0
+
+[Play online](https://giovannicallahan.github.io/vector-guild/) · [Android release](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.0.1)
+
+**4.0.1 fix.** Switching from Total rivets to Hundreds keeps the mission open and preserves the typed total. Both rivet counts use the full width of their answer boxes. In all realms, a tap must start and end outside the dialog to dismiss it from the backdrop.
+
+- **Supply Depot.** The first four Foundations lessons are playable. Load [rivets](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=rivets), land the [shuttle](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=shuttle), stock [water racks](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=racks) and [pack rations](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=boxing). Free play uses separate numbers and keeps your XP, stars and campaign place intact.
+- **Find a mission.** Search 788 lessons offline by topic, title, realm or mission ID. Locked lessons open for reading. The realm still checks prerequisites before granting access.
+- **Review.** Home shows the next available lesson, open notebook entries and due reviews across realms. Pass a fresh drill to close an open note. The existing v2 save format and backups carry over.
+- **Android.** Install over the signed 3.0.0 release to keep local progress. Users of older development APKs should export a backup before uninstalling, install the release APK and restore the backup.
+
+After editing missions, run `node tools/build-catalog.js` followed by `node tools/build-sw.js`. Check the index with `node tools/build-catalog.js --check`. The station, search, routing, home and offline tests live in `qa/`.
+
+## MathCosmos 3.0
+
+[Play MathCosmos](https://giovannicallahan.github.io/vector-guild/index.html) · [Try the 2,266-rivet example](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=rivets)
+
+- **Start first mission** opens the Foundations supply crane. Count the shipment and try sending the hundreds digit, tens or hundreds. The crane and grids respond to each attempt. You can also type both answers. The campaign uses your saved numbers and awards progress through the usual checker.
+- **Continue** reopens an unfinished mission or picks the next available one. The campaign, realm picker, star map and intro remain available separately. Open **Menu** on a small screen for the other realm tools.
+- **Visual lab** in Foundations includes a repeatable 2,266-rivet shipment. Try sending 2, 20 and 200 to compare the loads. This example awards no XP and keeps your place in the campaign.
+
+Run `node qa/rivet.test.js` and `node qa/resume.test.js` to check the crane and the home-to-mission flow. After changing game assets, run `node tools/build-sw.js` and `node qa/install.test.js` to update and check the offline cache.
+
+## Android build
 
 Build with JDK 17 or 21, Android SDK Platform 37, Android build tools, Gradle 9.6.0, and Android Gradle Plugin 9.5.1:
 
@@ -196,11 +241,3 @@ On the 3D star map opened from the home page, "List view" now goes back to the r
 ## Version 2.11.4
 
 Number answer boxes show a "+/−" key while you type. It adds or removes the minus sign, for phone number pads that have no minus key. It appears on missions, checks, drills, the daily review and the five-minute run.
-
-## Version 2.12.0
-
-- **Home page:** the realm you are in fills the top as a mission deck: its shape turning in 3D, your progress and one Play button. The daily review and the five-minute run are two small tiles, and every realm is a tile in its own colour.
-- **Game feel:** sound effects (made on the device, no files), a combo for right answers in a row with a little bonus stardust, vibration, and a bigger moment when an answer is right. Switches for sound and vibration are in Save & settings. Vibration uses the phone's own touch feedback and needs no permission.
-- **Realm pages:** the 3D outpost and the next mission come first, in the realm's colour.
-- **Pictures:** every concept has its own picture, 701 in all (`docs/PICTURES.md`). Tips after a wrong answer name the likely slip.
-- **Logo:** a ringed planet with a pi, drawn everywhere from `tools/make-icons.py`.

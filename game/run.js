@@ -188,7 +188,7 @@
       s.results[s.i] = { ok: ok, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
       out.textContent = ok ? 'Correct. ' + (v.formula || '') : 'Not this time: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '');
       var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
-      row.appendChild(next); try { next.focus(); } catch (e) { /* ignore */ }
+      row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ }
     });
     /* Not sure? Skip shows the answer and counts it as one to revisit, without a wrong answer typed. */
     var skip = button('vgd-btn', 'Show me', function () {
@@ -197,13 +197,13 @@
       check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', 'no');
       out.textContent = (v.label || 'The answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '');
       var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
-      row.appendChild(next); try { next.focus(); } catch (e) { /* ignore */ }
+      row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ }
     });
     check.classList && check.classList.add('feel-check');
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !check.disabled) { e.preventDefault(); check.click(); } });
     row.appendChild(check); row.appendChild(skip); body.appendChild(row); body.appendChild(out);
     body.appendChild(el('p', 'vgd-hint', 'Decimals or fractions are accepted, for example 1.5 or 7/6.'));
-    if (focus) try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    if (focus && root.VGReading) root.VGReading.start(body.querySelector('.vgd-step'));
   }
   function advance() {
     var s = M.session; if (!s || s.closing) return;

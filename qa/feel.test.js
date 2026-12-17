@@ -56,6 +56,10 @@ test('vibration: the app bridge first, then the browser, and the switch stops bo
   const java = fs.readFileSync(path.resolve(__dirname, '../app/src/main/java/com/vectorguild/app/MainActivity.java'), 'utf8'), manifest = fs.readFileSync(path.resolve(__dirname, '../app/src/main/AndroidManifest.xml'), 'utf8');
   assert.match(java, /addJavascriptInterface\(new FeelBridge\(\), "AndroidFeel"\)/); assert.doesNotMatch(manifest, /uses-permission/);
 });
+test('phones keep one way around a realm: the bottom tabs, without the Menu button', () => {
+  const css = read('feel.css'), block = css.slice(css.indexOf('Phones use the tab bar'));
+  assert.match(block, /max-width:650px/); assert.match(block, /#realm-menu\{display:none\}/); assert.match(block, /#realm-nav\.menu-ready:not\(\.menu-expanded\)\{display:flex/);
+});
 test('both pages load feel.js and feel.css, and it needs no file or network', () => {
   for (const f of ['index.html', 'realm.html']) { const h = read(f); assert.match(h, /src="feel\.js"/); assert.match(h, /href="feel\.css"/); }
   assert.doesNotMatch(read('feel.js'), /fetch\(|XMLHttpRequest|new Audio\(|https?:/); assert.match(read('feel.css'), /prefers-reduced-motion/);

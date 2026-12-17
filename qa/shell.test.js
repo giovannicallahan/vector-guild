@@ -57,7 +57,7 @@ check(() => {
   const alg = L.softLock(node('alg'), REALMS, empty);
   assert.equal(alg.locked, true);
   assert.deepEqual(alg.missing, ['found']);
-  assert.match(alg.sentence, /^Algebra builds on Foundations, /);
+  assert.equal(alg.sentence, 'Algebra builds on Foundations.');
   assert.equal(alg.sentence.split(/[.!?](\s|$)/).filter(s => s && s.trim()).length, 1, 'one sentence');
   assert.equal(alg.goName, 'Foundations');
   assert.equal(alg.goHref, 'realm.html?realm=found');
@@ -93,7 +93,7 @@ check(() => {
     { node: 'b', name: 'B', needs: [], parts: [{ id: 'pb', status: 'ready', missions: 2 }] },
     { node: 'c', name: 'C', needs: ['a', 'b', 'zz'], parts: [] }];
   const two = L.softLock(custom[2], custom, saveWith({}));
-  assert.equal(two.sentence, 'C builds on A and B, which you have not finished yet, but you can go in now.');
+  assert.equal(two.sentence, 'C builds on A and B.');
   assert.equal(L.joinNames(['A', 'B', 'C']), 'A, B and C');
 }, 'soft lock with progress');
 
@@ -118,7 +118,7 @@ check(() => {
 
   const alg = L.cardModel(node('alg'), REALMS, saveWith({ la: { solved: ids(12) } }));
   assert.equal(alg.single, false);
-  assert.equal(alg.enterLabel, 'Enter anyway');
+  assert.equal(alg.enterLabel, 'Explore');
   assert.deepEqual(alg.parts.map(p => [p.id, p.ready, p.text, p.href]), [
     ['la', true, '12 / ' + LA + ' solved', 'realm.html?realm=la'],
     ['abstract', false, 'Not built yet', null]]);
@@ -307,6 +307,9 @@ check(() => {
   assert.match(homeSrc, /if\(typeof a\.setup==='function'\)/);
   assert.match(require(game + '/collection/ui.js') && fs.readFileSync(game + '/collection/ui.js', 'utf8'), /if \(c\.press\) node\.addEventListener\('click', function \(e\) \{[^}]*open\(\); \}\)/, 'pressing a chip button opens the overlay');
   assert.match(shellSrc, /label:'Replay intro',onClick:replayIntro/);
+  assert.match(shellSrc, /introSeen:call\('introSeen',true\)/, 'the intro uses the saved flag across tab and app restarts');
+  assert.match(shellSrc, /function startTunnel\(\)\{[\s\S]*?call\('setIntroSeen'\)/, 'skipping still counts as having seen the intro');
+  assert.doesNotMatch(shellSrc, /sessionStorage/);
   assert.match(shellSrc, /label:'Back up or restore save',onClick:openBackup/);
   assert.match(shellSrc, /function canReplay\(\)\{return !!renderer&&!reduced&&!contextLost\}/, 'no replay under reduced motion or without WebGL');
   /* Back: the panel after the collection and the dialog. Progress: read again on return from a realm. */

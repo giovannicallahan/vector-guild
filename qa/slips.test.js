@@ -9,6 +9,7 @@
      - no sentence contains a digit, so none can give the answer away
      - for every mission of every pack, the authored answer is all right, and each slip made from it is named
        (or, where two slips give the same number, a slip is still named), with no per-mission data
+     - the opening Foundations lessons and docking trials use field-specific prompts, including on fresh rolls
      - app.js shows the sentence next to each wrong field and in the feedback line, through the page stand-in of
        qa/harness.js, and keeps the old wording on a page without slips.js */
 'use strict';
@@ -55,6 +56,7 @@ test('the sentences are plain, name the slip, and contain no digit', () => {
   assert.equal(S.check([6], [12])[0].text, S.check([24], [12])[0].text, 'too big and too small read the same');
   assert.equal(S.check([1.2], [12])[0].text, S.TEXT.point);
   assert.equal(S.check([0.35], [35])[0].text, S.TEXT.point);
+  assert.doesNotMatch(S.check([0.12], [12])[0].text, /percent/i, 'scale alone cannot identify percentages');
   assert.match(S.check([4, 3], [3, 4])[0].text, /which box/);
   assert.match(S.check([5, 5], [2, 5])[0].text, /which box/);
   assert.match(S.check([3.1], [3.14159], 0.001)[0].text, /rounding/);
@@ -131,8 +133,65 @@ function harness(realm) {
   try { return require(file); } finally { process.argv = argv; console.log = log; }
 }
 const H = harness('found');
+const feedback = (q, typed, realm = 'found') => S.check(typed, q.answer, q.tolerance, q, realm);
+
+test('the hundreds digit and its value have distinct guidance on every rivet draw', () => {
+  for (let roll = 0; roll < 100; roll++) {
+    const q = H.curriculumWindow.Gen.instance(H.byId.q01, 123, roll);
+    const [total, hundreds] = q.answer;
+    assert.ok(feedback(q, [total, hundreds + .005]).every(r => r.ok), 'mission tolerance still applies');
+    const digit = feedback(q, [total, hundreds / 100]), tens = feedback(q, [total, hundreds / 10]);
+    assert.deepEqual(digit[0], { ok: true });
+    assert.match(S.summary(digit), /boxes.*hundred rivets/);
+    assert.match(S.summary(tens), /row.*ten/);
+    assert.doesNotMatch(S.summary(digit) + S.summary(tens), /decimal|percent|\d/i);
+    assert.equal(feedback(q, [hundreds, total])[1].kind, 'swap');
+    assert.equal(feedback(q, [total, hundreds / 100], 'calc1')[1].kind, 'scale100', 'same ID in a different pack');
+  }
+  assert.match(feedback(H.byId.q01, [357, 500])[0].text, /empty place.*zero/);
+  assert.match(feedback(H.byId.q01b, [7053, 5])[1].text, /packets.*ten seeds/);
+  assert.match(feedback(H.byId.q01c, [5000, 0, 8])[0].text, /bundles/);
+  assert.match(feedback(H.byId.q01d, [3346, 3])[1].text, /thousand tiles/);
+});
+
+test('the first two chapters address the active calculation without quoting answers', () => {
+  const q = id => H.curriculumWindow.Gen.instance(H.byId[id], 0, 0);
+  for (let i = 1; i <= 12; i++) {
+    const lesson = q('q' + String(i).padStart(2, '0'));
+    const miss = feedback(lesson, lesson.answer.map(() => 987654));
+    for (const r of miss) {
+      assert.equal(r.kind, 'concept', lesson.id);
+      assert.doesNotMatch(r.text, /\d/);
+      assert.ok(r.text.length < 120);
+    }
+  }
+  assert.match(feedback(q('q02'), [632, 632])[1].text, /after landing/);
+  assert.match(feedback(q('q02'), [632, 830])[1].text, /sign/);
+  assert.match(feedback(q('q03'), [25, 504])[0].text, /Multiply shelves/);
+  assert.match(feedback(q('q04'), [22, 6])[1].text, /fill another box/);
+  assert.match(feedback(q('q08'), [18, 24])[0].text, /right value.*lowest terms/);
+  assert.match(feedback(q('q09'), [5, 6, 6, 12])[2].text, /right value.*lowest terms/);
+  assert.doesNotMatch(feedback(q('q09'), [5, 6, 0, 0])[2].text, /right value/);
+  assert.match(feedback(q('q11'), [14000, 260])[0].text, /percent/);
+});
+
+test('docking distinguishes a wrong signed component from a repeated zero and acknowledges a hit', () => {
+  const w = {};
+  vm.runInNewContext(fs.readFileSync(path.join(game, 'docking.js'), 'utf8'), { window: w });
+  const q = { id: 'q01', answer: [-2, -8, 0] }, candidate = [-2, 0, 0];
+  const tip = S.summary(feedback(q, candidate, 'la'));
+  assert.match(tip, /Y components/);
+  assert.doesNotMatch(tip, /box|X|\d/);
+  const trial = values => w.Docking.guidance(q.id, w.Docking.evaluate(q.id, values, q.answer));
+  assert.match(trial(candidate), /Y needs a smaller signed impulse/);
+  assert.match(trial(q.answer), /shuttle to the dock/);
+  assert.doesNotMatch(trial(q.answer), /again|revise|retry/);
+  assert.match(S.summary(feedback({ id: 'q07', answer: [2, 3] }, [-2, 3], 'la')), /original Y/);
+  assert.match(S.summary(feedback({ id: 'q48', answer: [2, 1, 1] }, [2, 1, 0], 'la')), /last coordinate/);
+});
+
 test('the page shows the slip beside the field and in the feedback line, and keeps the old line without slips.js', () => {
-  const q = H.quests.find(x => !x.parent && Math.abs(Number(x.answer[0])) > 1 && x.answer.every(a => Math.abs(Number(a) + Number(x.answer[0])) > 1));
+  const q = H.byId.q13; // a lesson using the numeric fallback
   assert.ok(q, 'a learn mission');
   const open = p => p.qa.setState({ solved: H.quests.map(x => x.id).filter(id => id !== q.id) });
   const p = H.boot(new Map(), { VGSlips: S }); open(p);
@@ -147,6 +206,25 @@ test('the page shows the slip beside the field and in the feedback line, and kee
   old.qa.mission(q.id); old.el('#ready').onclick();
   old.qa.getMain().forEach((x, i) => x.value = String(i ? q.answer[i] : -Number(q.answer[0]))); old.el('#submit-answer').onclick();
   assert.equal(old.el('#answer-status-0').textContent, 'Try this one again', 'a page without slips.js keeps the old line');
+});
+
+test('the real answer check explains a digit error before offering more general help', () => {
+  const p = H.boot(new Map(), { VGSlips: S });
+  p.qa.setState({ seed: 123 });
+  p.qa.mission('q01'); p.el('#ready').onclick();
+  const q = p.qa.current(), [total, hundreds] = q.answer;
+  const [count, value] = p.qa.getMain();
+  count.value = String(total); value.value = String(hundreds / 100);
+  p.el('#submit-answer').onclick();
+  const message = p.el('.feedback').textContent;
+  assert.match(message, /hundred rivets/);
+  assert.ok(message.includes(p.el('#answer-status-1').textContent));
+  assert.ok(!message.includes(q.hints[0]), 'no extra advice about writing the total, which was right');
+  assert.doesNotMatch(message, /decimal|percent/i);
+  assert.equal(p.qa.getState().xp, 0);
+  value.value = String(hundreds); p.el('#submit-answer').onclick();
+  assert.equal(p.qa.getState().xp, q.xp);
+  assert.ok(!p.qa.getState().clean.includes(q.id));
 });
 
 test('realm.html loads slips.js before the pack', () => {

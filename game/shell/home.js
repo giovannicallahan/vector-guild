@@ -45,14 +45,14 @@ function partInfo(part,getSlice){
 function nodeParts(node,getSlice){return (node.parts||[]).map(function(p){return partInfo(p,getSlice)})}
 function nodeUnfinished(node,getSlice){return nodeParts(node,getSlice).some(function(p){return p.ready&&!p.finished&&!p.learned})}
 function joinNames(a){return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
-/* Soft lock: a warning and a way to the earlier realm, never a block. */
+/* Optional preparation, with a link to the earlier realm. */
 function softLock(node,realms,getSlice){
   var byId={};(realms||[]).forEach(function(r){byId[r.node]=r});
   var missing=(node.needs||[]).map(function(id){return byId[id]}).filter(function(r){return r&&nodeUnfinished(r,getSlice)});
   if(!missing.length)return {locked:false,missing:[],sentence:'',goName:'',goHref:''};
   var first=missing[0],target=nodeParts(first,getSlice).filter(function(p){return p.ready&&!p.finished&&!p.learned})[0];
   return {locked:true,missing:missing.map(function(r){return r.node}),
-    sentence:node.name+' builds on '+joinNames(missing.map(function(r){return r.name}))+', which you have not finished yet, but you can go in now.',
+    sentence:node.name+' builds on '+joinNames(missing.map(function(r){return r.name}))+'.',
     goName:first.name,goHref:target.href};
 }
 function hasProgress(realms,getSlice){
@@ -65,7 +65,7 @@ function cardModel(node,realms,getSlice){
       lock=anyReady?softLock(node,realms,getSlice):softLock({name:node.name,needs:[]},realms,getSlice),
       startHere=!(node.needs&&node.needs.length)&&!hasProgress(realms,getSlice);
   return {id:node.node,name:node.name,learn:node.learn||'',world:node.world||'',tag:startHere?'Start here':'Realm',startHere:startHere,
-    single:parts.length===1,parts:parts,lock:lock,enterLabel:lock.locked?'Enter anyway':'Enter realm',
+    single:parts.length===1,parts:parts,lock:lock,enterLabel:lock.locked?'Explore':'Enter realm',
     ready:anyReady,started:parts.some(function(p){return p.started})};
 }
 
@@ -94,29 +94,37 @@ function nodeProgress(model){
   (model.parts||[]).forEach(function(p){if(p.ready){solved+=p.solved;total+=p.total}});
   return {solved:solved,total:total,text:progressText(solved,total)};
 }
-/* The status line on a card. */
+/* Keep full totals in the details panel. The grid shows the work done so far. */
+function solvedText(n){return n+(n===1?' mission':' missions')+' solved'}
 function cardStatus(model){
   if(!model.ready)return 'Not built yet';
   if(model.startHere&&!model.started)return 'Start here';
-  return nodeProgress(model).text;
+  var p=nodeProgress(model);
+  if(!p.solved)return 'Explore';
+  return p.total&&p.solved>=p.total?'Complete':solvedText(p.solved);
 }
-/* The one primary button. The save keeps no "last played" time, so "continue" goes to the part still being learned
-   with the most missions solved (registry order breaks ties); when every started part is done it goes to the next
-   part that is not. A part is done here when every mission is solved or every learn mission is (practice is
-   optional, as on the cards' soft lock). Only when nothing is left to learn does it offer a part with practice left.
-   With no progress at all it is "Start here" on the first realm that builds on nothing. null when nothing is playable. */
-function continueTarget(realms,getSlice){
-  var list=[];
+/* The last mission opened wins, even if the player has not solved a mission yet. A finished realm falls through
+   to the same selection used by older saves: most progress among the unfinished parts, then the next new one.
+   Only the realm can resolve the mission against its actual prerequisites. Never put saved text into a URL. */
+function continueTarget(realms,getSlice,resume){
+  var list=[],recent=null;
   (realms||[]).forEach(function(r){(r.parts||[]).forEach(function(p){
     var i=partInfo(p,getSlice);if(!i.ready)return;
-    var s=safeSlice(getSlice,p.id);
-    list.push({info:i,node:r,active:i.started||(!!s&&(+s.xp||0)>0),order:list.length});
+    var s=safeSlice(getSlice,p.id),c={info:i,node:r,short:p.ach&&p.ach.short,active:i.started||(!!s&&(+s.xp||0)>0),order:list.length};
+    list.push(c);
+    if(!resume||resume.realm!==p.id||i.finished||typeof resume.mission!=='string')return;
+    var q=/^q(\d{2,4})([b-d]?)$/.exec(resume.mission);
+    if(!q||+q[1]<1||+q[1]>(p.learn||i.total))return;
+    c.inProgress=!(s&&Array.isArray(s.solved)&&s.solved.indexOf(resume.mission)!==-1);
+    if(!i.learned||(q[2]&&c.inProgress))recent=c;
   })});
   if(!list.length)return null;
-  function out(kind,c){return {kind:kind,id:c.info.id,node:c.node.node,name:c.info.name,href:c.info.href,
-    label:(kind==='start'?'Start here: ':'Continue: ')+c.info.name,progress:c.info.text}}
+  function out(kind,c){return {kind:kind,id:c.info.id,node:c.node.node,name:c.info.name,href:c.info.href+'&resume=1',
+    inProgress:!!c.inProgress,solved:c.info.solved,finished:c.info.finished,
+    label:(kind==='start'?'Start first mission':'Continue in '+(c.short||c.info.name))}}
   function bySolved(a,b){return b.info.solved-a.info.solved||a.order-b.order}
   function done(c){return c.info.finished||c.info.learned}
+  if(recent)return out('continue',recent);
   var open=list.filter(function(c){return c.active&&!done(c)}).sort(bySolved);
   if(open.length)return out('continue',open[0]);
   if(list.some(function(c){return c.active})){
@@ -127,13 +135,7 @@ function continueTarget(realms,getSlice){
   return out('start',list.filter(function(c){return !(c.node.needs&&c.node.needs.length)})[0]||list[0]);
 }
 
-/* Missions still to solve, over every realm, before the review cards open (three, as in daily.js and run.js). */
-function reviewsIn(realms,getSlice){
-  var n=0;(realms||[]).forEach(function(r){(r.parts||[]).forEach(function(p){if(p&&p.status==='ready'&&p.id)n+=solvedCount(safeSlice(getSlice,p.id),0)})});
-  return Math.max(0,3-n);
-}
-
-var Logic={reviewsIn:reviewsIn,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
+var Logic={nextLesson:nextLesson,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
   cardModel:cardModel,isReady:isReady,splitRealms:splitRealms,moreTitle:moreTitle,shortLine:shortLine,nodeProgress:nodeProgress,
   cardStatus:cardStatus,continueTarget:continueTarget};
 if(typeof module==='object'&&module&&module.exports)module.exports=Logic;
@@ -206,7 +208,7 @@ function updateCard(id){
   c.status.textContent=text;
   c.el.classList.toggle('is-start',text==='Start here');
   c.barHost.textContent='';
-  if(c.ready)c.barHost.appendChild(bar(p.solved,p.total));
+  if(c.ready&&p.solved)c.barHost.appendChild(bar(p.solved,p.total));
   c.mastery.textContent=medals?'Mastery: '+medals:'';c.mastery.hidden=!medals;
 }
 /* Visible mastery (mastery.js): bronze, silver and gold over the realm's ready parts, '' when nothing is learned. */
@@ -217,31 +219,66 @@ function masteryText(r){
   return M.countText(t);
 }
 function c0(a){return Array.isArray(a)&&a.length>0}
-/* The running combo (collection/core.js keeps it in the save), 0 when there is none. */
-function comboNow(){try{var m=S.save.meta&&S.save.meta(),c=m&&m.combo;return c&&Number.isInteger(c.n)&&c.n>0?c.n:0}catch(e){return 0}}
-function updateHero(){
-  var t=continueTarget(S.realms,getSlice);
-  S.cta.hidden=!t;S.ctaNote.hidden=!t;
-  S.deck.hidden=!t;
-  if(t){
-    var node=S.realms.filter(function(r){return r.node===t.node})[0],part=null;
-    (S.models[t.node]?S.models[t.node].parts:[]).forEach(function(p){if(p.id===t.id)part=p});
-    S.cta.textContent='Play';S.cta.setAttribute('aria-label','Play. '+t.label);S.cta.href=t.href;
-    S.ctaNote.textContent=t.kind==='start'?'No maths needed to begin.':t.progress;
-    S.deckName.textContent=t.name;S.deck.style.setProperty('--realm',realmCss(node));
-    if(S.deckNode!==t.node){S.deckNode=t.node;S.deckArt.textContent='';S.deckArt.appendChild(glyph(t.node))}
-    var deckKey=t.id+'|'+t.progress;
-    if(S.deckKey!==deckKey){S.deckKey=deckKey;S.deckBar.textContent='';if(part&&t.kind!=='start')S.deckBar.appendChild(bar(part.solved,part.total))}
-    var n=comboNow();S.deckCombo.hidden=n<2;S.deckCombo.textContent=n<2?'':'×'+n+' combo';
+/* Match the order used by next() on the selected realm page. A saved practice
+   bookmark has the same concept as its parent, but a different mission title. */
+function nextLesson(catalog,target,slice,resume){
+  if(!catalog||!target||target.finished||!Array.isArray(catalog[target.id]))return null;
+  var done=new Set(slice&&Array.isArray(slice.solved)?slice.solved:[]);
+  var available=catalog[target.id].filter(function(row){
+    return !done.has(row[0])&&row[3].every(function(id){return done.has(id)});
+  });
+  if(target.inProgress&&resume&&resume.realm===target.id){
+    if(!/^q[0-9]+$/.test(resume.mission))return null;
+    var last=available.find(function(row){return row[0]===resume.mission});
+    if(last)return last;
   }
+  return available[0]||null;
+}
+/* The running combo (collection/core.js keeps it in the save), 0 when there is none. */
+function comboNow(meta){var c=meta&&meta.combo;return c&&Number.isInteger(c.n)&&c.n>0?c.n:0}
+/* The deck around the next mission: the realm's colour and shape, how far the player is, and the combo. */
+function updateDeck(t,meta){
+  var node=S.realms.filter(function(r){return r.node===t.node})[0],part=null,n=comboNow(meta);
+  (S.models[t.node]?S.models[t.node].parts:[]).forEach(function(p){if(p.id===t.id)part=p});
+  S.path.style.setProperty('--realm',realmCss(node));
+  if(S.deckNode!==t.node){S.deckNode=t.node;S.deckArt.textContent='';S.deckArt.appendChild(glyph(t.node))}
+  var key=t.id+'|'+t.solved;
+  if(S.deckKey!==key){S.deckKey=key;S.deckBar.textContent='';if(part&&t.solved)S.deckBar.appendChild(bar(part.solved,part.total))}
+  S.deckCombo.hidden=n<2;S.deckCombo.textContent=n<2?'':'×'+n+' combo';
+}
+function updateHero(){
+  var meta={};
+  try{if(typeof S.save.meta==='function')meta=S.save.meta()||{}}catch(e){/* read-only fallback */}
+  var t=continueTarget(S.realms,getSlice,meta.resume),first=t&&t.id==='found'&&!t.solved;
   S.xp.textContent=String(totalXp());
-  var back=!!t&&t.kind!=='start';
-  S.title.textContent=back?'Welcome back':'Welcome to MathCosmos';S.lead.hidden=back;
-  /* The daily review and the five-minute run need three solved missions. Until then one line says so (2.12). */
-  var left=reviewsIn(S.realms,getSlice);
-  S.main.classList.toggle('is-early',left>0);
-  S.lockNote.hidden=!(left>0&&back);
-  S.lockNote.textContent=left>0?'Daily review and the five-minute run open after '+left+' more mission'+(left===1?'':'s')+'.':'';
+  S.cta.hidden=S.campaign.hidden=S.kicker.hidden=S.ctaNote.hidden=!t;S.deckArt.hidden=!t;if(!t)S.deckCombo.hidden=true;
+  if(!t){S.title.textContent='Welcome to MathCosmos';S.lead.textContent='Learn maths by building an outpost.';return}
+  updateDeck(t,meta);
+  S.kicker.textContent=first?(t.inProgress?'Foundations · In progress':'Foundations · Place value'):'Kepler outpost';
+  S.title.textContent=first?'Power the supply crane':t.inProgress?'Mission in progress':t.finished?'Outpost complete':'Your next mission';
+  S.lead.textContent=first?'The first shipment has landed. Help Mira count the rivets and get the crane moving.':
+    t.finished?'You’ve solved every mission. Revisit any challenge to sharpen your skills.':
+    t.inProgress?'Return to the mission you opened last. Mira can guide you through each step.':
+    'Learn a new concept to build another part of your outpost. Practise a skill to earn a medal.';
+  var next=nextLesson(root.VG_CATALOG,t,safeSlice(getSlice,t.id),meta.resume);
+  if(!first&&next){
+    S.kicker.textContent=t.name+' · '+(t.inProgress?'In progress':'Up next');
+    S.title.textContent=next[2];
+    S.lead.textContent=next[1]+' · '+next[0].toUpperCase();
+    if(t.id==='found'&&next[0]==='q02')S.lead.textContent='Add the shuttle delivery, then send the survey team its share.';
+    if(t.id==='found'&&next[0]==='q03')S.lead.textContent='Stack the shelves and work out how much water the depot can hold.';
+    if(t.id==='found'&&next[0]==='q04')S.lead.textContent='Fill boxes for cold storage. What will be left on the belt?';
+  }
+  S.cta.textContent='Play';S.cta.setAttribute('aria-label','Play. '+t.label);S.cta.href=t.href;
+  S.campaign.href=enterHref(t.id);
+  S.campaign.setAttribute('aria-label','View campaign for '+t.name);
+  S.ctaNote.textContent=t.kind==='start'?'No maths experience needed.':t.solved?solvedText(t.solved)+' in '+t.name:'';
+  if(t.kind!=='start'&&root.VGDaily&&S.daily.querySelector('[data-state="locked"]')){
+    var solved=S.realms.reduce(function(n,r){return n+nodeProgress(S.models[r.node]).solved},0);
+    var left=root.VGDaily.logic.status(meta.daily,root.VGDaily.today(),solved).need;
+    if(left)S.ctaNote.textContent='Solve '+left+' more mission'+(left===1?'':'s')+' to unlock daily review.';
+  }
+  S.ctaNote.hidden=!S.ctaNote.textContent;
 }
 
 /* ---------- Details panel ---------- */
@@ -271,12 +308,12 @@ function renderPanel(){
       txt.appendChild(el('span',p.ready?'vg-progress':'vg-soon',p.text));
       if(p.ready)txt.appendChild(bar(p.solved,p.total));
       li.appendChild(txt);
-      if(p.ready){var label=m.lock.locked?'Enter anyway':'Enter';li.appendChild(link('vg-primary',label,p.href,label+': '+p.name))}
+      if(p.ready){var label=m.lock.locked?'Explore':'Enter';li.appendChild(link('vg-primary',label,p.href,label+': '+p.name))}
       ul.appendChild(li);
     });
     host.appendChild(ul);
   }
-  if(m.lock.locked&&m.lock.goHref)actions.appendChild(link(m.single&&m.parts[0].ready?'vg-secondary':'vg-primary','Go to '+m.lock.goName,m.lock.goHref));
+  if(m.lock.locked&&m.lock.goHref)actions.appendChild(link('vg-secondary','Go to '+m.lock.goName,m.lock.goHref));
   var c=el('button','vg-secondary','Close');c.type='button';c.addEventListener('click',closePanel);actions.appendChild(c);
   host.appendChild(actions);
 }
@@ -373,47 +410,51 @@ function setupGL(){
   }
   S.canvas=canvas;S.root.insertBefore(canvas,S.scrim);
   on(canvas,'webglcontextlost',function(e){e.preventDefault();S.lost=true;S.root.classList.remove('vgh-3d');stop()},false);
-  on(canvas,'webglcontextrestored',function(){S.lost=false;S.w=S.h=0;S.drawn=false;start();requestDraw()},false);
+  on(canvas,'webglcontextrestored',function(){S.lost=false;S.w=S.h=0;S.drawn=false;requestDraw()},false);
 }
 function draw(dt){
   var r=S.renderer,w=S.root.clientWidth,h=S.root.clientHeight;
-  if(!w||!h)return;
-  if(w!==S.w||h!==S.h){S.w=w;S.h=h;r.setPixelRatio(S.pr);r.setSize(w,h,false)}
-  r.setScissorTest(false);r.clear();r.setScissorTest(true);
-  var cr=S.root.getBoundingClientRect();
+  if(!w||!h)return false;
+  var cr=S.root.getBoundingClientRect(),visible=false;
   S.icons.forEach(function(ic){
-    if(!S.reduced)ic.spin+=dt*0.45;
     /* Inside the closed drop-down: not drawn. The open flag is asked directly, because a browser may keep
        the boxes of a closed drop-down's content (content-visibility) and then the rectangle is not empty. */
     if(ic.more&&!ic.more.open)return;
-    ic.holder.rotation.set(0.38+0.12*Math.sin(ic.spin*0.6),ic.spin,0);
-    paint(ic.scene,ic.el);
     /* The deck shows the current realm's shape a second time, large. */
-    if(ic.node===S.deckNode)paint(ic.scene,S.deckArt);
-  });
-  function paint(scene,host){
+    var turned=false;
+    (S.deckArt&&ic.node===S.deckNode?[S.deckArt,ic.el]:[ic.el]).forEach(function(host){
     var b=host.getBoundingClientRect();
     /* Off screen: not drawn. */
     if(!b.width||!b.height||b.bottom<=cr.top||b.top>=cr.bottom||b.right<=cr.left||b.left>=cr.right)return;
+    /* A phone may show only the mission and activities. Avoid even allocating or clearing a full-screen
+       drawing buffer until there is an icon to draw. */
+    if(!visible){
+      visible=true;
+      if(w!==S.w||h!==S.h){S.w=w;S.h=h;r.setPixelRatio(S.pr);r.setSize(w,h,false)}
+      r.setScissorTest(false);r.clear();r.setScissorTest(true);
+    }
+    if(!turned){turned=true;if(!S.reduced)ic.spin+=dt*0.45;ic.holder.rotation.set(0.38+0.12*Math.sin(ic.spin*0.6),ic.spin,0)}
     var x=b.left-cr.left,y=cr.bottom-b.bottom;
     r.setViewport(x,y,b.width,b.height);r.setScissor(x,y,b.width,b.height);
-    r.render(scene,S.camera);
-  }
-  /* The flat glyphs stay until the first frame is on the canvas. */
-  if(!S.drawn){S.drawn=true;S.root.classList.add('vgh-3d')}
+    r.render(ic.scene,S.camera);
+    });
+  });
+  /* Hide the previous frame when the last icon scrolls away. */
+  if(S.drawn!==visible){S.drawn=visible;S.root.classList.toggle('vgh-3d',visible)}
+  return visible;
 }
-/* The loop runs only while icons turn. Under reduced motion one frame is drawn when something moves (scroll, resize, drop-down). */
+/* Slow rotation needs only about 30 frames per second. Scroll and layout events always get the next frame.
+   A covered or empty grid and reduced motion all pause until another event requests a draw. */
 function frame(now){
   if(!S)return;
   S.raf=0;
   if(!S.renderer||S.lost||document.hidden)return;
+  if(S.last&&now-S.last<32){S.raf=root.requestAnimationFrame(frame);return}
   var dt=S.last?Math.min(0.05,Math.max(0,(now-S.last)/1000)):0;S.last=now;
-  draw(dt);
-  if(S.running)S.raf=root.requestAnimationFrame(frame);
+  if(draw(dt)&&!S.reduced&&!S.open)S.raf=root.requestAnimationFrame(frame);
 }
-function start(){if(!S||!S.renderer||S.lost||document.hidden||S.reduced||S.running)return;S.running=true;S.last=0;if(!S.raf)S.raf=root.requestAnimationFrame(frame)}
-function stop(){if(!S)return;S.running=false;if(S.raf){root.cancelAnimationFrame(S.raf);S.raf=0}}
-function requestDraw(){if(!S||!S.renderer||S.lost||document.hidden||S.raf)return;S.last=0;S.raf=root.requestAnimationFrame(frame)}
+function stop(){if(S&&S.raf){root.cancelAnimationFrame(S.raf);S.raf=0}}
+function requestDraw(){if(!S||!S.renderer||S.lost||document.hidden)return;S.last=0;if(!S.raf)S.raf=root.requestAnimationFrame(frame)}
 
 /* ---------- Mount ---------- */
 function actionButton(a){
@@ -433,7 +474,7 @@ function mount(container,opts){
     save:opts.save||root.VGSave||{},THREE:'three' in opts?opts.three:root.THREE,onEnter:opts.onEnter,
     reduced:opts.reducedMotion!=null?!!opts.reducedMotion:!!(mq&&mq.matches),
     off:[],cards:{},models:{},icons:[],open:null,lastCard:null,renderer:null,canvas:null,camera:null,
-    deckNode:'',deckKey:'',raf:0,last:0,running:false,lost:false,drawn:false,w:0,h:0,pr:1};
+    deckNode:'',deckKey:'',raf:0,last:0,lost:false,drawn:false,w:0,h:0,pr:1};
   var actions=(Array.isArray(opts.actions)?opts.actions:[]).filter(function(a){return a&&a.label}),
       split=splitRealms(S.realms);
 
@@ -444,25 +485,56 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');logo.setAttribute('src','icons/logo.svg');logo.setAttribute('alt','');mark.appendChild(logo);brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  tools.appendChild(xp);
+  brand.appendChild(el('span','vgh-version','4.2'));brand.appendChild(xp);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
   var main=el('main','vgh-main');main.setAttribute('aria-labelledby','vgh-title');
-  var hero=el('section','vgh-hero'),h1=el('h1',null,'Welcome to MathCosmos');h1.id='vgh-title';h1.tabIndex=-1;
-  hero.appendChild(h1);S.title=h1;S.main=main;
-  hero.appendChild(S.lead=el('p','vgh-lead','Learn maths from zero, one short mission at a time. Pick a realm below and go in. Every mission you solve builds your outpost.'));
-  /* The deck: the realm to carry on with, its shape drawn large, and one Play button. */
-  S.deck=el('div','vgh-deck');S.deckArt=el('span','vgh-icon vgh-deck-art');S.deckArt.setAttribute('aria-hidden','true');
-  S.deckName=el('p','vgh-deck-name','');S.deckBar=el('span','vgh-barhost');S.deckCombo=el('span','vgh-deck-combo','');S.deckCombo.hidden=true;
-  S.cta=go(el('a','vg-primary vgh-cta',''));S.ctaNote=el('p','vgh-cta-note','');
-  var deckText=el('div','vgh-deck-text'),deckLine=el('div','vgh-deck-line');
-  deckLine.appendChild(S.ctaNote);deckLine.appendChild(S.deckCombo);
-  [S.deckName,S.deckBar,deckLine,S.cta].forEach(function(n){deckText.appendChild(n)});
-  S.deck.appendChild(S.deckArt);S.deck.appendChild(deckText);hero.appendChild(S.deck);main.appendChild(hero);
+  var brief=el('div','vgh-brief'),links=el('div','vgh-links');
+  S.hero=el('section','vgh-hero');S.kicker=el('span','vg-eyebrow');
+  S.title=el('h1');S.title.id='vgh-title';S.title.tabIndex=-1;
+  S.lead=el('p','vgh-lead');S.cta=go(el('a','vg-primary vgh-cta'));S.ctaNote=el('p','vgh-cta-note');
+  S.campaign=go(el('a','vgh-campaign','View campaign'));
+  links.appendChild(S.cta);links.appendChild(S.campaign);
+  /* The deck: the next mission, its realm's shape drawn large, and one Play button. */
+  S.deckArt=el('span','vgh-icon vgh-deck-art');S.deckArt.setAttribute('aria-hidden','true');
+  S.deckBar=el('span','vgh-barhost');S.deckCombo=el('span','vgh-deck-combo','');S.deckCombo.hidden=true;
+  var deckLine=el('div','vgh-deck-line');deckLine.appendChild(S.ctaNote);deckLine.appendChild(S.deckCombo);
+  [S.kicker,S.title,S.lead,S.deckBar,deckLine,links].forEach(function(n){brief.appendChild(n)});
+  S.hero.appendChild(S.deckArt);S.hero.appendChild(brief);
+  var extras={catalog:root.VG_CATALOG,realms:S.realms,save:S.save,onEnter:S.onEnter};
+  var path=S.path=el('div','vgh-path');path.appendChild(S.hero);main.appendChild(path);
+  if(root.VG_CATALOG&&root.VG_CATALOG.found&&root.VGRivet){
+    var stations=el('nav','vgh-stations');
+    stations.setAttribute('aria-label','Supply Depot free play');
+    stations.appendChild(el('span','vg-eyebrow','Free play'));
+    [
+      ['rivets','Rivets','M5 3h14M8 3v8m8-8v8M5 11h14v4a7 6 0 0 1-14 0Z'],
+      ['shuttle','Shuttle','M3 16 9 9l2-5 4-2 2 5-1 5 2 8-6-3-5 5v-7Z M10 19l-1 3M5 18l-2 3'],
+      ['racks','Water','M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 3 3 3'],
+      ['boxing','Packing','m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 4l9 5']
+    ].forEach(function(item){
+      var a=link('vgh-station',item[1],enterHref('found')+'&lab='+item[0]);
+      var icon=el('span');icon.setAttribute('aria-hidden','true');
+      icon.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+item[2]+'"/></svg>';
+      a.prepend(icon);stations.appendChild(a);
+    });
+    path.appendChild(stations);
+    var methods=el('nav','vgh-methods');
+    methods.setAttribute('aria-label','Mental math shortcuts');
+    methods.appendChild(el('span','vg-eyebrow','Quick methods'));
+    [['q31','√','Square roots'],['q11','%','Percentages']].forEach(function(item){
+      var a=link('vgh-method',item[2],enterHref('found')+'&method='+item[0]);
+      var mark=el('b','',item[1]);mark.setAttribute('aria-hidden','true');a.prepend(mark);methods.appendChild(a);
+    });
+    path.appendChild(methods);
+  }
+  if(root.VGReviewHome&&root.VG_CATALOG){
+    var reviewHost=el('div');main.appendChild(reviewHost);
+    S.review=root.VGReviewHome.mount(reviewHost,extras);
+  }
 
   /* One slot for the daily review card (daily.js draws it and keeps it up to date; absent, the slot stays empty). */
-  S.lockNote=el('p','vgh-note vgh-locknote','');S.lockNote.hidden=true;main.appendChild(S.lockNote);
   var tiles=el('div','vgh-tiles');main.appendChild(tiles);
   S.daily=el('div','vgh-daily');tiles.appendChild(S.daily);
   if(root.VGDaily&&typeof root.VGDaily.mount==='function'){try{root.VGDaily.mount(S.daily,{scope:'home',heading:'h2'})}catch(e){}}
@@ -475,7 +547,11 @@ function mount(container,opts){
   if(!S.realms.length)pick.appendChild(el('p','vgh-note','The realm list did not load. Reload the page to try again.'));
   else if(!split.ready.length)pick.appendChild(el('p','vgh-note','No realm is ready to play yet.'));
   else{
-    pick.appendChild(el('p','vgh-note','Tap a realm to see what is inside.'));
+    pick.appendChild(el('p','vgh-note','Start anywhere. Every realm is open.'));
+    if(root.VGFinder&&root.VG_CATALOG){
+      var finderHost=el('div');pick.appendChild(finderHost);
+      S.finder=root.VGFinder.mount(finderHost,extras);
+    }
     var grid=el('ul','vgh-grid');split.ready.forEach(function(r){grid.appendChild(makeCard(r))});pick.appendChild(grid);
   }
   main.appendChild(pick);
@@ -503,25 +579,34 @@ function mount(container,opts){
   container.appendChild(rootEl);
   refresh();
   setupGL();
+  /* A review or run can move the grid into view without a scroll or a window resize. */
+  if(S.renderer&&root.ResizeObserver){
+    var layout=new root.ResizeObserver(requestDraw);
+    layout.observe(page);
+    S.off.push(function(){layout.disconnect()});
+  }
   on(scroll,'scroll',requestDraw,{passive:true});
   on(root,'resize',requestDraw);
-  on(document,'visibilitychange',function(){if(document.hidden)stop();else{start();requestDraw()}});
+  on(document,'visibilitychange',function(){if(document.hidden)stop();else requestDraw()});
+  on(root,'pagehide',stop);
   on(root,'pageshow',function(e){if(e.persisted)refresh()});
   on(root,'storage',function(e){if(!e.key||/^vector-guild-save/.test(e.key))refresh()});
   if(mq&&opts.reducedMotion==null){
-    var onMQ=function(e){if(!S)return;S.reduced=e.matches;if(S.reduced)stop();else start();requestDraw()};
+    var onMQ=function(e){if(!S)return;S.reduced=e.matches;requestDraw()};
     if(mq.addEventListener){mq.addEventListener('change',onMQ);S.off.push(function(){mq.removeEventListener('change',onMQ)})}
     else if(mq.addListener){mq.addListener(onMQ);S.off.push(function(){mq.removeListener(onMQ)})}
   }
-  start();requestDraw();
+  requestDraw();
 }
 function refresh(){
   if(!S)return;
   buildModels();
   Object.keys(S.cards).forEach(updateCard);
-  updateHero();
   if(root.VGDaily&&typeof root.VGDaily.refresh==='function'){try{root.VGDaily.refresh()}catch(e){}}
   if(root.VGRun&&typeof root.VGRun.refresh==='function'){try{root.VGRun.refresh()}catch(e){}}
+  updateHero();
+  if(S.finder)S.finder.refresh();
+  if(S.review)S.review.refresh();
   if(S.open){
     var inside=S.sheet.contains(document.activeElement);
     renderPanel();
@@ -533,6 +618,8 @@ function back(){if(!S||!S.open)return false;closePanel();return true}
 function unmount(){
   if(!S)return;
   stop();
+  if(S.finder)S.finder.destroy();
+  if(S.review)S.review.destroy();
   S.off.forEach(function(f){try{f()}catch(e){}});
   S.icons.forEach(function(ic){ic.scene.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})});
   if(S.renderer){try{S.renderer.dispose();S.renderer.forceContextLoss()}catch(e){}}

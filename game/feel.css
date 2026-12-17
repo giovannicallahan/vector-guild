@@ -73,11 +73,11 @@ html[data-node] .next-up-list li:first-child button:active{transform:translateY(
  .outpost .op3-info{order:4}
  .outpost .op3-list{order:5}
  .outpost .op3-flat{order:1}
- .outpost .mentor-card{order:3;display:flex;flex-direction:column;border:0;background:none;padding:0;margin:10px 0 0}
+ .outpost .mentor-card{order:3;display:flex;flex-direction:column;align-items:stretch;gap:0;border:0;background:none;padding:0;margin:10px 0 0}
  .outpost .mentor-card>div{display:contents}
  .outpost .mentor-card .next-up{order:1;margin:0}
- .outpost .mentor-card .mira-portrait{order:2;float:none;margin:18px 0 6px}
- .outpost .mentor-card>div>.eyebrow{order:3}
+ .outpost .mentor-card .mira-portrait{order:2;float:none;align-self:flex-start;margin:18px 0 6px}
+ .outpost .mentor-card>div>.eyebrow{order:3;align-self:flex-start}
  .outpost .mentor-card>div>p{order:4}
  .outpost .mentor-card #how{order:5;align-self:flex-start}
  .outpost .next-up>.eyebrow,.outpost .next-up-note{display:none}
@@ -90,3 +90,11 @@ html[data-node] .next-up-list li:first-child button:active{transform:translateY(
 .brandmark{width:48px;height:48px;min-width:48px}.vg-mark{width:42px;height:42px;min-width:42px}
 @media (max-width:650px){.brandmark{width:36px;height:36px;min-width:36px}}
 .brandmark img,.vg-mark img{display:block;width:100%;height:100%}
+
+/* Phones use the tab bar at the bottom of the screen (update.css), so the Menu button (engage.css) is for tablets only. */
+@media(max-width:650px){
+  .sidebar{padding:0}
+  .brand-row #realm-menu{display:none}
+  .sidebar #realm-nav,.sidebar #realm-nav.menu-ready:not(.menu-expanded){display:flex;margin:0}
+  .topbar{height:56px;padding:0 10px 0 104px}
+}

@@ -19,8 +19,6 @@
 /* Next up: up to three missions to start now, on the campaign page */
 .next-up{margin:12px 0 10px}
 .mentor-card .next-up .eyebrow{margin:0}
-.mentor-card .next-up .next-up-note{font-size:13px;line-height:1.4}
-.next-up-note{margin:6px 0 10px;color:var(--muted);font-size:14px}
 .next-up-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .next-up-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;min-height:44px;margin:0;padding:14px 40px 14px 16px;text-align:left;border:1px solid var(--line);background:#142123;color:var(--ivory);cursor:pointer;font:inherit}
 .next-up-item:hover,.next-up-item:focus-visible{border-color:var(--cyan)}
@@ -46,3 +44,155 @@
 .sector-scenes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
 .sector-scenes .eyebrow{flex-basis:100%}
 .sector-scenes .sector-replay{margin:0;min-height:44px}
+
+/* 3.0. Give the mission the first screen. The full score strip, mastery line
+   and reward terms are available without displacing the next action. */
+#realm-menu{display:none}
+#content:focus{outline:none}
+.progress-details{background:#17272c;border:1px solid var(--line);border-radius:10px;margin:16px 0}
+.progress-details summary,.reward-rules summary{color:var(--cyan);font-weight:600;min-height:44px;padding:14px 16px;cursor:pointer}
+.progress-details .strip{margin:0}
+.reward-rules{font-size:14px;margin-top:12px}
+.reward-rules summary{padding:12px 0}
+.outpost>.sector-goal{margin:18px 0 0;font-size:15px;line-height:1.4}
+.sector-goal strong{color:var(--lime)}
+.outpost .mentor-card>div{flex:1;min-width:0}
+.outpost .mentor-card .next-up{margin:14px 0 4px}
+.next-up-list{margin-top:9px}
+.next-up-item{border-radius:9px}
+.outpost .mentor-card p{margin:7px 0;line-height:1.45}
+.outpost .mentor-card #how{color:var(--cyan)}
+dialog{border-radius:14px}
+dialog:has(.mission-label){width:min(740px,calc(100% - 20px));max-height:94vh;max-height:94dvh}
+.modal:has(.mission-label){padding:20px 24px 24px}
+.modal:has(.mission-label) .modal-head{position:sticky;top:0;align-items:center;z-index:5;margin:-20px -24px 0;padding:7px 18px 6px 24px;background:#1b292b;border-bottom:1px solid var(--line)}
+.modal:has(.mission-label) .close{border-radius:50%;background:#14242b;border-color:#4a6062}
+.modal .mission-label{min-height:22px;letter-spacing:1px}
+.modal .modal-head:has(.mission-label)+h2{font-size:clamp(23px,4vw,30px);line-height:1.1;margin:14px 0;overflow-wrap:anywhere}
+.mission-mentor{gap:12px;align-items:center;padding:13px}
+.mission-mentor>div{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;min-width:0;flex:1}
+.mission-mentor .eyebrow{font-size:12px;letter-spacing:1px;line-height:1.4}
+.mission-mentor .eyebrow:before{display:none}
+.mission-mentor .mira-portrait{width:50px;height:50px}
+.mission-mentor #mira-brief{grid-column:1/-1;margin:6px 0 0;font-size:15px;line-height:1.45}
+.mission-mentor #narrate{grid-column:2;grid-row:1;margin:0;padding:8px 12px;border-radius:6px}
+.mission-mentor .narration-status{grid-column:1/-1;margin:5px 0 0}
+.mission-mentor .narration-status:empty,.mission-mentor .brief-more[hidden]{display:none}
+.mission-mentor .brief-more{justify-self:start;margin:0}
+.mission-visual,.lesson-review{margin:10px 0;border-color:var(--line);border-radius:8px}
+.mission-visual>summary,.lesson-review>summary{padding:12px 14px;min-height:44px;line-height:1.4;font-size:14px}
+.modal .mission-panel{margin:12px 0;padding:16px;border-radius:10px;min-width:0}
+.mission-panel>.answer-grid{align-items:start}
+.mission-panel>.answer-grid>div{display:flex;flex-direction:column;min-width:0}
+.mission-panel>.answer-grid label{display:flex;align-items:end;line-height:1.3;min-height:2.6em;letter-spacing:.4px;color:#c1d2cf}
+.mission-panel input{font-size:16px;border-radius:6px}
+.mission-panel input[aria-invalid=true]{border-color:#f0b780}
+.mission-panel .modal-actions{gap:8px;margin-top:12px}
+.mission-panel .modal-actions button,.start-choice button{border-radius:7px}
+.modal .start-choice{padding:14px;margin:10px 0;border-radius:10px}
+.modal .start-choice p{margin:0 0 8px;line-height:1.45}
+.modal .start-choice .start-choice-note{margin:9px 0 0}
+#mission-stage.has-rivet>.mission-panel{padding:0;background:transparent;border:0}
+#mission-stage.has-rivet .entry-note{display:none}
+#mission-stage.has-rivet #objective-heading{margin:14px 0 9px}
+#mission-stage.has-rivet .answer-grid label{min-height:1.4em}
+#mission-stage.has-rivet .mc-shipment{grid-template-columns:repeat(4,minmax(0,1fr))}
+#mission-stage.has-rivet .mc-shipment div{overflow-wrap:anywhere}
+#mission-stage.has-rivet .mc-rewards[hidden]{display:none}
+#mission-stage.has-rivet .field-status:empty{display:none}
+.op3-toggle{scroll-margin-top:12px}
+.modal:has(.mission-label) :is(#objective-heading,#learn-heading,.build-payoff,.guided-panel h3,.mc-rivet,input,button:not(.close)){scroll-margin-top:68px}
+#mission-stage.rivet-complete>.mission-panel>:is(.modal-actions,.reward-rules,#guided,#hints,#pitfalls){display:none}
+@media(min-width:1000px){
+ dialog:has(#mission-stage.try-beside){width:min(1180px,calc(100% - 30px))}
+}
+@media(max-width:950px){
+ .sidebar{padding:10px 4%}
+ .brand-row{gap:8px}
+ .brand{margin-right:auto;gap:8px}
+ .brand small{display:none}
+ .map-link,#realm-menu{display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:44px;padding:0 11px;font-weight:600;font-size:13px;letter-spacing:.2px;border-radius:10px}
+ #realm-menu{border:1px solid #4a6260;background:#213437;color:var(--ivory)}
+ #realm-menu span{color:var(--lime)}
+ #realm-menu[aria-expanded=true]{border-color:var(--lime)}
+ #realm-nav.menu-ready:not(.menu-expanded){display:none}
+ #realm-nav{margin-top:10px}
+ .topbar{height:auto;min-height:52px;padding:4px 4%;background:#132024}
+ .top-stats{flex-wrap:wrap;justify-content:end;flex-shrink:1}
+ #content{padding:18px 4% 40px}
+ .outpost h1{font-size:clamp(27px,5vw,36px);letter-spacing:-1px}
+ .outpost .mentor-card{display:grid;grid-template-columns:42px 1fr;gap:8px 11px}
+ .outpost .mentor-card>div{display:contents}
+ .outpost .mentor-card .mira-portrait{width:42px;height:42px;grid-row:1;grid-column:1}
+ .outpost .mentor-card .eyebrow{align-self:center}
+ .outpost .mentor-card p,.outpost .mentor-card .next-up,.outpost .mentor-card button{grid-column:1/-1;margin:0}
+ .outpost .mentor-card #how{justify-self:start}
+}
+@media(max-width:650px){
+ .modal:has(.mission-label){padding:14px}
+ .modal:has(.mission-label) .modal-head{margin:-14px -14px 0;padding:4px 10px 4px 14px}
+ dialog:has(.mission-label){width:calc(100% - 12px);max-width:calc(100% - 12px);max-height:96vh;max-height:96dvh}
+ .modal .mission-panel{padding:12px}
+ .mission-mentor{padding:10px;gap:8px;align-items:start}
+ .mission-mentor .mira-portrait{width:40px;height:40px;margin-top:2px}
+ .mission-mentor #narrate{padding:6px 8px;font-size:12px}
+ .mission-mentor #mira-brief{font-size:14px}
+ .mission-mentor .eyebrow{letter-spacing:.3px}
+ #mission-stage.has-rivet .answer-grid label{min-height:2.6em}
+ #mission-stage.has-rivet .answer-grid{gap:8px}
+ .modal .start-choice-buttons button{flex:1;padding:9px 6px}
+ #mission-stage .modal-actions{display:grid;grid-template-columns:1fr 1fr}
+ #mission-stage .modal-actions button{min-width:0;white-space:normal;overflow-wrap:anywhere;padding:10px}
+ .outpost .mentor-card .next-up{margin-top:6px}
+ .next-up-item{padding:11px 32px 11px 12px}
+ .outpost .mentor-card{padding:12px}
+}
+@media(max-width:360px){
+ .practice-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 8px}
+ .practice-label{grid-column:1/-1}
+ .practice-row .practice-chip{padding:5px 3px;min-width:44px}
+ .brand-row{gap:5px}
+ .brand{font-size:15px}
+ .map-link,#realm-menu{padding:0 8px}
+ .top-stats>span:nth-child(2){display:none}
+ #mission-stage.has-rivet .mc-shipment{grid-template-columns:1fr 1fr}
+}
+
+/* Keep the dialog in the visible part of the screen on overlay keyboards.
+   On Android the WebView is already resized above the IME. */
+#dialog{overscroll-behavior:contain;scroll-behavior:auto}
+#dialog:has(.mission-label){overflow-anchor:none}
+:root[style*="--mc-visible-height"] #dialog{
+  top:var(--mc-visible-top);bottom:auto;margin-block:4px;
+  max-height:calc(var(--mc-visible-height) - 8px)
+}
+#dialog .modal-head{gap:8px}
+#dialog .modal-head .close{flex:0 0 44px;height:44px}
+#dialog .mission-label.mission-won{display:flex;align-items:center;gap:8px;flex:1;letter-spacing:0;min-width:0}
+.mission-won::before{display:none}
+.mission-won strong{color:var(--lime);font-size:14px;flex:1;text-transform:none}
+.mission-won button{background:#223a3e;border:1px solid #4d6966;border-radius:8px;font:600 14px/1.15 'Space Grotesk',sans-serif;min-height:44px;padding:7px 12px;margin:0;color:var(--ivory)}
+.mission-won [data-next]{background:var(--lime);border-color:transparent;color:#132225}
+#dialog .answer-grid input{min-width:0;max-width:100%;min-height:46px;font-size:16px;scroll-margin-block:68px 16px}
+#dialog .answer-grid input:focus{border-color:var(--cyan);outline:2px solid var(--cyan);outline-offset:1px}
+#dialog .answer-grid>div{min-width:0;overflow-wrap:anywhere}
+#dialog .answer-grid label{line-height:1.35}
+@media(max-width:650px){
+ #dialog .answer-grid{grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:8px}
+ #dialog .mission-label.mission-won{gap:5px}
+ .mission-won button{padding:6px 8px;font-size:13px}
+ #dialog .mission-won strong{font-size:13px}
+}
+@media(max-height:600px) and (max-width:960px){
+ #dialog .modal-head:has(.mission-label){padding-block:2px}
+ #dialog .mission-panel .answer-grid label{min-height:0;margin-top:5px}
+ #dialog .mc-sim-world svg{height:clamp(54px,17vh,106px)}
+ #dialog .mc-sim-question,#dialog .mc-sim-caption{padding:6px 9px;font-size:14px;min-height:0}
+ #dialog .mc-sim-controls{padding-top:6px}
+ #dialog .mc-sim-controls button{padding:4px 2px}
+}
+#dialog .answer-grid input:is([inputmode=decimal],[inputmode=numeric]):not([data-no-sign]):focus{padding-right:54px}
+#dialog.mc-short-entry .mc-sim-world{display:none}
+#dialog.mc-short-entry .mc-sim-question,#dialog.mc-short-entry .mc-sim-caption{font-size:14px;line-height:1.35;padding:6px 9px;min-height:0}
+#dialog.mc-short-entry .mc-sim-controls{padding-top:4px}
+#dialog.mc-short-entry .mc-sim-controls button{padding:4px 2px}

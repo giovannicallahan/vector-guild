@@ -33,6 +33,18 @@ let checks = 0;
 const check = (fn, label) => { fn(); checks++; if (process.env.VERBOSE) console.log('ok -', label); };
 
 check(() => {
+  const index = {found: [['q01','First','Crane',[]], ['q02','Second','Shuttle',['q01']], ['q03','Third','Water',['q01']]]};
+  const target = {id:'found'}, slice = {solved:['q01']};
+  assert.equal(H.nextLesson(index,target,slice)[2], 'Shuttle');
+  const inProgress = {...target, inProgress:true};
+  assert.equal(H.nextLesson(index,inProgress,slice,{realm:'found',mission:'q03'})[2], 'Water');
+  assert.equal(H.nextLesson(index,inProgress,{solved:[]},{realm:'found',mission:'q03'})[2], 'Crane');
+  assert.equal(H.nextLesson(index,inProgress,slice,{realm:'found',mission:'q01b'}), null);
+  assert.equal(H.nextLesson(index,{...target,finished:true},slice), null);
+  assert.equal(H.nextLesson(null,target,slice), null);
+}, 'recommendation names an available lesson and respects resumed practice and locked previews');
+
+check(() => {
   const s = H.splitRealms(REALMS);
   assert.deepEqual(s.ready.map(r => r.node), ['found', 'alg', 'calc'], 'realms with a ready part, in registry order');
   assert.equal(s.ready.length + s.coming.length, REALMS.length, 'every realm is in exactly one group');
@@ -46,18 +58,19 @@ check(() => {
 
 check(() => {
   assert.equal(H.cardStatus(model('found')), 'Start here');
-  assert.equal(H.cardStatus(model('alg')), '0 / ' + LA + ' solved');
-  assert.equal(H.cardStatus(model('calc')), '0 / ' + CALC1 + ' solved');
+  assert.equal(H.cardStatus(model('alg')), 'Explore');
+  assert.equal(H.cardStatus(model('calc')), 'Explore');
   assert.equal(H.cardStatus(model('stat')), 'Not built yet');
-  assert.equal(H.cardStatus(model('found', { found: { solved: ids(12) } })), '12 / ' + FOUND + ' solved');
-  assert.equal(H.cardStatus(model('found', { found: { solved: ids(FOUND) } })), FOUND + ' / ' + FOUND + ' solved · complete');
-  assert.equal(H.cardStatus(model('found', { found: { solved: ids(FOUND + 9) } })), FOUND + ' / ' + FOUND + ' solved · complete', 'never more than the registry count');
+  assert.equal(H.cardStatus(model('found', { found: { solved: ids(1) } })), '1 mission solved');
+  assert.equal(H.cardStatus(model('found', { found: { solved: ids(12) } })), '12 missions solved');
+  assert.equal(H.cardStatus(model('found', { found: { solved: ids(FOUND) } })), 'Complete');
+  assert.equal(H.nodeProgress(model('found', { found: { solved: ids(FOUND + 9) } })).text, FOUND + ' / ' + FOUND + ' solved · complete', 'details show no more than the registry count');
   /* Progress anywhere removes "Start here" from Foundations, as on the star map. */
-  assert.equal(H.cardStatus(model('found', { la: { solved: ids(3) } })), '0 / ' + FOUND + ' solved');
+  assert.equal(H.cardStatus(model('found', { la: { solved: ids(3) } })), 'Explore');
   assert.deepEqual(H.nodeProgress(model('alg', { la: { solved: ids(5) } })), { solved: 5, total: LA, text: '5 / ' + LA + ' solved' });
   /* A registry with other counts gives other text: the count is read, not known. */
   const other = [{ node: 'x', name: 'X', needs: [], parts: [{ id: 'px', name: 'X', status: 'ready', missions: 500 }] }];
-  assert.equal(H.cardStatus(H.cardModel(other[0], other, saveWith({ px: { solved: ids(7) } }))), '7 / 500 solved');
+  assert.equal(H.nodeProgress(H.cardModel(other[0], other, saveWith({ px: { solved: ids(7) } }))).text, '7 / 500 solved');
   /* Only ready parts count: Algebra's unbuilt part adds nothing. */
   assert.equal(H.nodeProgress(model('calc')).total, CALC1, 'Calculus 1 only: Calculus 2 and 3 are not built');
   assert.equal(H.nodeProgress(model('stat')).total, 0);
@@ -66,21 +79,21 @@ check(() => {
 check(() => {
   const t = H.continueTarget(REALMS, saveWith({}));
   assert.equal(t.kind, 'start');
-  assert.equal(t.label, 'Start here: Foundations');
-  assert.equal(t.href, 'realm.html?realm=found');
+  assert.equal(t.label, 'Start first mission');
+  assert.equal(t.href, 'realm.html?realm=found&resume=1');
   const a = H.continueTarget(REALMS, saveWith({ found: { solved: ids(12) } }));
-  assert.equal(a.label, 'Continue: Foundations');
-  assert.equal(a.progress, '12 / ' + FOUND + ' solved');
-  /* Most missions solved wins among unfinished parts. */
+  assert.equal(a.label, 'Continue in Foundations');
+  assert.equal(a.solved, 12);
+  /* Older saves without a bookmark choose the most solved among unfinished parts. */
   const b = H.continueTarget(REALMS, saveWith({ found: { solved: ids(12) }, la: { solved: ids(30) } }));
-  assert.equal(b.label, 'Continue: Linear algebra');
-  assert.equal(b.href, 'realm.html?realm=la');
+  assert.equal(b.label, 'Continue in Linear algebra');
+  assert.equal(b.href, 'realm.html?realm=la&resume=1');
   assert.equal(b.node, 'alg');
   /* A tie keeps registry order. */
   assert.equal(H.continueTarget(REALMS, saveWith({ found: { solved: ids(5) }, la: { solved: ids(5) } })).id, 'found');
   /* A finished part is never the target while another is unfinished. */
   assert.equal(H.continueTarget(REALMS, saveWith({ found: { solved: ids(FOUND) }, la: { solved: ids(2) } })).id, 'la');
-  assert.equal(H.continueTarget(REALMS, saveWith({ found: { solved: ids(FOUND) } })).label, 'Continue: Linear algebra', 'next unfinished part');
+  assert.equal(H.continueTarget(REALMS, saveWith({ found: { solved: ids(FOUND) } })).label, 'Continue in Linear algebra', 'next unfinished part');
   /* Everything finished: still a button, on the part with most solved (registry order breaks a tie). */
   assert.equal(H.continueTarget(REALMS, saveWith({ found: { solved: ids(FOUND) }, la: { solved: ids(LA) } })).id, 'calc1', 'Calculus 1 is the part left');
   assert.equal(H.continueTarget(REALMS, saveWith({ found: { solved: ids(FOUND) }, la: { solved: ids(LA) }, calc1: { solved: ids(CALC1) } })).id, FOUND >= LA ? 'found' : 'la');
@@ -93,7 +106,7 @@ check(() => {
       const slices = { found: { solved: ids(LEARN) }, la: { solved: ids(n) } };
       const t = H.continueTarget(REALMS, saveWith(slices));
       assert.equal(t.id, 'la', LEARN + ' learned and ' + n + ' linear algebra solved');
-      assert.equal(t.label, 'Continue: Linear algebra');
+      assert.equal(t.label, 'Continue in Linear algebra');
       assert.equal(model('alg', slices).lock.locked, false, 'the card agrees: prerequisite met');
     }
     /* One practice mission on top changes nothing. */
@@ -106,22 +119,91 @@ check(() => {
     assert.equal(p.kind, 'continue');
   }
   /* XP without a solved mission counts as started. */
-  assert.equal(H.continueTarget(REALMS, saveWith({ la: { solved: [], xp: 10 } })).label, 'Continue: Linear algebra');
+  assert.equal(H.continueTarget(REALMS, saveWith({ la: { solved: [], xp: 10 } })).label, 'Continue in Linear algebra');
   /* Nothing playable, or a store that throws. */
   assert.equal(H.continueTarget([node('stat')], saveWith({})), null);
   assert.equal(H.continueTarget([], saveWith({})), null);
-  assert.equal(H.continueTarget(REALMS, id => { throw new Error('storage ' + id); }).label, 'Start here: Foundations');
+  assert.equal(H.continueTarget(REALMS, id => { throw new Error('storage ' + id); }).id, 'found');
   /* With no realm that builds on nothing, the first ready part is the start. */
-  assert.equal(H.continueTarget([node('alg')], saveWith({})).label, 'Start here: Linear algebra');
+  assert.equal(H.continueTarget([node('alg')], saveWith({})).id, 'la');
 }, 'start / continue button');
+
+check(() => {
+  const recent = { realm: 'la', mission: 'q01' };
+  const empty = H.continueTarget(REALMS, saveWith({}), recent);
+  assert.equal(empty.kind, 'continue', 'opening a mission is enough to resume');
+  assert.equal(empty.inProgress, true);
+  assert.equal(empty.href, 'realm.html?realm=la&resume=1');
+  const mixed = saveWith({ found: { solved: ids(3) }, la: { solved: ids(1) } });
+  const solved = H.continueTarget(REALMS, mixed, recent);
+  assert.equal(solved.id, 'la', 'recent Linear algebra wins against three Foundations solves');
+  assert.equal(solved.inProgress, false, 'the last mission was completed, so continue with a new one');
+  assert.equal(H.continueTarget(REALMS, mixed, { realm: 'la', mission: 'q01b' }).inProgress, true, 'practice also resumes');
+  const done = saveWith({ found: { solved: ids(3) }, la: { solved: ids(node('alg').parts[0].learn) } });
+  assert.equal(H.continueTarget(REALMS, done, recent).id, 'found', 'all lessons done, next open realm');
+  assert.equal(H.continueTarget(REALMS, done, { realm: 'la', mission: 'q01b' }).id, 'la', 'honour unfinished practice');
+  for (const invalid of [null, {}, { realm: 'la', mission: null }, { realm: 'la', mission: 'q99' },
+    { realm: 'la', mission: 'q01&extra=bad' }, { realm: 'abstract', mission: 'q01' }, { realm: 'la#', mission: 'q01' }]) {
+    assert.equal(H.continueTarget(REALMS, mixed, invalid).id, 'found', 'unknown, unready or malformed bookmark ignored');
+  }
+  assert.equal(model('alg').parts[0].href, 'realm.html?realm=la', 'the regular card still opens the campaign');
+}, 'most recent realm and mission');
+
+check(() => {
+  /* Mount the real home view with a small stand-in for an offline WebView. Let the actual daily and run
+     modules decide when their cards unlock so the first-session objective and the cards stay in step. */
+  function element() {
+    const el = { children: [], className: '', attrs: {}, style: { setProperty() {} }, addEventListener() {},
+      setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild(child) { this.children.push(child); },
+      querySelector(selector) { return this.children.find(c => selector === '[data-state="locked"]' && c.attrs['data-state'] === 'locked'); },
+      set textContent(text) { this.text = text; this.children = []; }, get textContent() { return this.text; } };
+    el.classList = { add(c) { el.className += ' ' + c; }, toggle(c, on) { if (on) this.add(c); } };
+    return el;
+  }
+  const storage = new Map(), host = element();
+  const ctx = { document: { createElement: element, createTextNode: element, addEventListener() {} },
+    addEventListener() {}, VG_SEED: 1, VG_DAILY_NOW: () => new Date(2026, 10, 26),
+    localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } };
+  ctx.window = ctx;
+  for (const file of ['save-store.js', 'collection/core.js', 'daily.js', 'run.js', 'rivet.js', 'shell/home.js']) {
+    vm.runInNewContext(fs.readFileSync(game + '/' + file, 'utf8'), ctx);
+  }
+  function find(cls, el = host) {
+    if (el.className.split(' ').includes(cls)) return el;
+    return el.children.map(c => find(cls, c)).find(Boolean);
+  }
+  ctx.VGHome.mount(host, { three: null, realms: REALMS });
+  assert.equal(find('vgh-cta').href, 'realm.html?realm=found&resume=1');
+  assert.equal(find('vgh-campaign').href, 'realm.html?realm=found');
+  assert.equal(find('vgh-cta').textContent, 'Play');
+  assert.equal(find('vgh-cta').attrs['aria-label'], 'Play. Start first mission');
+  assert.equal(find('vgh-deck-art').children.length, 1, 'the deck shows the realm shape');
+  assert.equal(find('vgh-deck-combo').hidden, true, 'no combo chip without a combo');
+  const states = () => ['vgh-daily', 'vgh-run'].map(cls => find(cls).children[0].attrs['data-state']);
+  assert.deepEqual(states(), ['locked', 'locked']);
+  assert.match(homeCss, /\.vgh \.vgd\[data-state="locked"\]\{display:none\}/);
+  ctx.VGSave.putRealm('found', { solved: ids(2), tools: [] });
+  ctx.VGSave.putMeta({ resume: { realm: 'la', mission: 'q01' } });
+  ctx.VGHome.refresh();
+  assert.equal(find('vgh-cta').href, 'realm.html?realm=la&resume=1');
+  assert.match(find('vgh-cta-note').textContent, /1 more mission to unlock daily review/);
+  ctx.VGSave.putRealm('la', { solved: ids(1), tools: [] });
+  ctx.VGHome.refresh();
+  assert.deepEqual(states(), ['ready', 'ready']);
+  assert.equal(find('vgh-cta-note').textContent, '1 mission solved in Linear algebra');
+  ctx.VGSave.putMeta({ resume: { realm: 'la', mission: 'q01' }, combo: { n: 4, best: 4, day: 1, paid: 0 } });
+  ctx.VGHome.refresh();
+  assert.equal(find('vgh-deck-combo').textContent, '×4 combo');
+  assert.equal(find('vgh-campaign').href, 'realm.html?realm=la');
+}, 'first mission and unlocked activities across realms');
 
 check(() => {
   const alg = model('alg');
   assert.equal(alg.lock.locked, true);
-  assert.equal(alg.lock.sentence, 'Algebra builds on Foundations, which you have not finished yet, but you can go in now.');
+  assert.equal(alg.lock.sentence, 'Algebra builds on Foundations.');
   assert.equal(alg.lock.goName, 'Foundations');
   assert.equal(alg.lock.goHref, 'realm.html?realm=found');
-  assert.equal(alg.enterLabel, 'Enter anyway');
+  assert.equal(alg.enterLabel, 'Explore');
   assert.deepEqual(alg.parts.map(p => [p.name, p.ready, p.text]), [['Linear algebra', true, '0 / ' + LA + ' solved'], ['Abstract algebra', false, 'Not built yet']]);
   assert.equal(alg.parts[0].href, 'realm.html?realm=la');
   assert.equal(alg.parts[1].href, null);
@@ -155,13 +237,48 @@ check(() => {
 }, 'short card lines');
 
 check(() => {
+  /* Exercise the frame loop against a narrow viewport and a counting renderer. */
+  let pending = null, clears = 0, renders = 0, top = 800;
+  const root = { requestAnimationFrame(fn) { assert.equal(pending, null); pending = fn; return 1; },
+    cancelAnimationFrame() { pending = null; } };
+  const icon = { el: { getBoundingClientRect: () => ({ width: 100, height: 100, top, bottom: top + 100, left: 8, right: 108 }) },
+    holder: { rotation: { set() {} } }, spin: 0 };
+  const S = { root: { clientWidth: 360, clientHeight: 800, classList: { toggle() {} },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 360, bottom: 800 }) }, icons: [icon], drawn: false,
+    renderer: { setPixelRatio() {}, setSize() {}, setScissorTest() {}, setViewport() {}, setScissor() {},
+      clear() { clears++; }, render() { renders++; } } };
+  const ctx = { root, S, document: { hidden: false } };
+  vm.runInNewContext(homeSrc.slice(homeSrc.indexOf('function draw(dt)'), homeSrc.indexOf('/* ---------- Mount')), ctx);
+  function tick(time) { const run = pending; pending = null; run(time); }
+  ctx.requestDraw(); tick(1);
+  assert.equal(clears, 0, 'offscreen icons never clear the canvas');
+  assert.equal(pending, null, 'offscreen icons do not keep a frame loop alive');
+  top = 730; ctx.requestDraw(); tick(10);
+  assert.equal(renders, 1, 'scroll wakes the first partly visible icon');
+  tick(26); assert.equal(renders, 1, 'idle rotation is throttled');
+  tick(43); assert.equal(renders, 2);
+  top = -100; ctx.requestDraw(); tick(59);
+  assert.equal(S.drawn, false, 'hide stale pixels as the last icon leaves');
+  assert.equal(clears, 2); assert.equal(pending, null);
+  top = 300; S.reduced = true; const angle = icon.spin;
+  ctx.requestDraw(); tick(80);
+  assert.equal(renders, 3); assert.equal(icon.spin, angle); assert.equal(pending, null);
+  S.reduced = false; S.open = 'found'; ctx.requestDraw(); tick(100);
+  assert.equal(pending, null, 'details sheet pauses animation');
+  S.open = null; ctx.requestDraw(); tick(120);
+  assert.ok(pending, 'closing the sheet resumes animation');
+  ctx.document.hidden = true; ctx.stop(); ctx.requestDraw();
+  assert.equal(pending, null, 'hidden page stays idle');
+}, 'WebGL animation sleeps and wakes with icon visibility');
+
+check(() => {
   /* One renderer and one canvas; scissor rectangles per icon; pixel ratio capped at 2. */
   assert.equal((homeSrc.match(/new T\.WebGLRenderer\(/g) || []).length, 1, 'one WebGL renderer');
   assert.match(homeSrc, /setScissorTest\(true\)/);
   assert.match(homeSrc, /r\.setViewport\(x,y,b\.width,b\.height\);r\.setScissor\(x,y,b\.width,b\.height\)/);
   assert.match(homeSrc, /Math\.min\(root\.devicePixelRatio\|\|1,2\)/);
   /* Paused when hidden, still under reduced motion, SVG glyphs when the context is lost. */
-  assert.match(homeSrc, /function start\(\)\{if\(!S\|\|!S\.renderer\|\|S\.lost\|\|document\.hidden\|\|S\.reduced\|\|S\.running\)return/);
+  assert.match(homeSrc, /'visibilitychange',function\(\)\{if\(document\.hidden\)stop\(\);else requestDraw\(\)\}/);
   assert.match(homeSrc, /if\(!S\.reduced\)ic\.spin\+=/);
   assert.match(homeSrc, /'webglcontextlost',function\(e\)\{e\.preventDefault\(\);S\.lost=true;S\.root\.classList\.remove\('vgh-3d'\)/);
   assert.match(homeCss, /\.vgh-3d \.vgh-icon \.vgh-glyph\{visibility:hidden\}/);

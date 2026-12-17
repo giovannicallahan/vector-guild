@@ -56,7 +56,8 @@ test('a small pack: the main path first, then the other kind, then a second lear
   assert.match(markup, /^<section class="next-up" aria-labelledby="next-up-title">/);
   assert.match(markup, /<button type="button" class="next-up-item is-main is-learn" id="begin"><span class="nu-kind">New concept · on your path<\/span><span class="nu-title">B<\/span>/);
   assert.match(markup, /data-quest="q01b"><span class="nu-kind">New setting<\/span>/);
-  assert.match(markup, /These 3 missions are open now\. Pick any of them\./);
+  assert.match(markup, /id="next-up-title">NEXT UP<\/div>/);
+  assert.equal((markup.match(/<li>/g) || []).length, 3, 'show three choices directly under the heading');
   assert.equal((markup.match(/id="begin"/g) || []).length, 1, 'one main button');
   assert.equal(NU.html([], { esc }), '');
 });

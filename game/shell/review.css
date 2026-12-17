@@ -1,0 +1,32 @@
+/* A single collapsed row above the home page's two activity cards. */
+.vgrh-host{grid-column:1/-1;min-width:0}
+.vgrh{border:1px solid #3d5e60;border-radius:8px;background:rgba(15,32,37,.9)}
+.vgrh>summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 16px;cursor:pointer;
+  list-style:none;border-radius:8px;font:600 16px/1.35 var(--display);color:var(--ivory)}
+.vgrh>summary::-webkit-details-marker{display:none}
+.vgrh>summary:after{content:'';flex:none;width:8px;height:8px;border-right:2px solid var(--cyan);
+  border-bottom:2px solid var(--cyan);transform:rotate(-45deg);margin-left:auto;margin-right:3px}
+.vgrh[open]>summary:after{transform:rotate(45deg)}
+.vgrh-count{padding:4px 8px;min-width:28px;text-align:center;border-radius:6px;background:#264748;
+  color:var(--cyan);font:700 15px/1.25 var(--mono)}
+.vgrh>ul{padding:0;margin:0;list-style:none}
+.vgrh-link{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 90px 90px;
+  gap:6px 12px;min-height:50px;padding:11px 16px;color:var(--ivory);text-decoration:none;
+  border-top:1px solid var(--line);overflow-wrap:anywhere}
+.vgrh-name,.vgrh-due,.vgrh-open{font:600 12px/1.4 var(--mono);letter-spacing:.35px;text-transform:uppercase;color:#b3c8c6}
+.vgrh-topic{font:600 16px/1.3 var(--display)}
+.vgrh-due,.vgrh-open,.vgrh-action{text-align:right}
+.vgrh-due{color:var(--cyan)}
+.vgrh-open{color:var(--amber)}
+.vgrh-action{font:700 14px/1.4 var(--body);color:var(--lime)}
+.vgrh-action:after{content:' →'}
+.vgrh-more{width:100%;min-height:44px;padding:8px 14px;border:0;border-top:1px solid var(--line);
+  background:transparent;color:var(--cyan);font:700 14px/1.3 var(--body)}
+.vgrh>summary:hover,.vgrh-link:hover,.vgrh-more:hover{background:var(--panel2)}
+.vgrh>summary:focus-visible,.vgrh-link:focus-visible,.vgrh-more:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+@media(max-width:670px){
+  .vgrh>summary{padding:8px 12px}
+  .vgrh-link{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:12px}
+  .vgrh-topic{grid-area:2/1}
+  .vgrh-due,.vgrh-open{grid-area:1/2}
+}

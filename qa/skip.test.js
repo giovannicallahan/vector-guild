@@ -207,7 +207,16 @@ function suite(realm) {
     fields[1].value = '   '; assert.equal(p.skip.mayClose(), true, 'spaces are not an answer');
     fields[1].value = '7/6';
     assert.equal(p.skip.mayClose('backdrop'), false, 'a tap on the dimmed area is ignored'); assert.equal(asked, 0, 'without a question');
-    assert.equal(p.skip.mayClose(), false); assert.equal(asked, 1, 'Close and Escape ask');
+    dialog.getBoundingClientRect = () => ({ left: 12, top: 15, right: 380, bottom: 600 });
+    const tapBackdrop = () => {
+      const event = { target: dialog, clientX: 6, clientY: 120, pointerId: 1 };
+      for (const type of ['pointerdown', 'pointerup', 'click']) dialog.fire(type, event);
+    };
+    tapBackdrop();
+    assert.equal(closes, 0, 'a real backdrop click respects typed skip answers');
+    let prevented = false;
+    dialog.fire('cancel', { preventDefault() { prevented = true; } });
+    assert.ok(prevented); assert.equal(asked, 1, 'Escape asks');
     p.el('dialog close').onclick(); assert.equal(asked, 2); assert.equal(closes, 0, 'the answer was "stay": the dialog stays open');
     assert.equal(p.skip.back(), true); assert.equal(asked, 3); assert.equal(closes, 0, 'Android Back asks too and is handled');
     answer = true; p.el('dialog close').onclick(); assert.equal(closes, 1, 'the answer was "leave"');
@@ -217,8 +226,8 @@ function suite(realm) {
     assert.equal(p.skip.mayClose('backdrop'), true); assert.equal(p.skip.mayClose(), true); assert.equal(asked, 0);
     /* another dialog, or a closed one, is never held */
     p.skip.check(0); p.qa.mission(one[0]); assert.equal(p.skip.mayClose('backdrop'), true);
-    const app = fs.readFileSync(path.join(__dirname, '..', 'game', 'app.js'), 'utf8');
-    assert.ok(/addEventListener\('click',e=>\{if\(e\.target===dialog&&mayClose\('backdrop'\)\)dialog\.close\(\)\}\)/.test(app) && /addEventListener\('cancel',/.test(app), 'the dimmed area and Escape go through the same question');
+    tapBackdrop();
+    assert.equal(closes, 2, 'a deliberate tap outside still closes a normal dialog');
   });
 
   test('progress on missions this page does not know is written back unchanged', () => {

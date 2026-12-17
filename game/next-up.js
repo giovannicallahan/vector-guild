@@ -39,7 +39,7 @@
       const attrs = i === 0 ? 'id="begin"' : `data-quest="${esc(q.id)}"`;
       return `<li><button type="button" class="next-up-item ${i === 0 ? 'is-main' : ''} ${q.parent ? 'is-practice' : 'is-learn'}" ${attrs}><span class="nu-kind">${esc(k)}${i === 0 ? ' · on your path' : ''}</span><span class="nu-title">${esc(q.title)}</span><span class="nu-meta">${esc(meta)}</span><span class="nu-go" aria-hidden="true">↗</span></button></li>`;
     };
-    return `<section class="next-up" aria-labelledby="next-up-title"><div class="eyebrow" id="next-up-title">NEXT UP · YOUR CHOICE</div><p class="next-up-note">${list.length === 1 ? 'This mission is open now.' : `These ${list.length} missions are open now. Pick any of them.`}</p><ul class="next-up-list">${list.map(item).join('')}</ul></section>`;
+    return `<section class="next-up" aria-labelledby="next-up-title"><div class="eyebrow" id="next-up-title">NEXT UP</div><ul class="next-up-list">${list.map(item).join('')}</ul></section>`;
   }
   const api = { pick, html };
   root.VGNextUp = api;
