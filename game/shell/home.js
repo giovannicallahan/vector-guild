@@ -464,7 +464,7 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');mark.appendChild(el('i',null,'✳'));brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(el('span','vgh-version','4.0.1'));brand.appendChild(xp);
+  brand.appendChild(el('span','vgh-version','4.1'));brand.appendChild(xp);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
@@ -499,6 +499,14 @@ function mount(container,opts){
       a.prepend(icon);stations.appendChild(a);
     });
     path.appendChild(stations);
+    var methods=el('nav','vgh-methods');
+    methods.setAttribute('aria-label','Mental math shortcuts');
+    methods.appendChild(el('span','vg-eyebrow','Quick methods'));
+    [['q31','√','Square roots'],['q11','%','Percentages']].forEach(function(item){
+      var a=link('vgh-method',item[2],enterHref('found')+'&method='+item[0]);
+      var mark=el('b','',item[1]);mark.setAttribute('aria-hidden','true');a.prepend(mark);methods.appendChild(a);
+    });
+    path.appendChild(methods);
   }
   if(root.VGReviewHome&&root.VG_CATALOG){
     var reviewHost=el('div');main.appendChild(reviewHost);

@@ -34,11 +34,12 @@ function place(){
   if(!btn||!target)return;
   if(!target.isConnected){hide();return}
   var r=target.getBoundingClientRect(),w=btn.offsetWidth||44,h=36;
-  /* Wide box: over its right end. Narrow box: just above its right corner, so the digits stay visible. */
-  var inside=r.width>=150,top=inside?r.top+(r.height-h)/2:r.top-h-4,left=r.right-w-(inside?4:0);
+  /* Answer grids reserve space on the right. On other narrow fields keep the key outside. */
+  var inside=r.width>=150||(r.width>=108&&target.closest?.('.answer-grid')),top=inside?r.top+(r.height-h)/2:r.top-h-4,left=r.right-w-(inside?4:0);
   if(top<4)top=r.bottom+4;
   btn.style.top=Math.round(top)+'px';btn.style.left=Math.round(Math.max(4,left))+'px';
 }
+root.VGSignKey.place=place;
 function show(input){
   clearTimeout(hideTimer);target=input;
   if(!btn)btn=make();

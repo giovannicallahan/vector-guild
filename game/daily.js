@@ -349,12 +349,12 @@
         out.textContent = 'Not quite: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '') + ' That is fine. This one will come back another day.';
         after = button('vgd-btn vgd-primary', last ? 'Finish' : 'Next problem', function () { advance(false); });
       }
-      row.appendChild(after); try { after.focus(); } catch (e) { /* ignore */ }
+      row.appendChild(after); try { after.focus({preventScroll:true}); } catch (e) { /* ignore */ }
     });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !check.disabled) { e.preventDefault(); check.click(); } });
     row.appendChild(check); body.appendChild(row); body.appendChild(out);
     body.appendChild(el('p', 'vgd-hint', 'Decimals or fractions are accepted, for example 1.5 or 7/6.'));
-    if (focus) try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    if (focus && root.VGReading) root.VGReading.start(body.querySelector('.vgd-step'));
   }
   /* The problem is over (passed, or missed twice). Stores how far today's review is, then the next one or the reward. */
   function advance(passed) {

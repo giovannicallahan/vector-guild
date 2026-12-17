@@ -223,3 +223,14 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh-station{flex-direction:column;gap:4px;padding:7px 0;font-size:13px}
 }
 @media(max-width:360px){.vgh-stations{padding:9px;gap:4px}.vgh-station{font-size:12px}.vgh-version{display:none}}
+
+.vgh-methods{display:flex;align-items:center;gap:8px 20px;padding:4px 22px 9px;flex-wrap:wrap}
+.vgh-methods>.vg-eyebrow{color:var(--cyan)}
+.vgh-methods a{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-weight:550;font-size:15px;color:var(--ivory);text-decoration:none}
+.vgh-methods a:hover,.vgh-methods a:focus-visible{color:var(--lime);text-decoration:underline;text-underline-offset:4px}
+.vgh-methods b{color:var(--lime);font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:650px){
+ .vgh-methods{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px 8px;gap:2px 6px;border-top:1px solid #365358}
+ .vgh-methods>.vg-eyebrow{grid-column:1/-1}
+ .vgh-methods a{font-size:14px;gap:6px}
+}

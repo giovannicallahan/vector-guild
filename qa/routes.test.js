@@ -40,6 +40,24 @@ for (const query of ['mission=q01', 'review=q01']) {
     'a locked preview keeps an existing bookmark');
 }
 
+// The lesson, question and next mission each start at the top. Receiving
+// credit stays at the answer, even if the rewards extend far below it.
+{
+  const p = open('mission=q01'), dialog = p.el('#dialog');
+  dialog.scrollTop = 480;
+  p.el('#ready').onclick();
+  assert.equal(dialog.scrollTop, 0);
+  dialog.scrollTop = 238;
+  p.qa.getMain().forEach((input,i) => { input.value = String(p.qa.current().answer[i]); });
+  p.el('#submit-answer').onclick();
+  assert.ok(p.qa.getState().xp > 0);
+  assert.equal(dialog.scrollTop, 238);
+  dialog.scrollTop = 1240;
+  p.el('#next-mission').onclick();
+  assert.equal(p.qa.current().id, 'q02');
+  assert.equal(dialog.scrollTop, 0);
+}
+
 // On Android a key can move under a finger during focus. The browser then
 // sends click to the common ancestor of the two targets, the dialog itself.
 {

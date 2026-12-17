@@ -157,3 +157,42 @@ dialog:has(.mission-label){width:min(740px,calc(100% - 20px));max-height:94vh;ma
  .top-stats>span:nth-child(2){display:none}
  #mission-stage.has-rivet .mc-shipment{grid-template-columns:1fr 1fr}
 }
+
+/* Keep the dialog in the visible part of the screen on overlay keyboards.
+   On Android the WebView is already resized above the IME. */
+#dialog{overscroll-behavior:contain;scroll-behavior:auto}
+#dialog:has(.mission-label){overflow-anchor:none}
+:root[style*="--mc-visible-height"] #dialog{
+  top:var(--mc-visible-top);bottom:auto;margin-block:4px;
+  max-height:calc(var(--mc-visible-height) - 8px)
+}
+#dialog .modal-head{gap:8px}
+#dialog .modal-head .close{flex:0 0 44px;height:44px}
+#dialog .mission-label.mission-won{display:flex;align-items:center;gap:8px;flex:1;letter-spacing:0;min-width:0}
+.mission-won::before{display:none}
+.mission-won strong{color:var(--lime);font-size:14px;flex:1;text-transform:none}
+.mission-won button{background:#223a3e;border:1px solid #4d6966;border-radius:8px;font:600 14px/1.15 'Space Grotesk',sans-serif;min-height:44px;padding:7px 12px;margin:0;color:var(--ivory)}
+.mission-won [data-next]{background:var(--lime);border-color:transparent;color:#132225}
+#dialog .answer-grid input{min-width:0;max-width:100%;min-height:46px;font-size:16px;scroll-margin-block:68px 16px}
+#dialog .answer-grid input:focus{border-color:var(--cyan);outline:2px solid var(--cyan);outline-offset:1px}
+#dialog .answer-grid>div{min-width:0;overflow-wrap:anywhere}
+#dialog .answer-grid label{line-height:1.35}
+@media(max-width:650px){
+ #dialog .answer-grid{grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:8px}
+ #dialog .mission-label.mission-won{gap:5px}
+ .mission-won button{padding:6px 8px;font-size:13px}
+ #dialog .mission-won strong{font-size:13px}
+}
+@media(max-height:600px) and (max-width:960px){
+ #dialog .modal-head:has(.mission-label){padding-block:2px}
+ #dialog .mission-panel .answer-grid label{min-height:0;margin-top:5px}
+ #dialog .mc-sim-world svg{height:clamp(54px,17vh,106px)}
+ #dialog .mc-sim-question,#dialog .mc-sim-caption{padding:6px 9px;font-size:14px;min-height:0}
+ #dialog .mc-sim-controls{padding-top:6px}
+ #dialog .mc-sim-controls button{padding:4px 2px}
+}
+#dialog .answer-grid input:is([inputmode=decimal],[inputmode=numeric]):not([data-no-sign]):focus{padding-right:54px}
+#dialog.mc-short-entry .mc-sim-world{display:none}
+#dialog.mc-short-entry .mc-sim-question,#dialog.mc-short-entry .mc-sim-caption{font-size:14px;line-height:1.35;padding:6px 9px;min-height:0}
+#dialog.mc-short-entry .mc-sim-controls{padding-top:4px}
+#dialog.mc-short-entry .mc-sim-controls button{padding:4px 2px}

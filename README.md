@@ -1,8 +1,19 @@
 # MathCosmos for Android
 
-**Current: version 4.0.1, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 4.1.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.1
+
+[Play online](https://giovannicallahan.github.io/vector-guild/) · [Signed Android release](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.1.0)
+
+- Lessons and questions start at the top. Solving a mission keeps your reading position. Tap **Rewards** to visit the outpost scene or **Next** to continue.
+- Tap an answer box to bring it above the keypad. The label and nearby question stay with it when space allows. Use the keyboard’s Next key to move between fields. Long questions still scroll.
+- Each of the 788 concepts has a **Quick method** with a worked example. Practice missions use the method for their parent concept. Open [Square roots](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&method=q31) or [Percentages](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&method=q11) from Home to step through ten examples without changing your progress.
+- Install over the signed 3.0 or 4.0 series to keep your save. The APK uses the same signing certificate and save format.
+
+When editing examples in `game/methods/`, run `node qa/methods.test.js` and rebuild the offline cache with `node tools/build-sw.js`. Run `node qa/reading.test.js` and `node qa/routes.test.js` to check keyboard positioning and navigation.
 
 ## MathCosmos 4.0
 
