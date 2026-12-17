@@ -6,7 +6,7 @@ Offline Android WebView app. Game files live in `game/` and are copied into the 
 
 ## MathCosmos 4.2
 
-[Play online](https://giovannicallahan.github.io/vector-guild/)
+[Play online](https://giovannicallahan.github.io/vector-guild/) · [Signed Android release](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.2.0)
 
 - **Home.** Your next mission fills the top as a mission deck: its realm's shape turning in 3D, your progress and one Play button. The Supply Depot stations and quick methods sit under it. The daily review and the five-minute run are two small tiles, and every realm is a tile in its own colour.
 - **Game feel.** Sound effects (made on the device, no files), a combo for right answers in a row with a little bonus stardust, and vibration. Switches for sound and vibration are in Save & settings. Vibration uses the phone's own touch feedback and needs no permission.
