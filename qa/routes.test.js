@@ -127,3 +127,27 @@ assert.equal(reload.qa.getState().errors.q02.n, 2);
 assert.ok(reload.qa.show('guide').includes('nb-entry is-open'));
 assert.equal(reload.qa.getState().xp, xp);
 console.log('ok   Offline catalog, mission links, locked previews, review links, notebook and XP');
+
+// A fresh replay or a notebook drill gets one combo decision. Rechecking
+// the same prompt must never earn another hit or erase the first result.
+{
+  const events = [];
+  const VGFeel = {hit:()=>events.push('hit'),miss:()=>events.push('miss'),hold:()=>events.push('hold')};
+  const visit = query => H.boot(new Map(storage), {location:{search:'?realm=found&'+query}, VGFeel});
+  for (const success of [true,false]) {
+    const replay = visit('mission=q01');
+    replay.el('#ready').onclick();
+    for (const right of [success, !success, true]) {
+      replay.qa.getMain().forEach((el,i)=>{el.value=String(replay.qa.current().answer[i]+(right?0:100000));});
+      replay.el('#submit-answer').onclick();
+    }
+    assert.equal(replay.qa.getState().xp,xp);
+    assert.deepEqual(events.splice(0), [success?'hit':'miss']);
+    const review = visit('review=q01');
+    const target = review.qa.variant().target;
+    check(review,target+(success?0:100000));
+    check(review,target+(success?100000:0));
+    assert.deepEqual(events.splice(0), [success?'hit':'miss']);
+  }
+  console.log('ok   Standalone review and replay combos settle once, with no mission XP');
+}

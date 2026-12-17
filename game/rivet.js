@@ -169,7 +169,7 @@
     const status = el.querySelector('.mc-status span'), guide = el.querySelector('.mc-guide span');
     const buttons = el.querySelectorAll('.mc-actions button'), rewards = el.querySelector('.mc-rewards');
     const fits = (x, target) => Number.isFinite(x) && Math.abs(x - target) <= m.tolerance;
-    let finished = false;
+    let finished = false, powered = false;
 
     // Never print the shipment total until the learner has supplied it.
     function draw(total, sent, checked) {
@@ -179,6 +179,8 @@
       const retry = !ready && (checked || text !== '––––');
       const tested = ready && Number.isFinite(sent);
       const hit = tested && fits(sent, m.hundreds);
+      if (hit && !powered) globalThis.VGRadio?.cue('crane');
+      powered = hit;
       digits.forEach((b, i) => { b.textContent = text[i]; });
       counter.setAttribute('aria-label', ready ? `${m.total} rivets. Hundreds digit ${m.boxes} highlighted.` : 'Enter the shipment total above');
       el.classList.toggle('mc-ready', ready);

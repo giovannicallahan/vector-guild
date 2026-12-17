@@ -244,3 +244,35 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh .vgh-links .vgh-cta{width:320px}
   .vgh-card{border-radius:16px}
 }
+
+/* Leave room for Play and the Depot shortcuts on a phone. Scale the model
+   to the available height, including landscape and Android system insets. */
+@media(max-width:699px){
+  .vgh-deck-art{width:clamp(86px,17vh,156px);height:clamp(86px,17vh,156px)}
+  .vgh-brief{gap:8px}
+  .vgh-hero{padding:6px 16px 10px}
+  .vgh .vgh-links .vgh-cta{min-height:54px}
+  .vgh .vgh-lead{font-size:15px;line-height:1.4}
+  .vgh-top .vg-brand{width:100%}
+  .vgh-tools{width:100%}
+  .vgh-tools .vgh-action{flex:1 1 auto}
+}
+@media(max-height:690px) and (max-width:699px){
+  .vgh-page,.vgh-main{gap:12px}
+  .vgh-scroll{padding-top:max(8px,env(safe-area-inset-top,0px))}
+  .vgh-deck-art{width:74px;height:74px}
+  .vgh-hero h1{font-size:24px}
+  .vgh-hero .vg-eyebrow{font-size:12px;letter-spacing:1px}
+  .vgh-hero{gap:0;padding-inline:12px}
+  .vgh-deck-line .vgh-cta-note{font-size:13px}
+  .vgh-top{row-gap:4px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .vgh-hero{flex-direction:row;gap:14px;padding:10px 16px}
+  .vgh-hero h1{font-size:23px}
+  .vgh-deck-art{width:105px;height:105px;flex:0 0 105px}
+  .vgh-brief{gap:5px}
+  .vgh-links{flex-direction:row;gap:12px}
+  .vgh .vgh-links .vgh-cta{min-height:46px;width:55%}
+  .vgh-page{gap:10px}
+}

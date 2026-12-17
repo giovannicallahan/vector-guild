@@ -86,10 +86,12 @@ window.Docking = (() => {
       if (!result.valid) { status.textContent = 'Enter a finite number for each mission coordinate before testing.'; return Promise.resolve({ completed: false }); }
       elapsed = 0; last = demo ? last : [...candidate];
       pause.disabled = false; replay.disabled = true; revise.disabled = false; mira.textContent = ''; status.textContent = demo ? 'Mira demonstrates a positive quarter turn.' : 'Testing your current prediction…';
+      if (!demo && !reduced()) window.VGRadio?.cue(q.id==='q01'?'launch':'warp',1.65);
       render(0, candidate, demo);
       return new Promise(resolve => {
         pending = resolve;
         function finish() {
+          if (!demo && result.hit) window.VGRadio?.cue('dock');
           render(1, candidate, demo); replay.disabled = demo || !last; pause.disabled = true;
           status.textContent = demo ? 'Mira: “Positive angles turn counterclockwise: (1,0) becomes (0,1). Now you have the controls.”' : result.hit ? 'Target reached. Trial complete.' : 'Trial complete. The candidate misses the target; revise the components marked too low or too high.';
           mira.textContent = demo ? '' : guidance(q.id, result); stop(rewardTrial && !demo);

@@ -1,0 +1,102 @@
+/* A small in-place editor. On phones the collapsed control sits just below
+   the canvas, leaving the next mission near the top of the campaign. */
+.outpost .op3[hidden],.op3-edit [hidden]{display:none}
+.op3-edit{order:2;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;min-width:0;margin:8px 0 0}
+.op3-edit :is(button,select),.xp-choices button{
+  min-height:44px;margin:0;padding:6px 10px;min-width:0;border:1px solid #466167;
+  background:#132930;color:var(--ivory);font-weight:600;font-family:inherit;font-size:14px;
+  line-height:1.2;border-radius:9px;touch-action:manipulation;white-space:normal
+}
+.op3-edit .op3-design{display:flex;align-items:center;gap:6px;color:var(--realm);border-color:currentColor;font-weight:700}
+.op3-edit .op3-design[hidden]{display:none}
+.op3-design::before{content:"✧";font-size:18px}
+.op3-edit .op3-design[aria-expanded=true]{background:var(--realm);color:#112126;border-color:transparent}
+.op3-edit .op3-design[aria-expanded=true]::before{content:"✓"}
+.op3-upgrades,.op3-tools span{color:#c2d6d1;font-size:13px;line-height:1.3}
+.op3-edit #op3-blueprint{flex:1 1 100%;min-width:0;padding:10px 0 0}
+.op3-edit label{display:flex;align-items:center;gap:8px;min-width:0;color:var(--cyan);font-size:14px;font-weight:600;margin:0}
+.op3-edit select{flex:1;max-width:100%;text-overflow:ellipsis;font-size:16px;padding:5px 4px}
+.op3-parts,.op3-paint{display:grid;gap:5px;margin-top:8px}
+.op3-parts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.op3-paint{grid-template-columns:repeat(5,minmax(0,1fr))}
+.op3-edit .op3-paint button,.op3-edit .op3-parts button{font-weight:600;padding:6px 1px;font-size:13px;overflow-wrap:anywhere}
+.op3-edit button[aria-pressed=true]{background:#284747;border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.op3-edit .op3-parts button[aria-pressed=true]::before{content:"✓ ";color:var(--cyan)}
+.op3-edit .op3-paint button:disabled{background:#142128;cursor:default;opacity:1;color:#c3cdc9;border-color:#34474c}
+.op3-edit .op3-paint button:disabled i{opacity:.55}
+.op3-edit .op3-paint small{display:block;font-size:12px;color:#f3c37b;margin-top:3px;font-weight:400}
+.op3-paint i{display:block;border-radius:4px;background:var(--paint,#85c6af);margin:0 auto 5px;width:70%;height:15px}
+.op3-paint [aria-pressed=true] i:before{content:"✓";display:block;color:#081622;font-size:13px;font-style:normal}
+.op3-paint [data-op3-paint=ember]{--paint:#f59a56}
+.op3-paint [data-op3-paint=ocean]{--paint:#63a7ee}
+.op3-paint [data-op3-paint=solar]{--paint:#ffda56}
+.op3-paint [data-op3-paint=nova]{--paint:#c095f4}
+.op3-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.op3-tools button{flex:none}
+.op3-edit #op3-blueprint p{font-size:13px;color:#b8ccc9;margin:6px 0;line-height:1.45}
+
+/* The campaign card works at 260 px of content width and at 200% zoom.
+   Native buttons allow touch, keyboard and switch navigation alike. */
+.xp-bosses{margin:14px 0;padding:16px;border:1px solid #39545a;border-radius:14px;background:linear-gradient(120deg,#1c3338,#14232c 65%);overflow-wrap:anywhere}
+.xp-heading{display:flex;align-items:center;gap:2px 10px;flex-wrap:wrap;justify-content:space-between}
+.xp-heading h2{margin:0;color:var(--ivory);font-size:20px;line-height:1.2}
+.xp-heading span{color:#c2d2ce;font-size:13px}
+.xp-choices{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));margin:10px 0 0}
+.xp-choices button{display:flex;align-items:center;justify-content:center;gap:4px;color:#c0cfcf;padding:6px 2px;font-variant-numeric:tabular-nums}
+.xp-choices button b{color:var(--ch)}
+.xp-choices button[aria-pressed=true]{background:var(--ch);color:#112126;border-color:transparent;font-weight:800}
+.xp-choices button[aria-pressed=true] b{color:inherit}
+.xp-drone{display:block;flex-shrink:0;width:clamp(70px,14vw,110px);height:auto;color:var(--ch)}
+.xp-card,.xp-status{display:flex;gap:8px 14px;align-items:center;margin-top:12px}
+.xp-card>div,.xp-status>div{min-width:0;flex:1}
+.xp-card strong,.xp-card span,.xp-status span{display:block}
+.xp-card strong,.xp-status h2,.xp-victory strong{font-size:19px;line-height:1.25;color:var(--ch)}
+.xp-card span,.xp-status span{color:#dae8e5;font-size:14px;line-height:1.45;margin-top:1px}
+.xp-card span:last-child{color:#aec4c2}
+.xp-card .secondary{margin:0;min-height:46px;border-color:var(--ch);color:var(--ch);white-space:normal}
+.xp-battle{overflow-wrap:anywhere;min-width:0}
+.xp-battle h2{color:var(--ch);font-size:clamp(21px,3vw,28px);margin:0;line-height:1.2}
+.xp-battle .mission-panel p{line-height:1.5;margin:0 0 8px;color:#dae8e5}
+.xp-battle .mission-panel small{display:block;font-size:13px;margin-top:6px;color:#b9cfca}
+.xp-battle .mission-panel p b{font-size:16px;color:var(--ivory)}
+.xp-track{display:flex;gap:5px;margin:8px 0 0}
+.xp-track i{display:block;border-radius:8px;height:6px;flex:1;background:var(--ch)}
+.xp-track i.broken{background:#3c5156}
+.xp-battle .modal-actions button{min-height:46px;touch-action:manipulation}
+.xp-battle #xp-result:not(:empty){margin:10px 0 0;color:#ffd494;line-height:1.45}
+.xp-battle #xp-result.xp-hit{color:var(--lime)}
+.xp-battle :is(input,button){margin-bottom:0}
+.xp-battle .mc-method{margin:10px 0}
+.xp-victory{text-align:center;padding:14px 0}
+.xp-victory .modal-actions{justify-content:center}
+.xp-victory .xp-launch{width:100%;max-width:480px;display:block;margin:12px auto;background:#0b1c28;border-radius:12px;color:var(--ch)}
+.xp-battle button:focus-visible,.xp-bosses button:focus-visible,.op3-edit :is(button,select):focus-visible{outline:3px solid #ffdf78;outline-offset:2px}
+@media(max-width:650px){
+  .xp-bosses{padding:12px}
+  .xp-card{flex-wrap:wrap;gap:8px}
+  .xp-card .secondary,.xp-battle .modal-actions button{flex:1 1 100%;width:100%}
+  .xp-status{gap:8px}
+  .xp-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .xp-choices button{font-size:13px}
+  .op3-edit .op3-upgrades{font-size:12px}
+}
+#dialog.mc-short-entry .xp-status .xp-drone{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .xp-victory .xp-ship{animation:xp-liftoff 1.75s cubic-bezier(.42,0,.94,.6) both}
+  .xp-victory .xp-smoke{transform-origin:180px 126px;animation:xp-burn 1.8s ease-out both}
+  .xp-battle .xp-hit{animation:xp-flare .35s ease-out}
+  .xp-status .xp-drone{animation:xp-enter .32s ease-out}
+}
+@keyframes xp-liftoff{0%{transform:translateY(30px)}15%{transform:translateY(28px)}100%{transform:translateY(-115px)}}
+@keyframes xp-burn{0%{opacity:0;transform:scale(.45)}36%{opacity:.8}100%{opacity:0;transform:scale(2.2)}}
+@keyframes xp-flare{0%{opacity:.2;transform:translateY(5px)}100%{opacity:1;transform:none}}
+@keyframes xp-enter{0%{opacity:.2;transform:translateX(-8px)}100%{opacity:1;transform:none}}
+@media(max-width:699px){
+ .outpost .op3-canvas{scroll-margin-top:6px}
+ .op3-edit:has(.op3-design[aria-expanded=true]) .op3-upgrades{display:none}
+ .op3-edit #op3-blueprint{padding-top:0}
+ .op3-edit .op3-paint{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:354px){
+ .op3-edit .op3-paint{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

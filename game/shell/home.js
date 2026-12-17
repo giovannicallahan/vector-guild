@@ -244,7 +244,12 @@ function updateDeck(t,meta){
   if(S.deckNode!==t.node){S.deckNode=t.node;S.deckArt.textContent='';S.deckArt.appendChild(glyph(t.node))}
   var key=t.id+'|'+t.solved;
   if(S.deckKey!==key){S.deckKey=key;S.deckBar.textContent='';if(part&&t.solved)S.deckBar.appendChild(bar(part.solved,part.total))}
-  S.deckCombo.hidden=n<2;S.deckCombo.textContent=n<2?'':'×'+n+' combo';
+  setCombo(n);
+}
+function setCombo(n){
+  if(!S||!S.deckCombo)return;
+  S.deckCombo.hidden=n<2||S.deckArt.hidden;
+  S.deckCombo.textContent=n<2?'':'×'+n+' combo';
 }
 function updateHero(){
   var meta={};
@@ -485,7 +490,7 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');logo.setAttribute('src','icons/logo.svg');logo.setAttribute('alt','');mark.appendChild(logo);brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(el('span','vgh-version','4.2'));brand.appendChild(xp);
+  brand.appendChild(el('span','vgh-version','4.3'));brand.appendChild(xp);root.VGRadio?.mount(brand);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
@@ -628,5 +633,5 @@ function unmount(){
 }
 
 root.VGHomeLogic=Logic;
-root.VGHome={mount:mount,unmount:unmount,refresh:refresh,back:back,isOpen:function(){return !!(S&&S.open)}};
+root.VGHome={setCombo:setCombo,mount:mount,unmount:unmount,refresh:refresh,back:back,isOpen:function(){return !!(S&&S.open)}};
 })(this);

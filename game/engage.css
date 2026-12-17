@@ -196,3 +196,14 @@ dialog:has(.mission-label){width:min(740px,calc(100% - 20px));max-height:94vh;ma
 #dialog.mc-short-entry .mc-sim-question,#dialog.mc-short-entry .mc-sim-caption{font-size:14px;line-height:1.35;padding:6px 9px;min-height:0}
 #dialog.mc-short-entry .mc-sim-controls{padding-top:4px}
 #dialog.mc-short-entry .mc-sim-controls button{padding:4px 2px}
+/* Isolate the animated SVG from the canvas behind the dialog. On Android
+   the keyboard changes the bounds of both layers during the same frame. */
+#dialog[open] .modal{background:#1b292b}
+#dialog .mc-sim-world{isolation:isolate;transform:translateZ(0);contain:paint}
+body:has(#dialog[open] .mission-label) .outpost .op3-canvas{visibility:hidden}
+#dialog .modal-head .mc-radio{margin-left:auto}
+#dialog .modal-head .mc-radio+.close{margin-left:0}
+#dialog .modal-head .mc-radio .mcr-panel{line-height:1.4}
+@media(max-width:375px){
+  #dialog .mission-won+.mc-radio{display:none}
+}

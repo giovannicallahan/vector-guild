@@ -1,0 +1,57 @@
+/* The header trigger is one 44px tap target. Settings use the same deck inline. */
+.mc-radio{display:block;flex:0 0 44px;width:44px;min-width:0;text-align:left;color:#edf0dd;
+  font:400 15px/1.4 "DM Sans",sans-serif;text-transform:none;letter-spacing:normal}
+.mc-radio button{display:grid;place-items:center;position:relative;flex:none;width:44px;height:44px;
+  min-width:44px;padding:0;margin:0;border-radius:50%;background:#142b32;color:#a9dad7;
+  border:1px solid #406065;cursor:pointer;touch-action:manipulation}
+.mc-radio button svg{display:block;width:21px;height:21px}
+.mc-radio .mcr-toggle:hover,.mc-radio .mcr-toggle[aria-expanded=true]{border-color:#8cddd4}
+.mc-radio.is-playing .mcr-toggle{color:#d4f36a;border-color:#779560;background:#23392e}
+.mc-radio.is-playing .mcr-toggle:after{content:"";position:absolute;right:1px;top:2px;width:7px;height:7px;
+  border-radius:50%;border:2px solid #132428;background:#d4f36a}
+.mc-radio .mcr-panel{position:fixed;z-index:120;max-height:calc(100vh - 16px);overflow:auto;
+  padding:13px 14px 4px;width:min(306px,calc(100vw - 20px));border-radius:14px;
+  background:radial-gradient(ellipse at 0 0,#28434b,transparent 75%),#142428;
+  border:1px solid #49646a;box-shadow:0 10px 34px #020a0eb5}
+.mc-radio .mcr-panel[hidden]{display:none}
+.mc-radio.mcr-wide{width:100%;margin:14px 0}
+.mc-radio.mcr-wide .mcr-panel{position:static;width:100%;box-shadow:none;max-height:none}
+.mc-radio .mcr-song,.mc-radio .mcr-level{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mc-radio .mcr-song{gap:7px}
+.mc-radio .mcr-info{min-width:0;overflow-wrap:anywhere}
+.mc-radio .mcr-song b{font:700 17px/1.15 "Space Grotesk",sans-serif}
+.mc-radio .mcr-record{position:relative;display:block;flex:none;width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(circle,#10262a 4%,#ffc98e 5% 26%,transparent 27%),
+  repeating-radial-gradient(circle,#0c1a21af 0 2px,transparent 2px 3px),
+  conic-gradient(#12222a,#658387 15%,#0f2026 30%,#0e2024 50%,#608187 62%,#0d1d22 80%);
+  box-shadow:0 0 0 1px #55828a}
+.mc-radio .mcr-record:after{content:"";position:absolute;top:16px;left:21px;width:2px;height:2px;border-radius:50%;background:#6d4631}
+.mc-radio .mcr-detail{display:block;margin-top:2px;color:#bfddd8;font-size:12px}
+.mc-radio .mcr-play{margin-left:auto;background:#d4f36a;border:0;color:#16251c}
+.mc-radio .mcr-play:hover{background:#e4fb99}
+.mc-radio .mcr-next:hover{border-color:#8cddd4;color:#edf0dd}
+.mc-radio .mcr-play[aria-pressed=true] path:first-child,.mc-radio .mcr-play[aria-pressed=false] path:last-child{display:none}
+.mc-radio .mcr-level{margin:5px 0 0;color:#d5e8e1;font-size:13px;min-height:44px}
+.mc-radio .mcr-level input{flex:1 1 90px;min-width:38px;width:auto;height:44px;margin:0;padding:0;
+  accent-color:#8cddd4;cursor:pointer}
+.mc-radio .mcr-volume{flex:none;min-width:4ch;font:600 13px/1 monospace;text-align:right;color:#8cddd4}
+.mc-radio :is(button,input):focus-visible{outline:2px solid #8cddd4;outline-offset:3px}
+.mc-radio :disabled{opacity:.6;cursor:default}
+@media(prefers-reduced-motion:no-preference){
+  .mc-radio.is-playing .mcr-record{animation:mcr-spin 6s linear infinite}
+  @keyframes mcr-spin{to{transform:rotate(1turn)}}
+}
+@media(max-width:420px){
+  .vgh-top .vg-brand:has(.mc-radio){gap:6px}
+  .vgh-top .vg-brand:has(.mc-radio) .vg-xp{letter-spacing:0;gap:3px}
+}
+@media(max-width:360px){
+  .vgh-top .vg-brand:has(.mc-radio) .vg-mark{width:32px;min-width:32px;height:32px}
+  .mc-radio .mcr-panel{padding-inline:10px}
+  .mc-radio .mcr-song{gap:5px}
+  .mc-radio .mcr-song b{font-size:15px}
+}
+@media(max-width:330px){
+  .mc-radio .mcr-record{display:none}
+  .vgh-top .vg-brand:has(.mc-radio){gap:4px;flex-wrap:wrap}
+}

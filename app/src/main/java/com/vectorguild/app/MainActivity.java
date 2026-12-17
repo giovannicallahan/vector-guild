@@ -9,6 +9,7 @@ import android.os.Build;
 import android.graphics.Insets;
 import android.view.WindowInsets;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.HapticFeedbackConstants;
 import java.util.Locale;
 import android.util.Base64;
@@ -60,6 +61,18 @@ public class MainActivity extends Activity {
         speech = new TextToSpeech(this, status -> {
             speechReady = status == TextToSpeech.SUCCESS;
             if (speechReady) { speech.setLanguage(Locale.US); chooseMiraVoice(); }
+        });
+        speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { duck(true); }
+            @Override public void onDone(String id) { duck(false); }
+            @Override public void onError(String id) { duck(false); }
+            @Override public void onStop(String id, boolean interrupted) { duck(false); }
+            private void duck(boolean talking) {
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) webView.evaluateJavascript(
+                        "window.VGRadio && window.VGRadio.duck(" + talking + ")", null);
+                });
+            }
         });
         webView.addJavascriptInterface(new SpeechBridge(), "AndroidSpeech");
         webView.addJavascriptInterface(new FeelBridge(), "AndroidFeel");
@@ -194,6 +207,17 @@ public class MainActivity extends Activity {
                 finish();
             }
         });
+    }
+    @Override protected void onPause() {
+        if (speech != null) speech.stop();
+        webView.evaluateJavascript("window.VGRadio && window.VGRadio.pause()", null);
+        webView.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        webView.onResume();
+        webView.evaluateJavascript("window.VGRadio && window.VGRadio.resume()", null);
     }
     @Override protected void onDestroy() {
         if (speech != null) { speech.stop(); speech.shutdown(); }

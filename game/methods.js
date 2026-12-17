@@ -1,5 +1,5 @@
-/* Shared by lessons, practice, review and the field guide. Examples use
-   fixed values, never mission data. Opening a method does not affect a save. */
+/* Shared by lessons, practice, review and the field guide. When a generator
+   supplies parameters, show its mental route separately from worked examples. */
 (function (root) {
   'use strict';
   const esc = value => String(value).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -59,9 +59,15 @@
     const id = q.parent || q.id, item = root.VG_METHODS?.[realm]?.[id];
     if (!item) return '';
     const hasDemo = realm === 'found' && ['q31','q11'].includes(id);
-    return `<details class="mc-method"${expanded ? ' open' : ''}><summary><span>Quick method</span><b>${esc(item[0])}</b></summary>
-      <div class="mc-method-body"><p>${esc(item[1])}</p>
-      <div class="mc-method-work">${esc(item[2])}</div>${hasDemo ? example(id) : ''}</div></details>`;
+    const routes = root.VGTeaching?.shortcuts(realm,q) || [];
+    const title = routes[0]?.[0] || item[0];
+    const general = `<p>${esc(item[1])}</p><div class="mc-method-work">${esc(item[2])}</div>${hasDemo ? example(id) : ''}`;
+    const body = routes.length ? `<div class="mc-method-kicker">For your numbers</div>
+      <p>${esc(routes[0][1])}</p>
+      ${routes.slice(1).map(([heading,tip])=>`<details class="mc-method-option"><summary>${esc(heading)}</summary><p>${esc(tip)}</p></details>`).join('')}
+      <details class="mc-method-option"><summary>Separate example · ${esc(item[0])}</summary>${general}</details>` : general;
+    return `<details class="mc-method"${expanded ? ' open' : ''}><summary><span>Quick method</span><b>${esc(title)}</b></summary>
+      <div class="mc-method-body">${body}</div></details>`;
   }
   function handle(event) {
     const button = event.target.closest?.('button[data-example],button[data-move]');

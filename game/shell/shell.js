@@ -286,6 +286,7 @@ function showHome(arrive){
 
 function openThings(){return overlayState({collectionOpen:collOpen(),dialogOpen:!!(dlg&&dlg.open),homePanelOpen:homePanelOpen(),homeOn:homeOn,cardOpen:!!selected,listOverlay:listOverlay,contextLost:contextLost})}
 window.VectorGuildBack=function(){
+  if(window.VGRadio?.back())return true;
   var a=backAction(openThings());
   if(a==='collection'){CollUI.back();return true}
   if(a==='dialog'){dlg.close();return true}
@@ -576,6 +577,7 @@ var clock=0,t0=0,mapT=0,mapFlash=false,travel=0,INTRO=4.4,v3=new THREE.Vector3()
 var narrow=root.matchMedia?root.matchMedia('(max-width: 650px)'):null;
 function ease(x){return x*x*(3-2*x)}
 function startTunnel(){
+  window.VGRadio?.cue('warp',1.6);
   phase='tunnel';t0=clock;travel=0;tunnel.visible=true;map.visible=false;stars.visible=false;scene.fog.density=0.008;
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);camera.fov=58;camera.updateProjectionMatrix();
   hint.textContent='Entering the wormhole';$('vg-skip').hidden=false;$('vg-replay').hidden=true;$('vg-homebtn').hidden=true;listBtn.hidden=true;closeCard();

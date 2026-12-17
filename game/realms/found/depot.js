@@ -79,7 +79,16 @@
             `${remaining} left. ${remaining<m.capacity?'Too few for another box.':'Can you fit more boxes?'}`;
       }
     }
-    phaseButtons.forEach((b,i)=>{b.onclick=()=>{phase=i;draw()}});
+    function move(to) {
+      if (to!==phase && q.id==='q02') {
+        // The shuttle descends during the first transition, the rover leaves on the second.
+        if (to===0) root.VGRadio?.cue('launch',.95);
+        else if (to===1 && phase===0) root.VGRadio?.cue('landing',.95);
+        else if (to===2) root.VGRadio?.cue('rover',.85);
+      }
+      phase=to;
+    }
+    phaseButtons.forEach((b,i)=>{b.onclick=()=>{move(i);draw()}});
     packButtons.forEach(b=>{b.onclick=()=>{
       const n=Number(b.dataset.pack);
       if (packed+n>m.count) return;
@@ -89,7 +98,7 @@
     draw();
     return {
       check(checks) {
-        if (m.actions) phase=checks[0]?2:1;
+        if (m.actions) move(checks[0]?2:1);
         else if (checks[0] && packed<m.count) {
           changes.push(m.count-packed);
           packed=m.count;

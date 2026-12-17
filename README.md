@@ -1,8 +1,21 @@
 # MathCosmos for Android
 
-**Current: version 4.2.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 4.3.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.3
+
+[Play online](https://giovannicallahan.github.io/vector-guild/) · [Signed Android release](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.3.0)
+
+- **Lo-fi radio.** Tap the music note on Home or in a mission to change tracks, pause or set the volume. Night Shift, Sunlit Bay, Red Moon, Low Tide and Star Atlas are original compositions that play offline in rotation. The player remembers your place on this device. Tap inside the game to start or resume audio when your browser requires a gesture. Music quiets during narration. Save & settings controls sound effects separately.
+- **Learn with your numbers.** Quick Method adapts to generated values in all 40 Foundations lessons and selected practice and linear algebra questions. After repeated mistakes, the mentor offers another approach. Explore a separate, unscored example in each of the 788 lessons. Change the numbers, make a prediction and reveal the result. The 701 illustrated concepts change their drawings. The remaining 87 show result charts and keep their 3D models in Visual Lab.
+- **Chapter bosses.** Finish a chapter’s lessons to unlock a three-question encounter. Each shield uses a different skill. The first victory awards a badge, lights a beacon and launches a rocket. All 134 encounters are optional. Replay for practice with fresh values. Bosses award no mission XP.
+- **Customise your outpost.** Choose a building and paint for each plot in 3D view. Lessons raise buildings, gold mastery adds solar cells and boss victories unlock a new paint. The save and JSON backup keep your design.
+- **Mobile.** The mission deck fits shorter phones. An unaided first check can build a combo on replays and review drills. Checking the same answer again does not duplicate rewards.
+- **Upgrade.** Install over your existing signed 3.0 or 4.x app to retain progress. Settings for audio are local to this device.
+
+To check these features, run `node qa/teaching.test.js`, `node qa/expedition.test.js`, `node qa/radio.test.js` and `node qa/routes.test.js`. Rebuild the offline cache with `node tools/build-sw.js` after changing game files.
 
 ## MathCosmos 4.2
 

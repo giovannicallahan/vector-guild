@@ -33,7 +33,7 @@
   var prefs = { sound: true, buzz: true };
   try { var raw = JSON.parse(W.localStorage.getItem(KEY)); if (raw && raw.sound === false) prefs.sound = false; if (raw && raw.buzz === false) prefs.buzz = false; } catch (e) { /* keep the default */ }
   api.get = function () { return { sound: prefs.sound, buzz: prefs.buzz }; };
-  api.set = function (p) { if (p && typeof p.sound === 'boolean') prefs.sound = p.sound; if (p && typeof p.buzz === 'boolean') prefs.buzz = p.buzz; try { W.localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* this visit only */ } };
+  api.set = function (p) { if (p && typeof p.sound === 'boolean') prefs.sound = p.sound; if (p && typeof p.buzz === 'boolean') prefs.buzz = p.buzz; try { W.localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* this visit only */ } W.VGRadio?.sync(); };
   /* The vibration switch is only offered where something can vibrate: the Android app, or a touch screen with navigator.vibrate. */
   function canBuzz() { var n = W.navigator; return !!(W.AndroidFeel || (n && typeof n.vibrate === 'function' && n.maxTouchPoints > 0)); }
   api.buzz = function (name) {
@@ -107,6 +107,9 @@
     try { var C = W.VGCollection; if (C && C.onCombo) c = C.onCombo(kind); } catch (e) { /* no combo */ }
     /* The running combo shows on every answer button (feel.css: --combo), so it is clear what is at stake. */
     try { var st = D.documentElement.style; if (c.n >= 2) st.setProperty('--combo', '"×' + c.n + '"'); else st.removeProperty('--combo'); } catch (e) { /* not shown */ }
+    // Storage events only notify other pages. Update this deck in place
+    // without remounting the active timed run or stealing keyboard focus.
+    if (c.n !== c.was) W.VGHome?.setCombo?.(c.n);
     return c;
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { combo('hold'); }); else combo('hold');
