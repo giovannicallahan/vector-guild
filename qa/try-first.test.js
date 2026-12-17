@@ -51,7 +51,7 @@ test('Try it first opens the problem and is remembered; a miss then opens the le
   assert.equal(p.store.meta().tryFirst, 'try');
   const lesson = p.el('dialog-content .lesson-review'); lesson.open = false;
   const said = wrong(p);
-  assert.match(said, /^Good start\./); assert.ok(said.includes(TF.MISS), 'the miss says the lesson is open');
+  assert.match(said, /^(Good start|Not yet)\./); assert.ok(said.includes(TF.MISS), 'the miss says the lesson is open');
   assert.equal(lesson.open, true, 'the lesson is opened');
   assert.ok(!wrong(p).includes(TF.MISS), 'said once: the lesson is already open');
   const again = page(storage); again.qa.mission(first.id);

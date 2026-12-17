@@ -350,7 +350,7 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   let nowIs = at(2026, 11, 21, 9);
   const p = realmPage(storage, () => nowIs);
   p.D.mount(p.host, { scope: 'realm', heading: 'h3' });
-  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /Finish all three for 15 stardust\./); assert.match(p.host.textContent, /Day streak: 0/);
+  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /Finish all three for 15 stardust\./); assert.doesNotMatch(p.host.textContent, /streak: /, 'no streak is shown before the first review');
   p.C.settle();   /* as app.js does on load: pays the six solves and their achievements, so only the review is counted below */
   const dustBefore = p.C.dust();
   /* Each problem is the realm's own review-drill model: read the wanted value by making the same variant check. */
@@ -389,7 +389,7 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   byClass(p.host, 'vgd-btn').find(b => b.textContent === 'Finish').click();
   assert.equal(new Set([made[0].id, made[2].id, made[4].id]).size, 3, 'three different concepts');
   assert.equal(p.C.dust(), dustBefore + 15); assert.deepEqual(p.toasts, ['+15 stardust · daily review done']);
-  assert.match(p.host.textContent, /All three done\. \+15 stardust\./); assert.match(p.host.textContent, /Day streak: 1\./);
+  assert.match(p.host.textContent, /All three done\. \+15 stardust\./); assert.match(p.host.textContent, /Review streak: 1\./);
   const daily = plain(p.S.meta().daily);
   assert.equal(daily.day, DAY0); assert.equal(daily.streak, 1); assert.equal('at' in daily, false);
   assert.deepEqual(Object.keys(daily.seen).sort(), ['found:' + made[0].id, 'found:' + made[4].id].sort(), 'the missed concept is not marked as practised');
@@ -402,13 +402,13 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   assert.equal(p.C.dust(), dustBefore + 15);
   /* The next morning there is a new review, and the streak is still alive. */
   nowIs = at(2026, 11, 22, 7); p.D.refresh();
-  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /Day streak: 1/); assert.equal(byClass(p.host, 'vgd-btn')[0].textContent, 'Start today’s review');
+  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /Review streak: 1/); assert.equal(byClass(p.host, 'vgd-btn')[0].textContent, 'Start today’s review');
   /* One missed day: the streak is resting, and the card says so without blame. */
   nowIs = at(2026, 11, 23, 7); p.D.refresh();
-  assert.match(p.host.textContent, /Day streak: 1/); assert.match(p.host.textContent, /Yesterday was a rest day, and your streak of 1 day is still here\./);
+  assert.match(p.host.textContent, /Review streak: 1/); assert.match(p.host.textContent, /Yesterday was a rest day, and your streak of 1 day is still here\./);
   /* Three days on: a new streak, and the card says nothing was taken away. */
   nowIs = at(2026, 11, 25, 7); p.D.refresh();
-  assert.match(p.host.textContent, /Day streak: 0 · best 1/); assert.match(p.host.textContent, /Welcome back\. A new streak starts today\. Your stardust is safe/);
+  assert.match(p.host.textContent, /Review streak: 0 · best 1/); assert.match(p.host.textContent, /Welcome back\. A new streak starts today\. Your stardust is safe/);
   assert.doesNotMatch(p.host.textContent, /missed|lost|broke|fail/i, 'no blame');
   assert.equal(byClass(p.host, 'vgd-dot').length, 0, 'the week dots are on the home page only');
   /* The home card shows the week as seven dots, with the count in words. */

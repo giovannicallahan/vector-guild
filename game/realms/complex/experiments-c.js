@@ -9,8 +9,8 @@ const E = (prompt, formula, values) => ({ prompt, formula, values, target: value
 window.EXPERIMENTS = window.EXPERIMENTS || {};
 Object.assign(window.EXPERIMENTS, {
  /* ∮ c ÷ (z − t) dz round |z| = 4 for a point t on the real line, c from 1 to 5: k = 2c inside, 0 outside. */
- q21: t => { t = T(t); const c = 1 + (t + 10) % 5, inside = Math.abs(t) < 4, k = inside ? 2 * c : 0;
-  return E('Predict k in ∮ c ÷ (z − a) dz = kπi round the circle |z| = 4, once anticlockwise.', inside ? `a = ${n(t)} is ${n(Math.abs(t))} from 0, less than 4, so it is inside. Shrinking the circle to a small one round a gives 2πi × ${n(c)} = ${n(k)}πi, so k = ${n(k)}.` : `a = ${n(t)} is ${n(Math.abs(t))} from 0, not less than 4, so it is not inside${Math.abs(t) === 4 ? '; the drill keeps a off the circle itself' : ''}. Off the circle and outside it, Cauchy’s theorem gives k = 0.`, [['k', k], ['Distance of a from 0', Math.abs(t)], ['Number on top c', c]]); },
+ q21: t => { t = T(t); const c = 1 + (t + 10) % 5; if (Math.abs(t) === 4) t = 4.5 * Math.sign(t); const inside = Math.abs(t) < 4, k = inside ? 2 * c : 0;
+  return E('Predict k in ∮ c ÷ (z − a) dz = kπi round the circle |z| = 4, once anticlockwise.', inside ? `a = ${n(t)} is ${n(Math.abs(t))} from 0, less than 4, so it is inside. Shrinking the circle to a small one round a gives 2πi × ${n(c)} = ${n(k)}πi, so k = ${n(k)}.` : `a = ${n(t)} is ${n(Math.abs(t))} from 0, not less than 4, so it is not inside. Off the circle and outside it, Cauchy’s theorem gives k = 0.`, [['k', k], ['Distance of a from 0', Math.abs(t)], ['Number on top c', c]]); },
  /* A path that winds t times round |z| = 2 (clockwise for negative t); ∮ 3 ÷ (z − 1) dz = 6t πi. */
  q22: t => { t = T(t); const k = 6 * t;
   return E('Predict k in ∮ 3 ÷ (z − 1) dz = kπi along the whole path.', `1 is inside |z| = 2, and the path winds ${n(t)} times round it (anticlockwise turns +1, clockwise −1), so the winding number is ${n(t)} and the integral is 2πi × 3 × ${par(t)} = ${n(k)}πi.`, [['k', k], ['Winding number', t]]); },

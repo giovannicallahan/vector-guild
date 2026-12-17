@@ -237,11 +237,12 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function button(cls, text, onClick) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; }
   function solvedInScope() { return scopeSlices(M.scope).reduce(function (n, pair) { return n + solvedIds(pair[1]).length; }, 0); }
-  function streakText(st) { return 'Day streak: ' + st.streak + (st.best > st.streak ? ' · best ' + st.best : ''); }
+  /* It counts days with a finished daily review, so it says so, and it is not shown before there is one (2.12). */
+  function streakText(st) { return !st.streak && !st.best ? '' : 'Review streak: ' + st.streak + (st.best > st.streak ? ' · best ' + st.best : ''); }
   function frame(st) {
     var card = el('section', 'vgd'), head = el('div', 'vgd-head'), h = el(M.heading, 'vgd-title', 'Daily review');
     h.id = 'vgd-title'; card.setAttribute('aria-labelledby', 'vgd-title'); card.setAttribute('data-state', st.state);
-    head.appendChild(h); head.appendChild(el('span', 'vgd-streak', streakText(st)));
+    head.appendChild(h); if (streakText(st)) head.appendChild(el('span', 'vgd-streak', streakText(st)));
     card.appendChild(head);
     if (M.scope === 'home') card.appendChild(weekRow());
     var body = el('div', 'vgd-body'); card.appendChild(body);
@@ -375,7 +376,7 @@
     if (paid.length) {
       var dust = paid.reduce(function (t, e) { return t + e.dust; }, 0), lines = paid.filter(function (e) { return e.type === 'streak'; }).map(function (e) { return e.dust + ' for your ' + e.days + '-day streak'; });
       var done = el('p', 'vgd-text', 'All three done. +' + dust + ' stardust' + (lines.length ? ': ' + rules().dust + ' for today, ' + lines.join(', ') + '.' : '.')); done.tabIndex = -1; body.appendChild(done);
-      body.appendChild(el('p', 'vgd-note', 'Day streak: ' + st.streak + '. ' + (st.next ? milestoneLine(st) + ' ' : '') + 'Come back tomorrow for three new problems.'));
+      body.appendChild(el('p', 'vgd-note', 'Review streak: ' + st.streak + '. ' + (st.next ? milestoneLine(st) + ' ' : '') + 'Come back tomorrow for three new problems.'));
       try { done.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
       var UI = root.VGCollectionUI; try { if (UI && typeof UI.toast === 'function') UI.toast(rewardLine(events)); } catch (e) { /* ignore */ }
     } else if (st.state === 'done') {

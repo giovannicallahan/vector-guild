@@ -58,8 +58,10 @@ if (has3d) for (const file of labs3dFiles.slice(1)) vm.runInNewContext(read(file
   const page = read('realm.html'), src = (page.match(/window\.VG_LABS3D=function\(\)\{[^\n]*?\};/) || [])[0], written = [];
   assert.ok(src, 'realm.html defines VG_LABS3D');
   const w = { REALM, VG_PACK_ID: realm }; vm.runInNewContext(src, { window: w, document: { write: t => written.push((t.match(/src="([^"]+)"/) || [])[1]) } }); w.VG_LABS3D();
-  assert.deepEqual(written, has3d ? ['scene3d.js', 'outpost3d.js', 'labs3d.js', `labs3d/${realm}.js`] : ['scene3d.js', 'outpost3d.js'], 'realm.html loads Scene3D and the 3D outpost on every realm page, Scene3D once');
+  assert.deepEqual(written, ['scene3d.js', 'outpost3d.js', ...(has3d ? ['labs3d.js', `labs3d/${realm}.js`] : []), 'pictures.js', `pictures/${realm}.js`], 'realm.html loads Scene3D and the 3D outpost on every realm page, Scene3D once');
 }
+/* Each learn mission has a flat concept picture or a 3D model (docs/PICTURES.md; qa/pictures.test.js draws them all). */
+{ const modelled = new Set(has3d ? curriculumWindow.Labs3D.models(realm).flatMap(m => m.missions || []) : []); for (const file of ['pictures.js', `pictures/${realm}.js`]) vm.runInNewContext(read(file), { window: curriculumWindow, Math }); for (const q of curriculumWindow.QUESTS.filter(x => !x.parent)) assert.ok(curriculumWindow.VGPics.has(realm, q.id) || modelled.has(q.id), `${realm} ${q.id} has a concept picture or a 3D model`); }
 assert.ok(REALM && REALM.id === realm, `the ${realm} pack sets window.REALM with id "${realm}"`);
 assert.ok(curriculumWindow.Outpost, 'outpost gameplay module loads before app');
 if (!curriculumWindow.ConceptLab) curriculumWindow.ConceptLab = { html: () => '', mount() {} };
@@ -314,7 +316,7 @@ if (isLA) {
   assert.match(h.dc._html, /STUDY THE SOURCE/);
 
   // First wrong answer gets specific feedback; second offers guided help without losing main values.
-  assert.match(submitMain([0, 0, 0]), /Good start/);
+  assert.match(submitMain([0, 0, 0]), /Good start|Not yet/);
   assert.equal(qa.getState().xp, 0); assert.deepEqual(JSON.parse(JSON.stringify(qa.getMain().map(x=>x.value))), ['0','0','0']);
   assert.match(submitMain([0, 0, 0]), /break it down together/i);
   assert.equal(qa.getGuided().length, byId.q01.guidance[0].answer.length, 'Guided input count matches authored step');

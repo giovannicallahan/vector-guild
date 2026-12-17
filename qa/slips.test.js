@@ -53,14 +53,24 @@ test('the sentences are plain, name the slip, and contain no digit', () => {
   assert.match(S.check([-7], [7])[0].text, /sign/);
   assert.match(S.check([24], [12])[0].text, /counted twice or only half done/);
   assert.equal(S.check([6], [12])[0].text, S.check([24], [12])[0].text, 'too big and too small read the same');
-  assert.match(S.check([120], [12])[0].text, /decimal point/);
-  assert.equal(S.check([1.2], [12])[0].text, S.check([120], [12])[0].text);
-  assert.match(S.check([1200], [12])[0].text, /decimal point/);
+  assert.equal(S.check([1.2], [12])[0].text, S.TEXT.point);
+  assert.equal(S.check([0.35], [35])[0].text, S.TEXT.point);
   assert.match(S.check([4, 3], [3, 4])[0].text, /which box/);
   assert.match(S.check([5, 5], [2, 5])[0].text, /which box/);
   assert.match(S.check([3.1], [3.14159], 0.001)[0].text, /rounding/);
   assert.match(S.check([13], [12])[0].text, /count/);
   assert.match(S.check([4], [0.25])[0].text, /which way up the fraction goes/);
+});
+
+test('a size slip is worded for the question: digits for whole numbers, a percentage only where there is one (2.12)', () => {
+  /* The first mission: the hundreds digit of 6424 stands for 400, and 4 was typed. */
+  const first = S.check([6424, 4], [6424, 400], 0.01, 'Enter how many rivets the hundreds digit of your total stands for.');
+  assert.deepEqual(first.map(r => r.ok), [true, false]);
+  assert.equal(first[1].text, S.TEXT.place); assert.doesNotMatch(first[1].text, /decimal|percent/);
+  assert.equal(S.check([120], [12])[0].text, S.TEXT.place);
+  assert.equal(S.check([3500], [35], 0.01, 'What percentage of the packs is left?')[0].text, S.TEXT.percent);
+  assert.equal(S.check([0.35], [35], 0.01, 'Give the share as a % of the whole.')[0].text, S.TEXT.percent);
+  assert.equal(S.check([0.5], [5], 0.01, 'What percent is left?')[0].text, S.TEXT.point, 'ten times is not a percentage slip');
 });
 
 test('no sentence says how the typed number relates to the answer, so none gives the answer away', () => {
@@ -129,7 +139,7 @@ test('the page shows the slip beside the field and in the feedback line, and kee
   p.qa.mission(q.id); p.el('#ready').onclick();
   p.qa.getMain().forEach((x, i) => x.value = String(i ? q.answer[i] : -Number(q.answer[0]))); p.el('#submit-answer').onclick();
   assert.equal(p.el('#answer-status-0').textContent, S.TEXT.sign, 'the field says what slipped');
-  assert.ok(p.el('.feedback').textContent.startsWith('Good start. ' + S.TEXT.sign), 'and so does the feedback line');
+  assert.ok(p.el('.feedback').textContent.startsWith((q.answer.length > 1 ? 'Good start. ' : 'Not yet. ') + S.TEXT.sign), 'and so does the feedback line, which praises only when a field is right');
   p.qa.getMain()[0].value = '0'; p.el('#submit-answer').onclick();
   assert.equal(p.el('#answer-status-0').textContent, S.GENERAL, 'nothing fits: the kinder general line');
   assert.match(p.el('.feedback').textContent, /break it down together/, 'the second miss still offers the guided steps');

@@ -7,7 +7,7 @@ window.VARIANT_POOL = window.VARIANT_POOL || {};
 /* ' + 3z', ' − z' or nothing for 0: a signed term after a leading term. */
 const lin = (c, v) => c === 0 ? '' : ` ${c < 0 ? '−' : '+'} ${Math.abs(c) === 1 ? '' : Math.abs(c)}${v}`;
 Object.assign(window.VARIANT_SETUP, {
- q21: t => { const c = 1 + (t + 10) % 5; return `A source at the point a = ${window.Gen.n(t)} on the real line makes the field ${c} ÷ (z − a) round the circle |z| = 4, driven once anticlockwise.`; },
+ q21: t => { const c = 1 + (t + 10) % 5; return `A source at the point a = ${window.Gen.n(Math.abs(t) === 4 ? 4.5 * Math.sign(t) : t)} on the real line makes the field ${c} ÷ (z − a) round the circle |z| = 4, driven once anticlockwise.`; },
  q22: t => `A path drives round the circle |z| = 2 ${Math.abs(t) === 1 ? 'once' : Math.abs(t) + ' times'} ${t > 0 ? 'anticlockwise' : 'clockwise'}. The integrand is 3 ÷ (z − 1).`,
  q23: t => `Round |z| = 3, once anticlockwise, integrate ${window.Gen.n(t)} ÷ (z − 1) + 4 ÷ (z − 5) + 2 ÷ (z − 1)².`,
  q24: t => `f(z) = z²${lin(t, 'z')} + 3, and a coil follows |z| = 3 once anticlockwise.`,

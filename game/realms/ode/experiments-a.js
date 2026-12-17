@@ -34,8 +34,8 @@ Object.assign(window.EXPERIMENTS, {
  q08: t => { t = T(t); const x0 = 2 * (t + 10), D = x0 - 50, v = Math.round((50 + D * Math.exp(-0.6)) * 1000) / 1000;
   return Object.assign(E('Predict the salt after 30 minutes, in kg to 3 decimal places.', `x′ = 1 − 0.02x, so x = 50 + Ce^(−0.02t) with C = ${n(x0)} − 50 = ${n(D)}. After 30 minutes x = 50 + ${par(D)} × e^(−0.6) = ${n(v)} kg to 3 decimal places.`, [['Salt after 30 minutes (kg)', v], ['Long-run salt (kg)', 50]]), { tolerance: 0.0005 }); },
  /* y′ = (y − 1)(c − y) with c = t: the larger root is the stable equilibrium (a double root when c = 1). */
- q09: t => { t = T(t); const s = Math.max(1, t), u = Math.min(1, t);
-  return E('Predict the stable equilibrium.', t === 1 ? 'The two roots meet at y = 1, a double root: y′ = −(y − 1)² is never positive, so y falls towards 1 from above and away from it below.' : `The equilibria are ${n(u)} and ${n(s)}. Between them y′ is positive, and above ${n(s)} it is negative, so y = ${n(s)} is stable and y = ${n(u)} is unstable.`, [['Stable equilibrium', s], ['Unstable equilibrium', u]]); },
+ q09: t => { t = T(t); if (t === 1) t = 1.5; const s = Math.max(1, t), u = Math.min(1, t);
+  return E('Predict the stable equilibrium.', `The equilibria are ${n(u)} and ${n(s)}. Between them y′ is positive, and above ${n(s)} it is negative, so y = ${n(s)} is stable and y = ${n(u)} is unstable.`, [['Stable equilibrium', s], ['Unstable equilibrium', u]]); },
  /* P′ = 0.4P − 0.0005P², P(0) = 100: K = 800, A = 7, and the time to reach L = 100 + 30(t + 10) to 2 decimal places. */
  q10: t => { t = T(t); const L = 100 + 30 * (t + 10), m = 7 * L / (800 - L), v = Math.round(Math.log(m) / 0.4 * 100) / 100;
   return Object.assign(E('Predict the time to reach the level, in days to 2 decimal places.', `K = 0.4 ÷ 0.0005 = 800 and A = (800 − 100) ÷ 100 = 7. Then e^(0.4t) = 7 × ${n(L)} ÷ ${n(800 - L)} = ${n(m)}, so t = ln ${n(m)} ÷ 0.4 = ${n(v)} days.`, [['Time (days)', v], ['Carrying capacity', 800]]), { tolerance: 0.005 }); },

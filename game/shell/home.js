@@ -127,7 +127,13 @@ function continueTarget(realms,getSlice){
   return out('start',list.filter(function(c){return !(c.node.needs&&c.node.needs.length)})[0]||list[0]);
 }
 
-var Logic={solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
+/* Missions still to solve, over every realm, before the review cards open (three, as in daily.js and run.js). */
+function reviewsIn(realms,getSlice){
+  var n=0;(realms||[]).forEach(function(r){(r.parts||[]).forEach(function(p){if(p&&p.status==='ready'&&p.id)n+=solvedCount(safeSlice(getSlice,p.id),0)})});
+  return Math.max(0,3-n);
+}
+
+var Logic={reviewsIn:reviewsIn,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
   cardModel:cardModel,isReady:isReady,splitRealms:splitRealms,moreTitle:moreTitle,shortLine:shortLine,nodeProgress:nodeProgress,
   cardStatus:cardStatus,continueTarget:continueTarget};
 if(typeof module==='object'&&module&&module.exports)module.exports=Logic;
@@ -212,6 +218,13 @@ function updateHero(){
   S.cta.hidden=!t;S.ctaNote.hidden=!t;
   if(t){S.cta.textContent=t.label;S.cta.href=t.href;S.ctaNote.textContent=t.kind==='start'?'No maths needed to begin.':t.progress}
   S.xp.textContent=String(totalXp());
+  var back=!!t&&t.kind!=='start';
+  S.title.textContent=back?'Welcome back':'Welcome to MathCosmos';S.lead.hidden=back;
+  /* The daily review and the five-minute run need three solved missions. Until then one line says so (2.12). */
+  var left=reviewsIn(S.realms,getSlice);
+  S.main.classList.toggle('is-early',left>0);
+  S.lockNote.hidden=!(left>0&&back);
+  S.lockNote.textContent=left>0?'Daily review and the five-minute run open after '+left+' more mission'+(left===1?'':'s')+'.':'';
 }
 
 /* ---------- Details panel ---------- */
@@ -413,12 +426,13 @@ function mount(container,opts){
 
   var main=el('main','vgh-main');main.setAttribute('aria-labelledby','vgh-title');
   var hero=el('section','vgh-hero'),h1=el('h1',null,'Welcome to MathCosmos');h1.id='vgh-title';h1.tabIndex=-1;
-  hero.appendChild(h1);
-  hero.appendChild(el('p','vgh-lead','Learn maths from zero, one short mission at a time. Pick a realm below and go in. Every mission you solve builds your outpost.'));
+  hero.appendChild(h1);S.title=h1;S.main=main;
+  hero.appendChild(S.lead=el('p','vgh-lead','Learn maths from zero, one short mission at a time. Pick a realm below and go in. Every mission you solve builds your outpost.'));
   S.cta=go(el('a','vg-primary vgh-cta',''));S.ctaNote=el('p','vgh-cta-note','');
   hero.appendChild(S.cta);hero.appendChild(S.ctaNote);main.appendChild(hero);
 
   /* One slot for the daily review card (daily.js draws it and keeps it up to date; absent, the slot stays empty). */
+  S.lockNote=el('p','vgh-note vgh-locknote','');S.lockNote.hidden=true;main.appendChild(S.lockNote);
   S.daily=el('div','vgh-daily');main.appendChild(S.daily);
   if(root.VGDaily&&typeof root.VGDaily.mount==='function'){try{root.VGDaily.mount(S.daily,{scope:'home',heading:'h2'})}catch(e){}}
   /* The five-minute run (run.js) sits under it, the same way. */

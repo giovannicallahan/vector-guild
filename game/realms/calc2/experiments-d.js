@@ -30,7 +30,7 @@ Object.assign(window.EXPERIMENTS, {
  q37: t => { t = T(t); const k = 1 + (t + 10) % 10, c = -k * k / 2;
   return E('Predict the coefficient of x² in the Maclaurin series.', `cos u = 1 − u²/2! + u⁴/4! − …. With u = ${k === 1 ? 'x' : `${n(k)}x`}, the u² term is −(${k === 1 ? 'x' : `${n(k)}x`})² ÷ 2 = −${n(k * k)}x² ÷ 2, so the coefficient is ${n(c)}.`, [['Coefficient of x²', c], ['k²', k * k]]); },
  /* cos x at x0: the smallest degree n with x0ⁿ⁺¹ ÷ (n + 1)! below 0.001. */
- q38: t => { t = T(t); const x = [0.1, 0.2, 0.3, 0.4, 0.5, 0.8, 1, 1.5, 2, 3][(t + 10) % 10]; let d = 0; const b = k => Math.pow(x, k + 1) / [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600][k + 1];
+ q38: t => { t = T(t); const x = [0.1, 0.2, 0.3, 0.4, 0.5, 0.8, 1, 1.5, 2, 3][(t + 10) % 10]; let d = 0; const b = k => Math.pow(x, k + 1) / [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600, 6227020800][k + 1];
   while (b(d) >= 0.001) d++;
   return E('Predict the smallest degree n whose Taylor remainder bound is below 0.001.', `With M = 1 the bound is ${n(x)}ⁿ⁺¹ ÷ (n + 1)!. For n = ${n(d)} it is ${b(d) >= 0.0001 ? `about ${n(b(d))}` : 'less than 0.0001'}, below 0.001; ${d > 0 ? `for n = ${n(d - 1)} it is about ${n(b(d - 1))}, which is not.` : 'no lower degree is needed.'}`, [['Smallest degree n', d], ['x', x]]); },
  /* ∫ from 0 to b of e^(−x²) from the first two terms, b − b³ ÷ 3, with b = 0.3m (exact within 3 decimals). */

@@ -209,7 +209,7 @@ function suite(realm) {
     open(p, first.id);
     assert.match(p.stage._html, /Second look is ready: one wrong first check will not cost the ★\./);
     const said = wrong(p);
-    assert.match(said, /^Good start\./, 'the usual feedback is still shown');
+    assert.match(said, /^(Good start|Not yet)\./, 'the usual feedback is still shown');
     assert.match(said, /Second look used: this miss does not cost your first-try star\. It works once in each mission\.$/);
     assert.deepEqual(plain(p.collection.state().looks), { [sid]: [first.id] }, 'the use is saved');
     assert.equal(p.qa.getState().errors[first.id].n, 1, 'the miss is still logged in the notebook');

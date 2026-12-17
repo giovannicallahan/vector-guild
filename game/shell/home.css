@@ -167,3 +167,14 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh *{transition:none!important}
   button.vgh-card:active,.vgh .vg-primary:active,.vgh .vg-secondary:active{transform:none}
 }
+
+/* 2.12: before three solved missions the two review cards are replaced by one line. */
+.vgh-main.is-early .vgh-daily,.vgh-main.is-early .vgh-run{display:none}
+.vgh-locknote[hidden],.vgh-lead[hidden]{display:none}
+/* Phones: brand and XP on the first row, the buttons share the second, whatever the numbers grow to. */
+@media(max-width:520px){
+ .vgh-tools{display:contents}
+ .vgh-top .vg-brand{flex:1 1 auto}
+ .vgh-top .vg-xp{flex:0 0 auto}
+ .vgh-top .vgh-action{flex:1 1 40%;min-width:0;padding-left:10px;padding-right:10px}
+}

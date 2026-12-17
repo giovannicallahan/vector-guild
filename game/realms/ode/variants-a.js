@@ -13,7 +13,7 @@ Object.assign(window.VARIANT_SETUP, {
  q06: t => `y′ = ${window.Gen.n(t / 10)}y with y(0) = 5, solved by separating the variables.`,
  q07: t => `A coolant line obeys 2y′ + 6y = 30 with y(0) = ${window.Gen.n(t)}.`,
  q08: t => `A 200 litre tank starts with ${2 * (t + 10)} kg of salt. Brine with 0.25 kg per litre flows in at 4 litres per minute and the mixture flows out at the same rate.`,
- q09: t => `y′ = (y − 1)(${window.Gen.n(t)} − y). Of its equilibria, one is stable and one unstable.`,
+ q09: t => `y′ = (y − 1)(${window.Gen.n(t === 1 ? 1.5 : t)} − y). Of its equilibria, one is stable and one unstable.`,
  q10: t => `A colony grows by P′ = 0.4P − 0.0005P² from P(0) = 100. Find when it first reaches ${100 + 30 * (t + 10)}.`,
 });
 Object.assign(window.VARIANT_POOL, {
