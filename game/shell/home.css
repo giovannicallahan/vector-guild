@@ -132,16 +132,13 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
 @media(max-width:420px){
   .vgh .vgh-cta{align-self:stretch}
 }
-/* Phone: each realm you can play gets a full-width row of its own, with a large icon beside the words. */
+/* Phone: two realm tiles in a row, each with its turning shape, name and progress. */
 @media(max-width:559px){
-  .vgh-pick .vgh-grid{grid-template-columns:minmax(0,1fr);gap:20px}
-  .vgh-pick .vgh-card{display:grid;grid-template-columns:116px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:16px;row-gap:6px;align-items:start;min-height:168px;padding:20px 18px 20px 14px;
-    background:radial-gradient(circle 120px at 72px 50%,var(--tint),transparent 100%),linear-gradient(120deg,var(--tint),transparent 60%),rgba(25,38,42,.92)}
-  .vgh-pick .vgh-icon{grid-column:1;grid-row:1/-1;align-self:center;width:116px;height:116px;margin:0}
-  .vgh-pick .vgh-name,.vgh-pick .vgh-line,.vgh-pick .vgh-status,.vgh-pick .vgh-barhost{grid-column:2}
-  .vgh-pick .vgh-name{font-size:23px}
-  .vgh-pick .vgh-line{font-size:15px}
-  .vgh-pick .vgh-status{align-self:end;font-size:14px}
+  .vgh-pick .vgh-grid{gap:12px}
+  .vgh-pick .vgh-card{align-items:center;text-align:center;min-height:184px;padding:14px 12px;border-radius:16px}
+  .vgh-pick .vgh-icon{width:92px;height:92px;margin:0}
+  .vgh-pick .vgh-name{font-size:17px}
+  .vgh-pick .vgh-line{display:none}
 }
 @media(min-width:700px){
   .vgh-scroll{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));padding-top:max(24px,env(safe-area-inset-top,0px))}
@@ -177,4 +174,46 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
  .vgh-top .vg-brand{flex:1 1 auto}
  .vgh-top .vg-xp{flex:0 0 auto}
  .vgh-top .vgh-action{flex:1 1 40%;min-width:0;padding-left:10px;padding-right:10px}
+}
+
+/* The mission deck: the realm to carry on with, large and in its own colour. */
+.vgh-hero>.vgh-deck{--realm:#ffbd55;--deck:rgba(255,189,85,.14);align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px 20px;
+  border:1px solid var(--realm);border-radius:22px;background:linear-gradient(180deg,var(--deck),rgba(20,35,42,.92))}
+@supports (color:color-mix(in srgb,red 50%,blue)){
+  .vgh-hero>.vgh-deck{--deck:color-mix(in srgb,var(--realm) 30%,#14232a)}
+}
+.vgh-hero>.vgh-deck[hidden]{display:none}
+.vgh-deck-art{width:230px;height:230px;margin:0;color:var(--realm)}
+.vgh-deck-text{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0}
+.vgh-deck-name{font:600 30px/1.1 var(--display);letter-spacing:-.5px;overflow-wrap:anywhere}
+.vgh-deck-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:26px}
+.vgh-deck .vgh-cta-note{font-family:inherit;font-size:14px;letter-spacing:0;color:#d9e2d3}
+.vgh-deck-combo{padding:3px 11px;border-radius:9px;background:#ffc15c;color:#111d20;font-size:14px;font-weight:800}
+.vgh-deck-combo[hidden]{display:none}
+.vgh-deck .vg-bar{height:10px;border-radius:5px;background:rgba(8,17,20,.6)}
+.vgh .vgh-deck .vgh-cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:62px;margin:2px 0 0;border:0;border-radius:16px;background:var(--realm);color:#111d20;
+  font-size:21px;font-weight:800;letter-spacing:0;text-transform:none;box-shadow:0 6px 12px rgba(0,0,0,.4);animation:none;transition:transform .12s}
+.vgh .vgh-deck .vgh-cta:hover{filter:brightness(1.08)}
+.vgh .vgh-deck .vgh-cta:active{transform:scale(.97)}
+.vgh-hero h1{font-size:clamp(28px,7.5vw,46px);color:var(--ivory)}
+/* Daily review and the five-minute run: two small tiles at rest, a full row while one is being played. */
+.vgh-tiles{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.vgh-tiles>*{flex:1 1 100%;min-width:0}
+.vgh-tiles>[data-idle="yes"]{flex:1 1 140px}
+.vgh-tiles .vgd{border-radius:18px}
+.vgh-tiles>[data-idle="yes"] .vgd{height:100%;display:flex;flex-direction:column;padding:16px}
+.vgh-tiles>[data-idle="yes"] .vgd-body{flex:1 1 auto}
+.vgh-tiles>[data-idle="yes"] .vgd-title{font-size:19px;font-weight:600;letter-spacing:0}
+.vgh-tiles>[data-idle="yes"] .vgd-actions{margin-top:auto}
+.vgh-tiles .vgd-btn{border-radius:12px}
+.vgd-tile-line{font-size:14px;line-height:1.4;color:#c5d2c9}
+.vgd-tile-line:empty,.vgh-tiles>[data-idle="no"] .vgd-tile-line{display:none}
+.vgh-tiles>[data-idle="yes"] .vgd:not([data-state="clock"]):not([data-state="locked"]) .vgd-text,.vgh-tiles>[data-idle="yes"] .vgd-note,.vgh-tiles .vgd-week{display:none}
+.vgh-tiles>[data-idle="yes"] .vgd[data-state="clock"] .vgd-text{font-size:14px}
+@media(min-width:700px){
+  .vgh-hero>.vgh-deck{flex-direction:row;gap:36px;padding:16px 40px 16px 24px}
+  .vgh-deck-art{flex:0 0 290px;width:290px;height:290px}
+  .vgh-deck-name{font-size:42px}
+  .vgh .vgh-deck .vgh-cta{max-width:360px}
+  .vgh-card{border-radius:16px}
 }

@@ -112,7 +112,8 @@
   var M = null;   /* { host, heading, session } */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function button(cls, text, onClick) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; }
-  function frame(stateName) {
+  function frame(stateName, idle) {
+    if (M.host.setAttribute) M.host.setAttribute('data-idle', idle ? 'yes' : 'no');
     var card = el('section', 'vgd vgr'), head = el('div', 'vgd-head'), h = el(M.heading, 'vgd-title', 'Five-minute run');
     h.id = 'vgr-title'; card.setAttribute('aria-labelledby', 'vgr-title'); card.setAttribute('data-state', stateName);
     head.appendChild(h); card.appendChild(head);
@@ -126,7 +127,8 @@
     M.session = null;
     if (!store() || !D() || typeof D().lib !== 'function') { M.host.textContent = ''; M.host.hidden = true; return; }
     M.host.hidden = false;
-    var day = D().today(), m = metaNow() || {}, st = status(m.run, day, solvedAll()), f = frame(st.locked ? 'locked' : 'ready');
+    var day = D().today(), m = metaNow() || {}, st = status(m.run, day, solvedAll()), f = frame(st.locked ? 'locked' : 'ready', true);
+    if (!st.locked) f.body.appendChild(el('p', 'vgd-tile-line', '5 problems' + (st.bonus ? ' · +' + RULES.dust + ' stardust' : '')));
     if (st.locked) {
       f.body.appendChild(el('p', 'vgd-text', 'Up to five quick problems with fresh numbers, mixed from every realm you have played. It opens after three solved missions.'));
       f.body.appendChild(el('p', 'vgd-note', st.need === RULES.unlock ? 'Solve three missions to open it.' : 'Solve ' + D().logic.plural(st.need, 'more mission', 'more missions') + ' to open it.'));
@@ -182,6 +184,7 @@
       if (!Number.isFinite(raw)) { out.textContent = 'Enter a number first.'; return; }
       var ok = !!lib.check(v, raw);
       check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', ok ? 'yes' : 'no');
+      if (root.VGFeel) root.VGFeel[ok ? 'hit' : 'miss'](ok ? row : input);
       s.results[s.i] = { ok: ok, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
       out.textContent = ok ? 'Correct. ' + (v.formula || '') : 'Not this time: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '');
       var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
@@ -189,12 +192,14 @@
     });
     /* Not sure? Skip shows the answer and counts it as one to revisit, without a wrong answer typed. */
     var skip = button('vgd-btn', 'Show me', function () {
+      if (root.VGFeel) root.VGFeel.miss(input);
       s.results[s.i] = { ok: false, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
       check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', 'no');
       out.textContent = (v.label || 'The answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '');
       var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
       row.appendChild(next); try { next.focus(); } catch (e) { /* ignore */ }
     });
+    check.classList && check.classList.add('feel-check');
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !check.disabled) { e.preventDefault(); check.click(); } });
     row.appendChild(check); row.appendChild(skip); body.appendChild(row); body.appendChild(out);
     body.appendChild(el('p', 'vgd-hint', 'Decimals or fractions are accepted, for example 1.5 or 7/6.'));

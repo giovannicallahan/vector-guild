@@ -104,7 +104,7 @@ test('the stored choice is checked, kept in a backup, and an old save means lear
 test('realm.html loads try-first.js and engage.css; the wide-screen layout and phone layout are in engage.css', () => {
   const game = path.resolve(__dirname, '../game'), html = fs.readFileSync(path.join(game, 'realm.html'), 'utf8'), css = fs.readFileSync(path.join(game, 'engage.css'), 'utf8');
   assert.ok(html.includes('<script src="try-first.js"></script>') && html.indexOf('src="try-first.js"') < html.indexOf('shared.before'));
-  assert.ok(html.includes('<link rel="stylesheet" href="engage.css"><link rel="stylesheet" href="life.css"></head>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="engage.css"><link rel="stylesheet" href="feel.css"><link rel="stylesheet" href="life.css"></head>'));
   assert.match(css, /@media\(min-width:1000px\)\{[^]*#mission-stage\.try-beside\{display:grid/);
   assert.match(css, /\.start-choice-buttons\{display:flex;flex-wrap:wrap/);
 });

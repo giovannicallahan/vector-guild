@@ -256,6 +256,20 @@ window.VGCollection = (() => {
   function finishDaily(day, done) {
     withLock(() => { let events = []; try { events = onDailyDone(day); } catch (e) { events = []; } if (typeof done === 'function') done(events); });
   }
+  /* The combo: right answers in a row, over every realm and every kind of problem. kind 'hit' is right on the first check
+     with no help, 'hold' is right after help (the combo stays), 'miss' ends it. Every fifth hit in a row pays a little
+     stardust, at most COMBO.cap in one day, so it cannot be farmed. Kept in meta.combo. Returns { n, best, was, dust }. */
+  const COMBO = Object.freeze({ every: 5, pay: Object.freeze([10, 20, 25]), cap: 60 });
+  function onCombo(kind, day) {
+    const m = read(), o = isObject(m.combo) ? m.combo : {}, int = x => Number.isInteger(x) && x > 0 ? x : 0, on = Number.isInteger(day) ? day : today();
+    const was = int(o.n), n = kind === 'hit' ? was + 1 : kind === 'miss' ? 0 : was, best = Math.max(int(o.best), n), paid = o.day === on ? int(o.paid) : 0;
+    const due = kind === 'hit' && n % COMBO.every === 0 ? COMBO.pay[Math.min(n / COMBO.every, COMBO.pay.length) - 1] : 0, dust = Math.min(due, Math.max(0, COMBO.cap - paid));
+    if (!store() || (n === was && !dust)) return { n, best, was, dust: 0 };
+    m.combo = { n, best, day: on, paid: paid + dust };
+    if (dust) { m.dust += dust; m.earned += dust; }
+    const before = JSON.stringify(read());
+    return commit(m, before) ? { n, best, was, dust } : { n, best, was, dust: 0 };
+  }
   /* Runs step() once, while this page holds the 'mathcosmos-save' Web Lock where the browser has one (the daily review
      and the five-minute run both take it, so their read, check and write never interleave across tabs). Without locks
      it runs straight away; if the lock does not come within a moment, it runs without it. step must be synchronous. */
@@ -390,7 +404,7 @@ window.VGCollection = (() => {
   const earned = () => read().earned;
   const state = () => read();
   const stored = () => lastStored;
-  return { RULES, RARITIES, PERKS, DAILY, streakOn, markPlayed, today, settle, onDrillDone, onDailyDone, finishDaily, withLock, summary, describe, pull, canPull, cost, odds, baseOdds, guarantees, rollRarity,
+  return { RULES, RARITIES, PERKS, DAILY, COMBO, onCombo, streakOn, markPlayed, today, settle, onDrillDone, onDailyDone, finishDaily, withLock, summary, describe, pull, canPull, cost, odds, baseOdds, guarantees, rollRarity,
     equip, equipped, perk, perkInfo, secondLookAvailable, useSecondLook, figures, owned, counts, figure, achievements, context: () => context(read(), slices(), realmOf()),
     dust, earned, state, stored, pageRealm };
 })();

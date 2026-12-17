@@ -182,15 +182,20 @@ check(() => {
   assert.match(homeSrc, /S\.lastCard\.focus\(/, 'focus returns to the card');
   assert.match(homeSrc, /el\('details','vgh-more'\)/, 'unbuilt realms sit in a real drop-down');
   assert.match(homeSrc, /isOpen:function\(\)\{return !!\(S&&S\.open\)\}/, 'the shell can ask whether the panel is open');
-  /* Sizes: on a phone each playable realm has a full-width row with a 20px gap and an icon of 100px or more;
-     the drop-down keeps two columns with a 16px gap; cards at least 150px tall; summary at least 44px. */
+  /* Sizes: two realm tiles a row on a phone, a 12px gap or more and an icon of 90px or more; cards at least 150px tall; summary at least 44px. */
   assert.match(homeCss, /\.vgh-grid\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:16px\}/);
   const phone = homeCss.match(/@media\(max-width:559px\)\{([\s\S]*?)\n\}/);
   assert.ok(phone, 'phone rules');
-  assert.match(phone[1], /\.vgh-pick \.vgh-grid\{grid-template-columns:minmax\(0,1fr\);gap:(\d+)px\}/);
-  assert.ok(+phone[1].match(/\.vgh-pick \.vgh-grid\{[^}]*gap:(\d+)px/)[1] >= 20, 'gap between realm rows');
-  assert.ok(+phone[1].match(/\.vgh-pick \.vgh-card\{[^}]*min-height:(\d+)px/)[1] >= 160, 'row height');
-  assert.ok(+phone[1].match(/\.vgh-pick \.vgh-icon\{[^}]*width:(\d+)px/)[1] >= 100, 'icon size');
+  assert.ok(+phone[1].match(/\.vgh-pick \.vgh-grid\{[^}]*gap:(\d+)px/)[1] >= 12, 'gap between realm tiles');
+  assert.ok(+phone[1].match(/\.vgh-pick \.vgh-card\{[^}]*min-height:(\d+)px/)[1] >= 160, 'tile height');
+  assert.ok(+phone[1].match(/\.vgh-pick \.vgh-icon\{[^}]*width:(\d+)px/)[1] >= 90, 'icon size');
+  /* The deck: one Play button that still names the realm to a screen reader, and the same realm colours as feel.css. */
+  assert.match(homeSrc, /S\.cta\.setAttribute\('aria-label','Play\. '\+t\.label\)/);
+  const feelCss = fs.readFileSync(path.join(path.dirname(require.resolve('../game/shell/home.js')), '../feel.css'), 'utf8');
+  for (const r of REALMS) {
+    const hex = homeSrc.match(new RegExp('REALM_HEX=\\{[^}]*\\b' + r.node + ":'(#[0-9a-f]{6})'"));
+    assert.ok(hex, 'home colour for ' + r.node); assert.ok(feelCss.includes('html[data-node=' + r.node + ']{--realm:' + hex[1] + '}'), 'same colour on both pages: ' + r.node);
+  }
   /* Icons in the closed drop-down are not drawn, whatever their rectangle says. */
   assert.match(homeSrc, /if\(ic\.more&&!ic\.more\.open\)return;/);
   const minH = +homeCss.match(/\.vgh-card\{[^}]*min-height:(\d+)px/)[1];

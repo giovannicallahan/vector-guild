@@ -9,6 +9,7 @@ import android.os.Build;
 import android.graphics.Insets;
 import android.view.WindowInsets;
 import android.speech.tts.TextToSpeech;
+import android.view.HapticFeedbackConstants;
 import java.util.Locale;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -61,6 +62,7 @@ public class MainActivity extends Activity {
             if (speechReady) { speech.setLanguage(Locale.US); chooseMiraVoice(); }
         });
         webView.addJavascriptInterface(new SpeechBridge(), "AndroidSpeech");
+        webView.addJavascriptInterface(new FeelBridge(), "AndroidFeel");
         webView.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -139,6 +141,19 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void stop() { runOnUiThread(() -> { if (speech != null) speech.stop(); }); }
+    }
+    /* Vibration for answers (game/feel.js). It asks for the phone's own touch feedback, which needs no permission and
+       stays silent when the player has turned touch feedback off in Android's settings. */
+    private class FeelBridge {
+        @JavascriptInterface public void buzz(String name) {
+            runOnUiThread(() -> {
+                if ("miss".equals(name)) { pulse(Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS, 0); return; }
+                int tick = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
+                int times = "combo".equals(name) || "level".equals(name) ? 3 : 1;
+                for (int i = 0; i < times; i++) pulse(tick, i * 130L);
+            });
+        }
+        private void pulse(int kind, long after) { webView.postDelayed(() -> webView.performHapticFeedback(kind), after); }
     }
     private class SaveBridge {
         @JavascriptInterface public void exportFile(String name, String encoded) {

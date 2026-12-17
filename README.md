@@ -1,6 +1,6 @@
 # MathCosmos for Android
 
-**Current: version 2.11.4, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 2.12.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
 
@@ -196,3 +196,11 @@ On the 3D star map opened from the home page, "List view" now goes back to the r
 ## Version 2.11.4
 
 Number answer boxes show a "+/−" key while you type. It adds or removes the minus sign, for phone number pads that have no minus key. It appears on missions, checks, drills, the daily review and the five-minute run.
+
+## Version 2.12.0
+
+- **Home page:** the realm you are in fills the top as a mission deck: its shape turning in 3D, your progress and one Play button. The daily review and the five-minute run are two small tiles, and every realm is a tile in its own colour.
+- **Game feel:** sound effects (made on the device, no files), a combo for right answers in a row with a little bonus stardust, vibration, and a bigger moment when an answer is right. Switches for sound and vibration are in Save & settings. Vibration uses the phone's own touch feedback and needs no permission.
+- **Realm pages:** the 3D outpost and the next mission come first, in the realm's colour.
+- **Pictures:** every concept has its own picture, 701 in all (`docs/PICTURES.md`). Tips after a wrong answer name the likely slip.
+- **Logo:** a ringed planet with a pi, drawn everywhere from `tools/make-icons.py`.

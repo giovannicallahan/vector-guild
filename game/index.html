@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#081114"><meta name="description" content="MathCosmos: learn maths from zero. Pick a realm and learn by building."><link rel="manifest" href="manifest.webmanifest"><title>MathCosmos — Realms</title><link rel="stylesheet" href="shell/shell.css"><link rel="stylesheet" href="shell/home.css"><link rel="stylesheet" href="collection/collection.css"><link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="mastery.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#081114"><meta name="description" content="MathCosmos: learn maths from zero. Pick a realm and learn by building."><link rel="manifest" href="manifest.webmanifest"><title>MathCosmos — Realms</title><link rel="stylesheet" href="feel.css"><link rel="stylesheet" href="shell/shell.css"><link rel="stylesheet" href="shell/home.css"><link rel="stylesheet" href="collection/collection.css"><link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="mastery.css"></head>
 <body class="vg-booting">
 <!-- 3D stage: the wormhole intro. shell/shell.js shows it only when three.js and WebGL work, then hands over to the home view below.
      The star map, its card and the list further down are only reached if shell/home.js did not load. -->
@@ -8,7 +8,7 @@
   <div id="vg-flash" aria-hidden="true"></div>
   <div class="vg-ui">
     <div class="vg-top">
-      <div class="vg-brand"><span class="vg-mark" aria-hidden="true">◇<i>✳</i></span><div><strong>MATHCOSMOS</strong><span class="vg-hint" id="vg-hint" aria-live="polite"></span></div></div>
+      <div class="vg-brand"><span class="vg-mark" aria-hidden="true"><img src="icons/logo.svg" alt="" width="40" height="40"></span><div><strong>MATHCOSMOS</strong><span class="vg-hint" id="vg-hint" aria-live="polite"></span></div></div>
       <div class="vg-tools">
         <span class="vg-xp"><i aria-hidden="true">✦</i> <b data-xp>0</b> XP</span>
         <button class="vg-ghost vg-coll" data-collection type="button" hidden>Collection</button>
@@ -27,7 +27,7 @@
 <!-- Flat list of the same realms: the page itself when 3D cannot run, a "List view" over the map, and the screen-reader copy of the map. -->
 <main class="vg-list" id="vg-list" aria-labelledby="vg-list-title">
   <header class="vg-list-head">
-    <div class="vg-brand"><span class="vg-mark" aria-hidden="true">◇<i>✳</i></span><div>
+    <div class="vg-brand"><span class="vg-mark" aria-hidden="true"><img src="icons/logo.svg" alt="" width="40" height="40"></span><div>
       <span class="vg-eyebrow">MathCosmos · Realms</span>
       <h1 id="vg-list-title">Choose a realm</h1>
       <p class="vg-list-intro">Every realm can be entered. If one builds on a realm you have not finished, its card says so.</p>
@@ -71,6 +71,7 @@ if(!window.VGSave)window.VGSave=(function(){
 <script src="collection/achievements.js"></script>
 <script src="collection/core.js"></script>
 <script src="collection/ui.js"></script>
+<script src="feel.js"></script>
 <script src="daily.js"></script>
 <script src="mastery.js"></script>
 <script src="run.js"></script>

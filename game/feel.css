@@ -1,0 +1,92 @@
+/* Game feel (feel.js): the combo badge, the floating reward, the flash and the shake. Nothing here takes a tap. */
+.feel-badge{position:fixed;z-index:90;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%) rotate(-2deg);display:flex;align-items:center;gap:10px;padding:8px 18px 8px 14px;border-radius:14px;background:#d4f36a;color:#111d20;box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none;animation:feel-pop .38s cubic-bezier(.16,1,.3,1),feel-out .3s 2s forwards}
+.feel-badge{white-space:nowrap}
+.feel-badge .feel-x{font-size:34px;line-height:1;font-weight:800;letter-spacing:-1px}
+.feel-badge .feel-word{font-size:14px;font-weight:700;letter-spacing:.3px}
+.feel-badge.is-warm{background:#ffc15c}
+.feel-badge.is-hot{background:#ff7d4d}
+.feel-badge.is-lost{background:#26363b;color:#edf0dd;transform:translateX(-50%);animation:feel-pop .3s ease-out,feel-out .3s 1.2s forwards}
+.feel-badge.is-lost .feel-x{font-size:17px;letter-spacing:0}
+.feel-float{position:fixed;z-index:91;transform:translate(-50%,-50%);font-size:26px;font-weight:800;color:#d4f36a;text-shadow:0 2px 0 #111d20,0 0 14px rgba(17,29,32,.9);pointer-events:none;animation:feel-rise 1.1s cubic-bezier(.16,1,.3,1) forwards}
+.feel-flash{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;animation:feel-flash .6s ease-out;background:radial-gradient(ellipse at center,rgba(212,243,106,0) 45%,rgba(212,243,106,.34) 100%)}
+.feel-shake{animation:feel-shake .42s ease-in-out}
+#submit-answer:not(:disabled)::after,.feel-check::after{content:var(--combo,none);display:inline-block;margin-left:10px;padding:2px 8px;border-radius:8px;background:#111d20;color:#ffc15c;font-weight:800;font-size:14px}
+.feel-switch{display:flex;align-items:center;gap:12px;min-height:48px;margin:12px 0;font-size:16px;cursor:pointer}
+.feel-switch input{width:24px;height:24px;accent-color:#d4f36a}
+@keyframes feel-pop{from{opacity:0;transform:translateX(-50%) scale(.5) rotate(6deg)}60%{opacity:1;transform:translateX(-50%) scale(1.12) rotate(-4deg)}}
+@keyframes feel-out{to{opacity:0}}
+@keyframes feel-rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+@keyframes feel-flash{20%{opacity:1}}
+@keyframes feel-shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){.feel-badge,.feel-badge.is-lost{animation:none}.feel-flash,.feel-float{display:none}.feel-shake{animation:none}}
+
+/* A colour for each realm. --realm is light enough for dark text on it (8 to 1 or more). */
+:root{--realm:#d4f36a}
+html[data-node=found]{--realm:#ffbd55}
+html[data-node=alg]{--realm:#5fd9ff}
+html[data-node=calc]{--realm:#bda0ff}
+html[data-node=stat]{--realm:#ff93bd}
+html[data-node=logic]{--realm:#ffe066}
+html[data-node=disc]{--realm:#ff9c6b}
+html[data-node=diff]{--realm:#66e8a6}
+html[data-node=num]{--realm:#8fb6ff}
+html[data-node=anal]{--realm:#57e6d2}
+html[data-node=topo]{--realm:#f29bf2}
+html[data-node=phys]{--realm:#ff8f86}
+html[data-node] .outpost{border-color:color-mix(in srgb,var(--realm) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--realm) 20%,#14232a),#14232a 62%)}
+html[data-node] .outpost h1 em,html[data-node] .outpost>.eyebrow,html[data-node] .mentor-card .eyebrow{color:var(--realm)}
+html[data-node] .sidebar .nav.active{color:var(--realm);box-shadow:inset 0 2px 0 var(--realm)}
+html[data-node] .next-up-list li:first-child button{background:var(--realm);border-color:var(--realm);color:#111d20;border-radius:14px;box-shadow:0 5px 0 color-mix(in srgb,var(--realm) 55%,#111d20);transition:transform .12s,box-shadow .12s}
+html[data-node] .next-up-list li:first-child button *{color:#111d20}
+html[data-node] .next-up-list li:first-child button:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--realm) 55%,#111d20)}
+
+.outpost h1{letter-spacing:-.02em;text-wrap:balance}
+.outpost h1 em::before{content:" "}
+/* Desktop: the 3D outpost on the left, what to play next beside it. */
+@media (min-width:1000px){
+ .outpost{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);column-gap:24px;align-items:start}
+ .outpost>.eyebrow{display:none}
+ .outpost>h1{grid-column:1/-1;margin:0 0 18px;font-size:36px}
+ .outpost>h1 br{display:none}
+ .outpost>.mentor-card{grid-column:2;grid-row:2/span 4;margin:0;border:0;background:none;padding:0;display:flex;flex-direction:column}
+ .outpost>.mentor-card>div{display:contents}
+ .outpost>.mentor-card .next-up{order:1;margin:0 0 16px}
+ .outpost>.mentor-card .next-up>.eyebrow,.outpost>.mentor-card .next-up-note{display:none}
+ .outpost>.mentor-card .next-up-list{grid-template-columns:1fr}
+ .outpost>.mentor-card .mira-portrait{order:2}
+ .outpost>.mentor-card>div>.eyebrow{order:3;margin-top:10px}
+ .outpost>.mentor-card>div>p{order:4}
+ .outpost>.mentor-card #how{order:5;align-self:flex-start}
+ .outpost>.op3,.outpost>.op3-flat{grid-column:1;grid-row:2;margin:0}
+ .outpost>.op3-toggle{grid-column:1;grid-row:3;margin-top:14px;justify-self:start}
+ .outpost>p{grid-column:1;grid-row:4}
+}
+
+/* Phones: the outpost is the first thing on the page, then Play, then Mira. */
+@media (max-width:650px){
+ .outpost{display:flex;flex-direction:column;padding-top:16px}
+ .outpost>.eyebrow{display:none}
+ .outpost h1{order:0;font-size:25px;line-height:1.12;margin:0 0 8px}
+ .outpost h1 br{display:none}
+ .outpost .op3{order:1;display:contents}
+ .outpost .op3-canvas{order:1}
+ .outpost .op3-info{order:4}
+ .outpost .op3-list{order:5}
+ .outpost .op3-flat{order:1}
+ .outpost .mentor-card{order:3;display:flex;flex-direction:column;border:0;background:none;padding:0;margin:10px 0 0}
+ .outpost .mentor-card>div{display:contents}
+ .outpost .mentor-card .next-up{order:1;margin:0}
+ .outpost .mentor-card .mira-portrait{order:2;float:none;margin:18px 0 6px}
+ .outpost .mentor-card>div>.eyebrow{order:3}
+ .outpost .mentor-card>div>p{order:4}
+ .outpost .mentor-card #how{order:5;align-self:flex-start}
+ .outpost .next-up>.eyebrow,.outpost .next-up-note{display:none}
+ .outpost>p{order:7}
+ .outpost .op3-toggle{order:6}
+}
+
+/* The logo (icons/logo.svg, drawn by tools/make-icons.py). */
+.brandmark,.vg-mark{border:0!important;background:none!important}
+.brandmark{width:48px;height:48px;min-width:48px}.vg-mark{width:42px;height:42px;min-width:42px}
+@media (max-width:650px){.brandmark{width:36px;height:36px;min-width:36px}}
+.brandmark img,.vg-mark img{display:block;width:100%;height:100%}
