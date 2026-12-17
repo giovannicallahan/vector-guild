@@ -135,7 +135,7 @@ function continueTarget(realms,getSlice,resume){
   return out('start',list.filter(function(c){return !(c.node.needs&&c.node.needs.length)})[0]||list[0]);
 }
 
-var Logic={solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
+var Logic={nextLesson:nextLesson,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
   cardModel:cardModel,isReady:isReady,splitRealms:splitRealms,moreTitle:moreTitle,shortLine:shortLine,nodeProgress:nodeProgress,
   cardStatus:cardStatus,continueTarget:continueTarget};
 if(typeof module==='object'&&module&&module.exports)module.exports=Logic;
@@ -215,6 +215,21 @@ function masteryText(r){
   return M.countText(t);
 }
 function c0(a){return Array.isArray(a)&&a.length>0}
+/* Match the order used by next() on the selected realm page. A saved practice
+   bookmark has the same concept as its parent, but a different mission title. */
+function nextLesson(catalog,target,slice,resume){
+  if(!catalog||!target||target.finished||!Array.isArray(catalog[target.id]))return null;
+  var done=new Set(slice&&Array.isArray(slice.solved)?slice.solved:[]);
+  var available=catalog[target.id].filter(function(row){
+    return !done.has(row[0])&&row[3].every(function(id){return done.has(id)});
+  });
+  if(target.inProgress&&resume&&resume.realm===target.id){
+    if(!/^q[0-9]+$/.test(resume.mission))return null;
+    var last=available.find(function(row){return row[0]===resume.mission});
+    if(last)return last;
+  }
+  return available[0]||null;
+}
 function updateHero(){
   var meta={};
   try{if(typeof S.save.meta==='function')meta=S.save.meta()||{}}catch(e){/* read-only fallback */}
@@ -229,6 +244,15 @@ function updateHero(){
     t.finished?'You’ve solved every mission. Revisit any challenge to sharpen your skills.':
     t.inProgress?'Return to the mission you opened last. Mira can guide you through each step.':
     'Learn a new concept to build another part of your outpost. Practise a skill to earn a medal.';
+  var next=nextLesson(root.VG_CATALOG,t,safeSlice(getSlice,t.id),meta.resume);
+  if(!first&&next){
+    S.kicker.textContent=t.name+' · '+(t.inProgress?'In progress':'Up next');
+    S.title.textContent=next[2];
+    S.lead.textContent=next[1]+' · '+next[0].toUpperCase();
+    if(t.id==='found'&&next[0]==='q02')S.lead.textContent='Add the shuttle delivery, then send the survey team its share.';
+    if(t.id==='found'&&next[0]==='q03')S.lead.textContent='Stack the shelves and work out how much water the depot can hold.';
+    if(t.id==='found'&&next[0]==='q04')S.lead.textContent='Fill boxes for cold storage. What will be left on the belt?';
+  }
   S.cta.textContent=t.label;S.cta.href=t.href;
   S.campaign.href=enterHref(t.id);
   S.campaign.setAttribute('aria-label','View campaign for '+t.name);
@@ -368,42 +392,48 @@ function setupGL(){
   }
   S.canvas=canvas;S.root.insertBefore(canvas,S.scrim);
   on(canvas,'webglcontextlost',function(e){e.preventDefault();S.lost=true;S.root.classList.remove('vgh-3d');stop()},false);
-  on(canvas,'webglcontextrestored',function(){S.lost=false;S.w=S.h=0;S.drawn=false;start();requestDraw()},false);
+  on(canvas,'webglcontextrestored',function(){S.lost=false;S.w=S.h=0;S.drawn=false;requestDraw()},false);
 }
 function draw(dt){
   var r=S.renderer,w=S.root.clientWidth,h=S.root.clientHeight;
-  if(!w||!h)return;
-  if(w!==S.w||h!==S.h){S.w=w;S.h=h;r.setPixelRatio(S.pr);r.setSize(w,h,false)}
-  r.setScissorTest(false);r.clear();r.setScissorTest(true);
-  var cr=S.root.getBoundingClientRect();
+  if(!w||!h)return false;
+  var cr=S.root.getBoundingClientRect(),visible=false;
   S.icons.forEach(function(ic){
-    if(!S.reduced)ic.spin+=dt*0.45;
     /* Inside the closed drop-down: not drawn. The open flag is asked directly, because a browser may keep
        the boxes of a closed drop-down's content (content-visibility) and then the rectangle is not empty. */
     if(ic.more&&!ic.more.open)return;
     var b=ic.el.getBoundingClientRect();
     /* Off screen: not drawn. */
     if(!b.width||!b.height||b.bottom<=cr.top||b.top>=cr.bottom||b.right<=cr.left||b.left>=cr.right)return;
+    /* A phone may show only the mission and activities. Avoid even allocating or clearing a full-screen
+       drawing buffer until there is an icon to draw. */
+    if(!visible){
+      visible=true;
+      if(w!==S.w||h!==S.h){S.w=w;S.h=h;r.setPixelRatio(S.pr);r.setSize(w,h,false)}
+      r.setScissorTest(false);r.clear();r.setScissorTest(true);
+    }
+    if(!S.reduced)ic.spin+=dt*0.45;
     ic.holder.rotation.set(0.38+0.12*Math.sin(ic.spin*0.6),ic.spin,0);
     var x=b.left-cr.left,y=cr.bottom-b.bottom;
     r.setViewport(x,y,b.width,b.height);r.setScissor(x,y,b.width,b.height);
     r.render(ic.scene,S.camera);
   });
-  /* The flat glyphs stay until the first frame is on the canvas. */
-  if(!S.drawn){S.drawn=true;S.root.classList.add('vgh-3d')}
+  /* Hide the previous frame when the last icon scrolls away. */
+  if(S.drawn!==visible){S.drawn=visible;S.root.classList.toggle('vgh-3d',visible)}
+  return visible;
 }
-/* The loop runs only while icons turn. Under reduced motion one frame is drawn when something moves (scroll, resize, drop-down). */
+/* Slow rotation needs only about 30 frames per second. Scroll and layout events always get the next frame.
+   A covered or empty grid and reduced motion all pause until another event requests a draw. */
 function frame(now){
   if(!S)return;
   S.raf=0;
   if(!S.renderer||S.lost||document.hidden)return;
+  if(S.last&&now-S.last<32){S.raf=root.requestAnimationFrame(frame);return}
   var dt=S.last?Math.min(0.05,Math.max(0,(now-S.last)/1000)):0;S.last=now;
-  draw(dt);
-  if(S.running)S.raf=root.requestAnimationFrame(frame);
+  if(draw(dt)&&!S.reduced&&!S.open)S.raf=root.requestAnimationFrame(frame);
 }
-function start(){if(!S||!S.renderer||S.lost||document.hidden||S.reduced||S.running)return;S.running=true;S.last=0;if(!S.raf)S.raf=root.requestAnimationFrame(frame)}
-function stop(){if(!S)return;S.running=false;if(S.raf){root.cancelAnimationFrame(S.raf);S.raf=0}}
-function requestDraw(){if(!S||!S.renderer||S.lost||document.hidden||S.raf)return;S.last=0;S.raf=root.requestAnimationFrame(frame)}
+function stop(){if(S&&S.raf){root.cancelAnimationFrame(S.raf);S.raf=0}}
+function requestDraw(){if(!S||!S.renderer||S.lost||document.hidden)return;S.last=0;if(!S.raf)S.raf=root.requestAnimationFrame(frame)}
 
 /* ---------- Mount ---------- */
 function actionButton(a){
@@ -423,7 +453,7 @@ function mount(container,opts){
     save:opts.save||root.VGSave||{},THREE:'three' in opts?opts.three:root.THREE,onEnter:opts.onEnter,
     reduced:opts.reducedMotion!=null?!!opts.reducedMotion:!!(mq&&mq.matches),
     off:[],cards:{},models:{},icons:[],open:null,lastCard:null,renderer:null,canvas:null,camera:null,
-    raf:0,last:0,running:false,lost:false,drawn:false,w:0,h:0,pr:1};
+    raf:0,last:0,lost:false,drawn:false,w:0,h:0,pr:1};
   var actions=(Array.isArray(opts.actions)?opts.actions:[]).filter(function(a){return a&&a.label}),
       split=splitRealms(S.realms);
 
@@ -434,7 +464,7 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');mark.appendChild(el('i',null,'✳'));brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(xp);
+  brand.appendChild(el('span','vgh-version','4.0'));brand.appendChild(xp);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
@@ -451,7 +481,29 @@ function mount(container,opts){
     var depot=el('div','vgh-depot');depot.setAttribute('aria-hidden','true');
     depot.innerHTML=root.VGRivet.scene;S.hero.appendChild(depot);
   }
-  main.appendChild(S.hero);
+  var extras={catalog:root.VG_CATALOG,realms:S.realms,save:S.save,onEnter:S.onEnter};
+  var path=el('div','vgh-path');path.appendChild(S.hero);main.appendChild(path);
+  if(root.VG_CATALOG&&root.VG_CATALOG.found&&root.VGRivet){
+    var stations=el('nav','vgh-stations');
+    stations.setAttribute('aria-label','Supply Depot free play');
+    stations.appendChild(el('span','vg-eyebrow','Free play'));
+    [
+      ['rivets','Rivets','M5 3h14M8 3v8m8-8v8M5 11h14v4a7 6 0 0 1-14 0Z'],
+      ['shuttle','Shuttle','M3 16 9 9l2-5 4-2 2 5-1 5 2 8-6-3-5 5v-7Z M10 19l-1 3M5 18l-2 3'],
+      ['racks','Water','M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 3 3 3'],
+      ['boxing','Packing','m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 4l9 5']
+    ].forEach(function(item){
+      var a=link('vgh-station',item[1],enterHref('found')+'&lab='+item[0]);
+      var icon=el('span');icon.setAttribute('aria-hidden','true');
+      icon.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+item[2]+'"/></svg>';
+      a.prepend(icon);stations.appendChild(a);
+    });
+    path.appendChild(stations);
+  }
+  if(root.VGReviewHome&&root.VG_CATALOG){
+    var reviewHost=el('div');main.appendChild(reviewHost);
+    S.review=root.VGReviewHome.mount(reviewHost,extras);
+  }
 
   /* One slot for the daily review card (daily.js draws it and keeps it up to date; absent, the slot stays empty). */
   S.daily=el('div','vgh-daily');main.appendChild(S.daily);
@@ -466,6 +518,10 @@ function mount(container,opts){
   else if(!split.ready.length)pick.appendChild(el('p','vgh-note','No realm is ready to play yet.'));
   else{
     pick.appendChild(el('p','vgh-note','Start anywhere. Every realm is open.'));
+    if(root.VGFinder&&root.VG_CATALOG){
+      var finderHost=el('div');pick.appendChild(finderHost);
+      S.finder=root.VGFinder.mount(finderHost,extras);
+    }
     var grid=el('ul','vgh-grid');split.ready.forEach(function(r){grid.appendChild(makeCard(r))});pick.appendChild(grid);
   }
   main.appendChild(pick);
@@ -493,17 +549,24 @@ function mount(container,opts){
   container.appendChild(rootEl);
   refresh();
   setupGL();
+  /* A review or run can move the grid into view without a scroll or a window resize. */
+  if(S.renderer&&root.ResizeObserver){
+    var layout=new root.ResizeObserver(requestDraw);
+    layout.observe(page);
+    S.off.push(function(){layout.disconnect()});
+  }
   on(scroll,'scroll',requestDraw,{passive:true});
   on(root,'resize',requestDraw);
-  on(document,'visibilitychange',function(){if(document.hidden)stop();else{start();requestDraw()}});
+  on(document,'visibilitychange',function(){if(document.hidden)stop();else requestDraw()});
+  on(root,'pagehide',stop);
   on(root,'pageshow',function(e){if(e.persisted)refresh()});
   on(root,'storage',function(e){if(!e.key||/^vector-guild-save/.test(e.key))refresh()});
   if(mq&&opts.reducedMotion==null){
-    var onMQ=function(e){if(!S)return;S.reduced=e.matches;if(S.reduced)stop();else start();requestDraw()};
+    var onMQ=function(e){if(!S)return;S.reduced=e.matches;requestDraw()};
     if(mq.addEventListener){mq.addEventListener('change',onMQ);S.off.push(function(){mq.removeEventListener('change',onMQ)})}
     else if(mq.addListener){mq.addListener(onMQ);S.off.push(function(){mq.removeListener(onMQ)})}
   }
-  start();requestDraw();
+  requestDraw();
 }
 function refresh(){
   if(!S)return;
@@ -512,6 +575,8 @@ function refresh(){
   if(root.VGDaily&&typeof root.VGDaily.refresh==='function'){try{root.VGDaily.refresh()}catch(e){}}
   if(root.VGRun&&typeof root.VGRun.refresh==='function'){try{root.VGRun.refresh()}catch(e){}}
   updateHero();
+  if(S.finder)S.finder.refresh();
+  if(S.review)S.review.refresh();
   if(S.open){
     var inside=S.sheet.contains(document.activeElement);
     renderPanel();
@@ -523,6 +588,8 @@ function back(){if(!S||!S.open)return false;closePanel();return true}
 function unmount(){
   if(!S)return;
   stop();
+  if(S.finder)S.finder.destroy();
+  if(S.review)S.review.destroy();
   S.off.forEach(function(f){try{f()}catch(e){}});
   S.icons.forEach(function(ic){ic.scene.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})});
   if(S.renderer){try{S.renderer.dispose();S.renderer.forceContextLoss()}catch(e){}}

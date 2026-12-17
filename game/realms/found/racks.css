@@ -1,0 +1,14 @@
+/* Only paint the active magnification of the water depot. */
+.mc-sim .mc-racks{display:block;width:100%;height:auto;overflow:hidden}
+.mc-racks .mc-racks-stack,.mc-racks .mc-racks-fleet,
+.mc-sim[data-step="1"] .mc-racks-lift,.mc-sim[data-step="2"] .mc-racks-lift{display:none}
+.mc-sim[data-step="1"] .mc-racks-stack,.mc-sim[data-step="2"] .mc-racks-fleet{display:inline}
+@media (prefers-reduced-motion:no-preference){
+  .mc-sim[data-step="0"] .mc-racks-lift,
+  .mc-sim[data-step="1"] .mc-racks-stack,
+  .mc-sim[data-step="2"] .mc-racks-arrival{animation:mc-racks-dock .3s ease-out backwards}
+  @keyframes mc-racks-dock{
+    from{opacity:0;transform:translateY(18px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+}

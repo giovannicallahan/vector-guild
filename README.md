@@ -1,8 +1,19 @@
 # MathCosmos for Android
 
-**Current: version 3.0.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 4.0.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.0
+
+[Play online](https://giovannicallahan.github.io/vector-guild/) · [Android release](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.0.0)
+
+- **Supply Depot.** The first four Foundations lessons are playable. Load [rivets](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=rivets), land the [shuttle](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=shuttle), stock [water racks](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=racks) and [pack rations](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=boxing). Free play uses separate numbers and keeps your XP, stars and campaign place intact.
+- **Find a mission.** Search 788 lessons offline by topic, title, realm or mission ID. Locked lessons open for reading. The realm still checks prerequisites before granting access.
+- **Review.** Home shows the next available lesson, open notebook entries and due reviews across realms. Pass a fresh drill to close an open note. The existing v2 save format and backups carry over.
+- **Android.** Install over the signed 3.0.0 release to keep local progress. Users of older development APKs should export a backup before uninstalling, install the release APK and restore the backup.
+
+After editing missions, run `node tools/build-catalog.js` followed by `node tools/build-sw.js`. Check the index with `node tools/build-catalog.js --check`. The station, search, routing, home and offline tests live in `qa/`.
 
 ## MathCosmos 3.0
 

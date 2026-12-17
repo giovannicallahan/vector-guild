@@ -33,6 +33,18 @@ let checks = 0;
 const check = (fn, label) => { fn(); checks++; if (process.env.VERBOSE) console.log('ok -', label); };
 
 check(() => {
+  const index = {found: [['q01','First','Crane',[]], ['q02','Second','Shuttle',['q01']], ['q03','Third','Water',['q01']]]};
+  const target = {id:'found'}, slice = {solved:['q01']};
+  assert.equal(H.nextLesson(index,target,slice)[2], 'Shuttle');
+  const inProgress = {...target, inProgress:true};
+  assert.equal(H.nextLesson(index,inProgress,slice,{realm:'found',mission:'q03'})[2], 'Water');
+  assert.equal(H.nextLesson(index,inProgress,{solved:[]},{realm:'found',mission:'q03'})[2], 'Crane');
+  assert.equal(H.nextLesson(index,inProgress,slice,{realm:'found',mission:'q01b'}), null);
+  assert.equal(H.nextLesson(index,{...target,finished:true},slice), null);
+  assert.equal(H.nextLesson(null,target,slice), null);
+}, 'recommendation names an available lesson and respects resumed practice and locked previews');
+
+check(() => {
   const s = H.splitRealms(REALMS);
   assert.deepEqual(s.ready.map(r => r.node), ['found', 'alg', 'calc'], 'realms with a ready part, in registry order');
   assert.equal(s.ready.length + s.coming.length, REALMS.length, 'every realm is in exactly one group');
@@ -219,13 +231,48 @@ check(() => {
 }, 'short card lines');
 
 check(() => {
+  /* Exercise the frame loop against a narrow viewport and a counting renderer. */
+  let pending = null, clears = 0, renders = 0, top = 800;
+  const root = { requestAnimationFrame(fn) { assert.equal(pending, null); pending = fn; return 1; },
+    cancelAnimationFrame() { pending = null; } };
+  const icon = { el: { getBoundingClientRect: () => ({ width: 100, height: 100, top, bottom: top + 100, left: 8, right: 108 }) },
+    holder: { rotation: { set() {} } }, spin: 0 };
+  const S = { root: { clientWidth: 360, clientHeight: 800, classList: { toggle() {} },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 360, bottom: 800 }) }, icons: [icon], drawn: false,
+    renderer: { setPixelRatio() {}, setSize() {}, setScissorTest() {}, setViewport() {}, setScissor() {},
+      clear() { clears++; }, render() { renders++; } } };
+  const ctx = { root, S, document: { hidden: false } };
+  vm.runInNewContext(homeSrc.slice(homeSrc.indexOf('function draw(dt)'), homeSrc.indexOf('/* ---------- Mount')), ctx);
+  function tick(time) { const run = pending; pending = null; run(time); }
+  ctx.requestDraw(); tick(1);
+  assert.equal(clears, 0, 'offscreen icons never clear the canvas');
+  assert.equal(pending, null, 'offscreen icons do not keep a frame loop alive');
+  top = 730; ctx.requestDraw(); tick(10);
+  assert.equal(renders, 1, 'scroll wakes the first partly visible icon');
+  tick(26); assert.equal(renders, 1, 'idle rotation is throttled');
+  tick(43); assert.equal(renders, 2);
+  top = -100; ctx.requestDraw(); tick(59);
+  assert.equal(S.drawn, false, 'hide stale pixels as the last icon leaves');
+  assert.equal(clears, 2); assert.equal(pending, null);
+  top = 300; S.reduced = true; const angle = icon.spin;
+  ctx.requestDraw(); tick(80);
+  assert.equal(renders, 3); assert.equal(icon.spin, angle); assert.equal(pending, null);
+  S.reduced = false; S.open = 'found'; ctx.requestDraw(); tick(100);
+  assert.equal(pending, null, 'details sheet pauses animation');
+  S.open = null; ctx.requestDraw(); tick(120);
+  assert.ok(pending, 'closing the sheet resumes animation');
+  ctx.document.hidden = true; ctx.stop(); ctx.requestDraw();
+  assert.equal(pending, null, 'hidden page stays idle');
+}, 'WebGL animation sleeps and wakes with icon visibility');
+
+check(() => {
   /* One renderer and one canvas; scissor rectangles per icon; pixel ratio capped at 2. */
   assert.equal((homeSrc.match(/new T\.WebGLRenderer\(/g) || []).length, 1, 'one WebGL renderer');
   assert.match(homeSrc, /setScissorTest\(true\)/);
   assert.match(homeSrc, /r\.setViewport\(x,y,b\.width,b\.height\);r\.setScissor\(x,y,b\.width,b\.height\)/);
   assert.match(homeSrc, /Math\.min\(root\.devicePixelRatio\|\|1,2\)/);
   /* Paused when hidden, still under reduced motion, SVG glyphs when the context is lost. */
-  assert.match(homeSrc, /function start\(\)\{if\(!S\|\|!S\.renderer\|\|S\.lost\|\|document\.hidden\|\|S\.reduced\|\|S\.running\)return/);
+  assert.match(homeSrc, /'visibilitychange',function\(\)\{if\(document\.hidden\)stop\(\);else requestDraw\(\)\}/);
   assert.match(homeSrc, /if\(!S\.reduced\)ic\.spin\+=/);
   assert.match(homeSrc, /'webglcontextlost',function\(e\)\{e\.preventDefault\(\);S\.lost=true;S\.root\.classList\.remove\('vgh-3d'\)/);
   assert.match(homeCss, /\.vgh-3d \.vgh-icon \.vgh-glyph\{visibility:hidden\}/);
