@@ -491,7 +491,24 @@ const starMap=()=>{try{window.location.href='index.html'}catch(e){}};
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.view;setMenu(false);render();window.scrollTo(0,0);content.focus({preventScroll:true})});$('.brand').onclick=e=>{e?.preventDefault?.();setMenu(false);if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0)}else starMap()};
 /* Called by the Android host on Back. It returns true while it handled something; the star map's own handler returns false to let the host exit. */
 window.VectorGuildBack=()=>{/* An open word definition closes first. */try{if(window.VGGlossary?.close?.())return true}catch(e){}if(dialog.open){if(mayClose())dialog.close();return true}if(closeMenu())return true;if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0);return true}starMap();return true};
-$('#help').onclick=help;$('#settings').onclick=settings;$('#settings-mobile').onclick=settings;dialog.addEventListener('click',e=>{if(e.target===dialog&&mayClose('backdrop'))dialog.close()});/* Escape, and the Back gesture in a browser. */dialog.addEventListener('cancel',e=>{/* glossary.js has already used this Escape to close a definition */if(e?.defaultPrevented)return;if(!mayClose())e?.preventDefault?.()});dialog.addEventListener('close',()=>{if(dialog.open)return;skipDraft=null;stopDialogLabs();try{window.VGGlossary?.close?.()}catch(e){}missionSession++;flightController?.destroy();flightController=null;handsController?.destroy();handsController=null;stopMira();if(window.AndroidSpeech&&typeof window.AndroidSpeech.stop==='function')window.AndroidSpeech.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
+$('#help').onclick=help;$('#settings').onclick=settings;$('#settings-mobile').onclick=settings;
+/* When the keyboard or the +/− key moves during focus, the press and release
+   can hit different children. Android then targets their shared dialog for
+   the click. Only dismiss a tap that started and ended on the backdrop. */
+function onBackdrop(e){
+ if(e.target!==dialog)return false;
+ const r=dialog.getBoundingClientRect();
+ return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom;
+}
+let backdropPress=false;
+dialog.addEventListener('pointerdown',e=>{backdropPress=onBackdrop(e)},true);
+dialog.addEventListener('pointercancel',()=>{backdropPress=false});
+dialog.addEventListener('click',e=>{
+ const startedOutside=backdropPress;
+ backdropPress=false;
+ if(startedOutside&&onBackdrop(e)&&mayClose('backdrop'))dialog.close();
+});
+/* Escape, and the Back gesture in a browser. */dialog.addEventListener('cancel',e=>{/* glossary.js has already used this Escape to close a definition */if(e?.defaultPrevented)return;if(!mayClose())e?.preventDefault?.()});dialog.addEventListener('close',()=>{if(dialog.open)return;skipDraft=null;stopDialogLabs();try{window.VGGlossary?.close?.()}catch(e){}missionSession++;flightController?.destroy();flightController=null;handsController?.destroy();handsController=null;stopMira();if(window.AndroidSpeech&&typeof window.AndroidSpeech.stop==='function')window.AndroidSpeech.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
  /* Re-render only when progress changed, then put focus back on the control that opened the dialog. */
  /* A finished chapter is no longer the current one, so its drop-down would close over the mission that was just solved:
     focus would have nowhere to go and the practice missions it unlocked would be out of sight. Keep it open. */

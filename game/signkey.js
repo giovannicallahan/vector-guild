@@ -13,7 +13,7 @@ root.VGSignKey={flip:flip};
 var doc=root.document;if(!doc||!doc.addEventListener)return;
 
 var btn=null,target=null,hideTimer=0;
-function wanted(e){return !!e&&e.tagName==='INPUT'&&!e.disabled&&!e.readOnly&&(e.getAttribute('inputmode')==='decimal'||e.getAttribute('inputmode')==='numeric')}
+function wanted(e){return !!e&&e.tagName==='INPUT'&&!e.disabled&&!e.readOnly&&e.getAttribute('data-no-sign')!=='true'&&(e.getAttribute('inputmode')==='decimal'||e.getAttribute('inputmode')==='numeric')}
 function make(){
   var b=doc.createElement('button');b.type='button';b.id='vg-signkey';b.textContent='+/−';
   b.setAttribute('aria-label','Make the number negative or positive');

@@ -88,6 +88,7 @@ assert.equal(lab.el['mc-online'], false);
 assert.equal(lab.submitted.length, 0);
 
 const task = fixture(base);
+assert.ok(task.inputs.every(input => input.attrs['data-no-sign'] === 'true'), 'no floating sign key over either rivet input');
 assert.equal(task.tally(), '––––');
 assert.ok(task.buttons.every(b => b.disabled));
 task.type(0, 3517);

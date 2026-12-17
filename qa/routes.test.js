@@ -40,6 +40,37 @@ for (const query of ['mission=q01', 'review=q01']) {
     'a locked preview keeps an existing bookmark');
 }
 
+// On Android a key can move under a finger during focus. The browser then
+// sends click to the common ancestor of the two targets, the dialog itself.
+{
+  const page = open('mission=q01'), dialog = page.el('#dialog');
+  page.el('#ready').onclick();
+  let closes = 0;
+  dialog.close = () => { closes++; };
+  dialog.getBoundingClientRect = () => ({ left: 10, top: 10, right: 390, bottom: 600 });
+  const [total, hundreds] = page.qa.getMain();
+  total.value = '9614';
+  const inside = { target: dialog, clientX: 360, clientY: 380, pointerId: 1 };
+  const outside = { ...inside, clientX: 4 };
+  const tap = (start, end, click) => {
+    dialog.fire('pointerdown', start);
+    dialog.fire('pointerup', end);
+    dialog.fire('click', click);
+  };
+  tap({ ...inside, target: hundreds }, { ...inside, target: page.el('#vg-signkey') }, inside);
+  assert.equal(closes, 0, 'switching from Total rivets to Hundreds keeps Q01 open');
+  assert.equal(page.qa.getMain()[0].value, '9614');
+  tap(inside, inside, inside);
+  tap({ ...inside, target: hundreds }, outside, outside);
+  tap(outside, inside, inside);
+  dialog.fire('pointerdown', outside);
+  dialog.fire('pointercancel', outside);
+  dialog.fire('click', outside);
+  assert.equal(closes, 0, 'inside taps, drags and canceled touches keep the mission open');
+  tap(outside, outside, outside);
+  assert.equal(closes, 1, 'intentional backdrop dismissal works');
+}
+
 // Q01 is due first. A link to Q02 must still practice Q02 and update only its entry.
 const found = {
   solved: ['q01', 'q02'], tools: [],

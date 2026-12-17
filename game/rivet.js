@@ -216,7 +216,11 @@
     }
 
     const refresh = checked => draw(options.read()[0], null, checked);
-    options.inputs.forEach(input => input.addEventListener('input', () => refresh(false)));
+    // Both entries count rivets. Leave the whole field available to tap.
+    options.inputs.forEach(input => {
+      input.setAttribute('data-no-sign', 'true');
+      input.addEventListener('input', () => refresh(false));
+    });
     options.inputs[0].addEventListener('blur', () => refresh(!!options.inputs[0].value.trim()));
     refresh(false);
     rewards.onclick = () => {
