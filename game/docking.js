@@ -15,11 +15,18 @@ window.Docking = (() => {
     return { valid: true, goal, candidate: [...candidate], delta, hit: delta.every(x => Math.abs(x) <= .01) };
   }
   function guidance(id, result) {
-    if (id !== 'q01') return result.hit ? 'Mira: “The transformed point reaches the target frame. Your prediction matches the matrix action.”' : id === 'q07' ? 'Mira: “For a positive quarter turn, old y becomes negative new x, and old x becomes new y. Compare your predicted point with the target.”' : 'Mira: “Compare the rotation and translation separately. A point keeps its final homogeneous coordinate 1. Use the help panel if you want a worked route.”';
+    if (result.hit) return id === 'q01'
+      ? 'Mira: “All three axes are aligned. Your combined impulse brought the shuttle to the dock!”'
+      : 'Mira: “The transformed point reaches the target frame. Your prediction matches the matrix action.”';
+    if (id === 'q07') return 'Mira: “For a positive quarter turn, the new X is the negative of the old Y. The old X becomes the new Y.”';
+    if (id === 'q48') return 'Mira: “Rotate first, then add the translation. A point keeps its final homogeneous coordinate.”';
     return 'Mira: “' + result.delta.map((d, i) => {
       const axis = ['X', 'Y', 'Z'][i];
-      return Math.abs(d) <= .01 ? `${axis} is aligned` : `${axis} ${d > 0 ? 'falls short: that signed impulse is too small' : 'overshoots: that signed impulse is too large'}`;
-    }).join('; ') + '. Add the matching components again, one axis at a time.”';
+      if (Math.abs(d) <= .01) return `${axis} is aligned`;
+      // With a negative target, “too high” can mean falling short of the dock in that direction.
+      if (result.goal?.[i] < 0) return `${axis} needs a ${d > 0 ? 'larger' : 'smaller'} signed impulse`;
+      return `${axis} ${d > 0 ? 'falls short' : 'overshoots'}`;
+    }).join('. ') + '.”';
   }
   const verdict = d => Math.abs(d) <= .01 ? 'on target' : d > 0 ? 'too low' : 'too high';
   const pair = (v, fallback) => finite(v) && v.length === 2 ? v : fallback;

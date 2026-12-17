@@ -18,10 +18,10 @@
   function html(mode) {
     const tryB = `<button type="button" class="${mode === 'try' ? 'primary' : 'secondary'}" id="ready-top" aria-describedby="start-choice-note">Try it first ↓</button>`;
     const learnB = `<button type="button" class="${mode === 'try' ? 'secondary' : 'primary'}" id="learn-first" aria-describedby="start-choice-note">Learn it first</button>`;
-    return `<div class="start-choice" role="group" aria-labelledby="start-choice-label"><p id="start-choice-label"><b>How do you want to start?</b></p><div class="start-choice-buttons">${mode === 'try' ? tryB + learnB : learnB + tryB}</div><p class="start-choice-note" id="start-choice-note">Try it first: go straight to the problem, and the lesson opens beside it if you miss. Learn it first: read the lesson, then try. Either way the reward is the same.</p></div>`;
+    return `<div class="start-choice" role="group" aria-labelledby="start-choice-label"><p id="start-choice-label"><b>How do you want to start?</b></p><div class="start-choice-buttons">${mode === 'try' ? tryB + learnB : learnB + tryB}</div><p class="start-choice-note" id="start-choice-note">Same reward either way. You can open the lesson any time.</p></div>`;
   }
   /* The extra sentence in the feedback after a miss in try-first mode. */
-  const MISS = 'The lesson is open next to the problem now.';
+  const MISS = 'The lesson is open for review.';
   const api = { MODES, DEFAULT, get, set, html, MISS };
   root.VGTryFirst = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

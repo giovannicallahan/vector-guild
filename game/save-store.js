@@ -47,6 +47,12 @@ window.VGSave = (() => {
   }
   function tidyMeta(m) {
     const src = isObject(m) ? clone(m) : {}, owned = {}, paid = {}, looks = {};
+    if (Object.prototype.hasOwnProperty.call(src, 'resume')) {
+      const r = src.resume;
+      if (isObject(r) && typeof r.realm === 'string' && /^[a-z0-9]{1,40}$/.test(r.realm) && typeof r.mission === 'string' && /^q[0-9]{2,4}[a-z]?$/.test(r.mission)) {
+        src.resume = { realm: r.realm, mission: r.mission };
+      } else delete src.resume;
+    }
     if (isObject(src.daily)) src.daily = tidyDaily(src.daily); else delete src.daily;
     if (isObject(src.owned)) for (const [id, n] of Object.entries(src.owned)) if (safeKey(id) && Number.isInteger(n) && n > 0) owned[id] = n;
     if (isObject(src.paid)) for (const [id, p] of Object.entries(src.paid)) if (safeKey(id) && isObject(p)) paid[id] = { solved: unique(p.solved, isText), clean: unique(p.clean, isText), chapters: unique(p.chapters, n => Number.isInteger(n) && n >= 0) };
@@ -117,12 +123,17 @@ window.VGSave = (() => {
   function importAny(o) {
     if (isObject(o) && o.v === 2) {
       if (!isV2Backup(o)) return { ok: false, error: 'That file is not a complete MathCosmos save.' };
-      const d = tidyV2(o); if (!d.meta) { const now = current().meta; if (isObject(now)) d.meta = tidyMeta(now); }
+      const d = tidyV2(o);
+      if (!d.meta) {
+        const now = current().meta;
+        if (isObject(now)) { d.meta = tidyMeta(now); delete d.meta.resume; }
+      }
       if (!write(d)) return { ok: false, error: NOT_STORED, kind: 2 };
       cache = d; return { ok: true, error: null, kind: 2 };
     }
     if (isV1(o)) {
       const d = clone(current()), v = fromV1(o); d.realms.la = v.realms.la;
+      if (d.meta && d.meta.resume && d.meta.resume.realm === 'la') delete d.meta.resume;
       if (v.seed === d.seed) { if (d.seeds) delete d.seeds.la; } else d.seeds = Object.assign(d.seeds || {}, { la: v.seed });
       if (d.seeds && !Object.keys(d.seeds).length) delete d.seeds;
       if (!write(d)) return { ok: false, error: NOT_STORED, kind: 1 };
@@ -132,7 +143,7 @@ window.VGSave = (() => {
   }
   /* A reset realm also drops its seed override, so it starts again from the global seed. The collection stays:
      stardust already paid for that realm's missions is not paid again when they are solved again. */
-  function reset(id) { const d = current(); delete d.realms[id]; if (d.seeds) { delete d.seeds[id]; if (!Object.keys(d.seeds).length) delete d.seeds; } cache = d; return write(d); }
+  function reset(id) { const d = current(); delete d.realms[id]; if (d.meta && d.meta.resume && d.meta.resume.realm === id) delete d.meta.resume; if (d.seeds) { delete d.seeds[id]; if (!Object.keys(d.seeds).length) delete d.seeds; } cache = d; return write(d); }
   /* Everything goes, including the seed, the intro flag and the collection. The 1.x entry is still left alone. */
   function resetAll() { const d = fresh(); cache = d; return write(d); }
   return { KEY, V1_KEY, load, realm, putRealm, seed, totalXp, introSeen, setIntroSeen, meta, putMeta, exportAll, importAny, reset, resetAll };

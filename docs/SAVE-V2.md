@@ -15,6 +15,8 @@ localStorage key `vector-guild-save-v2`. The 1.x key `vector-guild-save-v1` is n
 Since 2.3 a slice may also hold `skips` (the skip-ahead check, `game/skip.js`): `{ "<chapter index>": { last, miss: [learn ids], seen, n } }`, one record per chapter whose check was failed and that is not complete yet. A save without `skips` loads as before; a damaged record is dropped; a mission passed by a check is stored exactly like a solved one.
 Since 2.3 `meta` may also hold `daily` (the daily review, `game/daily.js`, rules in `docs/COLLECTION.md`): the last finished day, the day streak, the best streak, the streak rewards already paid and the missions recently asked. It is kept only when the save has one, is made safe on every read, and travels with the backup.
 
+Since 3.0, opening an unlocked mission records an optional `meta.resume` bookmark, for example `{realm: "found", mission: "q01"}`. Home checks the realm and mission format against the catalog. The realm verifies the actual mission and its prerequisites, then opens it if unfinished or picks the next available mission. The bookmark stores no typed answers. Older saves use existing realm progress. Resetting or replacing a realm clears its bookmark, and importing a pre-collection v2 backup clears the bookmark while keeping earned rewards.
+
 Since 2.8 `meta` may also hold, each optional and absent in older saves (a save without one behaves as before):
 - `played`: local day numbers (whole days since 1970) of the last 14 days with a solve, a drill, a daily review or a five-minute run (the "days played this week" dots, `game/daily.js`).
 - `daily.rests`: the missed days the day streak rested over (one rest day in any seven days, `game/collection/core.js` `streakOn`).
@@ -45,9 +47,9 @@ meta: { v: 1,
   drills,                            // review drills counted
   looks: { <realmId>: [qid] } }      // missions where the "second look" perk was already used
 ```
-- A save without `meta` (2.0) loads unchanged and stays without `meta` until something is earned. `meta()` then returns an empty collection.
+- A save without `meta` (2.0) loads unchanged and stays without `meta` until a bookmark, reward or setting is saved. `meta()` then returns an empty collection.
 - `meta` is normalised whenever it is read or written: counts become whole numbers >= 0, lists lose duplicates and wrong types, `equipped` must be owned. Figure and achievement ids this build does not know are kept, and so are fields it does not know.
-- `putRealm`, `reset(id)` and a 1.x import leave `meta` alone. `resetAll()` removes it.
+- `putRealm`, `reset(id)` and a 1.x import preserve collection rewards and settings. `resetAll()` removes it.
 - A v2 backup with `meta` replaces the collection. A v2 backup without `meta` (made by 2.0) keeps the collection already on the device.
 - `meta.paid` is what makes stardust idempotent: a mission, star or chapter listed there is never paid again, also after a realm reset or a restore.
 

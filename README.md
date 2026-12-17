@@ -1,8 +1,20 @@
 # MathCosmos for Android
 
-**Current: version 2.11.4, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 3.0.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 3.0
+
+[Play MathCosmos](https://giovannicallahan.github.io/vector-guild/index.html) · [Try the 2,266-rivet example](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&lab=rivets)
+
+- **Start first mission** opens the Foundations supply crane. Count the shipment and try sending the hundreds digit, tens or hundreds. The crane and grids respond to each attempt. You can also type both answers. The campaign uses your saved numbers and awards progress through the usual checker.
+- **Continue** reopens an unfinished mission or picks the next available one. The campaign, realm picker, star map and intro remain available separately. Open **Menu** on a small screen for the other realm tools.
+- **Visual lab** in Foundations includes a repeatable 2,266-rivet shipment. Try sending 2, 20 and 200 to compare the loads. This example awards no XP and keeps your place in the campaign.
+
+Run `node qa/rivet.test.js` and `node qa/resume.test.js` to check the crane and the home-to-mission flow. After changing game assets, run `node tools/build-sw.js` and `node qa/install.test.js` to update and check the offline cache.
+
+## Android build
 
 Build with JDK 17 or 21, Android SDK Platform 37, Android build tools, Gradle 9.6.0, and Android Gradle Plugin 9.5.1:
 

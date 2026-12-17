@@ -45,14 +45,14 @@ function partInfo(part,getSlice){
 function nodeParts(node,getSlice){return (node.parts||[]).map(function(p){return partInfo(p,getSlice)})}
 function nodeUnfinished(node,getSlice){return nodeParts(node,getSlice).some(function(p){return p.ready&&!p.finished&&!p.learned})}
 function joinNames(a){return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
-/* Soft lock: a warning and a way to the earlier realm, never a block. */
+/* Optional preparation, with a link to the earlier realm. */
 function softLock(node,realms,getSlice){
   var byId={};(realms||[]).forEach(function(r){byId[r.node]=r});
   var missing=(node.needs||[]).map(function(id){return byId[id]}).filter(function(r){return r&&nodeUnfinished(r,getSlice)});
   if(!missing.length)return {locked:false,missing:[],sentence:'',goName:'',goHref:''};
   var first=missing[0],target=nodeParts(first,getSlice).filter(function(p){return p.ready&&!p.finished&&!p.learned})[0];
   return {locked:true,missing:missing.map(function(r){return r.node}),
-    sentence:node.name+' builds on '+joinNames(missing.map(function(r){return r.name}))+', which you have not finished yet, but you can go in now.',
+    sentence:node.name+' builds on '+joinNames(missing.map(function(r){return r.name}))+'.',
     goName:first.name,goHref:target.href};
 }
 function hasProgress(realms,getSlice){
@@ -65,7 +65,7 @@ function cardModel(node,realms,getSlice){
       lock=anyReady?softLock(node,realms,getSlice):softLock({name:node.name,needs:[]},realms,getSlice),
       startHere=!(node.needs&&node.needs.length)&&!hasProgress(realms,getSlice);
   return {id:node.node,name:node.name,learn:node.learn||'',world:node.world||'',tag:startHere?'Start here':'Realm',startHere:startHere,
-    single:parts.length===1,parts:parts,lock:lock,enterLabel:lock.locked?'Enter anyway':'Enter realm',
+    single:parts.length===1,parts:parts,lock:lock,enterLabel:lock.locked?'Explore':'Enter realm',
     ready:anyReady,started:parts.some(function(p){return p.started})};
 }
 
@@ -94,29 +94,37 @@ function nodeProgress(model){
   (model.parts||[]).forEach(function(p){if(p.ready){solved+=p.solved;total+=p.total}});
   return {solved:solved,total:total,text:progressText(solved,total)};
 }
-/* The status line on a card. */
+/* Keep full totals in the details panel. The grid shows the work done so far. */
+function solvedText(n){return n+(n===1?' mission':' missions')+' solved'}
 function cardStatus(model){
   if(!model.ready)return 'Not built yet';
   if(model.startHere&&!model.started)return 'Start here';
-  return nodeProgress(model).text;
+  var p=nodeProgress(model);
+  if(!p.solved)return 'Explore';
+  return p.total&&p.solved>=p.total?'Complete':solvedText(p.solved);
 }
-/* The one primary button. The save keeps no "last played" time, so "continue" goes to the part still being learned
-   with the most missions solved (registry order breaks ties); when every started part is done it goes to the next
-   part that is not. A part is done here when every mission is solved or every learn mission is (practice is
-   optional, as on the cards' soft lock). Only when nothing is left to learn does it offer a part with practice left.
-   With no progress at all it is "Start here" on the first realm that builds on nothing. null when nothing is playable. */
-function continueTarget(realms,getSlice){
-  var list=[];
+/* The last mission opened wins, even if the player has not solved a mission yet. A finished realm falls through
+   to the same selection used by older saves: most progress among the unfinished parts, then the next new one.
+   Only the realm can resolve the mission against its actual prerequisites. Never put saved text into a URL. */
+function continueTarget(realms,getSlice,resume){
+  var list=[],recent=null;
   (realms||[]).forEach(function(r){(r.parts||[]).forEach(function(p){
     var i=partInfo(p,getSlice);if(!i.ready)return;
-    var s=safeSlice(getSlice,p.id);
-    list.push({info:i,node:r,active:i.started||(!!s&&(+s.xp||0)>0),order:list.length});
+    var s=safeSlice(getSlice,p.id),c={info:i,node:r,short:p.ach&&p.ach.short,active:i.started||(!!s&&(+s.xp||0)>0),order:list.length};
+    list.push(c);
+    if(!resume||resume.realm!==p.id||i.finished||typeof resume.mission!=='string')return;
+    var q=/^q(\d{2,4})([b-d]?)$/.exec(resume.mission);
+    if(!q||+q[1]<1||+q[1]>(p.learn||i.total))return;
+    c.inProgress=!(s&&Array.isArray(s.solved)&&s.solved.indexOf(resume.mission)!==-1);
+    if(!i.learned||(q[2]&&c.inProgress))recent=c;
   })});
   if(!list.length)return null;
-  function out(kind,c){return {kind:kind,id:c.info.id,node:c.node.node,name:c.info.name,href:c.info.href,
-    label:(kind==='start'?'Start here: ':'Continue: ')+c.info.name,progress:c.info.text}}
+  function out(kind,c){return {kind:kind,id:c.info.id,node:c.node.node,name:c.info.name,href:c.info.href+'&resume=1',
+    inProgress:!!c.inProgress,solved:c.info.solved,finished:c.info.finished,
+    label:(kind==='start'?'Start first mission':'Continue in '+(c.short||c.info.name))}}
   function bySolved(a,b){return b.info.solved-a.info.solved||a.order-b.order}
   function done(c){return c.info.finished||c.info.learned}
+  if(recent)return out('continue',recent);
   var open=list.filter(function(c){return c.active&&!done(c)}).sort(bySolved);
   if(open.length)return out('continue',open[0]);
   if(list.some(function(c){return c.active})){
@@ -196,7 +204,7 @@ function updateCard(id){
   c.status.textContent=text;
   c.el.classList.toggle('is-start',text==='Start here');
   c.barHost.textContent='';
-  if(c.ready)c.barHost.appendChild(bar(p.solved,p.total));
+  if(c.ready&&p.solved)c.barHost.appendChild(bar(p.solved,p.total));
   c.mastery.textContent=medals?'Mastery: '+medals:'';c.mastery.hidden=!medals;
 }
 /* Visible mastery (mastery.js): bronze, silver and gold over the realm's ready parts, '' when nothing is learned. */
@@ -208,10 +216,29 @@ function masteryText(r){
 }
 function c0(a){return Array.isArray(a)&&a.length>0}
 function updateHero(){
-  var t=continueTarget(S.realms,getSlice);
-  S.cta.hidden=!t;S.ctaNote.hidden=!t;
-  if(t){S.cta.textContent=t.label;S.cta.href=t.href;S.ctaNote.textContent=t.kind==='start'?'No maths needed to begin.':t.progress}
+  var meta={};
+  try{if(typeof S.save.meta==='function')meta=S.save.meta()||{}}catch(e){/* read-only fallback */}
+  var t=continueTarget(S.realms,getSlice,meta.resume),first=t&&t.id==='found'&&!t.solved;
   S.xp.textContent=String(totalXp());
+  S.cta.hidden=S.campaign.hidden=S.kicker.hidden=S.ctaNote.hidden=!t;
+  if(!t){S.title.textContent='Welcome to MathCosmos';S.lead.textContent='Learn maths by building an outpost.';return}
+  S.hero.classList.toggle('is-lit',!!t.solved);
+  S.kicker.textContent=first?(t.inProgress?'Foundations · In progress':'Foundations · Place value'):'Kepler outpost';
+  S.title.textContent=first?'Power the supply crane':t.inProgress?'Mission in progress':t.finished?'Outpost complete':'Your next mission';
+  S.lead.textContent=first?'The first shipment has landed. Help Mira count the rivets and get the crane moving.':
+    t.finished?'You’ve solved every mission. Revisit any challenge to sharpen your skills.':
+    t.inProgress?'Return to the mission you opened last. Mira can guide you through each step.':
+    'Learn a new concept to build another part of your outpost. Practise a skill to earn a medal.';
+  S.cta.textContent=t.label;S.cta.href=t.href;
+  S.campaign.href=enterHref(t.id);
+  S.campaign.setAttribute('aria-label','View campaign for '+t.name);
+  S.ctaNote.textContent=t.kind==='start'?'No maths experience needed.':t.solved?solvedText(t.solved)+' in '+t.name:'';
+  if(t.kind!=='start'&&root.VGDaily&&S.daily.querySelector('[data-state="locked"]')){
+    var solved=S.realms.reduce(function(n,r){return n+nodeProgress(S.models[r.node]).solved},0);
+    var left=root.VGDaily.logic.status(meta.daily,root.VGDaily.today(),solved).need;
+    if(left)S.ctaNote.textContent='Solve '+left+' more mission'+(left===1?'':'s')+' to unlock daily review.';
+  }
+  S.ctaNote.hidden=!S.ctaNote.textContent;
 }
 
 /* ---------- Details panel ---------- */
@@ -241,12 +268,12 @@ function renderPanel(){
       txt.appendChild(el('span',p.ready?'vg-progress':'vg-soon',p.text));
       if(p.ready)txt.appendChild(bar(p.solved,p.total));
       li.appendChild(txt);
-      if(p.ready){var label=m.lock.locked?'Enter anyway':'Enter';li.appendChild(link('vg-primary',label,p.href,label+': '+p.name))}
+      if(p.ready){var label=m.lock.locked?'Explore':'Enter';li.appendChild(link('vg-primary',label,p.href,label+': '+p.name))}
       ul.appendChild(li);
     });
     host.appendChild(ul);
   }
-  if(m.lock.locked&&m.lock.goHref)actions.appendChild(link(m.single&&m.parts[0].ready?'vg-secondary':'vg-primary','Go to '+m.lock.goName,m.lock.goHref));
+  if(m.lock.locked&&m.lock.goHref)actions.appendChild(link('vg-secondary','Go to '+m.lock.goName,m.lock.goHref));
   var c=el('button','vg-secondary','Close');c.type='button';c.addEventListener('click',closePanel);actions.appendChild(c);
   host.appendChild(actions);
 }
@@ -407,16 +434,24 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');mark.appendChild(el('i',null,'✳'));brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  tools.appendChild(xp);
+  brand.appendChild(xp);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
   var main=el('main','vgh-main');main.setAttribute('aria-labelledby','vgh-title');
-  var hero=el('section','vgh-hero'),h1=el('h1',null,'Welcome to MathCosmos');h1.id='vgh-title';h1.tabIndex=-1;
-  hero.appendChild(h1);
-  hero.appendChild(el('p','vgh-lead','Learn maths from zero, one short mission at a time. Pick a realm below and go in. Every mission you solve builds your outpost.'));
-  S.cta=go(el('a','vg-primary vgh-cta',''));S.ctaNote=el('p','vgh-cta-note','');
-  hero.appendChild(S.cta);hero.appendChild(S.ctaNote);main.appendChild(hero);
+  var brief=el('div','vgh-brief'),links=el('div','vgh-links');
+  S.hero=el('section','vgh-hero');S.kicker=el('span','vg-eyebrow');
+  S.title=el('h1');S.title.id='vgh-title';S.title.tabIndex=-1;
+  S.lead=el('p','vgh-lead');S.cta=go(el('a','vg-primary vgh-cta'));S.ctaNote=el('p','vgh-cta-note');
+  S.campaign=go(el('a','vgh-campaign','View campaign'));
+  links.appendChild(S.cta);links.appendChild(S.campaign);
+  brief.appendChild(S.kicker);brief.appendChild(S.title);brief.appendChild(S.lead);
+  brief.appendChild(links);brief.appendChild(S.ctaNote);S.hero.appendChild(brief);
+  if(root.VGRivet&&root.VGRivet.scene){
+    var depot=el('div','vgh-depot');depot.setAttribute('aria-hidden','true');
+    depot.innerHTML=root.VGRivet.scene;S.hero.appendChild(depot);
+  }
+  main.appendChild(S.hero);
 
   /* One slot for the daily review card (daily.js draws it and keeps it up to date; absent, the slot stays empty). */
   S.daily=el('div','vgh-daily');main.appendChild(S.daily);
@@ -430,7 +465,7 @@ function mount(container,opts){
   if(!S.realms.length)pick.appendChild(el('p','vgh-note','The realm list did not load. Reload the page to try again.'));
   else if(!split.ready.length)pick.appendChild(el('p','vgh-note','No realm is ready to play yet.'));
   else{
-    pick.appendChild(el('p','vgh-note','Tap a realm to see what is inside.'));
+    pick.appendChild(el('p','vgh-note','Start anywhere. Every realm is open.'));
     var grid=el('ul','vgh-grid');split.ready.forEach(function(r){grid.appendChild(makeCard(r))});pick.appendChild(grid);
   }
   main.appendChild(pick);
@@ -474,9 +509,9 @@ function refresh(){
   if(!S)return;
   buildModels();
   Object.keys(S.cards).forEach(updateCard);
-  updateHero();
   if(root.VGDaily&&typeof root.VGDaily.refresh==='function'){try{root.VGDaily.refresh()}catch(e){}}
   if(root.VGRun&&typeof root.VGRun.refresh==='function'){try{root.VGRun.refresh()}catch(e){}}
+  updateHero();
   if(S.open){
     var inside=S.sheet.contains(document.activeElement);
     renderPanel();

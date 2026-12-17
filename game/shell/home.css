@@ -30,6 +30,8 @@
 .vgh-3d .vgh-gl{display:block}
 
 .vgh-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;min-width:0}
+.vgh-top .vg-brand{flex:1 1 auto}
+.vgh-top .vg-xp{margin-left:auto}
 .vgh-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
 .vgh-action{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .vgh-main{display:flex;flex-direction:column;gap:28px;min-width:0}
@@ -37,15 +39,27 @@
 .vgh .vg-xp i{font-size:16px}
 .vgh .vg-ghost{color:#b8c7be}
 
-.vgh-hero{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-.vgh-hero h1{font-size:clamp(36px,9vw,60px);line-height:1.04;letter-spacing:-1.2px;font-weight:600;color:var(--amber)}
+.vgh-hero{display:flex;align-items:center;border:1px solid #39565d;border-radius:12px;overflow:hidden;
+  background:radial-gradient(ellipse at 85% 88%,#416c76,transparent 55%),linear-gradient(120deg,#112328e0,#0b1d2dd9)}
+.vgh-brief{display:flex;flex:1;min-width:0;flex-direction:column;gap:12px;padding:clamp(18px,3.5vw,38px)}
+.vgh-depot{align-self:flex-end;width:48%;pointer-events:none}
+.vgh-depot svg{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%);mask-image:linear-gradient(90deg,transparent,#000 14%)}
+.vgh-depot .mc-lamp{fill:#ff9766}
+.vgh-depot .mc-window{fill:#193341}
+.vgh-depot .mc-glow{opacity:0}
+.vgh-hero.is-lit .mc-lamp,.vgh-hero.is-lit .mc-window{fill:#ddf484}
+.vgh-hero.is-lit .mc-glow{opacity:.86}
+.vgh-hero h1{font-size:clamp(34px,4.5vw,52px);line-height:1.04;letter-spacing:-1.2px;font-weight:600;color:var(--ivory);text-wrap:balance}
 .vgh-hero h1:focus{outline:none}
-.vgh-lead{font-size:17px;line-height:1.6;color:#d9e2d3;max-width:580px}
-.vgh .vgh-cta{min-height:54px;padding:0 26px;font-size:15px;margin-top:4px;animation:vgh-pulse 2.8s ease-out infinite}
-@keyframes vgh-pulse{0%{box-shadow:0 0 0 0 rgba(212,243,106,.45)}70%,100%{box-shadow:0 0 0 14px rgba(212,243,106,0)}}
-.vgh-cta-note{font:13px var(--mono);letter-spacing:.4px;color:#b8c7be}
+.vgh-lead{font-size:17px;line-height:1.5;color:#d9e2d3;max-width:520px}
+.vgh-links{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;margin-top:4px}
+.vgh .vgh-cta{min-height:50px;padding:10px 22px;font-size:15px;max-width:100%;overflow-wrap:anywhere;border-radius:4px}
+.vgh-campaign{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:var(--cyan);font-size:15px;text-underline-offset:4px}
+.vgh-cta-note{font:13px/1.4 var(--mono);color:#c5d2c9}
 
-.vgh-daily,.vgh-run{min-width:0}
+/* The activities own their unlock rules. Hidden cards leave no empty grid cells or gaps. */
+.vgh .vgh-daily,.vgh .vgh-run{display:contents}
+.vgh .vgd[data-state="locked"]{display:none}
 .vgh-daily:empty,.vgh-daily[hidden],.vgh-run:empty,.vgh-run[hidden]{display:none}
 .vgh-pick{display:flex;flex-direction:column;gap:10px}
 .vgh-pick h2{font-size:27px;line-height:1.15;letter-spacing:-.5px;font-weight:500}
@@ -116,7 +130,6 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
 .vgh-sheet.vg-realm h2{font-size:27px;font-weight:600}
 .vgh .vg-learn{font-size:16px}
 .vgh .vg-world,.vgh .vg-lock{font-size:15px}
-.vgh .vg-lock{border:1px solid rgba(255,148,102,.45);border-radius:6px;background:rgba(255,148,102,.1);padding:10px 12px}
 .vgh .vg-world{color:#b8c7be}
 .vgh .vg-progress,.vgh .vg-soon{font-size:13px}
 .vgh .vg-progress{color:var(--realm,var(--cyan))}
@@ -129,8 +142,21 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
 @keyframes vgh-up{from{transform:translateY(28px)}to{transform:none}}
 @keyframes vgh-side{from{transform:translateX(28px)}to{transform:none}}
 
-@media(max-width:420px){
-  .vgh .vgh-cta{align-self:stretch}
+@media(max-width:759px){
+  .vgh-hero{flex-direction:column;align-items:stretch;background:radial-gradient(ellipse at 85% 98%,#416c76,transparent 60%),#102329e8}
+  .vgh-depot{width:min(100%,400px);margin-top:-12px}
+  .vgh-brief{gap:8px;position:relative;z-index:1;padding-bottom:10px}
+  .vgh-lead{font-size:16px}
+  .vgh-page,.vgh-main{gap:20px}
+  .vgh-tools{justify-content:flex-start;gap:6px}
+  .vgh-tools .vg-ghost{padding:0 9px;letter-spacing:.4px}
+  .vgh .vg-xp{letter-spacing:.5px;gap:4px}
+}
+@media(max-width:480px){
+  .vgh .vgh-cta{padding-inline:13px}
+  .vgh-links{column-gap:12px}
+  .vgh-campaign{font-size:14px}
+  .vgh .vgh-action.vg-coll{white-space:normal;overflow-wrap:anywhere}
 }
 /* Phone: each realm you can play gets a full-width row of its own, with a large icon beside the words. */
 @media(max-width:559px){
@@ -138,10 +164,15 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh-pick .vgh-card{display:grid;grid-template-columns:116px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:16px;row-gap:6px;align-items:start;min-height:168px;padding:20px 18px 20px 14px;
     background:radial-gradient(circle 120px at 72px 50%,var(--tint),transparent 100%),linear-gradient(120deg,var(--tint),transparent 60%),rgba(25,38,42,.92)}
   .vgh-pick .vgh-icon{grid-column:1;grid-row:1/-1;align-self:center;width:116px;height:116px;margin:0}
-  .vgh-pick .vgh-name,.vgh-pick .vgh-line,.vgh-pick .vgh-status,.vgh-pick .vgh-barhost{grid-column:2}
+  .vgh-pick .vgh-name,.vgh-pick .vgh-line,.vgh-pick .vgh-status,.vgh-pick .vgh-barhost,.vgh-pick .vgh-mastery{grid-column:2}
   .vgh-pick .vgh-name{font-size:23px}
   .vgh-pick .vgh-line{font-size:15px}
   .vgh-pick .vgh-status{align-self:end;font-size:14px}
+}
+@media(max-width:390px){
+  .vgh-pick .vgh-card{grid-template-columns:100px minmax(0,1fr);column-gap:10px;padding-inline:10px}
+  .vgh-pick .vgh-icon{width:100px;height:100px}
+  .vgh-pick .vgh-name{font-size:20px}
 }
 @media(min-width:700px){
   .vgh-scroll{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));padding-top:max(24px,env(safe-area-inset-top,0px))}
@@ -155,6 +186,10 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh-scrim{align-items:stretch;justify-content:flex-end}
   .vgh-sheet{width:440px;max-height:none;border:0;border-left:1px solid var(--edge);border-radius:0;padding:28px;animation-name:vgh-side}
   .vgh-sheet .vg-actions>*{flex:0 1 auto}
+}
+@media(min-width:900px){
+  .vgh-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+  .vgh-hero,.vgh-pick,.vgh-more{grid-column:1/-1}
 }
 @media(min-width:1000px){
   .vgh-grid{grid-template-columns:repeat(4,minmax(0,1fr))}

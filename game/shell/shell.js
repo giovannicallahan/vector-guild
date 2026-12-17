@@ -40,14 +40,14 @@ function nodeParts(node,getSlice){return (node.parts||[]).map(function(p){return
    "coming" parts never lock anything. */
 function nodeUnfinished(node,getSlice){return nodeParts(node,getSlice).some(function(p){return p.ready&&!p.finished&&!p.learned})}
 function joinNames(a){return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
-/* Soft lock: a warning and a way to the earlier realm, never a block. */
+/* Optional preparation, with a link to the earlier realm. */
 function softLock(node,realms,getSlice){
   var byId={};(realms||[]).forEach(function(r){byId[r.node]=r});
   var missing=(node.needs||[]).map(function(id){return byId[id]}).filter(function(r){return r&&nodeUnfinished(r,getSlice)});
   if(!missing.length)return {locked:false,missing:[],sentence:'',goName:'',goHref:''};
   var first=missing[0],target=nodeParts(first,getSlice).filter(function(p){return p.ready&&!p.finished&&!p.learned})[0];
   return {locked:true,missing:missing.map(function(r){return r.node}),
-    sentence:node.name+' builds on '+joinNames(missing.map(function(r){return r.name}))+', which you have not finished yet, but you can go in now.',
+    sentence:node.name+' builds on '+joinNames(missing.map(function(r){return r.name}))+'.',
     goName:first.name,goHref:target.href};
 }
 function hasProgress(realms,getSlice){
@@ -61,7 +61,7 @@ function cardModel(node,realms,getSlice){
       lock=anyReady?softLock(node,realms,getSlice):softLock({name:node.name,needs:[]},realms,getSlice),
       startHere=!(node.needs&&node.needs.length)&&!hasProgress(realms,getSlice);
   return {id:node.node,name:node.name,learn:node.learn||'',world:node.world||'',tag:startHere?'Start here':'Realm',startHere:startHere,
-    single:parts.length===1,parts:parts,lock:lock,enterLabel:lock.locked?'Enter anyway':'Enter realm',
+    single:parts.length===1,parts:parts,lock:lock,enterLabel:lock.locked?'Explore':'Enter realm',
     ready:anyReady,started:parts.some(function(p){return p.started})};
 }
 /* 3D needs three.js and a WebGL context; the intro plays once, never under reduced motion. */
@@ -150,12 +150,12 @@ function renderRealm(m,host,opt){
       txt.appendChild(el('span',p.ready?'vg-progress':'vg-soon',p.text));
       if(p.ready)txt.appendChild(bar(p.solved,p.total));
       li.appendChild(txt);
-      if(p.ready){var go=m.lock.locked?'Enter anyway':'Enter';li.appendChild(link('vg-primary',go,p.href,go+': '+p.name))}
+      if(p.ready){var go=m.lock.locked?'Explore':'Enter';li.appendChild(link('vg-primary',go,p.href,go+': '+p.name))}
       ul.appendChild(li);
     });
     host.appendChild(ul);
   }
-  if(m.lock.locked&&m.lock.goHref)actions.appendChild(link(m.single&&m.parts[0].ready?'vg-secondary':'vg-primary','Go to '+m.lock.goName,m.lock.goHref));
+  if(m.lock.locked&&m.lock.goHref)actions.appendChild(link('vg-secondary','Go to '+m.lock.goName,m.lock.goHref));
   if(opt.close){var c=el('button','vg-secondary','Back to map');c.type='button';c.addEventListener('click',opt.close);actions.appendChild(c)}
   if(actions.childNodes.length)host.appendChild(actions);
 }
@@ -238,13 +238,9 @@ function webglAvailable(){
     return true;
   }catch(e){return false}
 }
-/* The intro plays once each time the app or a tab is opened, not on the way back from a realm: sessionStorage lasts
-   as long as the WebView or the tab does. Where it cannot be used, the saved "seen once" flag decides as before. */
-var INTRO_KEY='vg-intro-run';
-function introThisRun(){try{return root.sessionStorage.getItem(INTRO_KEY)==='1'}catch(e){return !!call('introSeen',true)}}
-function markIntroRun(){try{root.sessionStorage.setItem(INTRO_KEY,'1')}catch(e){}}
+/* The saved intro flag survives a browser restart. Replay remains available on the home page and star map. */
 var hasThree=!!(THREE&&THREE.WebGLRenderer),
-    choice=chooseMode({forceFlat:forceFlat,three:hasThree,webgl:hasThree&&!forceFlat&&webglAvailable(),introSeen:introThisRun(),reducedMotion:reduced});
+    choice=chooseMode({forceFlat:forceFlat,three:hasThree,webgl:hasThree&&!forceFlat&&webglAvailable(),introSeen:call('introSeen',true),reducedMotion:reduced});
 var renderer=null,canvas=$('vg-gl');
 if(choice.mode==='3d'){
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:(root.devicePixelRatio||1)<2,powerPreference:'default'})}catch(e){renderer=null}
@@ -585,7 +581,7 @@ function startTunnel(){
   hint.textContent='Entering the wormhole';$('vg-skip').hidden=false;$('vg-replay').hidden=true;$('vg-homebtn').hidden=true;listBtn.hidden=true;closeCard();
   REALMS.forEach(function(r){nodes[r.node].btn.hidden=true});
   layoutMap();
-  call('setIntroSeen');markIntroRun();
+  call('setIntroSeen');
 }
 /* flashIn: the tunnel ran to its end, so the map fades in from the flash; a skip or a direct start does not flash. */
 function startMap(flashIn){
