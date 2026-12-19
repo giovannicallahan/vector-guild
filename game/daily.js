@@ -1,9 +1,13 @@
 /* Daily review (docs/COLLECTION.md, "Daily review"). Once per local calendar day the home page and each realm
    page show one card: three fresh-number problems from missions the player has already solved, answered in the
    card with the same number reading and the same check as a review drill (Variants.make / Variants.check).
-   Finishing all three pays stardust once for that day and counts a day streak; the paying and the streak are in
-   collection/core.js (VGCollection.finishDaily, which runs onDailyDone as one step across tabs), so they cannot run
-   twice, and the card says "+15" only after the save holds it. State: meta.daily in the v2 save.
+   Finishing all three counts a day streak and pays stardust once for that day: since 4.4, DAILY.per (5) for each
+   problem answered right, so 15 for all three and nothing for none. The paying and the streak are in
+   collection/core.js (VGCollection.finishDaily(day, done, { correct }), which runs onDailyDone as one step across
+   tabs), so they cannot run twice, and the card says what was paid only after the save holds it. State: meta.daily
+   in the v2 save (meta.daily.at.right keeps the right answers of a review left half done).
+   On the home page (4.4) the card is one part of the Practice card (shell/home.js): mounted with opts.embedded it
+   draws nothing at rest (the Practice card says the day's state) and draws the review itself after start().
    Classic script, no modules, no network. Safe to load where there is no document (qa/harness.js, qa/daily.test.js).
 
    Where the problems come from
@@ -16,6 +20,10 @@
      mount(host, opts)   draws the card into host. opts.scope: 'home' | 'realm'; opts.heading: 'h2' | 'h3'.
      refresh()           redraws the card from the save, unless a review is in progress.
      refreshWeek()       redraws the home card's week row (the five-minute run calls it after saving a run).
+     start()             begins (or continues) today's review in the card's host.
+     state()             { status, solved, per, problems } for the Practice card ('' scope: home).
+     weekRow()           a new element: the seven "days played this week" dots and their sentence.
+     mathInto(el, text)  puts problem text into el, typeset by VGMath when mathtext.js is loaded.
      today()             the local calendar day as a whole number of days since 1970.
      setClock(fn)        tests: fn returns the Date to use as "now" (null puts the device clock back).
                          A page can also set window.VG_DAILY_NOW = () => Date before this script runs.
@@ -23,8 +31,16 @@
 (function (root) {
   'use strict';
   var DAY_MS = 86400000;
-  var FALLBACK = { dust: 15, problems: 3, unlock: 3, restEvery: 7, milestones: [[3, 20], [7, 40], [14, 80], [30, 150]] };
+  var FALLBACK = { dust: 15, per: 5, problems: 3, unlock: 3, restEvery: 7, milestones: [[3, 20], [7, 40], [14, 80], [30, 150]], every: [30, 150] };
   function rules() { var C = root.VGCollection; return C && C.DAILY ? C.DAILY : FALLBACK; }
+  /* Stardust for each right answer (4.4): collection/core.js pays DAILY.dust / DAILY.problems per right answer when
+     finishDaily is told how many were right. */
+  function perRight() { var R = rules(), n = R.per; return Number.isInteger(n) && n > 0 ? n : Math.max(1, Math.round(R.dust / Math.max(1, R.problems))); }
+  /* After the last milestone (30 days) the streak pays again every 30 days (collection/core.js STREAK, 4.4). */
+  function repeatRule() {
+    var C = root.VGCollection, st = C && C.STREAK, e = st && st.every > 0 && st.dust > 0 ? [st.every, st.dust] : rules().every || FALLBACK.every;
+    return Array.isArray(e) && e[0] > 0 && e[1] > 0 ? e : null;
+  }
   function isObject(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
@@ -99,9 +115,11 @@
     var state = last !== null && day < last ? 'clock' : last !== null && day === last ? 'done' : (solved | 0) < R.unlock ? 'locked' : 'ready';
     var resting = last !== null && day === last + 2 && restFree(d, last + 1), alive = last !== null && (day <= last + 1 || resting), streak = alive ? kept : 0;
     var progress = state === 'ready' && isObject(d.at) && d.at.day === day && Number.isInteger(d.at.n) ? Math.max(0, Math.min(R.problems - 1, d.at.n)) : 0;
-    var next = null;
-    for (var i = 0; i < R.milestones.length && !next; i++) { var ms = R.milestones[i]; if (ms[0] > streak && paid.indexOf(ms[0]) < 0) next = { days: ms[0], dust: ms[1], left: ms[0] - streak }; }
-    return { state: state, streak: streak, best: best, lapsed: last !== null && !alive && kept > 0, resting: resting && state === 'ready', progress: progress, next: next, last: last, need: Math.max(0, R.unlock - (solved | 0)) };
+    var right = progress && Number.isInteger(d.at.right) ? Math.max(0, Math.min(progress, d.at.right)) : 0;
+    var next = null, rep = repeatRule(), top = 0;
+    for (var i = 0; i < R.milestones.length && !next; i++) { var ms = R.milestones[i]; top = Math.max(top, ms[0]); if (ms[0] > streak && paid.indexOf(ms[0]) < 0) next = { days: ms[0], dust: ms[1], left: ms[0] - streak }; }
+    if (!next && rep) { var at = Math.max(top, streak), k = Math.floor(at / rep[0]) + 1; while (paid.indexOf(k * rep[0]) >= 0) k++; next = { days: k * rep[0], dust: rep[1], left: k * rep[0] - streak, repeat: true }; }
+    return { state: state, streak: streak, best: best, lapsed: last !== null && !alive && kept > 0, resting: resting && state === 'ready', progress: progress, right: right, next: next, last: last, need: Math.max(0, R.unlock - (solved | 0)) };
   }
 
   /* ---------- which missions to ask ---------- */
@@ -155,14 +173,24 @@
     var dust = 0, parts = [];
     (Array.isArray(events) ? events : []).forEach(function (e) {
       if (!isObject(e)) return; dust += Number.isFinite(e.dust) ? e.dust : 0;
-      if (e.type === 'daily') parts.push('daily review done'); else if (e.type === 'streak') parts.push(e.days + '-day streak');
+      if (e.type === 'daily') parts.push(Number.isInteger(e.correct) ? 'daily review: ' + e.correct + ' right' : 'daily review done'); else if (e.type === 'streak') parts.push(e.days + '-day streak');
       else if (e.type === 'achievement') parts.push('achievement: ' + e.name);
     });
     return dust > 0 ? '+' + dust + ' stardust · ' + parts.join(', ') : '';
   }
-  var Logic = { dayOf: dayOf, status: status, streakOn: streakOn, week: week, conceptId: conceptId, solvedIds: solvedIds, openError: openError, pool: pool, weight: weight, pick: pick,
+  /* What one finished review pays for `right` answers: per right answer when the collection pays that way, else the
+     old sum for finishing. */
+  /* The line under the answer box: decimals and fractions are accepted, unless the problem asks for a whole number
+     or a numerator or denominator on its own (then the line would contradict it, so there is none). */
+  function numberHint(v) {
+    var o = isObject(v) ? v : {}, text = String(o.note || '') + ' ' + String(o.prompt || '') + ' ' + String(o.label || '');
+    return /whole number|integer|numerator|denominator|number of the choice|enter 1 if|1 if .* 0/i.test(text) ? '' : 'Decimals or fractions are accepted, for example 1.5 or 7/6.';
+  }
+  function payFor(right) { var per = perRight(); return per ? per * Math.max(0, right | 0) : rules().dust; }
+  var Logic = { numberHint: numberHint, payFor: payFor, perRight: perRight, dayOf: dayOf, status: status, streakOn: streakOn, week: week, conceptId: conceptId, solvedIds: solvedIds, openError: openError, pool: pool, weight: weight, pick: pick,
     parseNumber: parseNumber, readNumber: readNumber, rewardLine: rewardLine, plural: plural };
-  var API = { logic: Logic, today: today, setClock: function (fn) { clockFn = typeof fn === 'function' ? fn : null; }, mount: function () {}, refresh: function () {}, refreshWeek: function () {} };
+  var API = { logic: Logic, today: today, setClock: function (fn) { clockFn = typeof fn === 'function' ? fn : null; }, mount: function () {}, refresh: function () {}, refreshWeek: function () {},
+    start: function () {}, state: function () { return null; }, weekRow: function () { return null; }, mathInto: function (e, t) { if (e) e.textContent = t; } };
   root.VGDaily = API;
   if (typeof document === 'undefined' || !document || typeof document.createElement !== 'function') return;
 
@@ -210,7 +238,7 @@
     if (pageRealmId() === id) { cb(libOf(root)); return; }
     if (!SAFE_ID.test(id)) { cb(null); return; }
     if (has(frames, id)) { if (frames[id].ready) cb(frames[id].lib); else frames[id].wait.push(cb); return; }
-    var f = document.createElement('iframe'), rec = frames[id] = { ready: false, lib: null, wait: [cb], done: null };
+    var f = document.createElement('iframe'), rec = frames[id] = { ready: false, lib: null, wait: [cb], done: null, frame: f };
     rec.done = function () {
       if (rec.ready) return; rec.ready = true;
       try { rec.lib = libOf(f.contentWindow); } catch (e) { rec.lib = null; }
@@ -231,10 +259,31 @@
 
   /* The five-minute run (run.js) loads problem models the same way: lib(realmId, cb) calls cb(lib or null). */
   API.lib = sandbox;
+  /* Memory on a low-end phone: each realm's frame holds that realm's whole pack. When neither a review nor a run is
+     loading or being played, the home page lets go of the frames (the next review loads them again). Returns how
+     many were removed. A frame still loading is kept, as someone is waiting for it. */
+  API.release = function () {
+    if (M && M.session) return 0;
+    var R = root.VGRun; try { if (R && typeof R.busy === 'function' && R.busy()) return 0; } catch (e) { return 0; }
+    var n = 0;
+    Object.keys(frames).forEach(function (id) {
+      var rec = frames[id]; if (!rec.ready) return;
+      try { if (rec.frame && rec.frame.parentNode) rec.frame.parentNode.removeChild(rec.frame); } catch (e) { /* ignore */ }
+      delete frames[id]; n++;
+    });
+    return n;
+  };
 
   /* ---------- the card ---------- */
-  var M = null;   /* { host, scope, heading, session } */
+  var M = null;   /* { host, scope, heading, session, embedded, onIdle } */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  /* Problem text with its maths typeset (mathtext.js, VGMath.html escapes the text itself); plain text without it. */
+  function mathInto(node, text) {
+    var t = String(text == null ? '' : text), V = root.VGMath;
+    if (V && typeof V.html === 'function') { try { node.innerHTML = V.html(t); return node; } catch (e) { /* plain text below */ } }
+    node.textContent = t; return node;
+  }
+  API.mathInto = mathInto;
   function button(cls, text, onClick) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; }
   function solvedInScope() { return scopeSlices(M.scope).reduce(function (n, pair) { return n + solvedIds(pair[1]).length; }, 0); }
   /* It counts days with a finished daily review, so it says so, and it is not shown before there is one (2.12). */
@@ -268,13 +317,22 @@
   function milestoneLine(st) {
     return st.next ? plural(st.next.left, 'more day', 'more days') + ' in a row for the ' + st.next.days + '-day bonus: ' + st.next.dust + ' stardust.' : '';
   }
+  /* What finishing pays, in words: per right answer (4.4), or the older sum for finishing. */
+  function payLine() {
+    var R = rules(), per = perRight();
+    return per + ' stardust for each right answer: ' + per * R.problems + ' for all ' + (R.problems === 3 ? 'three' : R.problems) + '.';
+  }
+  function streakPlan() { var rep = repeatRule(); return 'Do it several days in a row for bonus stardust at 3, 7, 14 and 30 days' + (rep ? ', then every ' + rep[0] + ' days.' : '.'); }
+  function available() { return !!(store() && root.VGCollection && typeof root.VGCollection.onDailyDone === 'function'); }
   function drawIdle() {
     if (!M) return;
     M.session = null;
-    if (!store() || !root.VGCollection || typeof root.VGCollection.onDailyDone !== 'function') { M.host.textContent = ''; M.host.hidden = true; return; }
+    if (!available()) { M.host.textContent = ''; M.host.hidden = true; return; }
+    /* On the home page the Practice card shows the resting state; this card only draws a review in progress. */
+    if (M.embedded) { M.host.textContent = ''; M.host.hidden = true; if (typeof M.onIdle === 'function') { try { M.onIdle(); } catch (e) { /* ignore */ } } return; }
     M.host.hidden = false;
     var R = rules(), st = status(dailyNow(), today(), solvedInScope()), body = frame(st, true);
-    if (M.scope === 'home') body.appendChild(el('p', 'vgd-tile-line', st.state === 'done' ? 'Done for today' : st.state === 'ready' ? R.problems + ' problems · +' + R.dust + ' stardust' : ''));
+    if (M.scope === 'home') body.appendChild(el('p', 'vgd-tile-line', st.state === 'done' ? 'Done for today' : st.state === 'ready' ? R.problems + ' problems · up to +' + payFor(R.problems) + ' stardust' : ''));
     if (st.state === 'done') {
       body.appendChild(el('p', 'vgd-text', 'Done for today. Come back tomorrow for three new problems.'));
       if (st.next) body.appendChild(el('p', 'vgd-note', milestoneLine(st)));
@@ -284,10 +342,10 @@
       body.appendChild(el('p', 'vgd-text', 'Three short problems a day, with fresh numbers, from missions you have already solved. It unlocks after three solved missions' + (M.scope === 'realm' ? ' in this realm' : '') + '.'));
       body.appendChild(el('p', 'vgd-note', st.need === R.unlock ? 'Solve three missions to unlock it.' : 'Solve ' + plural(st.need, 'more mission', 'more missions') + ' to unlock it.'));
     } else {
-      body.appendChild(el('p', 'vgd-text', 'Three short problems with fresh numbers, from missions you have already solved. Finish all three for ' + R.dust + ' stardust.'));
+      body.appendChild(el('p', 'vgd-text', 'Three short problems with fresh numbers, from missions you have already solved. ' + payLine()));
       if (st.lapsed) body.appendChild(el('p', 'vgd-note', 'Welcome back. A new streak starts today. Your stardust is safe, and your best streak of ' + plural(st.best, 'day', 'days') + ' still stands.'));
       else if (st.resting) body.appendChild(el('p', 'vgd-note', 'Yesterday was a rest day, and your streak of ' + plural(st.streak, 'day', 'days') + ' is still here. Finish today’s review to keep it going. One rest day a week is fine.'));
-      else if (st.next) body.appendChild(el('p', 'vgd-note', st.streak ? 'Keep the streak going: ' + milestoneLine(st) : 'Do it several days in a row for bonus stardust at 3, 7, 14 and 30 days.'));
+      else if (st.next) body.appendChild(el('p', 'vgd-note', st.streak ? 'Keep the streak going: ' + milestoneLine(st) : streakPlan()));
       var row = el('div', 'vgd-actions');
       row.appendChild(button('vgd-btn vgd-primary', st.progress ? 'Continue: ' + st.progress + ' of ' + R.problems + ' done' : M.scope === 'home' ? 'Start review' : 'Start today’s review', start));
       body.appendChild(row);
@@ -313,10 +371,12 @@
         var items = pick(all, R.problems);
         if (!items.length) {
           M.session = null;
-          message(Object.keys(libs).length ? 'None of your solved missions has a short problem yet. Solve one more mission and come back.' : 'Today’s problems could not be loaded here. Open a realm and use the daily review on its page.');
+          var box = message(Object.keys(libs).length ? 'None of your solved missions has a short problem yet. Solve one more mission and come back.' : 'Today’s problems could not be loaded here. Open a realm and use the daily review on its page.');
+          /* Inside the home page's Practice card there is a way back to it. */
+          if (M.embedded) { var back = el('div', 'vgd-actions'); back.appendChild(button('vgd-btn', 'Back', drawIdle)); box.appendChild(back); }
           return;
         }
-        M.session = { day: day, items: items, libs: libs, i: Math.min(st.progress, items.length - 1), misses: 0, variant: null };
+        M.session = { day: day, items: items, libs: libs, i: Math.min(st.progress, items.length - 1), misses: 0, variant: null, right: st.right || 0 };
         drawProblem(true);
       });
     });
@@ -329,8 +389,8 @@
     var st = status(dailyNow(), s.day, R.unlock), body = frame(st), inputId = 'vgd-answer';
     var step = el('p', 'vgd-step', 'Problem ' + (s.i + 1) + ' of ' + s.items.length + ' · ' + realmName(item.realm) + (item.topic ? ' · ' + item.topic : ''));
     body.appendChild(step);
-    if (v.setup) body.appendChild(el('p', 'vgd-text', v.setup));
-    var ask = el('p', 'vgd-text'); ask.appendChild(el('b', null, v.prompt)); ask.appendChild(document.createTextNode(' ' + (v.note || 'Answers within 2% are accepted.'))); body.appendChild(ask);
+    if (v.setup) body.appendChild(mathInto(el('p', 'vgd-text'), v.setup));
+    var ask = el('p', 'vgd-text'); ask.appendChild(mathInto(el('b'), v.prompt)); ask.appendChild(document.createTextNode(' ' + (v.note || 'Answers within 2% are accepted.'))); body.appendChild(ask);
     var field = el('div', 'vgd-field'), label = el('label', 'vgd-label', v.label || 'ANSWER'), input = el('input', 'vgd-input');
     label.htmlFor = inputId; input.id = inputId; input.type = 'text'; input.setAttribute('inputmode', 'decimal'); input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'off'); input.spellcheck = false;
     input.setAttribute('aria-describedby', 'vgd-feedback');
@@ -344,14 +404,14 @@
       var after;
       if (root.VGFeel) root.VGFeel[!ok ? 'miss' : s.misses ? 'hold' : 'hit'](ok ? row : input);
       if (ok) {
-        out.textContent = 'Correct. ' + (v.formula || '');
+        mathInto(out, 'Correct. ' + (v.formula || ''));
         after = button('vgd-btn vgd-primary', last ? 'Finish' : 'Next problem', function () { advance(true); });
       } else if (s.misses < 1) {
         s.misses++;
-        out.textContent = 'Not quite: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '') + ' Try it once more with new numbers.';
+        mathInto(out, 'Not quite: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '') + ' Try it once more with new numbers.');
         after = button('vgd-btn vgd-primary', 'Try new numbers', function () { drawProblem(true); });
       } else {
-        out.textContent = 'Not quite: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '') + ' That is fine. This one will come back another day.';
+        mathInto(out, 'Not quite: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '') + ' That is fine. This one will come back another day.');
         after = button('vgd-btn vgd-primary', last ? 'Finish' : 'Next problem', function () { advance(false); });
       }
       row.appendChild(after); try { after.focus({preventScroll:true}); } catch (e) { /* ignore */ }
@@ -359,7 +419,7 @@
     check.classList && check.classList.add('feel-check');
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !check.disabled) { e.preventDefault(); check.click(); } });
     row.appendChild(check); body.appendChild(row); body.appendChild(out);
-    body.appendChild(el('p', 'vgd-hint', 'Decimals or fractions are accepted, for example 1.5 or 7/6.'));
+    var hint = numberHint(v); if (hint) body.appendChild(el('p', 'vgd-hint', hint));
     if (focus && root.VGReading) root.VGReading.start(body.querySelector('.vgd-step'));
   }
   /* The problem is over (passed, or missed twice). Stores how far today's review is, then the next one or the reward. */
@@ -367,28 +427,34 @@
     var s = M.session; if (!s || s.closing || !s.items) return;
     var item = s.items[s.i], n = s.i + 1, lastOne = n >= s.items.length;
     s.misses = 0; s.i = n; if (lastOne) s.closing = true; /* a second press on Finish does nothing */
+    if (passed) s.right = (s.right | 0) + 1;
     /* A missed concept is not marked as practised, so it stays near the front of the queue. */
-    patchDaily(function (d) { if (passed) d.seen[item.key] = s.day; if (!lastOne && !(Number.isInteger(d.day) && d.day >= s.day)) d.at = { day: s.day, n: n }; });
+    patchDaily(function (d) { if (passed) d.seen[item.key] = s.day; if (!lastOne && !(Number.isInteger(d.day) && d.day >= s.day)) d.at = { day: s.day, n: n, right: s.right | 0 }; });
     if (!lastOne) { drawProblem(true); return; }
     /* The reward is drawn when the collection reports back: at once, or as soon as this tab holds the save's lock. */
     var C = root.VGCollection, shown = false;
     var show = function (events) { if (shown) return; shown = true; if (M && M.session === s) finished(s, Array.isArray(events) ? events : []); };
-    try { if (typeof C.finishDaily === 'function') C.finishDaily(s.day, show); else show(C.onDailyDone(s.day)); } catch (e) { show([]); }
+    var how = { correct: Math.max(0, Math.min(s.items.length, s.right | 0)) };
+    try { if (typeof C.finishDaily === 'function') C.finishDaily(s.day, show, how); else show(C.onDailyDone(s.day, how)); } catch (e) { show([]); }
   }
   function finished(s, events) {
     M.session = null;
     var st = status(dailyNow(), s.day, rules().unlock), body = frame(st), paid = events.filter(function (e) { return e && (e.type === 'daily' || e.type === 'streak'); });
+    var right = Math.max(0, Math.min(s.items.length, s.right | 0)), score = right + ' of ' + s.items.length + ' right';
     if (paid.length) {
-      var dust = paid.reduce(function (t, e) { return t + e.dust; }, 0), lines = paid.filter(function (e) { return e.type === 'streak'; }).map(function (e) { return e.dust + ' for your ' + e.days + '-day streak'; });
-      var done = el('p', 'vgd-text', 'All three done. +' + dust + ' stardust' + (lines.length ? ': ' + rules().dust + ' for today, ' + lines.join(', ') + '.' : '.')); done.tabIndex = -1; body.appendChild(done);
+      var dust = paid.reduce(function (t, e) { return t + e.dust; }, 0), today = paid.filter(function (e) { return e.type === 'daily'; }).reduce(function (t, e) { return t + e.dust; }, 0),
+          lines = paid.filter(function (e) { return e.type === 'streak'; }).map(function (e) { return e.dust + ' for your ' + e.days + '-day streak'; });
+      var done = el('p', 'vgd-text', 'All three done: ' + score + '. ' + (dust ? '+' + dust + ' stardust' + (lines.length ? ': ' + today + ' for today, ' + lines.join(', ') + '.' : '.') : 'No stardust this time, but your streak counts.'));
+      done.tabIndex = -1; body.appendChild(done);
       body.appendChild(el('p', 'vgd-note', 'Review streak: ' + st.streak + '. ' + (st.next ? milestoneLine(st) + ' ' : '') + 'Come back tomorrow for three new problems.'));
       try { done.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
       var UI = root.VGCollectionUI; try { if (UI && typeof UI.toast === 'function') UI.toast(rewardLine(events)); } catch (e) { /* ignore */ }
     } else if (st.state === 'done') {
-      body.appendChild(el('p', 'vgd-text', 'All three done. Today’s stardust was already paid, so nothing more is added. Come back tomorrow for three new problems.'));
+      body.appendChild(el('p', 'vgd-text', 'All three done: ' + score + '. Today’s review was already counted, so nothing more is added. Come back tomorrow for three new problems.'));
     } else {
       body.appendChild(el('p', 'vgd-text', 'All three done, but this device could not store the reward. Your other progress is unchanged.'));
     }
+    if (M.embedded) { var row = el('div', 'vgd-actions'); row.appendChild(button('vgd-btn vgd-primary', 'Done', drawIdle)); body.appendChild(row); }
   }
 
   function refresh() { if (M && !M.session) drawIdle(); }
@@ -404,11 +470,20 @@
   function mount(host, opts) {
     if (!host) return;
     opts = opts || {};
-    M = { host: host, scope: opts.scope === 'realm' ? 'realm' : 'home', heading: opts.heading === 'h3' ? 'h3' : 'h2', session: null };
+    M = { host: host, scope: opts.scope === 'realm' ? 'realm' : 'home', heading: opts.heading === 'h3' ? 'h3' : 'h2', session: null,
+      embedded: !!opts.embedded && opts.scope !== 'realm', onIdle: opts.onIdle };
     host.classList.add('vgd-slot');
     drawIdle();
   }
-  API.mount = mount; API.refresh = refresh; API.refreshWeek = refreshWeek;
+  /* For the Practice card: today's state in the card's scope, and what a review pays. null when the card cannot run. */
+  function state() {
+    if (!M || !available()) return null;
+    var R = rules(), solved = solvedInScope();
+    return { status: status(dailyNow(), today(), solved), solved: solved, per: perRight(), dust: R.dust, problems: R.problems, unlock: R.unlock, busy: !!M.session, payLine: payLine(), streakPlan: streakPlan(), milestoneLine: milestoneLine };
+  }
+  function startPublic() { if (M && !M.session) { M.host.hidden = false; start(); } }
+  API.mount = mount; API.refresh = refresh; API.refreshWeek = refreshWeek; API.start = startPublic; API.state = state; API.weekRow = weekRow;
+  API.busy = function () { return !!(M && M.session); };
   if (typeof root.addEventListener === 'function') {
     root.addEventListener('storage', function (e) { if (!e.key || /^vector-guild-save/.test(e.key)) refresh(); });
     root.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });

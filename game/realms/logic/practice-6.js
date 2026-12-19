@@ -66,36 +66,36 @@ mk({
 
 mk({
  id: 'q26c', parent: 'q26', kind: 'applied', title: 'Three runs of pipe',
- brief: 'A water line is laid in three runs cut from standard sections, and the stores clerk needs the section count and the bill before the order goes out.',
- labels: ['total sections', 'cost in credits'], tolerance: 0.01,
- gl: [['sections in run 1', 'sections in run 2', 'sections in run 3'], ['total sections'], ['cost in credits']]
+ brief: 'A water line is laid in three runs cut from standard sections, and the stores clerk needs the section count and the longest section that would fit every run.',
+ labels: ['total sections', 'longest section for every run (m)'], tolerance: 0.01,
+ gl: [['sections in run 1', 'sections in run 2', 'sections in run 3'], ['total sections'], ['longest section for every run (m)']]
 }, {
- canonical: { d: 5, s: 8, t: 11, u: 6, c: 18 },
- draw: R => { let p; do { p = { d: R.int(3, 9), s: R.int(3, 15), t: R.int(3, 15), u: R.int(3, 15), c: R.int(12, 40) }; } while ((p.s === p.t && p.t === p.u) || (p.d === 5 && p.s === 8 && p.t === 11 && p.u === 6)); return p; },
- build: ({ d, s, t, u, c }) => { const a = d * s, b = d * t, e = d * u, m = s + t + u, cost = m * c; return {
-  prompt: `A water line is laid in three runs, each cut from pipe sections of ${n(d)} m, so every run’s length is a multiple of ${n(d)}: the runs are ${n(a)} m, ${n(b)} m and ${n(e)} m. The sum rule for “divides” stretches to three terms: a = d × s, b = d × t and c = d × u give a + b + c = d × (s + t + u). Enter the total number of sections, m = s + t + u. Then enter the cost in credits when each section costs ${n(c)} credits (type it without commas).`,
-  answer: [m, cost],
-  hints: [`A run of ${n(d)}-metre sections uses its length ÷ ${n(d)} sections.`, 'Add the three section counts, then multiply by the price of one section.'],
-  solution: `${n(a)} = ${n(d)} × ${n(s)}, ${n(b)} = ${n(d)} × ${n(t)} and ${n(e)} = ${n(d)} × ${n(u)}, so the runs use ${n(s)}, ${n(t)} and ${n(u)} sections. Then ${n(a)} + ${n(b)} + ${n(e)} = ${n(d)} × (${n(s)} + ${n(t)} + ${n(u)}) = ${n(d)} × ${n(m)}, so m = ${n(m)}. At ${n(c)} credits a section the cost is ${n(m)} × ${n(c)} = ${n(cost)} credits.`,
+ canonical: { d: 5, s: 8, t: 11, u: 6 },
+ draw: R => { let p; do { p = { d: R.int(3, 9), s: R.int(3, 15), t: R.int(3, 15), u: R.int(3, 15) }; } while ((p.s === p.t && p.t === p.u) || (p.d === 5 && p.s === 8 && p.t === 11 && p.u === 6)); return p; },
+ build: ({ d, s, t, u }) => { const a = d * s, b = d * t, e = d * u, m = s + t + u, gcd = (x, y) => y ? gcd(y, x % y) : x, k = gcd(s, gcd(t, u)), g = d * k; return {
+  prompt: `A water line is laid in three runs, each cut from pipe sections of ${n(d)} m, so every run’s length is a multiple of ${n(d)}: the runs are ${n(a)} m, ${n(b)} m and ${n(e)} m. The sum rule for “divides” stretches to three terms: a = d × s, b = d × t and c = d × u give a + b + c = d × (s + t + u). Enter the total number of sections, m = s + t + u. Then enter the longest whole number of metres L such that sections of length L would fit every run exactly, with no offcut (L divides all three lengths).`,
+  answer: [m, g],
+  hints: [`A run of ${n(d)}-metre sections uses its length ÷ ${n(d)} sections. Add the three section counts.`, `L must divide each run. Every run is ${n(d)} times its section count, so look for the largest number that divides all three section counts and multiply it by ${n(d)}.`],
+  solution: `${n(a)} = ${n(d)} × ${n(s)}, ${n(b)} = ${n(d)} × ${n(t)} and ${n(e)} = ${n(d)} × ${n(u)}, so the runs use ${n(s)}, ${n(t)} and ${n(u)} sections. Then ${n(a)} + ${n(b)} + ${n(e)} = ${n(d)} × (${n(s)} + ${n(t)} + ${n(u)}) = ${n(d)} × ${n(m)}, so m = ${n(m)}. The largest number dividing ${n(s)}, ${n(t)} and ${n(u)} is ${n(k)}, so L = ${n(d)} × ${n(k)} = ${n(g)} m divides all three runs${k === 1 ? `: the ${n(d)} m sections are already the longest that fit` : ''}. By the same sum rule, L then divides the whole line too.`,
   guidance: [
    { prompt: `How many ${n(d)} m sections does each run use: ${n(a)} m, ${n(b)} m and ${n(e)} m?`, answer: [s, t, u], explanation: `${n(a)} ÷ ${n(d)} = ${n(s)}, ${n(b)} ÷ ${n(d)} = ${n(t)} and ${n(e)} ÷ ${n(d)} = ${n(u)}.` },
    { prompt: `The proof says a + b + c = ${n(d)} × (s + t + u). What is the whole number m = s + t + u?`, answer: [m], explanation: `${n(s)} + ${n(t)} + ${n(u)} = ${n(m)}, and ${n(d)} × ${n(m)} = ${n(a + b + e)}, the total length.` },
-   { prompt: `Each section costs ${n(c)} credits. What do ${n(m)} sections cost?`, answer: [cost], explanation: `${n(m)} × ${n(c)} = ${n(cost)} credits.` }
+   { prompt: `What is the largest number that divides ${n(s)}, ${n(t)} and ${n(u)}, times ${n(d)}? That is the longest section that fits every run.`, answer: [g], explanation: `The largest common divisor of ${n(s)}, ${n(t)} and ${n(u)} is ${n(k)}, and ${n(d)} × ${n(k)} = ${n(g)} m.` }
   ] }; }
 });
 
 mk({
  id: 'q26d', parent: 'q26', kind: 'challenge', uses: 'q24', title: 'Even rods, even sum',
  brief: 'Two support beams are built from even-length rods laid end to end, and the workshop wants proof that the pair is an even total length too.',
- labels: ['s', 't', 'm', 'j'], tolerance: 0.01,
+ labels: ['m', 'j'], tolerance: 0.01,
  gl: [['s', 't'], ['m'], ['j']]
 }, {
  canonical: { d: 8, s: 17, t: 12 },
  draw: R => { let p; do { p = { d: evenIn(R, 2, 7), s: R.int(6, 35), t: R.int(6, 35) }; } while (p.s === p.t || (p.d === 8 && p.s === 17 && p.t === 12)); return p; },
  build: ({ d, s, t }) => { const a = d * s, b = d * t, m = s + t, sum = a + b, j = sum / 2; return {
-  prompt: `Two support beams are each built from whole rods of ${n(d)} m, an even length, laid end to end: the beams are ${n(a)} m and ${n(b)} m long, so ${n(d)} | ${n(a)} and ${n(d)} | ${n(b)}. With d = ${n(d)}, a = ${n(a)} and b = ${n(b)}, Mira’s proof writes a = d × s and b = d × t and gets a + b = d × (s + t). Enter s, then t, then the whole number m with a + b = ${n(d)}m. Because ${n(d)} is even, the total length is even too: enter the whole number j with a + b = 2j.`,
-  answer: [s, t, m, j],
-  hints: [`Since ${n(d)} | ${n(a)}, a ÷ ${n(d)} is s. Find t the same way.`, `Once you have a + b = ${n(d)}m, use that ${n(d)} is 2 times ${n(d / 2)}, so the total is 2 times something.`],
+  prompt: `Two support beams are each built from whole rods of ${n(d)} m, an even length, laid end to end: the beams are ${n(a)} m and ${n(b)} m long, so ${n(d)} | ${n(a)} and ${n(d)} | ${n(b)}. Mira wants to prove that ${n(d)} also divides the total length a + b = ${n(a)} + ${n(b)}, and then that the total is even. Enter the whole number m with a + b = ${n(d)}m, then the whole number j with a + b = 2j.`,
+  answer: [m, j],
+  hints: [`Write each beam as ${n(d)} times a whole number of rods; the total is then ${n(d)} times the total number of rods.`, `Once you have a + b = ${n(d)}m, use that ${n(d)} is 2 times ${n(d / 2)}, so the total is 2 times something.`],
   solution: `${n(a)} = ${n(d)} × ${n(s)}, so s = ${n(s)}; ${n(b)} = ${n(d)} × ${n(t)}, so t = ${n(t)}. Then ${n(a)} + ${n(b)} = ${n(d)} × (${n(s)} + ${n(t)}) = ${n(d)} × ${n(m)}, so m = ${n(m)} and the total is ${n(sum)}. As ${n(d)} = 2 × ${n(d / 2)}, the total is 2 × (${n(d / 2)} × ${n(m)}) = 2 × ${n(j)}, so j = ${n(j)} and the total is even.`,
   guidance: [
    { prompt: `${n(d)} | ${n(a)} and ${n(d)} | ${n(b)}. Enter s with ${n(a)} = ${n(d)} × s, then t with ${n(b)} = ${n(d)} × t.`, answer: [s, t], explanation: `${n(a)} ÷ ${n(d)} = ${n(s)} and ${n(b)} ÷ ${n(d)} = ${n(t)}.` },
@@ -248,7 +248,7 @@ mk({
  canonical: { j0: 4, j1: 6, j2: 3 },
  draw: R => { let p; do { p = { j0: R.int(2, 9), j1: R.int(2, 9), j2: R.int(2, 9) }; } while ((p.j0 === 4 && p.j1 === 6 && p.j2 === 3) || (p.j0 === p.j1 && p.j1 === p.j2)); return p; },
  build: ({ j0, j1, j2 }) => { const x0 = 3 * j0, x1 = 3 * j1 + 1, x2 = 3 * j2 + 2, f = x => x * (x + 1) * (x + 2) / 3, v0 = f(x0), v1 = f(x1), v2 = f(x2); return {
-  prompt: `Mira has a new claim: for every whole number n, the product n(n + 1)(n + 2) is a multiple of 3. Even and odd will not do here, so she splits the whole numbers by the remainder when divided by 3, which is 0, 1 or 2. Case 1, n = 3j: the factor n is a multiple of 3. Case 2, n = 3j + 1: the factor n + 2 = 3(j + 1) is a multiple of 3. Case 3, n = 3j + 2: the factor n + 1 = 3(j + 1) is a multiple of 3. Enter the number of cases. Then enter n(n + 1)(n + 2) ÷ 3 for n = ${n(x0)}, which falls in case 1, for n = ${n(x1)} in case 2, and for n = ${n(x2)} in case 3 (type them without commas).`,
+  prompt: `Mira has a new claim: for every whole number n, the product n(n + 1)(n + 2) is a multiple of 3. A split into n even and n odd does not prove it; the split that works sorts n by its remainder on division by another whole number. Enter how many cases that split has. Then enter n(n + 1)(n + 2) ÷ 3 for n = ${n(x0)}, for n = ${n(x1)} and for n = ${n(x2)} (type them without commas).`,
   answer: [3, v0, v1, v2],
   hints: ['Count the possible remainders when a whole number is divided by 3. Each one is a case, and together they cover every whole number.', 'Multiply the three consecutive numbers first, then divide by 3. The result must be a whole number, because the claim says the product is a multiple of 3.'],
   solution: `The remainder on dividing by 3 is 0, 1 or 2, so three cases cover every whole number. In each case one of the three factors is a multiple of 3, so the product is too. ∎ For n = ${n(x0)}: ${n(x0)} × ${n(x0 + 1)} × ${n(x0 + 2)} = ${n(3 * v0)}, and ${n(3 * v0)} ÷ 3 = ${n(v0)}. For n = ${n(x1)}: ${n(x1)} × ${n(x1 + 1)} × ${n(x1 + 2)} = ${n(3 * v1)}, and ${n(3 * v1)} ÷ 3 = ${n(v1)}. For n = ${n(x2)}: ${n(x2)} × ${n(x2 + 1)} × ${n(x2 + 2)} = ${n(3 * v2)}, and ${n(3 * v2)} ÷ 3 = ${n(v2)}.`,
@@ -365,7 +365,7 @@ mk({
   } while (o.c.join() === '7,3,11'); return o; },
  build: ({ c, order, pr }) => { const L = c.map(i => CLAIMS[i]), idx = L.map(C => order.indexOf(C.m) + 1), vals = L.map((C, i) => C.val(pr[i][0], pr[i][1])), sum = vals[0] + vals[1] + vals[2], tag = ['X', 'Y', 'Z'];
   const asks = L.map((C, i) => C.ask(pr[i][0], pr[i][1])), works = L.map((C, i) => C.work(pr[i][0], pr[i][1])); return {
-  prompt: `The proof board is full. Claim X: “${L[0].claim}” Claim Y: “${L[1].claim}” Claim Z: “${L[2].claim}” The methods on offer are: ${choices(order.map(i => `${cap(METHODS[i])}.`))} ${RULE29} Enter the number of the method the rule picks for claim X, for claim Y, then for claim Z. Then enter the sum of three whole numbers: for X, ${asks[0]}; for Y, ${asks[1]}; for Z, ${asks[2]} (type it without commas).`,
+  prompt: `The proof board is full. Claim X: “${L[0].claim}” Claim Y: “${L[1].claim}” Claim Z: “${L[2].claim}” The methods on offer are: ${choices(order.map(i => `${cap(METHODS[i])}.`))} Each claim has one method that suits its shape best. Enter the number of the method that suits claim X, then claim Y, then claim Z. Then enter the sum of three whole numbers: for X, ${asks[0]}; for Y, ${asks[1]}; for Z, ${asks[2]} (type it without commas).`,
   answer: [...idx, sum],
   hints: [CL_HINT, 'Work out the three whole numbers one at a time, then add them.'],
   solution: `${L.map((C, i) => `Claim ${tag[i]}: ${C.why} So the rule picks ${METHODS[C.m]}, choice ${idx[i]}.`).join(' ')} The three numbers: ${works.map((w, i) => `${tag[i]}, ${w}`).join('; ')}. Their sum is ${n(vals[0])} + ${n(vals[1])} + ${n(vals[2])} = ${n(sum)}.`,

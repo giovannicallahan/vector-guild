@@ -15,10 +15,11 @@ Object.assign(window.ORACLE, {
     const topClosed = (p.form === 1 || p.form === 2);
     return [p.b, topClosed ? 1 : 0];
   },
-  /* q01c: readings a − b/n rise to a. Spare room to the limiter at a + room. Close when b/n < D/10, found by search. */
+  /* q01c: readings a − b/n rise to a; inf S is the smallest of the first readings (a search over n). Close when b/n < D/10, found by search. */
   q01c: p => {
     const n = firstN(k => a_close(p, k));
-    return [p.a, p.room, n];
+    let lo = Infinity; for (let k = 1; k <= 1000; k++) lo = Math.min(lo, p.a - p.b / k);
+    return [p.a, lo, n];
   },
   /* q01d: readings a − b/(n+k) never reach a; the extra reading c is a member. sup S is the larger of a and c,
      and it is a member only when the extra reading equals it. */
@@ -55,11 +56,11 @@ Object.assign(window.ORACLE, {
   },
   /* q03b: error c/n below k/1000 mm; winch n × X/100 above Y metres. Whole-number arithmetic. */
   q03b: p => [firstN(n => p.c * 1000 < p.k * n), firstN(n => n * p.X > 100 * p.Y)],
-  /* q03c: alarm at h + N/10 litres, pump X/100 litres a stroke. Work in hundredths of a litre. */
+  /* q03c: alarm at h + N/10 litres, pump X/100 litres a stroke, fine pump X/1000. Work in hundredths (thousandths) of a litre. */
   q03c: p => {
     const needH = 10 * p.N; // hundredths of a litre to add
     const s = firstN(n => n * p.X > needH);
-    return [p.N / 10, s, (s * p.X - needH) / 100];
+    return [p.N / 10, s, firstN(n => n * p.X > 10 * needH)];
   },
   /* q03d: readings a − b/n; within eps = k/1000 when b/n < eps. */
   q03d: p => [p.a, firstN(n => p.b * 1000 < p.k1 * n), firstN(n => p.b * 1000 < p.k2 * n)],

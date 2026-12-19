@@ -183,7 +183,7 @@ practice({ id: 'q22d', parent: 'q22', kind: 'challenge', uses: 'q03', title: 'Th
   return { n: V, cuts: sortEdges(cuts) }; },
  build: ({ n: V, cuts }) => { const lost = degreesOf(V, cuts), E = V * (V - 1) / 2 - cuts.length, worst = Math.max(...lost), d = V - 1 - worst, half = V / 2, ok = d >= half ? 1 : 0, hit = lost.map((x, i) => x === worst ? i + 1 : 0).filter(Boolean);
   return {
-  prompt: `A relay network of ${V} stations, numbered 1 to ${V}, once had a link between every pair of stations. A storm has cut ${n(cuts.length)} links: ${join(cuts.map(dash))}. No other link is damaged, and no new link has been added. Enter the number of links still working (a network with every pair linked has n × (n − 1) ÷ 2 links, where n is the number of stations). Then enter the smallest degree among the stations now. Then enter 1 if Dirac’s theorem guarantees a Hamilton cycle through all ${V} stations, or 0 if the theorem gives no guarantee.`,
+  prompt: `A relay network of ${V} stations, numbered 1 to ${V}, once had a link between every pair of stations. A storm has cut ${n(cuts.length)} links: ${join(cuts.map(dash))}. No other link is damaged, and no new link has been added. Enter the number of links still working. Then enter the smallest degree among the stations now. Then enter 1 if Dirac’s theorem guarantees a Hamilton cycle through all ${V} stations, or 0 if the theorem gives no guarantee.`,
   answer: [E, d, ok],
   hints: ['Take the number of links in the complete network and subtract the number of cut links.', 'In the complete network every station has degree n − 1. Each cut link takes one from each of its two ends, so the station named in the most cut links now has the smallest degree. Then compare with n ÷ 2.'],
   solution: `The complete network on ${V} stations has ${V} × ${V - 1} ÷ 2 = ${n(V * (V - 1) / 2)} links, so ${n(V * (V - 1) / 2)} − ${n(cuts.length)} = ${n(E)} links still work. Station${hit.length > 1 ? 's' : ''} ${join(hit.map(String))} appear${hit.length > 1 ? '' : 's'} in the most cut links, ${n(worst)}, so the smallest degree is ${V - 1} − ${n(worst)} = ${n(d)}. Half of ${V} is ${n(half)}. ${ok ? `${n(d)} is at least ${n(half)}, so Dirac’s theorem guarantees a Hamilton cycle: enter 1.` : `${n(d)} is less than ${n(half)}, so the theorem gives no guarantee: enter 0.`}`,
@@ -219,23 +219,23 @@ practice({ id: 'q23b', parent: 'q23', kind: 'setting', title: 'The pipe map and 
   ] }; }
 });
 
-practice({ id: 'q23c', parent: 'q23', kind: 'applied', title: 'The detour that costs fuel',
- brief: 'A hauler can take a long direct road to the far station or a roundabout route of shorter roads, and Mira wants the fuel the better choice saves.',
- labels: ['shortest distance (km)', 'km saved', 'litres saved'], tolerance: 0.01 },
- [['shortest distance (km)'], ['km saved'], ['litres saved']], {
+practice({ id: 'q23c', parent: 'q23', kind: 'applied', title: 'The long direct road',
+ brief: 'A hauler can take a long direct road to the far station or a roundabout route of shorter roads, and Mira wants the distance the better choice saves, and the best drive for a second hauler that starts elsewhere.',
+ labels: ['shortest distance (km)', 'km saved', 'shortest from station 2 (km)'], tolerance: 0.01 },
+ [['shortest distance (km)'], ['km saved'], ['shortest from station 2 (km)']], {
  /* The direct road 1–6 is always 3 to 12 km longer than the shortest route that avoids it. */
  draw: R => { const base = HAUL.filter(e => !(e[0] === 1 && e[1] === 6)), wb = base.map(() => R.int(1, 12)), best = dijkstra(6, base, wb, 1).d[6], extra = R.int(3, 12);
-  let k = 0; return { w: HAUL.map(e => e[0] === 1 && e[1] === 6 ? best + extra : wb[k++]), r: R.int(2, 8) }; },
- build: ({ w, r }) => { const { d, prev } = dijkstra(6, HAUL, w, 1), direct = w[2], route = routeTo(prev, 1, 6), saved = direct - d[6], litres = saved * r;
+  let k = 0; return { w: HAUL.map(e => e[0] === 1 && e[1] === 6 ? best + extra : wb[k++]) }; },
+ build: ({ w }) => { const { d, prev } = dijkstra(6, HAUL, w, 1), direct = w[2], route = routeTo(prev, 1, 6), saved = direct - d[6], two = dijkstra(6, HAUL, w, 2), route2 = routeTo(two.prev, 2, 6);
   return {
-  prompt: `A hauler drives from station 1 to station 6 on Dispatch’s road map of six stations. The two-way roads and their lengths in km are ${weightList(HAUL, w)}. Enter the shortest driving distance from station 1 to station 6, in km. The hauler could instead take the direct road 1–6. Enter how many km the shortest route saves compared with the direct road. The hauler burns ${plural(r, 'litre', 'litres')} of fuel per km: enter the litres saved by taking the shortest route.`,
-  answer: [d[6], saved, litres],
-  hints: ['Dijkstra’s algorithm: settle the station with the smallest distance so far, then check whether going through it shortens the distance to each of its neighbours. Repeat until station 6 is settled.', 'Km saved is the length of the direct road minus the shortest distance. Litres saved is the km saved times the litres burned per km.'],
-  solution: `Dijkstra’s algorithm gives a shortest distance of ${n(d[6])} km to station 6, along ${arrows(route)}. The direct road 1–6 is ${n(direct)} km, so the shortest route saves ${n(direct)} − ${n(d[6])} = ${n(saved)} km. At ${n(r)} litres per km that is ${n(saved)} × ${n(r)} = ${n(litres)} litres.`,
+  prompt: `A hauler drives from station 1 to station 6 on Dispatch’s road map of six stations. The two-way roads and their lengths in km are ${weightList(HAUL, w)}. Enter the shortest driving distance from station 1 to station 6, in km. The hauler could instead take the direct road 1–6. Enter how many km the shortest route saves compared with the direct road. A second hauler starts at station 2: enter the shortest driving distance from station 2 to station 6, in km.`,
+  answer: [d[6], saved, two.d[6]],
+  hints: ['Dijkstra’s algorithm: settle the station with the smallest distance so far, then check whether going through it shortens the distance to each of its neighbours. Repeat until station 6 is settled.', 'Km saved is the length of the direct road minus the shortest distance. For the second hauler, run the algorithm again from station 2: its best route need not follow the first one.'],
+  solution: `Dijkstra’s algorithm gives a shortest distance of ${n(d[6])} km to station 6, along ${arrows(route)}. The direct road 1–6 is ${n(direct)} km, so the shortest route saves ${n(direct)} − ${n(d[6])} = ${n(saved)} km. Run again from station 2, the algorithm gives ${n(two.d[6])} km, along ${arrows(route2)}.`,
   guidance: [
    { prompt: 'Run Dijkstra’s algorithm from station 1, settling the nearest station each time. What is the shortest distance from station 1 to station 6?', answer: [d[6]], explanation: `The shortest route is ${arrows(route)}, ${n(d[6])} km.` },
    { prompt: `The direct road 1–6 is ${n(direct)} km. How many km does the shortest route save?`, answer: [saved], explanation: `${n(direct)} − ${n(d[6])} = ${n(saved)} km.` },
-   { prompt: `The hauler burns ${n(r)} litres per km and saves ${n(saved)} km. How many litres does that save?`, answer: [litres], explanation: `${n(saved)} × ${n(r)} = ${n(litres)} litres.` }
+   { prompt: 'Now start Dijkstra’s algorithm at station 2. What is the shortest distance from station 2 to station 6?', answer: [two.d[6]], explanation: `The shortest route is ${arrows(route2)}, ${n(two.d[6])} km.` }
   ] }; }
 });
 
@@ -343,21 +343,21 @@ practice({ id: 'q25b', parent: 'q25', kind: 'setting', title: 'Copper tape on a 
 });
 
 practice({ id: 'q25c', parent: 'q25', kind: 'applied', title: 'Room for more wires',
- brief: 'A half-wired controller board still has space on paper, and the shop wants to know how many extra wires the planar limit leaves room for and what budget to set for them.',
- labels: ['most wires (planar)', 'room under the limit', 'budget (credits)'], tolerance: 0.01 },
- [['most wires (planar)'], ['room under the limit'], ['budget (credits)']], {
+ brief: 'A half-wired controller board still has space on paper, and the shop wants to know how many extra wires the planar limit leaves room for and how many regions the flat layout has now.',
+ labels: ['most wires (planar)', 'room under the limit', 'regions now'], tolerance: 0.01 },
+ [['most wires (planar)'], ['room under the limit'], ['regions now']], {
  /* The wires so far are 2 to 12 below the limit, so there is room to add some. */
- draw: R => { const V = R.int(16, 35), tf = R.bool() ? 1 : 0; return { V, tf, E: planarLimit(V, tf) - R.int(2, 12), c: R.int(2, 12) }; },
- build: ({ V, E, tf, c }) => { const face = tf ? 4 : 3, lim = planarLimit(V, tf), spare = lim - E, cost = spare * c;
+ draw: R => { const V = R.int(16, 35), tf = R.bool() ? 1 : 0; return { V, tf, E: planarLimit(V, tf) - R.int(2, 12) }; },
+ build: ({ V, E, tf }) => { const face = tf ? 4 : 3, lim = planarLimit(V, tf), spare = lim - E, F = 2 - V + E;
   return {
-  prompt: `A controller board holds ${n(V)} components with ${n(E)} wires fitted so far, all in one flat layer. Each wire joins two different components, no two wires join the same pair, and the layout is connected.${noTri(tf)} Before planning extra wires, the shop wants to know how much room the planar edge limit leaves. Enter the largest number of wires a planar layout with ${n(V)} components${tf ? ' and no triangles' : ''} can have. Then enter how far the wires fitted so far are below that limit: no more wires than that can ever be added (on a given board fewer may fit). Fitting each wire costs ${plural(c, 'credit', 'credits')}, and the shop sets its budget for that many extra wires: enter the budget in credits.`,
-  answer: [lim, spare, cost],
-  hints: [`In a flat drawing every face has at least ${tf ? 'four edges round it when there are no triangles' : 'three edges round it'}, and each edge borders at most two faces. Put that together with Euler’s formula to get the limit.`, 'The room left is the limit minus the wires already fitted. The budget is that number times the cost of one wire.'],
-  solution: `Every face has at least ${face} edges round it and each edge borders at most two faces, so ${face}F ≤ 2E. With Euler’s formula F = 2 − V + E this gives E ≤ ${tf ? '2V − 4' : '3V − 6'}. For ${n(V)} components the limit is ${tf ? `2 × ${n(V)} − 4` : `3 × ${n(V)} − 6`} = ${n(lim)}. With ${n(E)} wires fitted, the board is ${n(lim)} − ${n(E)} = ${n(spare)} below the limit, so no more than ${n(spare)} wires can ever be added (the limit is a ceiling, and a particular board may not reach it). A budget for ${n(spare)} wires at ${n(c)} credits each is ${n(spare)} × ${n(c)} = ${n(cost)} credits.`,
+  prompt: `A controller board holds ${n(V)} components with ${n(E)} wires fitted so far, all in one flat layer. Each wire joins two different components, no two wires join the same pair, and the layout is connected.${noTri(tf)} Before planning extra wires, the shop wants to know how much room the planar edge limit leaves. Enter the largest number of wires a planar layout with ${n(V)} components${tf ? ' and no triangles' : ''} can have. Then enter how far the wires fitted so far are below that limit: no more wires than that can ever be added (on a given board fewer may fit). Then enter how many regions the flat layout has as it stands, counting the outside region.`,
+  answer: [lim, spare, F],
+  hints: [`In a flat drawing every face has at least ${tf ? 'four edges round it when there are no triangles' : 'three edges round it'}, and each edge borders at most two faces. Put that together with Euler’s formula to get the limit.`, 'The room left is the limit minus the wires already fitted. For the regions of the layout as it stands, use Euler’s formula V − E + F = 2 for a connected flat drawing, counting the outside region.'],
+  solution: `Every face has at least ${face} edges round it and each edge borders at most two faces, so ${face}F ≤ 2E. With Euler’s formula F = 2 − V + E this gives E ≤ ${tf ? '2V − 4' : '3V − 6'}. For ${n(V)} components the limit is ${tf ? `2 × ${n(V)} − 4` : `3 × ${n(V)} − 6`} = ${n(lim)}. With ${n(E)} wires fitted, the board is ${n(lim)} − ${n(E)} = ${n(spare)} below the limit, so no more than ${n(spare)} wires can ever be added (the limit is a ceiling, and a particular board may not reach it). As it stands the layout is connected and flat, so V − E + F = 2 gives F = 2 − ${n(V)} + ${n(E)} = ${n(F)} regions, the outside one included.`,
   guidance: [
    { prompt: `The limit is ${tf ? '2V − 4' : '3V − 6'}. What is it for ${n(V)} components?`, answer: [lim], explanation: `${tf ? `2 × ${n(V)} − 4` : `3 × ${n(V)} − 6`} = ${n(lim)}.` },
    { prompt: `The limit is ${n(lim)} and ${n(E)} wires are fitted. How far below the limit is the board?`, answer: [spare], explanation: `${n(lim)} − ${n(E)} = ${n(spare)}.` },
-   { prompt: `Each wire costs ${plural(c, 'credit', 'credits')} to fit. What budget covers ${n(spare)} wires?`, answer: [cost], explanation: `${n(spare)} × ${n(c)} = ${n(cost)} credits.` }
+   { prompt: `With ${n(V)} components and ${n(E)} wires, how many regions does the flat layout have now, counting the outside region?`, answer: [F], explanation: `V − E + F = 2, so F = 2 − ${n(V)} + ${n(E)} = ${n(F)}.` }
   ] }; }
 });
 
@@ -371,7 +371,7 @@ practice({ id: 'q25d', parent: 'q25', kind: 'challenge', uses: 'q24', title: 'Ch
   const E = Math.max(V, Math.min(top, lim + R.int(-5, 5))); if (!(V === 8 && tf && E === 13)) return { V, F: 2 - V + E, tf }; } },
  build: ({ V, F, tf }) => { const E = V + F - 2, face = tf ? 4 : 3, lim = planarLimit(V, tf), ok = E <= lim ? 1 : 0;
   return {
-  prompt: `A designer reports a flat layout of ${n(V)} components in which the wires cut the board into ${n(F)} regions, counting the outside region as one. The layout is connected, each wire joins two different components, and no two wires join the same pair.${noTri(tf)} Use Euler’s formula to find how many wires the layout has, and enter it. Then enter the largest number of wires a planar layout with ${n(V)} components${tf ? ' and no triangles' : ''} can have. Then enter 1 if the number of wires is within that limit, so the report is not ruled out, or 0 if no such layout can exist.`,
+  prompt: `A designer reports a flat layout of ${n(V)} components in which the wires cut the board into ${n(F)} regions, counting the outside region as one. The layout is connected, each wire joins two different components, and no two wires join the same pair.${noTri(tf)} Enter how many wires the layout has. Then enter the largest number of wires a planar layout with ${n(V)} components${tf ? ' and no triangles' : ''} can have. Then enter 1 if the number of wires is within that limit, so the report is not ruled out, or 0 if no such layout can exist.`,
   answer: [E, lim, ok],
   hints: ['Euler’s formula for a connected plane drawing is V − E + F = 2. Solve it for E, with the components as the vertices and the regions as the faces.', `In a flat drawing every face has at least ${tf ? 'four edges round it when there are no triangles' : 'three edges round it'}, and each edge borders at most two faces. That gives the limit ${tf ? '2V − 4' : '3V − 6'}. A count at or below the limit passes; above it, no such layout exists.`],
   solution: `Euler’s formula V − E + F = 2 gives E = V + F − 2 = ${n(V)} + ${n(F)} − 2 = ${n(E)} wires. Every face has at least ${face} edges round it and each edge borders at most two faces, so ${face}F ≤ 2E, which gives E ≤ ${tf ? '2V − 4' : '3V − 6'}. For ${n(V)} components the limit is ${tf ? `2 × ${n(V)} − 4` : `3 × ${n(V)} − 6`} = ${n(lim)}. ${ok ? `${n(E)} is at most ${n(lim)}, so the report is not ruled out: enter 1.` : `${n(E)} is more than ${n(lim)}, so no such layout can exist: enter 0.`}`,

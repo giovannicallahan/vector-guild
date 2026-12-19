@@ -197,23 +197,23 @@ mk({
 });
 
 mk({
- id: 'q03c', parent: 'q03', kind: 'applied', title: 'Paying the bay inspectors',
- brief: 'Two inspection teams checked the bays and some bays got a double check, and the pay desk wants one total.',
- labels: ['|A ∩ B|', '|A ∪ B|', 'credits'], tolerance: 0.01,
- gl: [['|A ∩ B|'], ['|A ∪ B|'], ['credits']]
+ id: 'q03c', parent: 'q03', kind: 'applied', title: 'Two inspection lists',
+ brief: 'Two inspection teams checked the bays and some bays got a double check, and the pay desk wants to know which bays each list covers.',
+ labels: ['|A ∩ B|', '|A ∪ B|', 'bays on exactly one list'], tolerance: 0.01,
+ gl: [['|A ∩ B|'], ['|A ∪ B|'], ['bays on exactly one list']]
 }, {
- canonical: { A: [3, 8, 11, 15, 22, 30], B: [8, 15, 19, 22, 35], p: 5, q: 3 },
+ canonical: { A: [3, 8, 11, 15, 22, 30], B: [8, 15, 19, 22, 35] },
  draw: R => { const s = R.int(1, 4), a = R.int(2, 5), b = R.int(2, 5), all = distinct(R, s + a + b, 1, 40);
-  return { A: sorted(all.slice(0, s + a)), B: sorted([...all.slice(0, s), ...all.slice(s + a)]), p: R.int(3, 6), q: R.int(2, 4) }; },
- build: ({ A, B, p, q }) => { const inter = A.filter(v => B.includes(v)), newB = B.filter(v => !A.includes(v)), nu = A.length + newB.length, ni = inter.length, pay = p * nu + q * ni; return {
-  prompt: `Team A inspected the bays ${S(A)} and team B inspected ${S(B)}. Each bay that was inspected at all earns ${n(p)} credits, and a bay that both teams inspected earns a further ${n(q)} credits for the double check. Enter |A ∩ B|, then |A ∪ B|, then the total credits earned.`,
-  answer: [ni, nu, pay],
-  hints: ['The double-checked bays are the intersection, and the bays inspected at all are the union. Find both sets first.', 'The union counts a shared bay once, which is what the first rate pays. The double check is paid on the intersection on top of that.'],
-  solution: `${ni === 1 ? `The only bay on both lists is ${n(inter[0])}` : `The bays on both lists are ${and(inter.map(n))}`}, so |A ∩ B| = ${n(ni)}. Team A has ${n(A.length)} bays and team B adds ${n(newB.length)} that A lacks, so |A ∪ B| = ${n(A.length)} + ${n(newB.length)} = ${n(nu)}. Credits: ${n(nu)} × ${n(p)} + ${n(ni)} × ${n(q)} = ${n(p * nu)} + ${n(q * ni)} = ${n(pay)}.`,
+  return { A: sorted(all.slice(0, s + a)), B: sorted([...all.slice(0, s), ...all.slice(s + a)]) }; },
+ build: ({ A, B }) => { const inter = A.filter(v => B.includes(v)), newB = B.filter(v => !A.includes(v)), onlyA = A.filter(v => !B.includes(v)), nu = A.length + newB.length, ni = inter.length, one = nu - ni; return {
+  prompt: `Team A inspected the bays ${S(A)} and team B inspected ${S(B)}. A bay that both teams inspected got a double check; a bay on only one list was checked once. Enter |A ∩ B|, then |A ∪ B|, then how many bays are on exactly one of the two lists.`,
+  answer: [ni, nu, one],
+  hints: ['The double-checked bays are the intersection, and the bays inspected at all are the union. Find both sets first.', 'A bay on exactly one list is in the union but not in the intersection.'],
+  solution: `${ni === 1 ? `The only bay on both lists is ${n(inter[0])}` : `The bays on both lists are ${and(inter.map(n))}`}, so |A ∩ B| = ${n(ni)}. Team A has ${n(A.length)} bays and team B adds ${n(newB.length)} that A lacks, so |A ∪ B| = ${n(A.length)} + ${n(newB.length)} = ${n(nu)}. The bays on exactly one list are ${and([...onlyA, ...newB].sort((x, y) => x - y).map(n))}: the union without the intersection, ${n(nu)} − ${n(ni)} = ${n(one)}.`,
   guidance: [
    { prompt: 'Which bays did both teams inspect? Enter how many there are.', answer: [ni], explanation: `${and(inter.map(n))} ${ni === 1 ? 'was' : 'were'} on both lists, so |A ∩ B| = ${n(ni)}.` },
    { prompt: `Team A inspected ${n(A.length)} bays. How many bays did team B inspect that A did not, and so what is |A ∪ B|? Enter |A ∪ B|.`, answer: [nu], explanation: `Team B added ${n(newB.length)} new bays, so |A ∪ B| = ${n(A.length)} + ${n(newB.length)} = ${n(nu)}.` },
-   { prompt: `${n(nu)} bays earn ${n(p)} credits each, and ${n(ni)} of them earn ${n(q)} credits more. What is the total?`, answer: [pay], explanation: `${n(nu)} × ${n(p)} = ${n(p * nu)}, and ${n(ni)} × ${n(q)} = ${n(q * ni)}, so the total is ${n(pay)} credits.` }
+   { prompt: 'How many bays are in the union but not in the intersection, that is, on exactly one list?', answer: [one], explanation: `${n(nu)} − ${n(ni)} = ${n(one)}.` }
   ] }; }
 });
 

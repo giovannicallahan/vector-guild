@@ -15,7 +15,10 @@ window.VGSave = (() => {
   const newSeed = () => Number.isInteger(window.VG_SEED) ? window.VG_SEED : 1 + Math.floor(Math.random() * 2147483646);
   function storage() { try { return window.localStorage || null; } catch (e) { return null; } }
   function readRaw(key) { try { const s = storage(); return s ? s.getItem(key) : null; } catch (e) { return null; } }
-  function write(data) { try { const s = storage(); if (!s) return false; s.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; } }
+  function write(data) {
+    parsedRaw = parsed = null;
+    try { const s = storage(); if (!s) return false; s.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+  }
   const isV2 = o => isObject(o) && o.v === 2 && isObject(o.realms) && Object.values(o.realms).every(isObject);
   const isV1 = o => isObject(o) && o.v === undefined && Array.isArray(o.solved) && Array.isArray(o.tools);
   /* A backup is only restored when every slice has the two lists a realm page needs to accept it (the same
@@ -42,6 +45,8 @@ window.VGSave = (() => {
     if (isObject(d.seen)) for (const [id, n] of Object.entries(d.seen).filter(e => safeKey(e[0]) && dayNo(e[1]) !== null).sort((x, y) => y[1] - x[1]).slice(0, 400)) seen[id] = n;
     const out = Object.assign(d, { day, streak, best: Math.max(count(d.best), streak), paid: unique(d.paid, n => Number.isInteger(n) && n > 0).sort((x, y) => x - y), seen });
     const at = isObject(d.at) && dayNo(d.at.day) !== null && (day === null || d.at.day > day) && Number.isInteger(d.at.n) && d.at.n > 0 && d.at.n < 100 ? { day: d.at.day, n: d.at.n } : null;
+    /* right (4.4): how many of the problems done so far were answered right; daily review pays per right answer. */
+    if (at && Number.isInteger(d.at.right) && d.at.right >= 0) at.right = Math.min(d.at.right, at.n);
     if (at) out.at = at; else delete out.at;
     return out;
   }
@@ -78,10 +83,16 @@ window.VGSave = (() => {
   }
   function fromV1(o) { return { v: 2, seed: validSeed(o.seed) ? o.seed : 0, intro: false, realms: { la: sliceFromV1(o) } }; }
   const fresh = () => ({ v: 2, seed: newSeed(), intro: false, realms: {} });
-  /* The stored v2 object, or null when there is none or it cannot be read. */
+  /* The stored v2 object, or null when there is none or it cannot be read.
+     Speed (4.4): the home page asks for slices a few hundred times per refresh. The text read from storage is
+     compared with the text parsed last time, and only parsed again when it differs, so another tab's or page's
+     write is still seen at once, while an unchanged save is parsed once. The cache is also dropped on a write and
+     on the storage event. Callers get copies (realm, meta, exportAll), never the cached object itself. */
+  let parsedRaw = null, parsed = null;
   function stored() {
-    const raw = readRaw(KEY); if (raw === null) return null;
-    try { const o = JSON.parse(raw); if (isV2(o)) return tidyV2(o); } catch (e) { /* fall through */ }
+    const raw = readRaw(KEY); if (raw === null) { parsedRaw = parsed = null; return null; }
+    if (raw === parsedRaw && parsed) return parsed;
+    try { const o = JSON.parse(raw); if (isV2(o)) { parsedRaw = raw; parsed = tidyV2(o); return parsed; } } catch (e) { /* fall through */ }
     /* Keep an unreadable entry aside instead of losing it when a new save is written. */
     try { const s = storage(); if (s && s.getItem(KEY + '-unreadable') === null) s.setItem(KEY + '-unreadable', raw); } catch (e) { /* ignore */ }
     return null;
@@ -102,7 +113,12 @@ window.VGSave = (() => {
   function current() { const s = stored(); if (s) { cache = s; return s; } return cache || (load(), cache); }
   function realm(id) { const d = current(); return Object.prototype.hasOwnProperty.call(d.realms, id) ? clone(d.realms[id]) : null; }
   /* Writes one realm's slice and leaves every other realm untouched. Returns false if it could not be stored. */
-  function putRealm(id, slice) { const d = current(); d.realms[id] = clone(slice); cache = d; return write(d); }
+  function putRealm(id, slice) {
+    const d = current(); d.realms[id] = clone(slice); cache = d;
+    const ok = write(d);
+    if (ok && isObject(slice) && Array.isArray(slice.solved) && slice.solved.length) askPersist();
+    return ok;
+  }
   /* The seed that decides a realm's numbers: its own override when it has one, else the global seed. */
   function seed(id) { const d = current(); return id !== undefined && d.seeds && Object.prototype.hasOwnProperty.call(d.seeds, id) && validSeed(d.seeds[id]) ? d.seeds[id] : d.seed; }
   const totalXp = () => Object.values(current().realms).reduce((n, s) => n + (Number.isFinite(s && s.xp) ? s.xp : 0), 0);
@@ -146,5 +162,54 @@ window.VGSave = (() => {
   function reset(id) { const d = current(); delete d.realms[id]; if (d.meta && d.meta.resume && d.meta.resume.realm === id) delete d.meta.resume; if (d.seeds) { delete d.seeds[id]; if (!Object.keys(d.seeds).length) delete d.seeds; } cache = d; return write(d); }
   /* Everything goes, including the seed, the intro flag and the collection. The 1.x entry is still left alone. */
   function resetAll() { const d = fresh(); cache = d; return write(d); }
-  return { KEY, V1_KEY, load, realm, putRealm, seed, totalXp, introSeen, setIntroSeen, meta, putMeta, exportAll, importAny, reset, resetAll };
+  /* Missions solved over every realm (distinct ids per realm), for the backup reminder. */
+  function totalSolved() {
+    let n = 0;
+    for (const s of Object.values(current().realms)) if (isObject(s) && Array.isArray(s.solved)) n += new Set(s.solved.filter(isText)).size;
+    return n;
+  }
+  /* Backup reminder (4.4): meta.backup = { last: <ms of the last export>, solvesSince: <solves since then>, at:
+     <missions solved at that export> }. markBackup() is called when a backup file is made (home page or realm
+     page); backupInfo() works the count out from today's totals, so solves on any page are counted without each
+     page having to remember them. A save with no backup counts every solve.
+     A backup written without `at` (a page that only stores { last, solvesSince }) is anchored the first time it is
+     read here: at = today's total minus solvesSince, stored once, so every later solve is counted from then on. */
+  const BACKUP_SOLVES = 15, BACKUP_DAYS = 7, DAY_MS = 86400000;
+  function backupInfo(now) {
+    const t = Number.isFinite(now) ? now : Date.now(), b = isObject(current().meta) && isObject(current().meta.backup) ? current().meta.backup : null;
+    const last = b && Number.isFinite(b.last) && b.last > 0 ? b.last : 0, total = totalSolved();
+    let at = last && Number.isInteger(b.at) && b.at >= 0 ? b.at : null;
+    if (last && at === null) {
+      at = Math.max(0, total - count(b.solvesSince));
+      const d = current(), m = tidyMeta(d.meta);
+      m.backup = Object.assign({}, m.backup, { at });
+      d.meta = m; cache = d; write(d); /* if it cannot be stored, this read still uses the anchor */
+    }
+    const since = !last ? total : Math.max(0, total - at);
+    return { last, solvesSince: since, due: since >= BACKUP_SOLVES && (!last || t - last > BACKUP_DAYS * DAY_MS) };
+  }
+  function markBackup(now) {
+    const d = current(), m = tidyMeta(d.meta);
+    m.backup = { last: Number.isFinite(now) ? now : Date.now(), solvesSince: 0, at: totalSolved() };
+    d.meta = m; cache = d; return write(d);
+  }
+  /* Asks the browser once to keep this site's storage when space runs low (web only; the Android app keeps its own
+     files). Called after a solve is stored. Asked at most once per device: the answer is remembered on its own key. */
+  const PERSIST_KEY = 'mathcosmos-persist-asked';
+  function askPersist() {
+    try {
+      const nav = window.navigator, st = nav && nav.storage, s = storage();
+      if (!st || typeof st.persist !== 'function' || !s || s.getItem(PERSIST_KEY)) return false;
+      if (window.location && window.location.protocol === 'file:') return false;
+      s.setItem(PERSIST_KEY, '1');
+      const go = () => { try { const p = st.persist(); if (p && typeof p.then === 'function') p.then(null, () => {}); } catch (e) { /* ignore */ } };
+      const asked = typeof st.persisted === 'function' ? st.persisted() : null;
+      if (asked && typeof asked.then === 'function') asked.then(on => { if (!on) go(); }, go); else go();
+      return true;
+    } catch (e) { return false; }
+  }
+  function forget() { parsedRaw = parsed = null; }
+  if (typeof window.addEventListener === 'function') window.addEventListener('storage', e => { if (!e || !e.key || e.key === KEY) forget(); });
+  return { KEY, V1_KEY, load, realm, putRealm, seed, totalXp, introSeen, setIntroSeen, meta, putMeta, exportAll, importAny, reset, resetAll,
+    totalSolved, backupInfo, markBackup, askPersist, forget };
 })();

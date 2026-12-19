@@ -206,7 +206,7 @@ mk({
  build: ({ f, a, b }) => {
   const X = ext(f, a, b, 'F'), count = X.max - X.min + 1;
   return {
-   prompt: `A load sensor is run along a girder. At position x metres, for ${n(a)} ≤ x ≤ ${n(b)}, it reads F(x) = ${X.text}, in load units. The reading changes continuously as the sensor moves, so it passes through every value between its lowest and its highest reading (the intermediate value theorem). Enter the highest reading, then the lowest, then how many whole numbers, negative ones included, the sensor reads at some position on the girder, counting the highest and the lowest readings, which are whole numbers themselves.`,
+   prompt: `A load sensor is run along a girder. At position x metres, for ${n(a)} ≤ x ≤ ${n(b)}, it reads F(x) = ${X.text}, in load units, and the reading changes continuously as the sensor moves. Enter the highest reading, then the lowest, then how many whole numbers, negative ones included, the sensor reads at some position on the girder, counting the highest and the lowest readings, which are whole numbers themselves.`,
    answer: [X.max, X.min, count],
    hints: [
     'F is continuous on a closed interval and is a polynomial, with a derivative everywhere, so its highest and lowest values are each at an end of the girder or at a critical point strictly inside, where F′(x) = 0. Here F′(x) has three zeros, so check each against the two ends.',
@@ -260,37 +260,38 @@ mk({
  }
 });
 
-/* A cable run: clamps to cover [a, b], their cost, and the margin below a strain rating, with Q quadratics. */
+/* A cable run: clamps to cover [a, b] (compactness: a finite subcover), then both extremes of a Q quadratic on the closed run
+   (a continuous function on a compact set reaches its largest and its smallest value). */
 mk({
  id: 'q17c', parent: 'q17', kind: 'applied', title: 'Clamping the cable run',
- brief: 'A cable run between two posts must be fully clamped and checked against its strain rating before the Cable Works orders the parts.',
- labels: ['fewest clamps', 'total clamp cost (credits)', 'margin below the rating'], tolerance: 0.01,
- gl: [['fewest clamps'], ['largest strain'], ['margin below the rating']]
+ brief: 'A cable run between two posts must be fully clamped, and the Cable Works wants the strongest and the weakest pull along it before it orders the parts.',
+ labels: ['fewest clamps', 'largest strain', 'smallest strain'], tolerance: 0.01,
+ gl: [['fewest clamps'], ['largest strain'], ['smallest strain']]
 }, {
- canonical: { a: -1, b: 6, L10: 20, cost: 12, T: 14, f: { kind: 'Q', s: -3, h: 2, c: 10 } },
+ canonical: { a: -1, b: 6, L10: 20, f: { kind: 'Q', s: -3, h: 2, c: 10 } },
  draw: R => {
-  const canon = { a: -1, b: 6, L10: 20, cost: 12, T: 14, f: { kind: 'Q', s: -3, h: 2, c: 10 } };
+  const canon = { a: -1, b: 6, L10: 20, f: { kind: 'Q', s: -3, h: 2, c: 10 } };
   for (let i = 0; i < 1000; i++) {
    const a = R.int(-4, 0), b = R.int(2, 7); if (b - a < 3) continue;
-   const p = { a, b, L10: R.pick([15, 20, 25, 30]), cost: R.int(5, 20), T: R.int(10, 60), f: drawFam(R, 'Q') };
+   const p = { a, b, L10: R.pick([15, 20, 25, 30]), f: drawFam(R, 'Q') };
    if (!same(p, canon)) return p;
   }
   return canon;
  },
- build: ({ a, b, L10, cost, T, f }) => {
-  const C = coverInfo(a, b, L10), X = ext(f, a, b, 'f'), margin = T - X.max;
+ build: ({ a, b, L10, f }) => {
+  const C = coverInfo(a, b, L10), X = ext(f, a, b, 'f');
   return {
-   prompt: `A cable run goes from post x = ${n(a)} to post x = ${n(b)}, in metres. Each clamp grips an open interval ${n(C.L)} metres long, which may reach past either end of the run, and costs ${n(cost)} credits. The strain along the run is f(x) = ${X.text} for ${n(a)} ≤ x ≤ ${n(b)}, and the cable is rated for a strain of at most ${n(T)}. Enter the fewest clamps that cover [${n(a)}, ${n(b)}], then the total cost of those clamps in credits, then the margin: ${n(T)} minus the largest strain on the run (a negative number if the largest strain is over the rating).`,
-   answer: [C.k, C.k * cost, margin],
+   prompt: `A cable run goes from post x = ${n(a)} to post x = ${n(b)}, in metres. Each clamp grips an open interval ${n(C.L)} metres long, which may reach past either end of the run. The strain along the run is f(x) = ${X.text} for ${n(a)} ≤ x ≤ ${n(b)}. Enter the fewest clamps that cover [${n(a)}, ${n(b)}], then the largest strain anywhere on the run, then the smallest strain anywhere on the run.`,
+   answer: [C.k, X.max, X.min],
    hints: [
-    'Open clamps must overlap, so together their lengths have to add up to more than the length of the run, not just to the length itself. The total cost is the number of clamps times the cost of one.',
-    'f is a polynomial, so it is continuous and has a derivative everywhere. Its largest strain on a closed interval is at an end point or at a critical point strictly inside, where f′(x) = 0. Subtract it from the rating.'
+    'Open clamps must overlap, so together their lengths have to add up to more than the length of the run, not just to the length itself.',
+    'The run [a, b] is closed and bounded, so it is compact, and f is continuous, so f reaches both a largest and a smallest value on it. Each sits at an end point or at a critical point strictly inside, where f′(x) = 0: compare f at all of them.'
    ],
-   solution: `The run is ${n(C.D)} metres long; ${C.txt.replace(/piece/g, 'clamp')}, so ${n(C.k)} clamps are needed and they cost ${n(C.k)} × ${n(cost)} = ${n(C.k * cost)} credits. Next f′(x) = ${X.dtext}, which is 0 at ${X.critTxt}. ${X.insideTxt} Comparing ${X.valTxt}, the largest strain is ${n(X.max)}. The margin is ${n(T)} − ${par(X.max)} = ${n(margin)}.`,
+   solution: `The run is ${n(C.D)} metres long; ${C.txt.replace(/piece/g, 'clamp')}, so ${n(C.k)} clamps are needed. The run is compact and f is continuous, so f has a largest and a smallest value on it, each at an end point or a critical point. f′(x) = ${X.dtext}, which is 0 at ${X.critTxt}. ${X.insideTxt} Comparing ${X.valTxt}, the largest strain is ${n(X.max)} and the smallest is ${n(X.min)}.`,
    guidance: [
     { prompt: `How many open clamps of ${n(C.L)} metres are needed to cover [${n(a)}, ${n(b)}]?`, answer: [C.k], explanation: `The run is ${n(C.D)} metres long; ${C.txt.replace(/piece/g, 'clamp')}.` },
     { prompt: `f′(x) = ${X.dtext}. Compare f at the two end points and at each point where f′(x) = 0 that lies strictly between ${n(a)} and ${n(b)}. What is the largest strain?`, answer: [X.max], explanation: `f′(x) = 0 at ${X.critTxt}. ${X.insideTxt} The values are ${X.valTxt}, so the largest strain is ${n(X.max)}.` },
-    { prompt: `The rating is ${n(T)} and the largest strain is ${n(X.max)}. What is the margin, the rating minus the largest strain?`, answer: [margin], explanation: `${n(T)} − ${par(X.max)} = ${n(margin)}.` }
+    { prompt: `From the same values, ${X.valTxt}, what is the smallest strain?`, answer: [X.min], explanation: `The smallest of those values is ${n(X.min)}. A continuous function on a closed, bounded interval reaches it somewhere, just as it reaches its largest value.` }
    ] };
  }
 });
@@ -367,26 +368,26 @@ mk({
 /* A batch of cushion panels: studs for the corner points, thread for the seams and binding for the unsewn edges. */
 mk({
  id: 'q18c', parent: 'q18', kind: 'applied', title: 'Cushion panels for the lounge',
- brief: 'The crew lounge needs a batch of identical cushion panels, and the Fabric Bay must order studs, thread and binding for the whole batch.',
- labels: ['total studs', 'total thread and binding cost (credits)'], tolerance: 0.01,
- gl: [['corner points per panel'], ['seams per panel'], ['cost of one panel (credits)']]
+ brief: 'The crew lounge needs a batch of identical cushion panels, and the Fabric Bay must count the studs and the finished edges before it starts sewing.',
+ labels: ['total studs', 'edges on one finished panel'], tolerance: 0.01,
+ gl: [['corner points per panel'], ['seams per panel'], ['edges on one finished panel']]
 }, {
- canonical: { w: [[0, 1], [1, 1], [0, -1], [2, 1]], m: 6, c1: 6, c2: 4 },
- draw: R => ({ w: drawSquareWord(R, [[0, 1], [1, 1], [0, -1], [2, 1]]), m: R.int(3, 12), c1: R.int(3, 9), c2: R.int(2, 8) }),
- build: ({ w, m, c1, c2 }) => {
-  const g = glue(w, true), word = w.map(e => lab(e)).join(' '), one = g.seams * c1 + g.free * c2;
+ canonical: { w: [[0, 1], [1, 1], [0, -1], [2, 1]], m: 6 },
+ draw: R => ({ w: drawSquareWord(R, [[0, 1], [1, 1], [0, -1], [2, 1]]), m: R.int(3, 12) }),
+ build: ({ w, m }) => {
+  const g = glue(w, true), word = w.map(e => lab(e)).join(' '), E = g.seams + g.free;
   return {
-   prompt: `The Fabric Bay is sewing ${n(m)} identical square cushion panels for the crew lounge. On each panel the 4 edges carry labels, read clockwise from the top-left corner (the top edge, then the right, the bottom and the left): ${word}. A letter alone means that edge’s arrow points clockwise round the square; a letter with ⁻¹ means it points anticlockwise. Each pair of edges that share a letter is sewn into one seam, arrow on arrow, and an edge whose letter appears only once stays unsewn. A seam costs ${n(c1)} credits of thread and an unsewn edge costs ${n(c2)} credits of binding. Every distinct corner point of a finished panel gets one stud, and corners that the sewing joins together count as one point. Enter the total number of studs on all ${n(m)} panels, then the total cost of thread and binding for all of them, in credits.`,
-   answer: [m * g.V, m * one],
+   prompt: `The Fabric Bay is sewing ${n(m)} identical square cushion panels for the crew lounge. On each panel the 4 edges carry labels, read clockwise from the top-left corner (the top edge, then the right, the bottom and the left): ${word}. A letter alone means that edge’s arrow points clockwise round the square; a letter with ⁻¹ means it points anticlockwise. Each pair of edges that share a letter is sewn into one seam, arrow on arrow, and an edge whose letter appears only once stays unsewn. Every distinct corner point of a finished panel gets one stud, and corners that the sewing joins together count as one point. Enter the total number of studs on all ${n(m)} panels, then the number of distinct edges on one finished panel, where the two edges sewn into a seam count as one edge.`,
+   answer: [m * g.V, E],
    hints: [
-    'Sewing arrow on arrow joins the two tails and the two heads. Find which corners each seam joins, then group the corners that are joined through any chain of seams.',
-    'Work out the cost of one panel first: thread for each seam and binding for each unsewn edge. Then multiply both the studs and the cost by the number of panels.'
+    'Sewing arrow on arrow joins the two tails and the two heads. Find which corners each seam joins, then group the corners that are joined through any chain of seams. Each group is one point and gets one stud.',
+    'Gluing identifies edges as well as corners: the two edges of a seam become one edge of the finished surface, and an unsewn edge stays an edge of its own.'
    ],
-   solution: `${g.sewn} The corners fall into ${pl(g.V, 'group')}: ${g.groupTxt}, so one panel has ${pl(g.V, 'corner point')} and needs ${pl(g.V, 'stud')}. It has ${pl(g.seams, 'seam')} and ${pl(g.free, 'unsewn edge')}, so its thread and binding cost ${n(g.seams)} × ${n(c1)} + ${n(g.free)} × ${n(c2)} = ${n(one)} credits. For ${n(m)} panels that is ${n(m)} × ${n(g.V)} = ${n(m * g.V)} studs and ${n(m)} × ${n(one)} = ${n(m * one)} credits.`,
+   solution: `${g.sewn} The corners fall into ${pl(g.V, 'group')}: ${g.groupTxt}, so one panel has ${pl(g.V, 'corner point')} and needs ${pl(g.V, 'stud')}; ${n(m)} panels need ${n(m)} × ${n(g.V)} = ${n(m * g.V)} studs. One panel has ${pl(g.seams, 'seam')}, each one edge after sewing, and ${pl(g.free, 'unsewn edge')}, so it has ${n(g.seams)} + ${n(g.free)} = ${pl(E, 'distinct edge')}.`,
    guidance: [
     { prompt: `How many distinct corner points does one finished panel have, once the seams of ${word} have joined their corners?`, answer: [g.V], explanation: `${g.sewn} The groups are ${g.groupTxt}: ${pl(g.V, 'point')}.` },
     { prompt: `How many seams does one panel have? A seam is a pair of edges that share a letter.`, answer: [g.seams], explanation: `The word ${word} has ${pl(g.seams, 'pair')} of edges sharing a letter, so ${pl(g.seams, 'seam')}, and the other ${pl(g.free, 'edge')} stay${g.free === 1 ? 's' : ''} unsewn.` },
-    { prompt: `One seam costs ${n(c1)} credits and one unsewn edge costs ${n(c2)} credits. What do the thread and binding for one panel cost, in credits?`, answer: [one], explanation: `${pl(g.seams, 'seam')} and ${pl(g.free, 'unsewn edge')}: ${n(g.seams)} × ${n(c1)} + ${n(g.free)} × ${n(c2)} = ${n(one)} credits.` }
+    { prompt: `Each seam is one edge of the finished panel, and each unsewn edge is one edge too. How many distinct edges does one finished panel have?`, answer: [E], explanation: `${pl(g.seams, 'seam')} and ${pl(g.free, 'unsewn edge')}: ${n(g.seams)} + ${n(g.free)} = ${n(E)}.` }
    ] };
  }
 });
@@ -478,27 +479,28 @@ mk({
 mk({
  id: 'q19c', parent: 'q19', kind: 'applied', title: 'Edging the panel rack',
  brief: 'The Fabric Bay rack holds panels of several shapes, and every edge circle of every panel has to be bound before it is used.',
- labels: ['boundary circles on the rack', 'panels that are not orientable', 'total cost of edging strips (credits)'], tolerance: 0.01,
- gl: [['boundary circles on the rack'], ['panels that are not orientable']]
+ labels: ['boundary circles on the rack', 'panels that are not orientable', 'panels with exactly one boundary circle'], tolerance: 0.01,
+ gl: [['boundary circles on the rack'], ['panels that are not orientable'], ['panels with exactly one boundary circle']]
 }, {
- canonical: { d: 2, y: 3, m: 2, t: 4, c: 7 },
+ canonical: { d: 2, y: 3, m: 2, t: 4 },
  draw: R => {
-  for (let i = 0; i < 1000; i++) { const p = { d: R.int(1, 5), y: R.int(1, 5), m: R.int(1, 5), t: R.int(1, 5), c: R.int(3, 12) }; if (!same(p, { d: 2, y: 3, m: 2, t: 4, c: 7 })) return p; }
-  return { d: 2, y: 3, m: 2, t: 4, c: 7 };
+  for (let i = 0; i < 1000; i++) { const p = { d: R.int(1, 5), y: R.int(1, 5), m: R.int(1, 5), t: R.int(1, 5) }; if (!same(p, { d: 2, y: 3, m: 2, t: 4 })) return p; }
+  return { d: 2, y: 3, m: 2, t: 4 };
  },
- build: ({ d, y, m, t, c }) => {
-  const total = d + 2 * y + m + 3 * t, cost = total * c;
+ build: ({ d, y, m, t }) => {
+  const total = d + 2 * y + m + 3 * t, one = d + m;
   return {
-   prompt: `The Fabric Bay rack holds flat panels that still have to be edged: ${pl(d, 'disc')}, ${pl(y, 'cylinder')}, ${pl(m, 'Möbius strip')} and ${pl(t, 'pair of trousers', 'pairs of trousers')} (a pair of trousers is a disc with two smaller discs cut out of it). A boundary circle is a loop of edge where a panel stops. Every boundary circle of every panel needs one edging strip, and each strip costs ${n(c)} credits. Enter the total number of boundary circles on the rack, then how many of the panels are not orientable, then the total cost of the edging strips in credits.`,
-   answer: [total, m, cost],
+   prompt: `The Fabric Bay rack holds flat panels that still have to be edged: ${pl(d, 'disc')}, ${pl(y, 'cylinder')}, ${pl(m, 'Möbius strip')} and ${pl(t, 'pair of trousers', 'pairs of trousers')} (a pair of trousers is a disc with two smaller discs cut out of it). A boundary circle is a loop of edge where a panel stops, and every boundary circle of every panel needs one edging strip. Enter the total number of boundary circles on the rack, then how many of the panels are not orientable, then how many of the panels have exactly one boundary circle.`,
+   answer: [total, m, one],
    hints: [
     'Each kind of panel has its own number of boundary circles. Multiply it by how many panels of that kind there are, and add the four results.',
-    'A panel is not orientable when it contains a Möbius strip. Only one of these four kinds does. The cost is the number of strips times the cost of one.'
+    'A panel is not orientable when it contains a Möbius strip. Only one of these four kinds does. Then look again at the circle counts: two different kinds share the count 1, and only one of them is orientable.'
    ],
-   solution: `A disc has 1 boundary circle, a cylinder 2, a Möbius strip 1 and a pair of trousers 3. So the rack has ${n(d)} × 1 + ${n(y)} × 2 + ${n(m)} × 1 + ${n(t)} × 3 = ${n(total)} boundary circles. Only the Möbius strips contain a Möbius strip, so ${pl(m, 'panel is', 'panels are')} not orientable. The strips cost ${n(total)} × ${n(c)} = ${n(cost)} credits.`,
+   solution: `A disc has 1 boundary circle, a cylinder 2, a Möbius strip 1 (its edge runs round twice before it closes up) and a pair of trousers 3. So the rack has ${n(d)} × 1 + ${n(y)} × 2 + ${n(m)} × 1 + ${n(t)} × 3 = ${n(total)} boundary circles. Only the Möbius strips contain a Möbius strip, so ${pl(m, 'panel is', 'panels are')} not orientable. The discs and the Möbius strips both have exactly one boundary circle, so ${n(d)} + ${n(m)} = ${pl(one, 'panel has', 'panels have')} one: counting edges alone cannot tell a disc from a Möbius strip, but orientability can.`,
    guidance: [
     { prompt: `A disc has 1 boundary circle, a cylinder 2, a Möbius strip 1 and a pair of trousers 3. How many boundary circles are there on the whole rack?`, answer: [total], explanation: `${n(d)} × 1 + ${n(y)} × 2 + ${n(m)} × 1 + ${n(t)} × 3 = ${n(total)}.` },
-    { prompt: `How many of the panels on the rack are not orientable, that is, contain a Möbius strip?`, answer: [m], explanation: `Only the Möbius strips do, so ${n(m)} of the panels.` }
+    { prompt: `How many of the panels on the rack are not orientable, that is, contain a Möbius strip?`, answer: [m], explanation: `Only the Möbius strips do, so ${n(m)} of the panels.` },
+    { prompt: `Which two kinds of panel have exactly one boundary circle, and how many such panels are on the rack?`, answer: [one], explanation: `The discs and the Möbius strips: ${n(d)} + ${n(m)} = ${n(one)}.` }
    ] };
  }
 });
@@ -595,37 +597,43 @@ const PARTS = [
 ];
 mk({
  id: 'q20c', parent: 'q20', kind: 'applied', title: 'Joints, struts or panels',
- brief: 'A frame has been surveyed with one of its counts lost, and the Fabric Bay must recover it from the shape and price the parts.',
- labels: ['missing count', 'cost of those parts (credits)'], tolerance: 0.01,
- gl: [['V − E + F'], ['missing count'], ['cost (credits)']]
+ brief: 'A frame has been surveyed with one of its counts lost, and the Fabric Bay must recover it from the shape, then plan a second frame of another shape.',
+ labels: ['missing count', 'panels in the second frame'], tolerance: 0.01,
+ gl: [['V − E + F'], ['missing count'], ['panels in the second frame']]
 }, {
- /* surf indexes SURFS, miss indexes PARTS (0 = V, 1 = E, 2 = F). V, E, F always satisfy V − E + F = the surface's number. */
- canonical: { surf: 0, miss: 2, V: 12, E: 30, F: 20, price: 9 },
+ /* surf indexes SURFS, miss indexes PARTS (0 = V, 1 = E, 2 = F). V, E, F always satisfy V − E + F = the surface's number.
+    The second frame is a cell division of the next surface in SURFS, with V2 joints and E2 struts; its panels are
+    F2 = χ₂ − V2 + E2, so the player has to use a different Euler characteristic the second time. */
+ canonical: { surf: 0, miss: 2, V: 12, E: 30, F: 20, V2: 16, E2: 32 },
  draw: R => {
+  const ok = (s, V, E, F) => s < 2 ? !(2 * E < 3 * V || 2 * E < 3 * F) : !(2 * E < 3 * F + 3);
   for (let i = 0; i < 1000; i++) {
    const surf = R.int(0, 2), chi = SURFS[surf].chi, V = R.int(6, 30), F = R.int(5, 30), E = V + F - chi;
-   if (surf < 2 ? (2 * E < 3 * V || 2 * E < 3 * F) : 2 * E < 3 * F + 3) continue;
-   const p = { surf, miss: R.int(0, 2), V, E, F, price: R.int(2, 15) };
-   if (!same(p, { surf: 0, miss: 2, V: 12, E: 30, F: 20, price: 9 })) return p;
+   if (!ok(surf, V, E, F)) continue;
+   const s2 = (surf + 1) % 3, V2 = R.int(6, 30), F2 = R.int(5, 30), E2 = V2 + F2 - SURFS[s2].chi;
+   if (!ok(s2, V2, E2, F2)) continue;
+   const p = { surf, miss: R.int(0, 2), V, E, F, V2, E2 };
+   if (!same(p, { surf: 0, miss: 2, V: 12, E: 30, F: 20, V2: 16, E2: 32 })) return p;
   }
-  return { surf: 0, miss: 2, V: 12, E: 30, F: 20, price: 9 };
+  return { surf: 0, miss: 2, V: 12, E: 30, F: 20, V2: 16, E2: 32 };
  },
- build: ({ surf, miss, V, E, F, price }) => {
-  const S = SURFS[surf], P = PARTS[miss], vals = [V, E, F], x = vals[miss], cost = x * price;
+ build: ({ surf, miss, V, E, F, V2, E2 }) => {
+  const S = SURFS[surf], P = PARTS[miss], vals = [V, E, F], x = vals[miss], s2 = (surf + 1) % 3, S2 = SURFS[s2], F2 = S2.chi - V2 + E2;
+  const NAME = ['a sphere', 'a torus', 'a disc'], SECOND = ['a dome frame, a cell division of a sphere', 'a ring habitat frame, a cell division of a torus', 'a flat hull panel ruled into a cell division of a disc'];
   const known = [0, 1, 2].filter(i => i !== miss).map(i => pl(vals[i], PARTS[i].one, PARTS[i].one === 'corner joint' ? 'corner joints' : undefined));
   const rel = [`V = ${n(S.chi)} + ${n(E)} − ${n(F)}`, `E = V + F − ${n(S.chi)} = ${n(V)} + ${n(F)} − ${n(S.chi)}`, `F = ${n(S.chi)} − V + E = ${n(S.chi)} − ${n(V)} + ${n(E)}`][miss];
   return {
-   prompt: `${S.intro}. The survey recorded ${known[0]} and ${known[1]}, but the count of ${P.nm} was lost. Enter how many ${P.nm} the frame has, then the cost in credits of ${P.nm === 'panels' ? 'cladding' : P.nm === 'struts' ? 'cutting' : 'fitting'} them all, at ${n(price)} credits for each.`,
-   answer: [x, cost],
+   prompt: `${S.intro}. The survey recorded ${known[0]} and ${known[1]}, but the count of ${P.nm} was lost. The Fabric Bay is also building ${SECOND[s2]}, with ${n(V2)} corner joints and ${n(E2)} struts. Enter how many ${P.nm} the first frame has, then how many panels the second frame has.`,
+   answer: [x, F2],
    hints: [
     'Every cell division of the same surface has the same value of V − E + F, the Euler characteristic: 2 for a sphere, 0 for a torus and 1 for a disc.',
-    'Rearrange V − E + F = χ to get the missing count from the other two, then multiply by the price of one.'
+    'Rearrange V − E + F = χ to get the missing count from the other two. The second frame is a different surface, so it has a different χ.'
    ],
-   solution: `For ${['a sphere', 'a torus', 'a disc'][surf]}, V − E + F = ${n(S.chi)}. So ${rel} = ${n(x)}. The cost is ${n(x)} × ${n(price)} = ${n(cost)} credits.`,
+   solution: `For ${NAME[surf]}, V − E + F = ${n(S.chi)}. So ${rel} = ${n(x)}. The second frame is ${NAME[s2]}, where V − E + F = ${n(S2.chi)}, so F = ${n(S2.chi)} − ${n(V2)} + ${n(E2)} = ${n(F2)} panels.`,
    guidance: [
-    { prompt: `What is V − E + F for every cell division of this surface?`, answer: [S.chi], explanation: `For ${['a sphere', 'a torus', 'a disc'][surf]} it is ${n(S.chi)}.` },
+    { prompt: `What is V − E + F for every cell division of this surface?`, answer: [S.chi], explanation: `For ${NAME[surf]} it is ${n(S.chi)}.` },
     { prompt: `Using V − E + F = ${n(S.chi)} and the two counts the survey recorded, how many ${P.nm} does the frame have?`, answer: [x], explanation: `${rel} = ${n(x)}.` },
-    { prompt: `At ${n(price)} credits each, what do all the ${P.nm} cost, in credits?`, answer: [cost], explanation: `${n(x)} × ${n(price)} = ${n(cost)}.` }
+    { prompt: `The second frame is ${NAME[s2]}, where V − E + F = ${n(S2.chi)}. With ${n(V2)} joints and ${n(E2)} struts, how many panels does it have?`, answer: [F2], explanation: `F = ${n(S2.chi)} − ${n(V2)} + ${n(E2)} = ${n(F2)}.` }
    ] };
  }
 });
@@ -645,7 +653,7 @@ mk({
  build: ({ a, b, k }) => {
   const V = a * b, E = 2 * a * b, F = a * b - k, chi = V - E + F;
   return {
-   prompt: `The habitat ring is clad with a flat sheet of tiles, ${n(a)} tiles across and ${n(b)} tiles down. The sheet is sewn left edge to right edge and top edge to bottom edge, so it becomes a torus and the tile edges are a cell division of the torus. The crew then cuts ${pl(k, 'hatch', 'hatches')}, each by removing one whole tile${k === 1 ? '' : '; the tiles removed are far enough apart that no two share an edge or a corner'}. Removing a tile leaves its edges and corners in place. Count V − E + F using only the tiles that are left as faces. Enter the number of faces F left, then the Euler characteristic V − E + F, then the number of boundary circles of the hull (a boundary circle is a closed loop of edge where the surface stops).`,
+   prompt: `The habitat ring is clad with a flat sheet of tiles, ${n(a)} tiles across and ${n(b)} tiles down. The sheet is sewn left edge to right edge and top edge to bottom edge, so it becomes a torus and the tile edges are a cell division of the torus. The crew then cuts ${pl(k, 'hatch', 'hatches')}, each by removing one whole tile${k === 1 ? '' : '; the tiles removed are far enough apart that no two share an edge or a corner'}. Removing a tile leaves its edges and corners in place. Enter the number of faces F left, then the Euler characteristic V − E + F, then the number of boundary circles of the hull (a boundary circle is a closed loop of edge where the surface stops).`,
    answer: [F, chi, k],
    hints: [
     'Start with the whole torus: sewing merges the last column and the last row of points and edges with the first, so count V and E once each. Removing a tile changes only F.',

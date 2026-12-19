@@ -128,49 +128,69 @@ practice({
 });
 
 /* ---- q02 Adding and subtracting ---- */
-/* q02b: money out, then money in (the parent adds first). The subtraction needs a borrow and the addition a carry. */
+/* The q02 lesson adds and then subtracts in one problem. Its practice splits the two skills (onramp-2): q02b only adds
+   and q02c only subtracts, and each starts with the gentle case (no carrying, no borrowing) before the full one.
+   q02d is the challenge with four-digit readings. The parameters of q02b are not named a, b, c: those names would
+   switch on teaching.js's old "money out, then money in" card, which no longer fits. */
+const PLACE = ['ones', 'tens', 'hundreds', 'thousands'];
+/* How many columns of a + b carry (worked from the ones). */
+const carries = (a, b) => { let carry = 0, count = 0; for (let k = 1; k <= Math.max(a, b); k *= 10) { carry = digit(a, k) + digit(b, k) + carry >= 10 ? 1 : 0; count += carry; } return count; };
+/* How many columns of top − bottom borrow (worked from the ones). */
+const borrows = (top, bottom) => { let lent = 0, count = 0; for (let k = 1; k <= top; k *= 10) { lent = digit(top, k) - lent < digit(bottom, k) ? 1 : 0; count += lent; } return count; };
+/* The column working the q02 lesson shows: "ones 6 + 8 = 14, write 4 and carry 1; tens 5 + 7 + 1 = 13, ...". */
+const addCols = (a, b) => { const out = []; let carry = 0;
+ for (let k = 1, i = 0; k <= Math.max(a, b); k *= 10, i++) { const x = digit(a, k), y = digit(b, k), s = x + y + carry;
+  out.push(`${PLACE[i]} ${[x, y].concat(carry ? [1] : []).map(n).join(' + ')} = ${n(s)}${s >= 10 ? `, write ${n(s - 10)} and carry 1` : ''}`); carry = s >= 10 ? 1 : 0; }
+ return out.join('; '); };
+/* "ones 4 is less than 9, so borrow: 14 − 9 = 5; tens are now 2, less than 5, so borrow: 12 − 5 = 7; hundreds are now 3, and 3 − 1 = 2". */
+const subCols = (top, bottom) => { const out = []; let lent = 0;
+ for (let k = 1, i = 0; k <= top; k *= 10, i++) {
+  const x = digit(top, k) - lent, y = digit(bottom, k), now = lent ? `${PLACE[i]} are now ${n(x)}` : '';
+  lent = x < y ? 1 : 0;
+  out.push(lent ? `${now ? now + ',' : `${PLACE[i]} ${n(x)} is`} less than ${n(y)}, so borrow: ${n(x + 10)} − ${n(y)} = ${n(x + 10 - y)}`
+   : `${now ? now + ', and ' : PLACE[i] + ' '}${n(x)} − ${n(y)} = ${n(x - y)}`); }
+ return out.join('; '); };
+
+/* q02b: adding only. The first box adds with no carrying; the second carries in one or two columns. */
 practice({
  id: 'q02b', parent: 'q02', kind: 'setting',
- title: 'Checking the bank balance',
- brief: 'A bill goes out of the account and the wages come in, and the balance has to be right after each.',
- labels: ['balance after the bill', 'balance after the wages'], tolerance: 0.001
-}, [['balance after the bill'], ['balance after the wages']], {
- canonical: { a: 523, b: 187, c: 346 },
- draw: R => until(() => ({ a: R.int(310, 799), b: R.int(115, 289), c: R.int(125, 460) }),
-  ({ a, b, c }) => a % 10 < b % 10 && plainBorrow(a, b) && a - b >= 100 && (a - b) % 10 + c % 10 >= 10 && a - b + c <= 999, { a: 523, b: 187, c: 346 }),
- build: ({ a, b, c }) => { const s = a - b, t = s + c; return {
-  prompt: `Your bank account holds ${n(a)} dollars. A bill of ${n(b)} dollars is paid out of it. Later your wages of ${n(c)} dollars are paid in. Enter the balance after the bill is paid, then the balance after the wages come in.`,
+ title: 'Stocking the library shelves',
+ brief: 'Two boxes of books have arrived for the outpost library, and the shelf count has to be right after each.',
+ labels: ['books after the first box', 'books after the second box'], tolerance: 0.001
+}, [['books after the first box'], ['books after the second box']], {
+ canonical: { x: 342, y: 125, z: 168 },
+ draw: R => until(() => ({ x: R.int(120, 560), y: R.int(111, 333), z: R.int(115, 289) }),
+  ({ x, y, z }) => carries(x, y) === 0 && carries(x + y, z) >= 1 && x + y + z <= 999 && x % 10 && y % 10 && z % 10, { x: 342, y: 125, z: 168 }),
+ build: ({ x, y, z }) => { const s = x + y, t = s + z; return {
+  prompt: `The outpost library has ${n(x)} books on its shelves. A first box brings ${n(y)} more books. Then a second box brings ${n(z)} more. Enter the number of books after the first box is shelved, then the number after the second box.`,
   answer: [s, t],
-  hints: ['Money going out is subtracted and money coming in is added. Line the numbers up on the right, ones under ones.', `First work out ${n(a)} − ${n(b)}. When a top digit is smaller than the digit below it, borrow a ten. Then add ${n(c)} to your result.`],
-  solution: `After the bill: ${n(a)} − ${n(b)} = ${n(s)} dollars. Check: ${n(s)} + ${n(b)} = ${n(a)}. After the wages: ${n(s)} + ${n(c)} = ${n(t)} dollars.`,
+  hints: ['Line the numbers up on the right, ones under ones and tens under tens, and add column by column from the ones. In the first sum no column reaches 10.', `For the second box, add ${n(z)} to your first answer. When a column adds up to 10 or more, write its ones digit and carry the 1 ten to the next column on the left.`],
+  solution: `First box: ${addCols(x, y)}. No column reaches 10, so ${n(x)} + ${n(y)} = ${n(s)} books. Second box: ${addCols(s, z)}. So ${n(s)} + ${n(z)} = ${n(t)} books.`,
   guidance: [
-   { prompt: `The account holds ${n(a)} dollars and ${n(b)} dollars go out. What is ${n(a)} − ${n(b)}?`, answer: [s], explanation: `Subtract column by column from the ones, borrowing when the top digit is smaller: ${n(a)} − ${n(b)} = ${n(s)}. Adding back checks it: ${n(s)} + ${n(b)} = ${n(a)}.` },
-   { prompt: `The balance is ${n(s)} dollars and ${n(c)} dollars come in. What is ${n(s)} + ${n(c)}?`, answer: [t], explanation: `Add column by column from the ones, carrying when a column reaches 10: ${n(s)} + ${n(c)} = ${n(t)}.` }
+   { prompt: `The shelves hold ${n(x)} books and the first box brings ${n(y)}. What is ${n(x)} + ${n(y)}?`, answer: [s], explanation: `Add column by column from the ones: ${addCols(x, y)}. Nothing is carried: ${n(x)} + ${n(y)} = ${n(s)}.` },
+   { prompt: `Now ${n(s)} books are shelved and the second box brings ${n(z)}. What is ${n(s)} + ${n(z)}?`, answer: [t], explanation: `Add column by column from the ones, carrying when a column reaches 10: ${addCols(s, z)}. So ${n(s)} + ${n(z)} = ${n(t)}.` }
   ] }; }
 });
 
-/* q02c: three amounts added, then the total taken from a target. */
+/* q02c: subtracting only. The first subtraction needs no borrowing; the second borrows in one or two columns, never
+   from a 0 (the lesson only borrows from a digit that has something to lend). */
 practice({
  id: 'q02c', parent: 'q02', kind: 'applied',
- title: 'The sponsored walk',
- brief: 'The outpost’s walking club has promised a distance for charity, and the members want to know how far they still have to go.',
- labels: ['km walked so far', 'km still to go'], tolerance: 0.001
-}, [['km after two weeks'], ['km walked so far'], ['km still to go']], {
- canonical: { t: 850, a: 268, b: 187, c: 139 },
- /* The first sum carries, the total does not end in 0 (so the subtraction from a target ending in 0 borrows),
-    and the target ends in 50 (so the borrow comes from a 5, never from a 0) and is at least 60 km above the total. */
- draw: R => until(() => { const a = R.int(120, 260), b = R.int(120, 260), c = R.int(85, 199), s = a + b + c;
-   return { t: 100 * Math.ceil((s + 10 + R.int(0, 150)) / 100) + 50, a, b, c }; },
-  ({ t, a, b, c }) => a % 10 + b % 10 >= 10 && (a + b + c) % 10 !== 0 && a !== b && t <= 950 && t - (a + b + c) >= 60 && plainBorrow(t, a + b + c), { t: 850, a: 268, b: 187, c: 139 }),
- build: ({ t, a, b, c }) => { const two = a + b, s = two + c, left = t - s; return {
-  prompt: `A walking club has promised to walk ${n(t)} km (kilometres) this month for charity. In week one the members walk ${n(a)} km, in week two ${n(b)} km and in week three ${n(c)} km. Enter the total distance walked so far, then the distance still to go to reach ${n(t)} km.`,
-  answer: [s, left],
-  hints: ['Add the three weeks first: add two of them, then add the third to that result. Line the numbers up on the right and carry when a column reaches 10.', 'The distance still to go is what is left when the distance walked is taken away from the distance promised.'],
-  solution: `Walked so far: ${n(a)} + ${n(b)} = ${n(two)}, and ${n(two)} + ${n(c)} = ${n(s)} km. Still to go: ${n(t)} − ${n(s)} = ${n(left)} km. Check: ${n(left)} + ${n(s)} = ${n(t)}.`,
+ title: 'The water tank',
+ brief: 'The outpost’s water tank is filled every morning, and the crew wants to know how much is left after each use.',
+ labels: ['litres after the kitchen', 'litres after the showers'], tolerance: 0.001
+}, [['litres after the kitchen'], ['litres after the showers']], {
+ canonical: { t: 875, k: 342, s: 267 },
+ draw: R => until(() => ({ t: R.int(560, 989), k: R.int(111, 444), s: R.int(115, 389) }),
+  ({ t, k, s }) => { const d = t - k; return borrows(t, k) === 0 && borrows(d, s) >= 1 && plainBorrow(d, s) && d - s >= 25 && k % 10 && s % 10; }, { t: 875, k: 342, s: 267 }),
+ build: ({ t, k, s }) => { const d = t - k, e = d - s; return {
+  prompt: `The outpost's water tank holds ${n(t)} litres in the morning. The kitchen uses ${n(k)} litres. Later the showers use ${n(s)} litres. Enter the litres left in the tank after the kitchen, then the litres left after the showers.`,
+  answer: [d, e],
+  hints: ['Using water takes it away, so subtract. Line the numbers up on the right, ones under ones, and subtract column by column from the ones. In the first subtraction every top digit is big enough.', `For the showers, take ${n(s)} away from your first answer. When a top digit is smaller than the digit below it, borrow: take 1 from the next column on the left and add 10 to this column.`],
+  solution: `After the kitchen: ${subCols(t, k)}. Nothing is borrowed, so ${n(t)} − ${n(k)} = ${n(d)} litres. After the showers: ${subCols(d, s)}. So ${n(d)} − ${n(s)} = ${n(e)} litres. Check: ${n(e)} + ${n(s)} = ${n(d)}.`,
   guidance: [
-   { prompt: `Start with the first two weeks. What is ${n(a)} + ${n(b)}?`, answer: [two], explanation: `Add column by column from the ones, carrying when a column reaches 10: ${n(a)} + ${n(b)} = ${n(two)}.` },
-   { prompt: `Now add week three. What is ${n(two)} + ${n(c)}?`, answer: [s], explanation: `${n(two)} + ${n(c)} = ${n(s)}, so the club has walked ${n(s)} km so far.` },
-   { prompt: `The club promised ${n(t)} km and has walked ${n(s)} km. What is ${n(t)} − ${n(s)}?`, answer: [left], explanation: `Subtract column by column from the ones, borrowing when the top digit is smaller: ${n(t)} − ${n(s)} = ${n(left)}. Adding back checks it: ${n(left)} + ${n(s)} = ${n(t)}.` }
+   { prompt: `The tank holds ${n(t)} litres and the kitchen uses ${n(k)}. What is ${n(t)} − ${n(k)}?`, answer: [d], explanation: `Subtract column by column from the ones: ${subCols(t, k)}. Every top digit is big enough, so nothing is borrowed: ${n(t)} − ${n(k)} = ${n(d)}.` },
+   { prompt: `${n(d)} litres are left and the showers use ${n(s)}. What is ${n(d)} − ${n(s)}?`, answer: [e], explanation: `Subtract column by column from the ones, borrowing when the top digit is smaller: ${subCols(d, s)}. So ${n(d)} − ${n(s)} = ${n(e)}. Adding back checks it: ${n(e)} + ${n(s)} = ${n(d)}.` }
   ] }; }
 });
 

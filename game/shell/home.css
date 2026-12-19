@@ -44,10 +44,7 @@
 .vgh-campaign{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:var(--ivory);font-size:15px;text-underline-offset:4px}
 .vgh-cta-note{font:13px/1.4 var(--mono);color:#c5d2c9}
 
-/* The activities own their unlock rules. Hidden cards leave no empty grid cells or gaps. */
-.vgh .vgh-daily,.vgh .vgh-run{display:contents}
-.vgh-tiles:not(:has(.vgd:not([data-state="locked"]))){display:none}
-.vgh .vgd[data-state="locked"]{display:none}
+/* The daily review and the quick run draw into the Practice card only while one is being played. */
 .vgh-daily:empty,.vgh-daily[hidden],.vgh-run:empty,.vgh-run[hidden]{display:none}
 .vgh-pick{display:flex;flex-direction:column;gap:10px}
 .vgh-pick h2{font-size:27px;line-height:1.15;letter-spacing:-.5px;font-weight:500}
@@ -95,7 +92,19 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
 .vgh-more>summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 .vgh-more>.vgh-grid{margin:0;padding:4px 16px 16px}
 
-.vgh-foot{display:flex;flex-wrap:wrap;gap:10px;padding-top:20px;border-top:1px solid var(--line)}
+.vgh-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-top:14px;border-top:1px solid var(--line)}
+/* Footer links are quiet: plain text, still a 44px target, underlined on hover and focus. */
+.vgh .vgh-quiet{min-height:44px;padding:0 2px;border:0;background:none;color:#b8c7be;font:500 14px/1.3 var(--body);letter-spacing:0;text-transform:none;
+  text-decoration:underline;text-decoration-color:rgba(184,199,190,.4);text-underline-offset:4px;cursor:pointer}
+.vgh .vgh-quiet:hover,.vgh .vgh-quiet:focus-visible{color:var(--ivory);text-decoration-color:currentColor}
+.vgh .vgh-quiet:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:3px}
+.vgh .vgh-quiet[hidden]{display:none}
+/* The backup reminder: one line and one button, in the footer, only when a backup is due. */
+.vgh-backup{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;flex:1 1 100%;padding:10px 14px;border:1px solid #6d5a2f;border-radius:14px;background:rgba(255,191,94,.08)}
+.vgh-backup[hidden]{display:none}
+.vgh-backup-text{margin:0;flex:1 1 220px;color:#f3dfb8;font-size:14px;line-height:1.4}
+.vgh-backup-btn{min-height:44px;padding:0 18px;border:1px solid var(--amber);border-radius:12px;background:var(--amber);color:#1a1408;font:700 14px/1 var(--body);cursor:pointer}
+.vgh-backup-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 /* The Collection button (collection/ui.js draws the emblem, the word and the stardust count into it). */
 .vgh .vgh-action.vg-coll{color:var(--ivory);border-color:#6f8a4e;background:linear-gradient(120deg,rgba(212,243,106,.16),rgba(255,191,94,.1)),rgba(8,17,20,.72)}
 .vgh .vgh-action.vg-coll:hover{border-color:var(--lime)}
@@ -224,19 +233,36 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
 .vgh .vgh-links .vgh-cta:hover{filter:brightness(1.08)}
 .vgh .vgh-links .vgh-cta:active{transform:scale(.97)}
 .vgh .vgh-links .vgh-cta[hidden]{display:none}
-/* Daily review and the five-minute run: two small tiles at rest, a full row while one is being played. */
-.vgh-tiles{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
-.vgh-tiles .vgd{flex:1 1 100%;min-width:0;border-radius:18px}
-.vgh-tiles>[data-idle="yes"]>.vgd{flex:1 1 140px;display:flex;flex-direction:column;padding:16px}
-.vgh .vgh-tiles .vgd[data-state="locked"]{display:none}
-.vgh-tiles>[data-idle="yes"] .vgd-body{flex:1 1 auto}
-.vgh-tiles>[data-idle="yes"] .vgd-title{font-size:19px;font-weight:600;letter-spacing:0}
-.vgh-tiles>[data-idle="yes"] .vgd-actions{margin-top:auto}
-.vgh-tiles .vgd-btn{border-radius:12px}
-.vgd-tile-line{font-size:14px;line-height:1.4;color:#c5d2c9}
-.vgd-tile-line:empty,.vgh-tiles>[data-idle="no"] .vgd-tile-line{display:none}
-.vgh-tiles>[data-idle="yes"] .vgd:not([data-state="clock"]) .vgd-text,.vgh-tiles>[data-idle="yes"] .vgd-note,.vgh-tiles .vgd-week{display:none}
-.vgh-tiles>[data-idle="yes"] .vgd[data-state="clock"] .vgd-text{font-size:14px}
+/* The Practice card: the day's state, two big buttons, the topics to revisit. A review or a run plays inside it. */
+.vgh-practice{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 20px 12px;border:1px solid #4f6f5a;border-radius:22px;
+  background:radial-gradient(120% 140% at 100% 0,rgba(212,243,106,.16),transparent 55%),radial-gradient(90% 120% at 0 100%,rgba(140,221,212,.12),transparent 60%),#14232a}
+.vgh-practice[hidden]{display:none}
+.vgh-practice-rest{display:flex;flex-direction:column;gap:10px;min-width:0}
+.vgh-practice-rest[hidden]{display:none}
+.vgh-practice-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.vgh-practice-head h2{margin:0;font-size:27px;line-height:1.15;letter-spacing:-.5px;font-weight:600;color:var(--ivory)}
+.vgh-practice-head h2:focus{outline:none}
+.vgh-practice-streak{padding:4px 12px;border-radius:999px;background:rgba(255,191,94,.16);color:var(--amber);font-size:14px;font-weight:800;white-space:nowrap}
+.vgh-practice-streak[hidden]{display:none}
+.vgh-practice-week .vgd-week{margin:0}
+.vgh-practice-week .vgd-week-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vgh-practice-week:empty{display:none}
+.vgh-practice-line{margin:0;font-size:16px;line-height:1.45;color:#e3eadb}
+.vgh-practice-note{margin:0;font-size:14px;line-height:1.45;color:#b8c7be}
+.vgh-practice-line[hidden],.vgh-practice-note[hidden]{display:none}
+.vgh-practice-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.vgh-pbtn{min-height:58px;padding:10px 16px;border:0;border-radius:16px;font:800 18px/1.2 var(--body);letter-spacing:0;cursor:pointer;
+  color:#111d20;background:var(--lime);box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .12s,filter .12s}
+.vgh-pbtn.is-run{background:var(--cyan)}
+.vgh-pbtn[hidden]{display:none}
+.vgh-pbtn:hover{filter:brightness(1.07)}
+.vgh-pbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.vgh-pbtn:focus-visible{outline:3px solid var(--ivory);outline-offset:3px}
+/* While a review or a run is played, its own card fills the Practice card. */
+.vgh-practice .vgd{margin:0;padding:0;border:0;background:none}
+.vgh-practice .vgd-btn{border-radius:12px}
+@media(max-width:520px){.vgh-practice{padding:16px 14px 10px}.vgh-pbtn{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.vgh-pbtn{transition:none}.vgh-pbtn:active{transform:none}}
 @media(min-width:700px){
   .vgh-hero{flex-direction:row;gap:36px;padding:16px 40px 16px 24px}
   .vgh-deck-art{flex:0 0 280px;width:280px;height:280px}

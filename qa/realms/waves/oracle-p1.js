@@ -24,7 +24,7 @@ Object.assign(window.ORACLE, {
     return [rd(Math.sqrt(p.k / p.m1), 2), rd(T1, 2), rd(T1 - T0, 2)];
   },
   /* N bobs take N T seconds; f = N / (N T); omega = 2 pi f; m = k / omega^2 (unrounded omega). */
-  q02d: p => { const f = p.N / (p.N * p.T), w = TAU * f; return [rd(f, 2), rd(w, 2), rd(p.k / (w * w), 2)]; },
+  q02d: p => { const f = p.N / (p.N * p.T), w = TAU * f; return [rd(f, 2), rd(p.k / (w * w), 2)]; },
   /* x = A cos(2 pi f t + ph); greatest speed = A omega. */
   q03b: p => { const w = TAU * p.f; return [rd(w, 3), rd(p.A * Math.cos(w * p.t + p.ph), 3), rd(p.A * w, 3)]; },
   /* A is in cm. a_max = A omega^2; limit al gives A_max = al / omega^2 metres, shown in cm. */

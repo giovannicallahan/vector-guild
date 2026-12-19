@@ -224,7 +224,7 @@
   .dd-panel>.guide-list,.dd-cards{padding:10px}
 }
 /* Headings in the lists keep a sans-serif face when the display font is not installed (the game is offline). */
-.dd .sector-number,.concept .quest h4{font-family:'Space Grotesk','DM Sans',sans-serif}
+.dd .sector-number,.concept .quest h4{font-family:'Space Grotesk','Instrument Sans',sans-serif}
 .dd .guide-body h4,.dd .worked-example strong,.dd .badge{font-size:13px}
 
 /* Skip-ahead check (skip.js): the offer at the top of a chapter drop-down, and the check in the dialog. */
@@ -340,3 +340,123 @@ button.gloss:focus-visible{outline:2px solid var(--cyan);outline-offset:-11px}
 .quest.locked{opacity:.78}
 .tree-node.locked{opacity:.9}
 button.unlock:disabled,button.build-landmark:disabled{opacity:.65}
+
+/* ---------- 4.4: a calm realm page (visual-2, visual-3, visual-4, visual-7, a11y-2, a11y-9) ----------
+   First screen: the outpost hero with one big button for the next mission, then the chapter list. Everything else is
+   folded into "Outpost and progress" under the chapters. One logo lock-up as on the home page, no console words. */
+.brand{gap:10px;font:700 17px/1 'Space Grotesk',sans-serif;letter-spacing:-.3px}
+.brandmark{width:36px;height:36px;border:0;font-size:0}
+.brandmark img{display:block;width:36px;height:36px}
+.top-where{font-size:14px;font-weight:600;letter-spacing:.2px;color:#c9d6cf}
+#top-realm{color:var(--ivory)}
+.slash{color:var(--muted)}
+.sidebar-bottom small{letter-spacing:.3px}
+/* Settings: a real gear, 20 px, on every screen size (it was a 6 px glyph on phones). */
+.top-stats #settings-mobile{display:inline-grid;place-items:center;padding:0;color:var(--ivory)}
+.settings-btn .gear{width:20px;height:20px;display:block}
+.settings-btn:hover,.help-btn:hover{border-color:var(--lime)}
+/* Skill points are counted only where they can be spent (linear algebra). */
+.sp-stat[hidden]{display:none!important}
+
+/* The hero */
+.realm-hero{display:grid;gap:14px;margin:0 0 28px;padding:20px;border:1px solid rgba(212,243,106,.45);border-radius:22px;background:linear-gradient(160deg,#2a4530,#14232a 62%);box-shadow:0 22px 48px -30px rgba(0,0,0,.9)}
+html[data-node] .realm-hero{border-color:color-mix(in srgb,var(--realm) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--realm) 28%,#14232a),#14232a 64%)}
+.rh-eyebrow{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--realm,#d4f36a)}
+.rh-eyebrow>span:first-child{display:inline-flex;align-items:center;gap:10px}
+.rh-eyebrow>span:first-child::before{content:'';width:22px;height:2px;background:currentColor}
+.rh-count{color:#d3ddd7;font-weight:600;letter-spacing:.2px;text-transform:none}
+.realm-hero h1{margin:0;font:700 clamp(26px,4vw,44px)/1.07 'Space Grotesk',sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.realm-hero h1 em{font-style:normal;color:var(--realm,#d4f36a)}
+.realm-hero h1 em::before{content:' '}
+.realm-hero h1 br{display:none}
+.rh-pic{position:relative;min-width:0}
+.rh-pic .op3{margin:0}
+.rh-pic .op3-canvas{border-radius:16px;border-color:rgba(237,240,221,.14);background:radial-gradient(120% 90% at 50% 0%,#1d3a46,#0f2029 70%)}
+.rh-pic .outpost-scene{margin:0;border-radius:16px}
+.op3-caption,.op-preview figcaption{position:absolute;left:12px;bottom:12px;margin:0;padding:6px 11px;border-radius:999px;background:rgba(10,20,24,.82);color:#eef3e8;font-size:12px;font-weight:700;letter-spacing:.3px;pointer-events:none}
+.op-preview{position:relative;margin:0}
+.op-preview svg{filter:saturate(.4) brightness(.62)}
+.op3-edit-panel{display:block;margin:0}
+.op3-edit-panel #op3-blueprint{padding:12px 2px 0}
+.rh-next{display:grid;gap:10px;align-content:start}
+.rh-go{position:relative;display:grid;gap:4px;width:100%;min-height:80px;margin:0;padding:16px 70px 16px 20px;text-align:left;border:0;border-radius:18px;background:var(--realm,#d4f36a);color:#111d20;box-shadow:0 6px 0 rgba(0,0,0,.38);font:inherit;cursor:pointer;transition:filter .14s,box-shadow .14s,transform .12s}
+html[data-node] .rh-go{box-shadow:0 6px 0 color-mix(in srgb,var(--realm) 45%,#111d20)}
+.rh-go:hover{filter:brightness(1.06)}
+.rh-go:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.38)}
+.rh-go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rh-go-kind{font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.rh-go-title{font:700 22px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rh-go-meta{font-size:14px;font-weight:600;line-height:1.35}
+.rh-go-arrow{position:absolute;right:16px;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;display:grid;place-items:center;background:#111d20;color:var(--realm,#d4f36a);font-size:16px}
+.rh-boss{justify-self:start;min-height:44px;margin:0;padding:10px 16px;border:1px solid #b69cff;border-radius:12px;background:rgba(182,156,255,.14);color:#efe6ff;font:inherit;font-weight:700;cursor:pointer}
+.rh-boss span{color:#cdb8ff}
+.rh-boss:hover{background:rgba(182,156,255,.24)}
+@media(min-width:1000px){
+ .realm-hero{grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);grid-template-areas:"pic eyebrow" "pic title" "pic next";grid-template-rows:auto auto 1fr;column-gap:34px;row-gap:16px;padding:28px}
+ .rh-pic{grid-area:pic;align-self:start}.rh-eyebrow{grid-area:eyebrow;align-self:end}.realm-hero h1{grid-area:title}.rh-next{grid-area:next;margin-top:8px}
+ .realm-hero h1 br{display:block}.realm-hero h1 em::before{content:none}
+}
+@media(prefers-reduced-motion:reduce){.rh-go{transition:none}.rh-go:active{transform:none}}
+
+/* The chapter list */
+.chapters>.section-head{margin:0 0 14px;align-items:end}
+.chapters>.section-head h2{margin:0;font-size:28px}
+.chapters>.section-head p{max-width:46ch}
+/* A mission card reads its topic and a status word; locked cards stay readable (4.5 to 1). */
+.quest.locked{opacity:1}
+.quest.locked h4{color:#c9d3d0}
+.quest.locked .status{color:#cdb68c!important}
+.dd[data-ch] .quest.locked .quest-top>span:first-child{color:#c9d3d0}
+.quest-top{font-family:inherit;letter-spacing:.2px}
+.quest-top>span:first-child{font-weight:700}
+.practice-label{white-space:nowrap}
+.gold-hint{color:#ffd166;font-weight:600}
+/* Outside linear algebra a landmark builds itself when its chapter is complete (skill tree page). */
+.landmark-wait{margin:14px 0 0;color:var(--muted);font-size:14px}
+/* A chapter's boss: one row at the end of its list. */
+.boss-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0;padding:14px 20px;border-top:1px solid var(--line);background:rgba(182,156,255,.06)}
+.boss-row p{margin:0;flex:1 1 220px;font-size:15px;line-height:1.45;color:#ddd5f0}
+.boss-row b{color:#f3ecff}
+.boss-mark{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(182,156,255,.2);color:#d6c4ff;font-size:16px}
+.boss-row.is-ready{background:linear-gradient(100deg,rgba(182,156,255,.22),rgba(182,156,255,.05))}
+.boss-row.is-beaten .boss-mark{background:#cdb8ff;color:#1a1530}
+.boss-row.is-locked p{color:#ccd3d6}
+.boss-row .secondary{min-height:44px;margin:0;border-color:#b69cff;color:#f3ecff;border-radius:10px}
+.dd .boss-badge{color:#d6c4ff}
+
+/* "Outpost and progress": one fold under the chapters. */
+.realm-more{margin:24px 0 0;border:1px solid var(--line);border-radius:16px;background:#162529}
+.realm-more>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:60px;padding:14px 50px 14px 20px;position:relative;cursor:pointer;list-style:none}
+.realm-more>summary::-webkit-details-marker{display:none}
+.realm-more>summary::after{content:'';position:absolute;right:22px;top:50%;width:10px;height:10px;margin-top:-8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.realm-more[open]>summary::after{transform:rotate(-135deg);margin-top:-2px}
+.realm-more>summary:hover{background:#1b2d31;border-radius:16px}
+.realm-more>summary:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.rm-title{font:600 19px 'Space Grotesk',sans-serif}
+.rm-meta{font-size:14px;color:#c3cfca}
+.rm-body{padding:2px 20px 20px;border-top:1px solid var(--line)}
+.rm-body .op3-toggle{margin-top:16px}
+.rm-body .op3-edit{margin-top:14px}
+.rm-body .op3-design{min-height:44px;padding:8px 14px;border:1px solid currentColor;border-radius:10px;background:none;font:inherit;font-weight:700}
+.rm-body .outpost-status{display:grid;margin-top:16px}
+.rm-body .sector-scenes,.rm-body .review-bar{margin:18px 0 0}
+.rm-body .strip{margin:18px 0 0;border-top:1px solid var(--line);grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.strip-of{color:var(--muted);font-size:13px}
+.vg-new .rm-body .strip{display:none}
+@media(max-width:650px){
+ .realm-hero{padding:16px;border-radius:18px;gap:12px;margin-bottom:22px}
+ .realm-hero h1{font-size:25px;line-height:1.12}
+ .rh-go{min-height:76px;padding:14px 64px 14px 16px}
+ .rh-go-title{font-size:20px}
+ .rh-go-arrow{right:12px}
+ .chapters>.section-head{flex-direction:column;align-items:flex-start;gap:4px}
+ .chapters>.section-head h2{font-size:24px}
+ .chapters>.section-head p{display:block;font-size:13px}
+ .boss-row{padding:12px 14px}
+ .boss-row .secondary{flex:1 1 100%}
+ .realm-more>summary{padding:12px 46px 12px 14px}
+ .rm-body{padding:2px 14px 16px}
+ /* A new player sees the next mission, not six sections: the tabs come with the first solve. */
+ .vg-new #realm-nav,html body.vg-new .sidebar #realm-nav.menu-ready:not(.menu-expanded){display:none}
+ .vg-new main{padding-bottom:0}
+}

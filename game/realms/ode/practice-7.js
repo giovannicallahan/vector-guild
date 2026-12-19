@@ -111,7 +111,7 @@ mk({
    const v = p.A * Math.exp(p.a * p.T) + p.B * Math.exp(p.b * p.T) + p.m * p.T; return Math.abs(v) >= 0.05 && Math.abs(v) < 500 && !nearTie(v, 3); }, { a: 2, b: -4, A: 3, B: -5, m: 6, T: 1.5 }),
  build: ({ a, b, A, B, m, T }) => { const al = A + B, be = -(A * b + B * a), top = expr([[al, 's'], [be, '']]), F = `(${top}) ÷ (${fac(a)}${fac(b)}) + ${n(m)} ÷ s²`,
   Na = al * a + be, Nb = al * b + be, e1 = Math.exp(a * T), e2 = Math.exp(b * T), v = A * e1 + B * e2 + m * T, f = `${eTerm(A, a, true)}${eTerm(B, b, false)} + ${n(m)}t`; return {
-  prompt: `A calibration run in the signal shop adds a steadily rising ramp to a relay’s signal. The combined signal has Laplace transform F(s) = ${F}. From the transform table, 1 ÷ s² is the transform of t, so the second piece is already known. The signal has the form f(t) = A ${ex(a)} + B ${ex(b)} + ${n(m)}t. Enter A, then B, then f(${n(T)}) to 3 decimal places.`,
+  prompt: `A calibration run in the signal shop adds a steadily rising ramp to a relay’s signal. The combined signal has Laplace transform F(s) = ${F}. The signal has the form f(t) = A ${ex(a)} + B ${ex(b)} + ${n(m)}t. Enter A, then B, then f(${n(T)}) to 3 decimal places.`,
   answer: [A, B, r3(v)],
   hints: ['Only the first fraction needs partial fractions: write it as A ÷ (s − a) + B ÷ (s − b) and cover up one factor at a time. The piece with s² on the bottom is already a table entry.',
    'The inverse transform is linear, so the signal is the sum of the signals of the pieces: A e^(at) from the first piece, B e^(bt) from the second, and the ramp from the third. Round only at the end.'],
@@ -191,7 +191,7 @@ mk({
  build: ({ m, r1, r2, A, B, T }) => { const c = -m * (r1 + r2), k = m * r1 * r2, y0 = A + B, y1 = A * r1 + B * r2, K = m * y1 + c * y0,
   eq = `${expr([[m, 'y″'], [c, 'y′'], [k, 'y']])} = 0`, bottom = expr([[m, 's²'], [c, 's'], [k, '']]), top = expr([[m * y0, 's'], [K, '']]),
   N1 = m * y0 * r1 + K, N2 = m * y0 * r2 + K, e1 = Math.exp(r1 * T), e2 = Math.exp(r2 * T), v = A * e1 + B * e2; return {
-  prompt: `A heavy meter needle in the signal shop obeys ${eq}, where y is its deflection in millimetres and t is in seconds, with y(0) = ${n(y0)} and y′(0) = ${n(y1)}. Solve it with the Laplace transform. The bottom of Y(s) is ${n(m)} times (s − r₁)(s − r₂), where r₁ > r₂ are the roots of ${expr([[m, 'r²'], [c, 'r'], [k, '']])} = 0, and Y(s) splits into partial fractions A ÷ (s − r₁) + B ÷ (s − r₂). Enter A, then B, then y(${n(T)}) to 3 decimal places.`,
+  prompt: `A heavy meter needle in the signal shop obeys ${eq}, where y is its deflection in millimetres and t is in seconds, with y(0) = ${n(y0)} and y′(0) = ${n(y1)}. Its solution has the form y = Ae^(r₁t) + Be^(r₂t) with r₁ > r₂. Enter A, then B, then y(${n(T)}) to 3 decimal places.`,
   answer: [A, B, r3(v)],
   hints: ['Transform every term, including the number in front of y″ and y′. Collect the Y terms on the left; the right side is a number times s plus a constant.',
    'The bottom is the number in front of s² times (s − r₁)(s − r₂). When you cover up one factor and put its root into the rest, that number stays in the bottom. Then y(t) = A e^(r₁t) + B e^(r₂t).'],
@@ -423,7 +423,7 @@ mk({
    return [a2, a3, a4, a5, a6].every(v => Number.isInteger(v) && v !== 0 && Math.abs(v) <= 999) && !(p.b === -1 && p.c === 3 && p.a0 === 8 && p.a1 === 3); }, { b: -1, c: -4, a0: 15, a1: 24 }),
  build: ({ b, c, a0, a1 }) => { const a2 = -c * a0 / 2, a3 = -(b + c) * a1 / 6, a4 = -(2 * b + c) * a2 / 12, a5 = -(3 * b + c) * a3 / 20, a6 = -(4 * b + c) * a4 / 30,
   eq = `${expr([[1, 'y″'], [b, 'xy′'], [c, 'y']])} = 0`, rec = `aₙ₊₂ = −(${expr([[b, 'n'], [c, '']])})aₙ ÷ ((n + 2)(n + 1))`; return {
-  prompt: `The sag y of a long cable in the ecology dome, at distance x from its middle post, obeys ${eq}, with y(0) = ${n(a0)} and y′(0) = ${n(a1)}. Look for a power series solution y = a₀ + a₁x + a₂x² + a₃x³ + a₄x⁴ + a₅x⁵ + a₆x⁶ + …, so a₀ = y(0) and a₁ = y′(0). Enter a₄, then a₅, then a₆.`,
+  prompt: `The sag y of a long cable in the ecology dome, at distance x from its middle post, obeys ${eq}, with y(0) = ${n(a0)} and y′(0) = ${n(a1)}. Look for a power series solution y = a₀ + a₁x + a₂x² + a₃x³ + a₄x⁴ + a₅x⁵ + a₆x⁶ + …. Enter a₄, then a₅, then a₆.`,
   answer: [a4, a5, a6],
   hints: ['Put the series into the equation and match powers of x: y″ gives (n + 2)(n + 1)aₙ₊₂ in front of xⁿ, xy′ gives n·aₙ and y gives aₙ. That gives aₙ₊₂ = −(bn + c)aₙ ÷ ((n + 2)(n + 1)) when the equation is y″ + bxy′ + cy = 0.',
    'The recurrence links each coefficient to the one two places before it. Even coefficients come from a₀ (a₂, then a₄, then a₆) and odd ones from a₁ (a₃, then a₅). Work up in order, using n = 0, 1, 2, 3, 4.'],

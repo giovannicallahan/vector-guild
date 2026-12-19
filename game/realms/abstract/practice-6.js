@@ -124,7 +124,7 @@ mk({
   const end = iso ? `The largest order ${n(L)} equals ${n(a)} × ${n(b)} × ${n(c)} = ${n(size)}, the order of the reading 1 in ${Z(size)}, so the stack is a copy of ${Z(size)}: enter 1.`
    : `The largest order ${n(L)} is less than ${n(a)} × ${n(b)} × ${n(c)} = ${n(size)}, and ${Z(size)} has an element of order ${n(size)} (the reading 1). An isomorphism keeps every order, so the two are not isomorphic: enter 0.`;
   return {
-  prompt: `A relay stack couples three dials, ${Z(a)}, ${Z(b)} and ${Z(c)}. A state is a triple (x, y, z), and a step adds 1 in each dial separately, so the triple is home again when all three dials are home at once. The order of a triple is therefore the lcm of the orders of its three parts, and the lcm of three numbers is the smallest positive number that all three divide. Enter the largest order of any state of ${Z(a)} × ${Z(b)} × ${Z(c)}. Then enter the order of the state (${n(x)}, ${n(y)}, ${n(z)}). Then enter 1 if the stack is isomorphic to one dial with as many positions as it has states, and 0 if it is not.`,
+  prompt: `A relay stack couples three dials, ${Z(a)}, ${Z(b)} and ${Z(c)}. A state is a triple (x, y, z), and a step adds 1 in each dial separately, so the triple is home again when all three dials are home at once. Enter the largest order of any state of ${Z(a)} × ${Z(b)} × ${Z(c)}. Then enter the order of the state (${n(x)}, ${n(y)}, ${n(z)}). Then enter 1 if the stack is isomorphic to one dial with as many positions as it has states, and 0 if it is not.`,
   answer: [L, o, iso],
   hints: ['Every order in the stack divides the lcm of the three dial sizes, and the triple (1, 1, 1) reaches it. Take the lcm two numbers at a time.', 'The order of x in Zₙ is n ÷ gcd(x, n). The order of the triple is the lcm of its three part orders. The stack matches one dial when its largest order equals its number of states.'],
   solution: `The lcm of ${n(a)}, ${n(b)} and ${n(c)}: lcm(${n(a)}, ${n(b)}) = ${n(lcm(a, b))}, then lcm(${n(lcm(a, b))}, ${n(c)}) = ${n(L)}. The triple (1, 1, 1) reaches it and no state goes beyond it. For (${n(x)}, ${n(y)}, ${n(z)}): ${n(x)} has order ${n(a)} ÷ gcd(${n(x)}, ${n(a)}) = ${n(oa)} in ${Z(a)}, ${n(y)} has order ${n(b)} ÷ gcd(${n(y)}, ${n(b)}) = ${n(ob)} in ${Z(b)}, and ${n(z)} has order ${n(c)} ÷ gcd(${n(z)}, ${n(c)}) = ${n(oc)} in ${Z(c)}, so the order is lcm(${n(oa)}, ${n(ob)}, ${n(oc)}) = ${n(o)}. ${end}`,
@@ -263,27 +263,49 @@ mk({
   ] }; }
 });
 
+/* q28d is the contrast case for normality: a quotient of S₃. The moves of three slots, written as where each slot goes
+   ([s(1), s(2), s(3)]); in cycle notation e, (1 2), (1 3), (2 3), (1 2 3), (1 3 2). Moves are combined right to left. */
+const S3 = [[1, 2, 3], [2, 1, 3], [3, 2, 1], [1, 3, 2], [2, 3, 1], [3, 1, 2]];
+const S3N = ['e', '(1 2)', '(1 3)', '(2 3)', '(1 2 3)', '(1 3 2)'];
+/* a ∘ b as an index into S3: b first, then a. */
+const s3c = (a, b) => { const r = [1, 2, 3].map(x => S3[a][S3[b][x - 1] - 1]); return S3.findIndex(s => s.join() === r.join()); };
+/* H for case c: c 0–2 is {e, one swap} (not normal), c 3 is the three turns (normal). */
+const s3H = c => c < 3 ? [0, c + 1] : [0, 4, 5];
+/* The left coset gH, as indices in S3 order. */
+const s3coset = (g, c) => s3H(c).map(h => s3c(g, h)).sort((x, y) => x - y);
+const s3set = xs => `{${xs.map(i => S3N[i]).join(', ')}}`;
+
 mk({
- id: 'q28d', parent: 'q28', kind: 'challenge', uses: 'q09', title: 'A coarse dial of its own',
- brief: 'The coarse gauge is itself a small dial, and Mira wants to know which of its batches could drive it round every position.',
- labels: ['number of elements of the quotient', 'order of x + H', 'number of generators'], tolerance: 0.01,
- gl: [['number of elements of the quotient'], ['order of x + H'], ['number of generators']]
+ id: 'q28d', parent: 'q28', kind: 'challenge', uses: 'q22', title: 'Cosets that will not multiply',
+ brief: 'Mira tries to turn the cosets of the triangle puzzle’s moves into a group of their own, and finds that picking different moves can change the answer.',
+ labels: ['cosets of H', 'same coset (1 or 0)', 'quotient group (1 or 0)'], tolerance: 0.01,
+ gl: [['cosets of H'], ['same coset (1 or 0)'], ['quotient group (1 or 0)']]
 }, {
- /* Z_m / ⟨d⟩ with d a divisor of m, 36 <= m <= 120, 4 <= d <= 24 and d <= m ÷ 2; x is not in ⟨d⟩. */
- canonical: { m: 72, d: 18, x: 12 },
- draw: R => { const low = R.bool(); for (let i = 0; i < 1000; i++) { const m = R.int(36, 120), d = R.int(4, 24), x = R.int(1, m - 1);
-   if (m % d === 0 && d <= m / 2 && x % d !== 0 && (gcd(x, d) > 1) === low) return { m, d, x }; }
-  return { m: 72, d: 18, x: 12 }; },
- build: ({ m, d, x }) => { const sz = m / d, g = gcd(x, d), o = d / g, cop = coprimeList(d), cnt = cop.length, steps = [];
-  for (let j = 1; j <= o; j++) steps.push(j * x); return {
-  prompt: `The cosets of H = ⟨${n(d)}⟩ in ${Z(m)} form the quotient group ${Z(m)}/H, which behaves like a dial with as many positions as it has elements, so it is cyclic. A coset generates the quotient when its order equals the number of elements of ${Z(m)}/H, so that adding it to itself again and again reaches every coset. Enter the number of elements of ${Z(m)}/H. Then enter the order of the coset ${n(x)} + H. Then enter how many of the cosets generate the quotient.`,
-  answer: [d, o, cnt],
-  hints: ['H holds the group size divided by the step size elements, and the number of cosets is the group size divided by the size of H. The order of x + H is the smallest k with kx a multiple of the step size.', 'A cyclic group of N elements has as many generators as there are numbers from 1 to N − 1 that share no factor bigger than 1 with N. The quotient has the same pattern as a dial with that many positions.'],
-  solution: `H = ⟨${n(d)}⟩ has ${n(m)} ÷ ${n(d)} = ${n(sz)} elements, so the ${n(m)} readings make ${n(m)} ÷ ${n(sz)} = ${n(d)} cosets: ${Z(m)}/H has ${n(d)} elements. The multiples of ${n(x)} go ${list(steps)}, and ${n(o * x)} is the first that is a multiple of ${n(d)}, so ${n(x)} + H has order ${n(o)}. The quotient acts like ${Z(d)}, whose generators are the numbers from 1 to ${n(d - 1)} coprime to ${n(d)}: ${list(cop)}. That is ${n(cnt)} generators.`,
+ /* c picks H (half the draws normal, c = 3; half a swap subgroup, c 0–2). a and b are any moves; u is a move from the coset
+    of a and v a move from the coset of b, not both the same as a and b. For a swap subgroup, a quarter to a half of the picks
+    happen to agree, so one agreeing pick never settles normality. */
+ canonical: { c: 0, a: 2, b: 3, u: 4, v: 3 },
+ draw: R => { const c = R.bool() ? 3 : R.int(0, 2), want = c === 3 ? 1 : (R.int(1, 3) === 1 ? 1 : 0);
+  for (let i = 0; i < 1000; i++) { const a = R.int(0, 5), b = R.int(0, 5), H = s3H(c), u = s3c(a, R.pick(H)), v = s3c(b, R.pick(H));
+   if (u === a && v === b) continue;
+   const same = s3coset(s3c(a, b), c).join() === s3coset(s3c(u, v), c).join() ? 1 : 0;
+   if (same === want && !(c === 0 && a === 2 && b === 3 && u === 4 && v === 3)) return { c, a, b, u, v }; }
+  return { c: 1, a: 0, b: 4, u: 2, v: 4 }; },
+ build: ({ c, a, b, u, v }) => { const H = s3H(c), k = 6 / H.length, P = s3c(a, b), Q = s3c(u, v), cP = s3coset(P, c), cQ = s3coset(Q, c),
+  same = cP.join() === cQ.join() ? 1 : 0, normal = c === 3 ? 1 : 0, all = [];
+  for (let g = 0; g < 6; g++) { const key = s3set(s3coset(g, c)); if (!all.includes(key)) all.push(key); }
+  const t = S3N[c + 1], tc = ['(2 3)', '(1 2)', '(1 3)'][c];
+  const why = normal ? 'H is the three turns. Conjugating a turn gives a turn again, so H is normal: the coset of a ∘ b never depends on the moves picked, and the two cosets form a group of two elements with H as its identity. Enter 1.'
+   : `H is not normal: (1 2 3) ∘ ${t} ∘ (1 3 2) = ${tc}, which is not in H. So the coset of a ∘ b can change with the moves picked${same ? ' (this pick happens to agree, but a = e, b = (1 2 3) against a′ = ' + t + ', b′ = (1 2 3) does not)' : ', as this pick shows'}, and Mira’s rule does not give one answer. The cosets do not form a group: enter 0.`;
+  return {
+  prompt: `The Lock Workshop’s triangle puzzle rearranges three slots, and its six moves form S₃: e (leave every slot), the swaps (1 2), (1 3) and (2 3), and the turns (1 2 3), which sends slot 1 to 2, 2 to 3 and 3 to 1, and (1 3 2). Moves are combined right to left, so a ∘ b means b first, then a. Take the subgroup H = ${s3set(H)}. Mira wants to combine two cosets by picking one move from each: the coset aH times the coset bH is to be the coset of a ∘ b. She picks a = ${S3N[a]} and b = ${S3N[b]}, and then, from the same two cosets, a′ = ${S3N[u]} and b′ = ${S3N[v]}. Enter how many cosets H has in S₃. Then enter 1 if a ∘ b and a′ ∘ b′ lie in the same coset of H, or 0 if they do not. Then enter 1 if the cosets of H form a group under Mira’s rule, or 0 if they do not.`,
+  answer: [k, same, normal],
+  hints: ['The cosets of H all have as many moves as H and never share a move. Work each product out right to left, the right-hand move first, and see which coset it lands in.', 'Mira’s rule works only if every pick gives the same coset, which is exactly when H is normal: g h g⁻¹ stays in H for every move g and every h in H. One pick that happens to agree proves nothing; one g that takes an h out of H breaks the rule.'],
+  solution: `H has ${n(H.length)} moves, so its cosets split the six moves into 6 ÷ ${n(H.length)} = ${n(k)} cosets: ${all.join(', ')}. a ∘ b = ${S3N[a]} ∘ ${S3N[b]} = ${S3N[P]}, in the coset ${s3set(cP)}; a′ ∘ b′ = ${S3N[u]} ∘ ${S3N[v]} = ${S3N[Q]}, in the coset ${s3set(cQ)}. ${same ? 'These are the same coset.' : 'These are different cosets, although a′ and b′ came from the same cosets as a and b.'} ${why}`,
   guidance: [
-   { prompt: `H = ⟨${n(d)}⟩ has ${n(sz)} elements. How many cosets does it have in ${Z(m)}?`, answer: [d], explanation: `${n(m)} ÷ ${n(sz)} = ${n(d)} cosets, so ${Z(m)}/H has ${n(d)} elements.` },
-   { prompt: `What is the smallest k, 1 or more, for which ${n(x)} × k is a multiple of ${n(d)}? That k is the order of ${n(x)} + H.`, answer: [o], explanation: `The multiples of ${n(x)} go ${list(steps)}, and ${n(o * x)} is the first that is a multiple of ${n(d)}. So k = ${n(o)}.` },
-   { prompt: `The quotient has ${n(d)} elements and acts like a dial of ${n(d)} positions. How many numbers from 1 to ${n(d - 1)} are coprime to ${n(d)}? That is the number of generators.`, answer: [cnt], explanation: `They are ${list(cop)}: ${n(cnt)} numbers, so ${n(cnt)} cosets generate the quotient.` }
+   { prompt: `H has ${n(H.length)} moves, and every coset of H has as many. How many cosets does H have among the six moves of S₃?`, answer: [k], explanation: `6 ÷ ${n(H.length)} = ${n(k)}: the cosets are ${all.join(', ')}.` },
+   { prompt: `Work out a ∘ b = ${S3N[a]} ∘ ${S3N[b]} and a′ ∘ b′ = ${S3N[u]} ∘ ${S3N[v]}, right to left. Do they lie in the same coset of H? Enter 1 for yes, 0 for no.`, answer: [same], explanation: `a ∘ b = ${S3N[P]}, in ${s3set(cP)}, and a′ ∘ b′ = ${S3N[Q]}, in ${s3set(cQ)}: ${same ? 'the same coset' : 'different cosets'}.` },
+   { prompt: 'The rule gives one answer for every pick exactly when H is normal: g h g⁻¹ is in H for every move g and every h in H. Is it? Enter 1 if the cosets form a group, 0 if not.', answer: [normal], explanation: why }
   ] }; }
 });
 

@@ -10,7 +10,10 @@ vm.runInNewContext(source, { window });
 const figures = window.VG_FIGURES;
 
 const TEXT = ['id', 'name', 'born', 'died', 'place', 'field', 'knownFor', 'bio', 'idea', 'rarity', 'perk', 'emblem'];
-const KEYS = [...TEXT, 'sources'];
+const KEYS = [...TEXT, 'sources', 'realms'];
+/* The realm ids a figure's work belongs to (4.4): the pack ids in game/realms/packs.js. */
+const packs = {}; vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../game/realms/packs.js'), 'utf8'), { window: packs });
+const REALMS = Object.keys(packs.VG_PACKS);
 const LIMITS = { knownFor: 60, bio: 320, idea: 200 };
 const RARITIES = ['common', 'rare', 'legendary'];
 const PERKS = ['stardust', 'chapter', 'secondlook', 'drill'];
@@ -110,6 +113,20 @@ test('rarity is about half common, a third rare, 6 to 8 legendary; perks are spr
   assert.ok(legendary >= 6 && legendary <= 8, 'legendary: ' + legendary);
   const counts = PERKS.map(by('perk'));
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 2, 'perk counts: ' + counts.join(', '));
+});
+
+test('every figure is tied to 1 to 5 realms its work belongs to, and every realm has at least two figures', () => {
+  each((f, who) => {
+    assert.ok(Array.isArray(f.realms) && f.realms.length >= 1 && f.realms.length <= 5, who + ': realms is a list of 1 to 5 ids');
+    assert.equal(new Set(f.realms).size, f.realms.length, who + ': a realm is listed twice');
+    for (const r of f.realms) assert.ok(REALMS.includes(r), who + ': unknown realm ' + r);
+  });
+  for (const r of REALMS) assert.ok(figures.filter(f => f.realms.includes(r)).length >= 2, r + ': fewer than two figures, so a boss gift has no choice');
+  /* Rarity says how widely a person's ideas are used across the realms: a legendary figure reaches at least two. */
+  for (const f of figures.filter(x => x.rarity === 'legendary')) assert.ok(f.realms.length >= 2, f.id + ': a legendary figure belongs to two or more realms');
+  /* Spot checks that the tags follow the work, not the field label. */
+  const of = id => figures.find(f => f.id === id).realms;
+  assert.ok(of('euler').includes('graph') && of('gauss').includes('em') && of('nightingale').includes('stats') && of('godel').includes('logic') && of('faraday').includes('em') && of('galois').includes('abstract') && of('riemann').includes('real'));
 });
 
 console.log('\n' + count + ' tests passed, ' + figures.length + ' figures checked');

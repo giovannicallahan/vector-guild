@@ -7,13 +7,17 @@ android {
         applicationId 'com.vectorguild.app'
         minSdk 23
         targetSdk 37
-        versionCode 34
-        versionName '4.3.0'
+        versionCode 35
+        versionName '4.4.0'
     }
 }
 
-tasks.register('syncGame', Copy) {
-    from rootProject.file('game')
+// Sync, not Copy: a file removed from game/ also leaves the app's assets. The dev-only pages never ship (the same list
+// as EXCLUDE in tools/build-sw.js). Voice compaction (tools/voice/compact.sh) runs in build-apk.sh only.
+tasks.register('syncGame', Sync) {
+    from(rootProject.file('game')) {
+        exclude 'home-preview.html', 'collection/preview.html'
+    }
     into file('src/main/assets/game')
 }
 preBuild.dependsOn syncGame

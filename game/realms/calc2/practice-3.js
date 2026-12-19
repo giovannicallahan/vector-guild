@@ -150,14 +150,14 @@ mk({
 mk({
  id: 'q12d', parent: 'q12', kind: 'challenge', uses: 'q05', title: 'The counterweight dome',
  brief: 'The crane’s counterweight is a domed shape whose volume needs a shell integral that ends in a logarithm.',
- labels: ['upper limit in u', 'k'], tolerance: 0.005,
+ labels: ['k'], tolerance: 0.005,
  gl: [['lower limit in u', 'upper limit in u'], ['integral of 1/u'], ['k']]
 }, {
  canonical: { a: 3, b: 2 },
  draw: R => { let p; do { p = { a: R.int(2, 9), b: R.int(2, 5) }; } while (edge(p.a * Math.log(1 + p.b * p.b), 2)); return p; },
  build: ({ a, b }) => { const U = 1 + b * b, lnU = Math.log(U), k = a * lnU; return {
-  prompt: `The counterweight for the crane is a dome turned from the region under the curve y = ${n(a)}/(x² + 1), from x = 0 to x = ${n(b)}, with lengths in metres. Spin the region about the y-axis, use cylindrical shells, and put u = 1 + x² to do the integral. The volume is kπ m³. Enter the upper limit of the integral in u, then k to 2 decimal places.`,
-  answer: [U, rd(k, 2)],
+  prompt: `The counterweight for the crane is a dome turned from the region under the curve y = ${n(a)}/(x² + 1), from x = 0 to x = ${n(b)}, with lengths in metres. The region is spun about the y-axis, and the volume is kπ m³. Enter k to 2 decimal places.`,
+  answer: [rd(k, 2)],
   hints: [`The shell at x has radius x and height ${n(a)}/(x² + 1), so V = 2π ∫ x × ${n(a)}/(x² + 1) dx. With u = 1 + x², du = 2x dx, so x dx = du ÷ 2.`, 'The integral of 1/u is ln u. Change the limits of x to limits of u before you evaluate it, and use a calculator for the logarithm at the end.'],
   solution: `V = 2π ∫ from 0 to ${n(b)} of ${n(a)}x/(x² + 1) dx. Put u = 1 + x², so x dx = du ÷ 2; x = 0 gives u = 1 and x = ${n(b)} gives u = ${n(U)}. Then V = 2π × ${n(a)} × (1/2) ∫ from 1 to ${n(U)} of du/u = ${n(a)}π ln ${n(U)}. Since ln ${n(U)} is about ${fx(lnU, 4)}, k = ${n(a)} × ln ${n(U)}, which is about ${fx(k, 2)}.`,
   guidance: [
@@ -229,7 +229,7 @@ mk({
  draw: R => { let q; do { const t = R.int(1, 4), p = R.int(1, 3); q = { t, p, b: p + R.int(1, 3) };
    const F = x => x * x * x / (6 * t) - t / (2 * x), L = F(q.b) - F(p); if (edge(L, 2) || edge(L / (q.b - p), 2) || rd(rd(L, 2) / (q.b - p), 2) !== rd(L / (q.b - p), 2)) q = null; } while (!q); return q; },
  build: ({ t, p, b }) => { const c = CURVE[t], F = x => x * x * x / (6 * t) - t / (2 * x), sf = x => x * x / (2 * t) + t / (2 * x * x), Fp = F(p), Fb = F(b), L = Fb - Fp, avg = L / (b - p); return {
-  prompt: `A tension cable on the crane gantry follows the curve y = ${c.y} from x = ${n(p)} to x = ${n(b)}, in metres. The stretch factor of the curve at x is √(1 + (dy/dx)²), and the length of the cable is the integral of the stretch factor over the run. Enter the length of the cable in metres, then the average value of the stretch factor over the run, each to 2 decimal places.`,
+  prompt: `A tension cable on the crane gantry follows the curve y = ${c.y} from x = ${n(p)} to x = ${n(b)}, in metres. Enter the length of the cable in metres, then the average value of its stretch factor √(1 + (dy/dx)²) over the run, each to 2 decimal places.`,
   answer: [rd(L, 2), rd(avg, 2)],
   hints: [`Work out dy/dx, then square it and add 1. The result is a perfect square, (${c.A} + ${c.B})², so the square root has no root sign left.`, 'Integrate the stretch factor term by term with the power rule and put in the limits. The average value is the length divided by the width of the run.'],
   solution: `dy/dx = ${c.dy}. Squaring gives (${c.A})² − 1/2 + (${c.B})², because the middle term is 2 × (${c.A}) × (${c.B}) = 1/2. Adding 1 turns the −1/2 into +1/2, so 1 + (dy/dx)² = (${c.A})² + 1/2 + (${c.B})² = (${c.A} + ${c.B})², and the stretch factor is ${c.A} + ${c.B}. The length is L = ∫ from ${n(p)} to ${n(b)} of (${c.A} + ${c.B}) dx = [${c.F}] from ${n(p)} to ${n(b)} = ${n(Fb)} − ${par(Fp)}, which is about ${fx(L, 2)} m. The average stretch factor is ${fx(L, 2)} ÷ ${n(b - p)}, which is about ${fx(avg, 2)}.`,
@@ -294,7 +294,7 @@ mk({
  canonical: { m: 8, x10: 2, d10: 3 },
  draw: R => ({ m: R.int(2, 12), x10: R.int(1, 4), d10: R.int(1, 3) }),
  build: ({ m, x10, d10 }) => { const k = 50 * m, x1 = x10 / 10, x2 = rd((x10 + d10) / 10, 4), W1 = rd(k * x1 * x1 / 2, 4), q1 = rd(x1 * x1, 4), q2 = rd(x2 * x2, 4), F2 = rd(k * x2, 4), W2 = rd(k * (q2 - q1) / 2, 4); return {
-  prompt: `The brake spring of a cargo lift has lost its label. A record shows that stretching it from its natural length to ${n(x1)} m took ${n(W1)} J of work. By Hooke’s law the force at a stretch of x metres is F(x) = kx newtons. Work out k from that record, then the work in joules needed to stretch the spring further, from ${n(x1)} m to ${n(x2)} m. Enter k in newtons per metre, then that work.`,
+  prompt: `The brake spring of a cargo lift has lost its label. A record shows that stretching it from its natural length to ${n(x1)} m took ${n(W1)} J of work. The spring obeys Hooke’s law. Enter its spring constant k in newtons per metre, then the work in joules needed to stretch it further, from ${n(x1)} m to ${n(x2)} m.`,
   answer: [k, W2],
   hints: ['The work from the natural length to a stretch X is the integral of kx from 0 to X, which is k × X² ÷ 2. Set that equal to the work in the record and solve for k.', 'Once you know k, integrate kx between the two stretches in the question, not from zero.'],
   solution: `From the record, ${n(W1)} = ∫ from 0 to ${n(x1)} of kx dx = k × ${n(q1)} ÷ 2, so k = 2 × ${n(W1)} ÷ ${n(q1)} = ${n(k)} N/m. The further work is ∫ from ${n(x1)} to ${n(x2)} of ${n(k)}x dx = ${n(k / 2)} × (${n(q2)} − ${n(q1)}) = ${n(W2)} J.`,

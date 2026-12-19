@@ -214,27 +214,44 @@ practice({ id: 'q22d', parent: 'q22', kind: 'challenge', uses: 'q12',
 });
 
 /* ==== q23 Eigenvalues (taught: an eigenvector keeps its direction, the eigenvalue is its scale factor;
-        det(A − λI) = 0; a triangular matrix shows its eigenvalues on the diagonal). ==== */
+        det(A − λI) = 0, which for a 2 × 2 matrix is λ² − (trace)λ + det = 0; a triangular matrix shows its
+        eigenvalues on the diagonal). The parent is the triangular shortcut; b and d are full matrices (neither entry off the diagonal is 0),
+        so the player has to work out the trace and the determinant and solve the characteristic equation. ==== */
+/* Trace, determinant and the two roots of λ² − (trace)λ + det = 0, smaller first, for the matrix [a, b, c, d]. */
+const charOf = m => { const tr = m[0] + m[3], det = m[0] * m[3] - m[1] * m[2], r = Math.sqrt(Math.max(0, tr * tr - 4 * det)); return { tr, det, lo: (tr - r) / 2, hi: (tr + r) / 2 }; };
+/* True when the characteristic equation has two different whole-number roots. */
+const twoWhole = m => { const { tr, det } = charOf(m), disc = tr * tr - 4 * det, r = Math.round(Math.sqrt(Math.max(0, disc))); return disc > 0 && r * r === disc; };
+/* "λ² − 7λ + 10 = 0", "λ² + λ − 6 = 0", "λ² − 16 = 0": the characteristic equation with tidy signs. */
+const charEq = (tr, det) => `λ²${tr === 0 ? '' : (tr > 0 ? ' − ' : ' + ') + (Math.abs(tr) === 1 ? '' : n(Math.abs(tr))) + 'λ'}${det === 0 ? '' : pm(det)} = 0`;
+/* "(λ − 2)", "(λ + 3)": one factor of it. */
+const fac = l => l === 0 ? 'λ' : `(λ ${l < 0 ? '+' : '−'} ${n(Math.abs(l))})`;
+/* "4 × 3 − 1 × 2": ad − bc written out for [a, b, c, d]. */
+const detText = m => `${n(m[0])} × ${par(m[3])} − ${par(m[1])} × ${par(m[2])}`;
+/* "1 view" / "3 views". */
+const views = k => `${n(k)} view${k === 1 ? '' : 's'}`;
 
-/* q23b: the matrix is not given. The player writes it from a rule in words, sees that it is triangular and reads the
-   diagonal. The linking number is never equal to a diagonal entry, so using it by mistake is always wrong. */
+/* q23b: the matrix is not given. The player writes it from a rule in words. Both sites link to each other, so neither entry off the diagonal
+   is 0 and the diagonal entries are never the eigenvalues; the player finds the trace and the determinant and solves
+   λ² − (trace)λ + det = 0. Every entry is a positive whole number and both growth factors are whole numbers of at
+   least 1. */
 practice({ id: 'q23b', parent: 'q23', kind: 'setting',
  title: 'Two sites, one clip',
- brief: 'A clip is spreading on two linked sites, and the media desk wants its two natural growth factors.',
- labels: ['smaller eigenvalue', 'larger eigenvalue'], tolerance: 0.01 },
- [['entry 11', 'entry 12', 'entry 21', 'entry 22'], ['first diagonal', 'second diagonal']], {
- canonical: { a: 3, o: 2, d: 1.5 },
- draw: R => until(() => { const a = R.pick([0.5, 1.5, 2, 2.5, 3, 4, 5]), d = R.pick([0.5, 1.5, 2, 2.5, 3, 4, 5]); return { a, o: R.int(2, 6), d }; },
-  p => p.a !== p.d && p.o !== p.a && p.o !== p.d && !(p.a === 3 && p.d === 1.5), { a: 2, o: 5, d: 4 }),
- build: ({ a, o, d }) => { const lo = Math.min(a, d), hi = Math.max(a, d), M = mat([[a, 0], [o, d]]); return {
-  prompt: `A clip is posted on two sites. Each day, the daily views on site A are ${n(a)} times those of the day before. The daily views on site B are ${n(d)} times its own views of the day before, plus ${n(o)} more for every view on site A the day before, because viewers follow a link. This rule is a matrix that turns (views on A, views on B) into the next day's pair. Enter the two eigenvalues of that matrix, the smaller one first.`,
-  answer: [lo, hi],
-  hints: ['Write the rule as a matrix first. Row 1 builds the new A from the old (A, B) and row 2 builds the new B. Site A takes nothing from site B, so one entry of row 1 is 0.',
-   'A matrix with a 0 in one corner off the diagonal is triangular, so its eigenvalues sit on its diagonal. The number that links the two sites is off the diagonal and is not an eigenvalue.'],
-  solution: `New A = ${n(a)} × A + 0 × B and new B = ${n(o)} × A + ${n(d)} × B, so the matrix is ${M}. It is triangular: det(A − λI) = (${n(a)} − λ)(${n(d)} − λ), which is 0 when λ = ${n(a)} or λ = ${n(d)}. In ascending order the eigenvalues are ${n(lo)} and ${n(hi)}. The link number ${n(o)} changes the eigenvectors, not the eigenvalues.`,
+ brief: 'A clip is spreading on two sites that link to each other, and the media desk wants its two natural growth factors.',
+ labels: ['trace', 'determinant', 'smaller eigenvalue', 'larger eigenvalue'], tolerance: 0.01 },
+ [['entry 11', 'entry 12', 'entry 21', 'entry 22'], ['trace', 'determinant'], ['smaller eigenvalue', 'larger eigenvalue']], {
+ canonical: { m: [4, 1, 2, 3] },
+ draw: R => until(() => ({ m: [R.int(1, 6), R.int(1, 5), R.int(1, 5), R.int(1, 6)] }),
+  ({ m }) => twoWhole(m) && charOf(m).lo >= 1 && m.join() !== '4,1,2,3', { m: [3, 2, 1, 4] }),
+ build: ({ m }) => { const [a, b, c, d] = m, { tr, det, lo, hi } = charOf(m), M = M2(m); return {
+  prompt: `A clip is posted on two sites, P and Q, that link to each other. Each day, site P gets ${views(a)} for every view it had the day before, plus ${n(b)} for every view site Q had. Site Q gets ${views(c)} for every view site P had the day before, plus ${n(d)} for every view it had itself. This rule is a matrix A that turns (views on P, views on Q) into the next day's pair. Enter the trace and the determinant of A, then its two eigenvalues, the smaller one first.`,
+  answer: [tr, det, lo, hi],
+  hints: ['Write the rule as a matrix first: row 1 builds the next day\'s views on P from (views on P, views on Q), and row 2 builds the views on Q. No corner off the diagonal is 0, so the diagonal entries are not the eigenvalues.',
+   'The trace is the sum of the two diagonal entries, and the determinant is top left × bottom right minus top right × bottom left. The eigenvalues are the roots of λ² − (trace)λ + det = 0: two numbers that add up to the trace and multiply to the determinant.'],
+  solution: `The next day's P = ${n(a)} × P + ${n(b)} × Q and the next day's Q = ${n(c)} × P + ${n(d)} × Q, so A = ${M}. Its trace is ${n(a)} + ${n(d)} = ${n(tr)} and its determinant is ${detText(m)} = ${n(det)}. The eigenvalues solve det(A − λI) = 0, which for a 2 × 2 matrix is ${charEq(tr, det)}. The two numbers that add up to ${n(tr)} and multiply to ${n(det)} are ${n(lo)} and ${n(hi)}, so the equation factors as ${fac(lo)}${fac(hi)} = 0 and the eigenvalues are ${n(lo)} and ${n(hi)}. The diagonal entries ${n(a)} and ${n(d)} are not the eigenvalues: that shortcut only works when a corner off the diagonal is 0.`,
   guidance: [
-   { prompt: `Row 1: new A = ${n(a)} × A + 0 × B. Row 2: new B = ${n(o)} × A + ${n(d)} × B. Enter the matrix row by row.`, answer: [a, 0, o, d], explanation: `The matrix is ${M}. Each row holds the two numbers that build one new value.` },
-   { prompt: `The matrix ${M} has a 0 above its diagonal, so it is triangular. Enter its two diagonal entries, top left first.`, answer: [a, d], explanation: `The diagonal entries ${n(a)} and ${n(d)} are the eigenvalues. Sorted, they are ${n(lo)} and ${n(hi)}. In the long run the clip grows by the larger factor each day.` }
+   { prompt: `Row 1: the next day's P = ${n(a)} × P + ${n(b)} × Q. Row 2: the next day's Q = ${n(c)} × P + ${n(d)} × Q. Enter the matrix A row by row.`, answer: m, explanation: `A = ${M}. Each row holds the two numbers that build one of the next day's counts.` },
+   { prompt: `For A = ${M}, enter the trace (the sum of the diagonal entries), then the determinant (top left × bottom right minus top right × bottom left).`, answer: [tr, det], explanation: `Trace: ${n(a)} + ${n(d)} = ${n(tr)}. Determinant: ${detText(m)} = ${n(det)}.` },
+   { prompt: `The eigenvalues are the roots of ${charEq(tr, det)}: two numbers that add up to ${n(tr)} and multiply to ${n(det)}. Enter them, the smaller one first.`, answer: [lo, hi], explanation: `${n(lo)} + ${n(hi)} = ${n(tr)} and ${n(lo)} × ${n(hi)} = ${n(det)}, so the equation is ${fac(lo)}${fac(hi)} = 0. In the long run the clip grows by the larger factor, ${n(hi)}, each day.` }
   ] }; }
 });
 
@@ -262,29 +279,34 @@ practice({ id: 'q23c', parent: 'q23', kind: 'applied',
   ] }; }
 });
 
-/* q23d: two triangular maps applied in a row (q08). The product is triangular again, and its eigenvalues are not those
-   of A, not those of B and not their sums. */
+/* q23d: two gear maps applied in a row (q08). The product AB is a full matrix (neither entry off the diagonal is 0) with two whole-number
+   eigenvalues, so the player multiplies it out, finds its trace and determinant (checked against det A × det B) and
+   solves λ² − (trace)λ + det = 0. The eigenvalues are never the products of the diagonal entries of A and B, the
+   shortcut that only works for triangular maps. */
+const prod2 = (A, B) => [[dot(A[0], [B[0][0], B[1][0]]), dot(A[0], [B[0][1], B[1][1]])], [dot(A[1], [B[0][0], B[1][0]]), dot(A[1], [B[0][1], B[1][1]])]];
+const det2 = A => A[0][0] * A[1][1] - A[0][1] * A[1][0];
+const flat4 = P => [P[0][0], P[0][1], P[1][0], P[1][1]];
 practice({ id: 'q23d', parent: 'q23', kind: 'challenge', uses: 'q08',
  title: 'Two gear maps in a row',
  brief: 'A rover applies two gear maps one after the other, and the drive team needs the growth factors of the pair.',
- labels: ['smaller eigenvalue', 'larger eigenvalue'], tolerance: 0.01 },
- [['AB entry 11', 'AB entry 22'], ['AB entry 12', 'AB entry 21']], {
- canonical: { A: [[2, 1], [0, -3]], B: [[-1, 2], [0, 2]] },
- draw: R => until(() => { const up = R.bool(), a = R.nz(-4, 4), d = R.nz(-4, 4), e = R.nz(-4, 4), h = R.nz(-4, 4), b = R.nz(-3, 3), f = R.nz(-3, 3);
-   return up ? { A: [[a, b], [0, d]], B: [[e, f], [0, h]] } : { A: [[a, 0], [b, d]], B: [[e, 0], [f, h]] }; },
-  ({ A, B }) => { const x = A[0][0] * B[0][0], y = A[1][1] * B[1][1], set = (u, w) => [u, w].sort((s, t) => s - t).join(), me = set(x, y);
-   return x !== y && A[0][0] !== A[1][1] && B[0][0] !== B[1][1] && me !== set(A[0][0], A[1][1]) && me !== set(B[0][0], B[1][1]) && me !== set(A[0][0] + B[0][0], A[1][1] + B[1][1])
-    && !(A.join() === '2,1,0,-3' && B.join() === '-1,2,0,2'); }, { A: [[3, 0], [1, -2]], B: [[2, 0], [-1, 2]] }),
- build: ({ A, B }) => { const P = [[dot(A[0], [B[0][0], B[1][0]]), dot(A[0], [B[0][1], B[1][1]])], [dot(A[1], [B[0][0], B[1][0]]), dot(A[1], [B[0][1], B[1][1]])]],
-   lo = Math.min(P[0][0], P[1][1]), hi = Math.max(P[0][0], P[1][1]), c1 = [B[0][0], B[1][0]], c2 = [B[0][1], B[1][1]]; return {
-  prompt: `A rover's drive computer applies two gear maps one after the other: first B = ${mat(B)}, then A = ${mat(A)}. The combined map is the product AB. Multiply it out, then enter the eigenvalues of AB, the smaller one first.`,
-  answer: [lo, hi],
-  hints: ['AB means B acts first. Each entry of AB is a row of A times a column of B.',
-   'Look at the shape of your product. If it is triangular, its eigenvalues are its diagonal entries. Sort them: a negative number is smaller than a positive one.'],
-  solution: `AB has entries ${rd(A[0], c1)} = ${n(P[0][0])}, ${rd(A[0], c2)} = ${n(P[0][1])}, ${rd(A[1], c1)} = ${n(P[1][0])} and ${rd(A[1], c2)} = ${n(P[1][1])}, so AB = ${mat(P)}. It is triangular, so its eigenvalues are its diagonal entries ${n(P[0][0])} and ${n(P[1][1])}. In ascending order: ${n(lo)}, ${n(hi)}.`,
+ labels: ['trace of AB', 'determinant of AB', 'smaller eigenvalue', 'larger eigenvalue'], tolerance: 0.01 },
+ [['AB entry 11', 'AB entry 12', 'AB entry 21', 'AB entry 22'], ['trace of AB', 'determinant of AB'], ['smaller eigenvalue', 'larger eigenvalue']], {
+ canonical: { A: [[-1, -1], [2, 1]], B: [[2, 2], [-1, 2]] },
+ draw: R => until(() => { const e = () => R.int(-3, 3); return { A: [[e(), e()], [e(), e()]], B: [[e(), e()], [e(), e()]] }; },
+  ({ A, B }) => { const P = prod2(A, B), m = flat4(P), { lo, hi } = charOf(m), diag = [A[0][0] * B[0][0], A[1][1] * B[1][1]].sort((s, t) => s - t);
+   return det2(A) !== 0 && det2(B) !== 0 && m[1] !== 0 && m[2] !== 0 && m.every(x => Math.abs(x) <= 9) && twoWhole(m) && lo !== 0 && hi !== 0
+    && Math.max(Math.abs(lo), Math.abs(hi)) <= 9 && diag.join() !== [lo, hi].join() && !(A.join() === '-1,-1,2,1' && B.join() === '2,2,-1,2'); },
+  { A: [[-1, 0], [2, 2]], B: [[-1, 1], [3, 2]] }),
+ build: ({ A, B }) => { const P = prod2(A, B), m = flat4(P), { tr, det, lo, hi } = charOf(m), c1 = [B[0][0], B[1][0]], c2 = [B[0][1], B[1][1]], dA = det2(A), dB = det2(B); return {
+  prompt: `A rover's drive computer applies two gear maps one after the other: first B = ${mat(B)}, then A = ${mat(A)}. The combined map is the product AB. Multiply it out. Enter the trace and the determinant of AB, then its two eigenvalues, the smaller one first.`,
+  answer: [tr, det, lo, hi],
+  hints: ['AB means B acts first. Each entry of AB is a row of A times a column of B. The product has no 0 in a corner off the diagonal, so its diagonal entries are not its eigenvalues.',
+   'The trace of AB is the sum of its diagonal entries. Its determinant is entry 11 × entry 22 minus entry 12 × entry 21, and it must equal det A × det B. The eigenvalues are the roots of λ² − (trace)λ + det = 0: two numbers that add up to the trace and multiply to the determinant.'],
+  solution: `AB has entries ${rd(A[0], c1)} = ${n(m[0])}, ${rd(A[0], c2)} = ${n(m[1])}, ${rd(A[1], c1)} = ${n(m[2])} and ${rd(A[1], c2)} = ${n(m[3])}, so AB = ${M2(m)}. Its trace is ${sumOf([m[0], m[3]])} = ${n(tr)} and its determinant is ${detText(m)} = ${n(det)}. Check: det A × det B = ${n(dA)} × ${par(dB)} = ${n(det)}. The eigenvalues solve ${charEq(tr, det)}. The two numbers that add up to ${n(tr)} and multiply to ${n(det)} are ${n(lo)} and ${n(hi)}, so the equation factors as ${fac(lo)}${fac(hi)} = 0. In ascending order the eigenvalues of AB are ${n(lo)} and ${n(hi)}. They are not the eigenvalues of A or of B alone.`,
   guidance: [
-   { prompt: `Compute the diagonal of AB. Entry 11 is row 1 of A times column 1 of B. Entry 22 is row 2 of A times column 2 of B. Enter entry 11, then entry 22.`, answer: [P[0][0], P[1][1]], explanation: `Entry 11: ${rd(A[0], c1)} = ${n(P[0][0])}. Entry 22: ${rd(A[1], c2)} = ${n(P[1][1])}.` },
-   { prompt: `Now the other two entries of AB. Enter entry 12 (row 1 of A times column 2 of B), then entry 21 (row 2 of A times column 1 of B).`, answer: [P[0][1], P[1][0]], explanation: `Entry 12: ${rd(A[0], c2)} = ${n(P[0][1])}. Entry 21: ${rd(A[1], c1)} = ${n(P[1][0])}. So AB = ${mat(P)} is triangular and its eigenvalues are ${n(lo)} and ${n(hi)}. They are not the eigenvalues of A or of B alone.` }
+   { prompt: `Multiply out AB. Each entry is a row of A times a column of B: entry 12 is row 1 of A times column 2 of B. Enter AB row by row.`, answer: m, explanation: `Entry 11: ${rd(A[0], c1)} = ${n(m[0])}. Entry 12: ${rd(A[0], c2)} = ${n(m[1])}. Entry 21: ${rd(A[1], c1)} = ${n(m[2])}. Entry 22: ${rd(A[1], c2)} = ${n(m[3])}. So AB = ${M2(m)}.` },
+   { prompt: `For AB = ${M2(m)}, enter the trace (the sum of the diagonal entries), then the determinant.`, answer: [tr, det], explanation: `Trace: ${sumOf([m[0], m[3]])} = ${n(tr)}. Determinant: ${detText(m)} = ${n(det)}, the same as det A × det B = ${n(dA)} × ${par(dB)}.` },
+   { prompt: `The eigenvalues of AB are the roots of ${charEq(tr, det)}: two numbers that add up to ${n(tr)} and multiply to ${n(det)}. Enter them, the smaller one first.`, answer: [lo, hi], explanation: `${sumOf([lo, hi])} = ${n(tr)} and ${n(lo)} × ${par(hi)} = ${n(det)}, so the equation is ${fac(lo)}${fac(hi)} = 0 and the eigenvalues are ${n(lo)} and ${n(hi)}.` }
   ] }; }
 });
 
@@ -398,55 +420,67 @@ practice({ id: 'q25b', parent: 'q25', kind: 'setting',
   ] }; }
 });
 
-/* q25c: the whole route on a symmetric two-server matrix [[a,b],[b,a]]: split the start into (1,1) and (1,−1), raise
-   the eigenvalues a+b and a−b to the number of hours, recombine. Taking entry-by-entry powers of A never gives the answer. */
+/* q25c: the whole route on a symmetric two-server matrix [[a,b],[b,a]] (full: b is never 0). The eigenvectors (1,1) and
+   (1,−1) are given but their eigenvalues are not: the player finds them from λ² − (trace)λ + det = 0 and pairs each with
+   its eigenvector by multiplying A by it, then splits the start, raises the eigenvalues a+b and a−b to the number of
+   hours and recombines. Taking entry-by-entry powers of A never gives the answer. */
 const times = (k, thing) => k === 1 ? thing : `${n(k)} times ${thing}`;
 practice({ id: 'q25c', parent: 'q25', kind: 'applied',
  title: 'Mirrored servers',
  brief: 'Two linked servers copy files to each other every hour, and the operator wants the load a few hours ahead.',
- labels: ['load x', 'load y'], tolerance: 0.01 },
- [['c1', 'c2'], ['amount of v1', 'amount of v2'], ['load x', 'load y']], {
+ labels: ['eigenvalue for v1', 'eigenvalue for v2', 'load x', 'load y'], tolerance: 0.01 },
+ [['eigenvalue for v1', 'eigenvalue for v2'], ['c1', 'c2'], ['load x', 'load y']], {
  canonical: { m: [2, 1, 1, 2], x0: [5, 1], steps: 4 },
  draw: R => until(() => { const a = R.int(1, 4), b = R.int(1, 2), c1 = R.int(1, 4), c2 = R.nz(-c1, c1); return { m: [a, b, b, a], x0: [c1 + c2, c1 - c2], steps: R.pick([3, 4, 5]) }; },
   ({ m, x0, steps }) => { const a = m[0], b = m[1], c1 = (x0[0] + x0[1]) / 2, c2 = (x0[0] - x0[1]) / 2, out = after(c1, a + b, [1, 1], c2, a - b, [1, -1], steps), slip = mul2(m.map(e => e ** steps), x0);
    return a !== b && out.every(e => Math.abs(e) < 1000) && out.join() !== slip.join() && !(m.join() === '2,1,1,2' && x0.join() === '5,1'); },
   { m: [3, 1, 1, 3], x0: [3, 1], steps: 3 }),
- build: ({ m, x0, steps }) => { const a = m[0], b = m[1], l1 = a + b, l2 = a - b, c1 = (x0[0] + x0[1]) / 2, c2 = (x0[0] - x0[1]) / 2, p1 = l1 ** steps, p2 = l2 ** steps, k1 = c1 * p1, k2 = c2 * p2, out = [k1 + k2, k1 - k2]; return {
-  prompt: `Two linked data servers copy files every hour. After each hour a server holds ${times(a, 'its own load')} plus ${times(b, "the other server's load")}, so the load vector (x, y) is multiplied by A = ${M2(m)}. The eigenvectors of A are v₁ = (1, 1) with eigenvalue ${n(l1)} and v₂ = (1, −1) with eigenvalue ${n(l2)}. The starting load is x₀ = ${vec(x0)}. Write x₀ as c₁v₁ + c₂v₂, then use the eigenvalues to find the load after ${n(steps)} hours. Enter x, then y.`,
-  answer: out,
-  hints: ['Matching the x entries and then the y entries of c₁v₁ + c₂v₂ = x₀ gives two equations in c₁ and c₂. Add the two equations to find c₁.',
-   'Each amount is multiplied by its own eigenvalue once per hour. Raise each eigenvalue to the number of hours, multiply the amounts, and only then put the two eigenvectors back together.'],
-  solution: `c₁(1, 1) + c₂(1, −1) = ${vec(x0)} means c₁ + c₂ = ${n(x0[0])} and c₁ − c₂ = ${n(x0[1])}. Adding gives 2c₁ = ${n(x0[0] + x0[1])}, so c₁ = ${n(c1)} and c₂ = ${n(c2)}. After ${n(steps)} hours the amounts are ${n(c1)} × ${pw(l1, steps)} = ${n(k1)} and ${n(c2)} × ${pw(l2, steps)} = ${n(k2)}. The load is ${n(k1)} × (1, 1) + ${par(k2)} × (1, −1) = ${vec(out)}.`,
+ build: ({ m, x0, steps }) => { const a = m[0], b = m[1], l1 = a + b, l2 = a - b, { tr, det, lo, hi } = charOf(m), c1 = (x0[0] + x0[1]) / 2, c2 = (x0[0] - x0[1]) / 2, p1 = l1 ** steps, p2 = l2 ** steps, k1 = c1 * p1, k2 = c2 * p2, out = [k1 + k2, k1 - k2];
+  const roots = `${charEq(tr, det)}, which factors as ${fac(lo)}${fac(hi)} = 0`, pair = `A(1, 1) = (${n(l1)}, ${n(l1)}) = ${par(l1)} × v₁ and A(1, −1) = (${n(l2)}, ${n(-l2)}) = ${par(l2)} × v₂`; return {
+  prompt: `Two linked data servers copy files every hour. After each hour a server holds ${times(a, 'its own load')} plus ${times(b, "the other server's load")}, so the load vector (x, y) is multiplied by A = ${M2(m)}. Its eigenvectors are v₁ = (1, 1) and v₂ = (1, −1), but nobody has worked out their eigenvalues. Find the eigenvalue that goes with each eigenvector. Then write the starting load x₀ = ${vec(x0)} as c₁v₁ + c₂v₂ and use the eigenvalues to find the load after ${n(steps)} hours. Enter the eigenvalue for v₁, then the one for v₂, then the load: x, then y.`,
+  answer: [l1, l2, out[0], out[1]],
+  hints: ['The eigenvalues are the roots of λ² − (trace)λ + det = 0. To see which root belongs to v₁, multiply A by v₁ = (1, 1): the result is v₁ times its eigenvalue.',
+   'Matching the x entries and then the y entries of c₁v₁ + c₂v₂ = x₀ gives two equations; add them to find c₁. Each amount is multiplied by its own eigenvalue once per hour, so raise each eigenvalue to the number of hours before you put the two eigenvectors back together.'],
+  solution: `A has trace ${n(a)} + ${n(a)} = ${n(tr)} and determinant ${detText(m)} = ${n(det)}, so its eigenvalues solve ${roots}: they are ${n(lo)} and ${n(hi)}. ${pair}, so v₁ goes with ${n(l1)} and v₂ with ${n(l2)}. Next, c₁(1, 1) + c₂(1, −1) = ${vec(x0)} means c₁ + c₂ = ${n(x0[0])} and c₁ − c₂ = ${n(x0[1])}. Adding gives 2c₁ = ${n(x0[0] + x0[1])}, so c₁ = ${n(c1)} and c₂ = ${n(c2)}. After ${n(steps)} hours the amounts are ${n(c1)} × ${pw(l1, steps)} = ${n(k1)} and ${n(c2)} × ${pw(l2, steps)} = ${n(k2)}. The load is ${n(k1)} × (1, 1) + ${par(k2)} × (1, −1) = ${vec(out)}.`,
   guidance: [
+   { prompt: `A = ${M2(m)} has trace ${n(tr)} and determinant ${n(det)}, so its eigenvalues are the roots of ${charEq(tr, det)}. Multiply A by v₁ = (1, 1) and by v₂ = (1, −1) to see which root belongs to which. Enter the eigenvalue for v₁, then for v₂.`, answer: [l1, l2], explanation: `The roots are ${n(lo)} and ${n(hi)}: they add up to ${n(tr)} and multiply to ${n(det)}. ${pair}.` },
    { prompt: `Find c₁ and c₂ with c₁(1, 1) + c₂(1, −1) = ${vec(x0)}. That is c₁ + c₂ = ${n(x0[0])} and c₁ − c₂ = ${n(x0[1])}. Enter c₁, then c₂.`, answer: [c1, c2], explanation: `Adding the equations gives 2c₁ = ${n(x0[0] + x0[1])}, so c₁ = ${n(c1)}. Then c₂ = ${n(x0[0])} − ${n(c1)} = ${n(c2)}.` },
-   { prompt: `After ${n(steps)} hours the amount of v₁ is c₁ × ${pw(l1, steps)} and the amount of v₂ is c₂ × ${pw(l2, steps)}. Enter both amounts, v₁ first.`, answer: [k1, k2], explanation: `${pw(l1, steps)} = ${n(p1)} and ${pw(l2, steps)} = ${n(p2)}, so the amounts are ${n(c1)} × ${n(p1)} = ${n(k1)} and ${n(c2)} × ${par(p2)} = ${n(k2)}.` },
-   { prompt: `Recombine: ${n(k1)} × (1, 1) + ${par(k2)} × (1, −1). Enter the load: x, then y.`, answer: out, explanation: `x = ${n(k1)}${pm(k2)} = ${n(out[0])} and y = ${n(k1)}${pm(-k2)} = ${n(out[1])}. Multiplying by A hour after hour gives the same pair.` }
+   { prompt: `After ${n(steps)} hours the amounts are c₁ × ${pw(l1, steps)} and c₂ × ${pw(l2, steps)}. Put them back on v₁ and v₂ and add. Enter the load: x, then y.`, answer: out, explanation: `${pw(l1, steps)} = ${n(p1)} and ${pw(l2, steps)} = ${n(p2)}, so the amounts are ${n(c1)} × ${n(p1)} = ${n(k1)} and ${n(c2)} × ${par(p2)} = ${n(k2)}. The load is ${n(k1)} × (1, 1) + ${par(k2)} × (1, −1) = ${vec(out)}. Multiplying by A hour after hour gives the same pair.` }
   ] }; }
 });
 
-/* q25d: nothing is handed over except the triangular A. The player finds the second eigenvector as in q24, splits the
-   start, and advances several cycles, more than is pleasant to do by repeated multiplication. */
+/* q25d: nothing is handed over except A, and A is full (neither entry off the diagonal is 0), so its eigenvalues are not on its diagonal.
+   The player finds the trace and the determinant, solves λ² − (trace)λ + det = 0, finds each eigenvector as in q24,
+   splits the start and advances several cycles, more than is pleasant to do by repeated multiplication.
+   A = V D V⁻¹ with det V = ±1 (V holds the eigenvectors as columns), so every entry, eigenvector and amount is a whole
+   number. The parameters keep V, D and the amounts for build(); the oracle reads only m, x0 and steps. */
+const DIRS = [[1, 1], [1, -1], [1, 2], [2, 1], [1, -2], [2, -1], [1, 3], [3, 1], [1, -3], [3, -1], [2, 3], [3, 2], [2, -3], [3, -2]];
+const modes = (v1, v2, l1, l2, c1, c2, steps) => { const [p, q] = v1, [r, s] = v2, dv = p * s - q * r;
+ return { m: [(p * s * l1 - q * r * l2) / dv, p * r * (l2 - l1) / dv, q * s * (l1 - l2) / dv, (p * s * l2 - q * r * l1) / dv], x0: [c1 * p + c2 * r, c1 * q + c2 * s], steps, v1, v2, l1, l2 }; };
 practice({ id: 'q25d', parent: 'q25', kind: 'challenge', uses: 'q24',
  title: 'Modes from scratch',
  brief: 'The Dynamics Lab must advance a state by several cycles, and this time nobody has worked out the modes.',
- labels: ['eigenvector x', 'state x', 'state y'], tolerance: 0.01 },
- [['eigenvector x'], ['c1', 'c2'], ['state x', 'state y']], {
- canonical: { m: [2, 3, 0, -1], x0: [1, 2], steps: 5 },
- draw: R => until(() => { const a = R.pick([-2, -1, 1, 2, 3]), d = R.pick([-2, -1, 1, 2, 3]), w = R.nz(-3, 3), c2 = R.nz(-3, 3), c1 = R.nz(-3, 3);
-   return { m: [a, w * (d - a), 0, d], x0: [c1 + c2 * w, c2], steps: R.pick([4, 5, 6]) }; },
-  ({ m, x0, steps }) => { const a = m[0], d = m[3]; if (a === d) return false; const w = m[1] / (d - a), c2 = x0[1], c1 = x0[0] - c2 * w, out = after(c1, a, [1, 0], c2, d, [w, 1], steps);
-   return Math.max(Math.abs(a), Math.abs(d)) >= 2 && Math.abs(m[1]) <= 9 && out.every(e => Math.abs(e) < 1000) && !(m.join() === '2,3,0,-1' && x0.join() === '1,2'); },
-  { m: [1, 2, 0, 3], x0: [3, 1], steps: 4 }),
- build: ({ m, x0, steps }) => { const a = m[0], o = m[1], d = m[3], w = o / (d - a), c2 = x0[1], c1 = x0[0] - c2 * w, pa = a ** steps, pd = d ** steps, k1 = c1 * pa, k2 = c2 * pd, out = [k1 + k2 * w, k2], eq = `${co(a - d, 'x')}${pm(o)} = 0`; return {
-  prompt: `The Dynamics Lab steps a two-number state forward once per cycle by A = ${M2(m)}. A is triangular, so its eigenvalues are ${n(a)} and ${n(d)}, and (1, 0) is an eigenvector for the eigenvalue ${n(a)}. First find the eigenvector for λ = ${n(d)} that has y = 1. Then write the starting state x₀ = ${vec(x0)} as a combination of the two eigenvectors and find the state after ${n(steps)} cycles. Enter the x of that eigenvector, then the state: x, then y.`,
-  answer: [w, out[0], out[1]],
-  hints: [`For λ = ${n(d)}, ${d < 0 ? `add ${n(-d)} to` : `subtract ${n(d)} from`} the two diagonal entries of A. The first row of the result is the equation that links x and y.`,
-   'Only the second eigenvector has a y part, so its amount in x₀ is the y of x₀. Whatever x is still missing comes from (1, 0). Then raise each eigenvalue to the number of cycles.'],
-  solution: `${shift(d)} has first row (${n(a - d)}, ${n(o)}), so with y = 1: ${eq} and x = ${n(w)}. The eigenvector is v₂ = ${vec([w, 1])}. Split the start: ${vec(x0)} = c₁(1, 0) + c₂${vec([w, 1])} gives c₂ = ${n(c2)} and c₁ = ${n(x0[0])} − ${par(c2)}·${par(w)} = ${n(c1)}. After ${n(steps)} cycles the amounts are ${n(c1)} × ${pw(a, steps)} = ${n(k1)} and ${n(c2)} × ${pw(d, steps)} = ${n(k2)}. The state is ${n(k1)} × (1, 0) + ${par(k2)} × ${vec([w, 1])} = ${vec(out)}.`,
+ labels: ['trace', 'determinant', 'smaller eigenvalue', 'larger eigenvalue', 'state x', 'state y'], tolerance: 0.01 },
+ [['trace', 'determinant'], ['smaller eigenvalue', 'larger eigenvalue'], ['c1', 'c2'], ['state x', 'state y']], {
+ canonical: modes([1, 1], [1, 2], -1, 2, 2, 1, 5),
+ draw: R => until(() => { const l1 = R.pick([-2, -1, 1, 2, 3]); return modes(R.pick(DIRS), R.pick(DIRS), l1, R.pick([-2, -1, 1, 2, 3].filter(l => l !== l1)), R.nz(-2, 2), R.nz(-2, 2), R.pick([3, 4, 5])); },
+  ({ m, x0, steps, v1, v2, l1, l2 }) => { const dv = v1[0] * v2[1] - v1[1] * v2[0], out = [0, 1].map(i => (x0[0] * v2[1] - x0[1] * v2[0]) / dv * l1 ** steps * v1[i] + (v1[0] * x0[1] - v1[1] * x0[0]) / dv * l2 ** steps * v2[i]);
+   return Math.abs(dv) === 1 && m.every(e => Number.isInteger(e) && Math.abs(e) <= 9) && m[1] !== 0 && m[2] !== 0 && Math.max(Math.abs(l1), Math.abs(l2)) >= 2
+    && out.every(e => Math.abs(e) < 1000) && !(m.join() === '-4,3,-6,5' && x0.join() === '3,4'); },
+  modes([1, 1], [2, 1], 3, -1, 1, 1, 4)),
+ build: ({ m, x0, steps, v1, v2, l1, l2 }) => { const { tr, det, lo, hi } = charOf(m), [va, vb] = l1 < l2 ? [v1, v2] : [v2, v1], dv = va[0] * vb[1] - va[1] * vb[0],
+   ca = (x0[0] * vb[1] - x0[1] * vb[0]) / dv, cb = (va[0] * x0[1] - va[1] * x0[0]) / dv, pa = lo ** steps, pb = hi ** steps, ka = ca * pa, kb = cb * pb,
+   out = [0, 1].map(i => ka * va[i] + kb * vb[i]), ra = [m[0] - lo, m[1]], rb = [m[0] - hi, m[1]]; return {
+  prompt: `The Dynamics Lab steps a two-number state forward once per cycle by A = ${M2(m)}. A is not triangular (neither entry off its diagonal is 0), and nobody has worked out its modes. Find the trace and the determinant of A, then its two eigenvalues. Then split the starting state x₀ = ${vec(x0)} into eigenvectors and find the state after ${n(steps)} cycles. Enter the trace, the determinant, the two eigenvalues (smaller first), then the state: x, then y.`,
+  answer: [tr, det, lo, hi, out[0], out[1]],
+  hints: ['The eigenvalues are the roots of λ² − (trace)λ + det = 0: two numbers that add up to the trace and multiply to the determinant. The diagonal entries of a full matrix are not its eigenvalues.',
+   'For each eigenvalue, subtract it from the diagonal of A: the first row of the result is an equation that fixes the direction of that eigenvector. Write x₀ as an amount of each eigenvector, multiply each amount by its eigenvalue raised to the number of cycles, then add the two parts back together.'],
+  solution: `Trace: ${sumOf([m[0], m[3]])} = ${n(tr)}. Determinant: ${detText(m)} = ${n(det)}. The eigenvalues solve ${charEq(tr, det)}, which factors as ${fac(lo)}${fac(hi)} = 0, so they are ${n(lo)} and ${n(hi)}. For λ = ${n(lo)} the first row of A − λI is (${n(ra[0])}, ${n(ra[1])}), and v₁ = ${vec(va)} fits it: ${rd(ra, va)} = 0. For λ = ${n(hi)} the first row is (${n(rb[0])}, ${n(rb[1])}), and v₂ = ${vec(vb)} fits it: ${rd(rb, vb)} = 0. Splitting the start, ${vec(x0)} = ${n(ca)} × ${vec(va)} + ${par(cb)} × ${vec(vb)}. After ${n(steps)} cycles the amounts are ${n(ca)} × ${pw(lo, steps)} = ${n(ka)} and ${n(cb)} × ${pw(hi, steps)} = ${n(kb)}, so the state is ${n(ka)} × ${vec(va)} + ${par(kb)} × ${vec(vb)} = ${vec(out)}.`,
   guidance: [
-   { prompt: `${shift(d)} has first row (${n(a - d)}, ${n(o)}). With y = 1, solve ${eq}. What is x?`, answer: [w], explanation: `x = ${n(w)}, so v₂ = ${vec([w, 1])} is an eigenvector for λ = ${n(d)}.` },
-   { prompt: `Write x₀ = ${vec(x0)} as c₁(1, 0) + c₂${vec([w, 1])}. Match the y entries first, then the x entries. Enter c₁, then c₂.`, answer: [c1, c2], explanation: `The y entries give c₂ = ${n(c2)}. The x entries give c₁ + ${par(c2)}·${par(w)} = ${n(x0[0])}, so c₁ = ${n(c1)}.` },
-   { prompt: `After ${n(steps)} cycles the amounts are c₁ × ${pw(a, steps)} = ${n(k1)} and c₂ × ${pw(d, steps)} = ${n(k2)}. Recombine: ${n(k1)} × (1, 0) + ${par(k2)} × ${vec([w, 1])}. Enter the state: x, then y.`, answer: out, explanation: `x = ${n(k1)} + ${par(k2)}·${par(w)} = ${n(out[0])} and y = ${n(k2)}. Multiplying by A ${n(steps)} times would give the same state, with far more arithmetic.` }
+   { prompt: `Start with A = ${M2(m)}. Enter its trace (the sum of the diagonal entries), then its determinant.`, answer: [tr, det], explanation: `Trace: ${sumOf([m[0], m[3]])} = ${n(tr)}. Determinant: ${detText(m)} = ${n(det)}.` },
+   { prompt: `The eigenvalues are the roots of ${charEq(tr, det)}: two numbers that add up to ${n(tr)} and multiply to ${n(det)}. Enter them, the smaller one first.`, answer: [lo, hi], explanation: `${sumOf([lo, hi])} = ${n(tr)} and ${n(lo)} × ${par(hi)} = ${n(det)}, so the equation is ${fac(lo)}${fac(hi)} = 0.` },
+   { prompt: `For λ = ${n(lo)} the first row of A − λI is (${n(ra[0])}, ${n(ra[1])}), and v₁ = ${vec(va)} solves it. For λ = ${n(hi)} the first row is (${n(rb[0])}, ${n(rb[1])}), and v₂ = ${vec(vb)} solves it. Write x₀ = ${vec(x0)} as c₁v₁ + c₂v₂. Enter c₁, then c₂.`, answer: [ca, cb], explanation: `${n(ca)} × ${vec(va)} + ${par(cb)} × ${vec(vb)} = ${vec(x0)}: the x entries and the y entries both match.` },
+   { prompt: `After ${n(steps)} cycles the amounts are c₁ × ${pw(lo, steps)} and c₂ × ${pw(hi, steps)}. Put them back on v₁ and v₂ and add. Enter the state: x, then y.`, answer: out, explanation: `${n(ca)} × ${par(pa)} = ${n(ka)} and ${n(cb)} × ${par(pb)} = ${n(kb)}. The state is ${n(ka)} × ${vec(va)} + ${par(kb)} × ${vec(vb)} = ${vec(out)}. Multiplying by A ${n(steps)} times gives the same state, with far more arithmetic.` }
   ] }; }
 });
 

@@ -88,12 +88,12 @@ mk({ id: 'q36c', parent: 'q36', kind: 'applied', title: 'Two linked dials',
 /* q36d: both sides carry x; a larger prime. */
 mk({ id: 'q36d', parent: 'q36', kind: 'challenge', title: 'Dials that must agree',
  brief: 'Two locks on the strongest vault door must show the same reading, and the crew needs the one shared setting that does it.',
- labels: ['(a − d) mod p', 'x'], tolerance: 0.01, gl: [['(a − d) mod p'], ['inverse of (a − d)'], ['x']] }, {
+ labels: ['x'], tolerance: 0.01, gl: [['(a − d) mod p'], ['inverse of (a − d)'], ['x']] }, {
  canonical: { p: 37, a: 25, d: 11, b: 8, e: 30 },
  draw: R => { for (let i = 0; i < 1000; i++) { const p = R.pick([37, 41, 43, 47, 53, 59, 61]), a = R.int(2, p - 1), d = R.int(2, p - 1), b = R.int(1, p - 1), e = R.int(1, p - 1); if (mod(a - d, p) >= 2 && b !== e) return { p, a, d, b, e }; } return { p: 37, a: 25, d: 11, b: 8, e: 30 }; },
  build: ({ p, a, d, b, e }) => { const u = mod(a - d, p), v = mod(e - b, p), iu = inv(u, p), x = mod(v * iu, p); return {
-  prompt: `Two locks in the field ${Z(p)} must give the same reading. Lock one reads (${n(a)}x + ${n(b)}) mod ${n(p)} and lock two reads (${n(d)}x + ${n(e)}) mod ${n(p)}, where x is the shared setting, a whole number from 0 to ${n(p - 1)}. The locks agree when ${n(a)}x + ${n(b)} = ${n(d)}x + ${n(e)} in ${Z(p)}; taking ${n(d)}x and ${n(b)} away from both sides leaves (${n(a)} − ${n(d)}) × x = ${n(e)} − ${n(b)}. Enter the number (${n(a)} − ${n(d)}) mod ${n(p)}, then the setting x at which the locks agree.`,
-  answer: [u, x],
+  prompt: `Two locks in the field ${Z(p)} must give the same reading. Lock one reads (${n(a)}x + ${n(b)}) mod ${n(p)} and lock two reads (${n(d)}x + ${n(e)}) mod ${n(p)}, where x is the shared setting, a whole number from 0 to ${n(p - 1)}. Enter the setting x at which the locks agree.`,
+  answer: [x],
   hints: ['Reduce the coefficient and the right-hand side mod p first, then solve as in any field: multiply by the inverse of the coefficient.', 'To find an inverse in a larger field, list the numbers 1, p + 1, 2p + 1, … and stop at the first one that the coefficient divides exactly; the quotient is the inverse.'],
   solution: `(${n(a)} − ${n(d)}) mod ${n(p)} = ${n(u)}, and (${n(e)} − ${n(b)}) mod ${n(p)} = ${n(v)}. So ${n(u)}x mod ${n(p)} = ${n(v)}. The inverse of ${n(u)} is ${n(iu)}, since ${n(u)} × ${n(iu)} = ${n(u * iu)}, which is 1 mod ${n(p)}. So x = ${n(v)} × ${n(iu)} mod ${n(p)} = ${n(v * iu)} mod ${n(p)} = ${n(x)}. Check: ${n(a)} × ${n(x)} + ${n(b)} = ${n(a * x + b)} and ${n(d)} × ${n(x)} + ${n(e)} = ${n(d * x + e)}, both ${n(mod(a * x + b, p))} mod ${n(p)}.`,
   guidance: [
@@ -317,7 +317,7 @@ mk({ id: 'q40d', parent: 'q40', kind: 'challenge', uses: 'q07', title: 'A key’
  canonical: { p: 5, k: 3, s: 30 },
  draw: R => { for (let i = 0; i < 1000; i++) { const { p, k } = R.pick(GF), m = Math.pow(p, k) - 1, s = R.int(2, m - 1); if (gcd(s, m) >= 2) return { p, k, s }; } return { p: 5, k: 3, s: 30 }; },
  build: ({ p, k, s }) => { const q = Math.pow(p, k), m = q - 1, g = gcd(s, m), d = m / g, cnt = phi(d), many = m >= 1000, cop = []; for (let i = 1; i <= d && d <= 40; i++) if (gcd(i, d) === 1) cop.push(i); return {
-  prompt: `A vault key in the field GF(${pw(p, k)}) is the power g${sup(s)} of a generator g of the field’s multiplication group, the cyclic group of its non-zero elements. In a cyclic group of order m, the power gˢ has order m ÷ gcd(s, m), and the elements of any one order d are the generators of the one subgroup (a group inside the group) of size d, so there are as many of them as that subgroup has generators. Enter the order of the multiplication group, the order of g${sup(s)}, then how many elements of the group have exactly that order${many ? ' (type the numbers without commas)' : ''}.`,
+  prompt: `A vault key in the field GF(${pw(p, k)}) is the power g${sup(s)} of a generator g of the field’s multiplication group, the cyclic group of its non-zero elements. Enter the order of the multiplication group, the order of g${sup(s)}, then how many elements of the group have exactly that order${many ? ' (type the numbers without commas)' : ''}.`,
   answer: [m, d, cnt],
   hints: ['The multiplication group has pᵏ − 1 elements, all the elements but 0.', 'The order of gˢ is m ÷ gcd(s, m). The number of elements of that order is the number of generators of a cyclic group of that size: the numbers from 1 up to it that are coprime to it.'],
   solution: `GF(${pw(p, k)}) has ${n(q)} elements, so the multiplication group has order ${n(q)} − 1 = ${n(m)}. gcd(${n(s)}, ${n(m)}) = ${n(g)}, so g${sup(s)} has order ${n(m)} ÷ ${n(g)} = ${n(d)}. The elements of order ${n(d)} are the generators of the subgroup of size ${n(d)}, so there are as many as the numbers from 1 to ${n(d)} that are coprime to ${n(d)}: ${cop.length ? `${list(cop.map(n))}, which is ${n(cnt)}` : n(cnt)}.`,

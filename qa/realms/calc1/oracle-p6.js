@@ -47,7 +47,7 @@ Object.assign(window.ORACLE, {
   /* L = √(x² + h²): the length by counting up to the root, the slope by a symmetric difference, then the tangent-line estimate. */
   q26d: p => {
     const L = x => Math.sqrt(x * x + p.h * p.h), len = rootByCounting(p.x * p.x + p.h * p.h), slope = centralSlope(L, p.x);
-    return [len, slope, len + slope * p.dx];
+    return [len + slope * p.dx];
   },
   /* T′ = −3(t − r1)(t − r2) multiplied out and integrated from T(0) = c; the minimum is where the scanned derivative
      goes from − to +; the rising time is the total length where the derivative is positive. */
@@ -122,10 +122,10 @@ Object.assign(window.ORACLE, {
     if (cand.some(c => c !== best && Math.abs(c.v - best.v) < 1e-9)) throw new Error('q30b: the largest airflow occurs at two pitches');
     return [best.v, best.x, worst.v];
   },
-  /* T′ = 6(x − r1)(x − r2) integrated from T(0) = c on [0, e]: the hottest of the two ends and the scanned critical points. */
+  /* T′ = 6(x − r1)(x − r2) integrated from T(0) = c on [0, e]: the hottest and the coolest of the two ends and the scanned critical points. */
   q30c: p => {
     const T = integ(fromRoots(6, [p.r1, p.r2]), p.c), xs = [0, p.e].concat(crossings(der(T), 0, p.e).map(c => c.x)), hot = Math.max(...xs.map(x => ev(T, x)));
-    return [hot, p.lim - hot];
+    return [hot, Math.min(...xs.map(x => ev(T, x)))];
   },
   /* H = A·x ÷ (x² + k²) on [L, R]: the peak by ternary search, the least heat by scanning a fine grid. */
   q30d: p => {

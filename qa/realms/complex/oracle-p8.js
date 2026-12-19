@@ -116,7 +116,7 @@ Object.assign(window.ORACLE, {
     const [a, b] = TAB_D[p.t], s = Math.sqrt(a * a - b * b), c = p.k * s / 2, B = p.neg ? -b : b;
     const roots = [(-2 * a + Math.sqrt(4 * a * a - 4 * B * B)) / (2 * B), (-2 * a - Math.sqrt(4 * a * a - 4 * B * B)) / (2 * B)];
     const inside = Math.min(Math.abs(roots[0]), Math.abs(roots[1]));
-    return [s, Math.round(inside * 100) / 100, r6(turn(th => c / (a + (p.neg ? -b : b) * Math.cos(th))) / Math.PI)];
+    return [r6(turn(th => c / (a + (p.neg ? -b : b) * Math.cos(th))) / Math.PI)];
   },
   /* q40b: f = (z − x1)^m1 (z − x2)^m2 (z − x3)^m3 ÷ (z − w)^n on |z − c| = r; Z, P by distance, k = 2 × (turns of f round 0). */
   q40b: p => {

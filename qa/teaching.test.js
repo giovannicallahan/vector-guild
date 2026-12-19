@@ -117,3 +117,48 @@ assert.match(T.coach('graph',{id:'q15'},{...repeat,slips:[{kind:'sign'}]}),/side
 assert.equal(T.coach('found',q,{...repeat,checks:[true,true]}),'');
 assert.equal(JSON.stringify(q),before,'teaching leaves the graded shipment untouched');
 console.log('PASS',count,'interactive lessons with',diagrams,'concept drawings, generated methods and repeat-miss coaching');
+
+/* Tap buttons for choice answers (4.4, VGTeaching.choices). Every mission of every realm, authored and drawn: each
+   field the detector turns into buttons must offer its right answer (so it stays solvable), and the known kinds are
+   covered: yes or no, named codes, bare codes named in the prompt, and numbered lists of models, techniques and tests. */
+{
+  const C = require('../game/teaching.js').choices, seen = new Map();
+  let fields = 0, missions = new Set();
+  for (const id of Object.keys(config.VG_PACKS)) {
+    const w = {};
+    for (const f of config.VG_PACKS[id].scripts) if (f !== 'handson.js') try { vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8'), { window: w, Math, console }); } catch (e) { /* a browser-only file */ }
+    for (const q of w.QUESTS || []) {
+      const draws = [q]; if (w.Gen?.has(q.id)) for (let r = 0; r < 3; r++) draws.push(w.Gen.instance(q, 777, r));
+      for (const m of draws) {
+        const got = C(m.prompt, m.labels || q.labels);
+        assert.equal(got.length, (m.labels || q.labels).length);
+        got.forEach((o, i) => {
+          if (!o) return;
+          fields++; missions.add(id + ' ' + q.id); seen.set(id + ' ' + q.id + ' ' + i, o);
+          assert.ok(o.length >= 2 && new Set(o.map(x => x[0])).size === o.length, `${id} ${q.id} field ${i}: two or more different values`);
+          assert.ok(o.some(([v]) => Math.abs(v - Number(m.answer[i])) < 1e-9), `${id} ${q.id} field ${i}: the right answer ${m.answer[i]} is one of the buttons`);
+          for (const [, t] of o) assert.ok(typeof t === 'string' && t.length > 0 && t.length <= 140 && !/^\d/.test(t), `${id} ${q.id} field ${i}: a readable button text, got "${t}"`);
+        });
+      }
+    }
+  }
+  assert.ok(missions.size >= 120 && fields >= 1000, `choice answers found in ${missions.size} missions (${fields} fields over all draws)`);
+  const at = k => JSON.stringify(seen.get(k));
+  assert.equal(at('calc2 q24 1'), '[[1,"Converges"],[0,"Diverges"]]', 'a label that names its codes');
+  assert.equal(at('la q32 2'), '[[1,"Yes"],[0,"No"]]', '"1 if positive definite or 0 otherwise" in the prompt');
+  assert.equal(at('prob q09 1'), '[[1,"Independent"],[0,"Not independent"]]');
+  assert.equal(at('stats q34 1'), '[[1,"Significant"],[0,"Not significant"]]');
+  assert.equal(at('em q02 1'), '[[1,"Repel"],[-1,"Attract"]]', 'a −1 code');
+  assert.equal(at('logic q22b 0'), '[[1,"Knight"],[0,"Knave"]]', '"(1 = knight)" takes the other name from the prompt');
+  assert.match(at('logic q09b 1'), /^\[\[1,"It is a tautology"\],\[2,"It is a contradiction"\],\[3,"It is neither"\]\]$/, 'bare codes named in the prompt');
+  assert.equal(seen.get('logic q19d 2')?.length, 3, 'one group in the prompt can serve several fields');
+  assert.match(at('stats q18b 1'), /left-tailed.*Right-tailed.*Two-tailed/, 'a "tail code" field');
+  assert.match(at('abstract q14 1'), /even permutation.*-1,"It is odd"/, 'a sign field');
+  assert.equal(seen.get('calc2 q23 0')?.length, 4, 'a numbered list of techniques'); assert.equal(seen.get('calc2 q23 0')[1][1], 'Integration by parts');
+  assert.equal(seen.get('prob q29 0')?.length, 3, 'a list written "1, Poisson (…); 2, uniform (…)"');
+  assert.equal(seen.get('prob q23 0')?.length, 2, 'a list written "1, the binomial … and 2, the geometric …"');
+  assert.equal(seen.get('logic q25 1')?.length, 4, 'a list written "(1) … (2) …"');
+  assert.equal(seen.get('stats q39d 0')?.length, 9, 'a list of nine tests');
+  for (const k of ['calc2 q24 0', 'prob q09 0', 'stats q32 0', 'prob q02 1', 'logic q22 3', 'topo q15c 0']) assert.equal(seen.get(k), undefined, `${k} is an amount, not a choice`);
+  console.log('PASS choice buttons in', missions.size, 'missions,', fields, 'fields over all draws');
+}

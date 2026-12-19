@@ -93,10 +93,11 @@ Object.assign(window.ORACLE, {
     return [r6(m), r6(m / ((p.x2 - p.x1) * (p.y2 - p.y1)))];
   },
   /* q24c: thickness e + a x² + b y mm on x from x1 to x1 + 3 (the prompts always give a width of 3 m) and y from y1 to y1 + dy; 1 m² × 1 mm = 1 litre;
-     w is the price per litre. */
+     the near half is y from y1 to y1 + dy/2. */
   q24c: p => {
-    const v = area((x, y) => p.e + p.a * x * x + p.b * y, p.x1, p.x1 + 3, () => p.y1, () => p.y1 + p.dy);
-    return [r6(v), r6(p.w * v)];
+    const f = (x, y) => p.e + p.a * x * x + p.b * y;
+    const v = area(f, p.x1, p.x1 + 3, () => p.y1, () => p.y1 + p.dy), vh = area(f, p.x1, p.x1 + 3, () => p.y1, () => p.y1 + p.dy / 2);
+    return [r6(v), r6(vh)];
   },
   /* q24d: power c x² y + e y + d on x from x1 to x1 + dx, y from y1 to y1 + dy; total by Simpson's rule, average = total ÷ area. */
   q24d: p => {

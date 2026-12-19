@@ -60,21 +60,21 @@ mk({
 /* Cold-store tags: letter A..Z-th, first digit 1..9, second digit 0..9 different from the first: 9 options. */
 mk({
  id: 'q11c', parent: 'q11', kind: 'applied', title: 'Cold store tag budget',
- brief: 'The cold store is tagging every crate it holds, and Mira must check that the tag pattern does not run out.',
- labels: ['tags the pattern can make', 'tags left over'], tolerance: 0.01,
- gl: [['zones', 'first digits', 'second digits'], ['tags'], ['tags left over']]
+ brief: 'The cold store is tagging every crate it holds, and Mira must check that the tag pattern does not run out and how many zones it really needs.',
+ labels: ['tags the pattern can make', 'fewest zone letters needed'], tolerance: 0.01,
+ gl: [['zones', 'first digits', 'second digits'], ['tags'], ['fewest zone letters needed']]
 }, {
  canonical: { Z: 8, N: 420 },
  draw: R => { const Z = R.int(4, 12); return { Z, N: R.int(60, 81 * Z - 20) }; },
- build: ({ Z, N }) => { const last = LETTERS[Z - 1], count = 81 * Z, spare = count - N; return {
-  prompt: `The cold store marks each crate with a zone letter from A to ${last}, then a first digit from 1 to 9, then a second digit from 0 to 9 that must be different from the first digit. So A52 is allowed but A55 is not. The store holds ${n(N)} crates, and every crate needs its own different tag. Enter the number of tags the pattern can make, then the number of tags left over once every crate has one.`,
-  answer: [count, spare],
-  hints: ['Count the options place by place. The second digit has all ten digits to choose from, except the one the first digit has used.', 'Multiply the three numbers of options, then take away the tags that the crates use up.'],
-  solution: `There are ${n(Z)} zone letters (A to ${last}), 9 first digits (1 to 9), and 9 second digits (the 10 digits 0 to 9, less the one already used by the first digit). By the multiplicative principle there are ${n(Z)} × 9 × 9 = ${n(count)} tags. The ${n(N)} crates use ${n(N)} of them, so ${n(count)} − ${n(N)} = ${n(spare)} are left over.`,
+ build: ({ Z, N }) => { const last = LETTERS[Z - 1], count = 81 * Z, need = Math.ceil(N / 81); return {
+  prompt: `The cold store marks each crate with a zone letter from A to ${last}, then a first digit from 1 to 9, then a second digit from 0 to 9 that must be different from the first digit. So A52 is allowed but A55 is not. The store holds ${n(N)} crates, and every crate needs its own different tag. Enter the number of tags the pattern can make, then the fewest zone letters the store could use, keeping the same digit rules, and still give every crate its own tag.`,
+  answer: [count, need],
+  hints: ['Count the options place by place. The second digit has all ten digits to choose from, except the one the first digit has used.', 'Each zone letter carries the same number of digit pairs, 9 × 9. Find how many letters are needed to reach the number of crates.'],
+  solution: `There are ${n(Z)} zone letters (A to ${last}), 9 first digits (1 to 9), and 9 second digits (the 10 digits 0 to 9, less the one already used by the first digit). By the multiplicative principle there are ${n(Z)} × 9 × 9 = ${n(count)} tags. Each letter gives 9 × 9 = 81 tags, so ${n(need - 1)} ${need - 1 === 1 ? 'letter gives' : 'letters give'} ${n(81 * (need - 1))}, ${need > 1 ? 'too few' : 'none at all'} for ${n(N)} crates, and ${n(need)} ${need === 1 ? 'letter gives' : 'letters give'} ${n(81 * need)}, enough: ${n(need)} ${need === 1 ? 'letter' : 'letters'}.`,
   guidance: [
    { prompt: 'How many options does each place have: the zone letter, the first digit, and the second digit (which must differ from the first)?', answer: [Z, 9, 9], explanation: `A to ${last} is ${n(Z)} letters and 1 to 9 is 9 digits. Whatever the first digit is, the second can be any of the other 9 digits (0 to 9 has 10, less one).` },
    { prompt: 'Multiply the three numbers of options. How many tags can the pattern make?', answer: [count], explanation: `${n(Z)} × 9 × 9 = ${n(count)}.` },
-   { prompt: `The store has ${n(N)} crates. How many tags are left over?`, answer: [spare], explanation: `${n(count)} − ${n(N)} = ${n(spare)}.` }
+   { prompt: `One zone letter gives 9 × 9 = 81 tags. How many letters are needed for ${n(N)} crates?`, answer: [need], explanation: `${n(need)} letters give ${n(81 * need)} tags, and one fewer would give only ${n(81 * (need - 1))}.` }
   ] }; }
 });
 

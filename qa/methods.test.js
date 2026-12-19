@@ -17,7 +17,8 @@ for (const [realm,lessons] of Object.entries(catalog)) {
   ctx.document = {write:html=>writes.push(html)};
   vm.runInContext(loader,ctx);
   const file = 'methods/'+realm+'.js';
-  assert.deepEqual(writes.filter(v=>v.startsWith('<script')),['<script src="'+file+'"></script>']);
+  /* The loader may add an onerror handler that records a file that failed to load (window.VG_LOAD_FAILED). */
+  assert.deepEqual(writes.filter(v=>v.startsWith('<script')).map(v=>v.replace(/ onerror="[^"]*"/,'')),['<script src="'+file+'"></script>']);
   run(file);
   const records = ctx.window.VG_METHODS[realm];
   assert.deepEqual(Object.keys(records).sort(),Array.from(lessons,q=>q[0]).sort());
@@ -33,6 +34,17 @@ for (const [realm,lessons] of Object.entries(catalog)) {
   }
 }
 assert.equal(count,788);
+/* Foundations: an early quick method uses only notation taught by then (onramp-3). Powers arrive in q30 and square
+   roots in q31; q06 teaches negatives, including the sign rules, so q06 and q14 may use them, q05 may not. */
+{
+  const found = ctx.window.VG_METHODS.found;
+  for (let k = 1; k <= 29; k++) {
+    const id = 'q'+String(k).padStart(2,'0'), text = found[id].join(' ');
+    assert.doesNotMatch(text,/[²³⁰¹⁴⁵⁶⁷⁸⁹]|\bpowers?\b|√/,id+' uses powers or roots before they are taught');
+    if (k < 6) assert.doesNotMatch(text,/−\d|\(−/,id+' uses negative numbers before q06');
+  }
+  assert.match(found.q06.join(' '),/− \(−\d\) = \d \+ \d/,'q06 shows subtracting a negative as adding its opposite');
+}
 assert.equal(m.panel('found',{id:'q999'}),'');
 assert.match(m.panel('found',{id:'q31'},true),/class="mc-method" open/);
 assert.equal(m.rootSteps(7).answer,'√7 ≈ 2.6458');

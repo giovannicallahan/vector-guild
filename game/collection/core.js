@@ -197,6 +197,11 @@ window.VGCollection = (() => {
      over it, at most once in any seven days (the missed days used so far are in daily.rests). Two missed days, or a
      second rest within seven days, start the streak again at 1; nothing is taken. */
   const DAILY = Object.freeze({ dust: 15, problems: 3, unlock: 3, restEvery: 7, milestones: Object.freeze([[3, 20], [7, 40], [14, 80], [30, 150]].map(Object.freeze)) });
+  /* Late game (4.4): after the 30-day milestone, every further 30 days of streak pays 150 once (day 60, 90, 120, ...).
+     Kept apart from DAILY so the long-standing milestone list stays exactly as it was. */
+  const STREAK = Object.freeze({ every: 30, dust: 150 });
+  /* The repeating milestones a streak has reached: [60, 90, ...] up to the streak. */
+  const repeats = streak => { const out = []; for (let d = 2 * STREAK.every; d <= streak; d += STREAK.every) out.push(d); return out; };
   /* The streak if the review of `day` is finished now: { streak, rest } where rest is the missed day the streak rests
      over, or null. The same rule as VGDaily.logic.streakOn (qa/daily.test.js checks that they agree). */
   function streakOn(d, day) {
@@ -223,24 +228,35 @@ window.VGCollection = (() => {
     m.played = [...new Set(all.filter(x => x > newest - 14))].sort((a, b) => a - b);
     return m;
   }
-  function onDailyDone(day) {
+  /* opts.correct (optional, 0 to DAILY.problems): how many of the review's problems were right. The review then pays
+     DAILY.dust / DAILY.problems (5) for each right answer, so finishing with none right pays nothing but still counts
+     the day for the streak. Left out, the whole DAILY.dust is paid, as before 4.4. */
+  function dailyDust(opts) {
+    const c = isObject(opts) && Number.isInteger(opts.correct) ? Math.max(0, Math.min(DAILY.problems, opts.correct)) : null;
+    return c === null ? DAILY.dust : Math.round(DAILY.dust * c / DAILY.problems);
+  }
+  function onDailyDone(day, opts) {
     if (!store() || !Number.isInteger(day) || day < 0) return [];
     /* Another tab may write the save between this call's read and its write. So the save is read once more just
        before the write; if it is no longer what was read, nothing is written and the whole step starts again from
        the newer save (which then usually shows the day as paid). finishDaily() below closes the gap completely
        where the browser has cross-tab locks. */
-    for (let tries = 0; tries < 4; tries++) { const events = dailyOnce(day); if (events) return events; }
+    for (let tries = 0; tries < 4; tries++) { const events = dailyOnce(day, opts); if (events) return events; }
     return [];
   }
   /* One attempt: the events, or null when the save changed underneath it. */
-  function dailyOnce(day) {
+  function dailyOnce(day, opts) {
     const m = read(), before = JSON.stringify(m), d = isObject(m.daily) ? m.daily : (m.daily = { day: null, streak: 0, best: 0, paid: [], seen: {} });
     if (Number.isInteger(d.day) && day <= d.day) return [];
     const on = streakOn(d, day), streak = on.streak;
     if (on.rest !== null) d.rests = [...(Array.isArray(d.rests) ? d.rests.filter(r => Number.isInteger(r) && r > day - 60) : []), on.rest];
     markPlayed(m, day);
-    const paid = Array.isArray(d.paid) ? d.paid : [], events = [{ type: 'daily', day, streak, dust: DAILY.dust }];
+    const paid = Array.isArray(d.paid) ? d.paid : [], daily = { type: 'daily', day, streak, dust: dailyDust(opts) };
+    if (isObject(opts) && Number.isInteger(opts.correct)) daily.correct = Math.max(0, Math.min(DAILY.problems, opts.correct));
+    const events = [daily];
     for (const [days, dust] of DAILY.milestones) if (streak >= days && !paid.includes(days)) { paid.push(days); events.push({ type: 'streak', days, dust }); }
+    /* The 30-day milestone first, then one every further 30 days (late game). */
+    if (paid.includes(STREAK.every)) for (const days of repeats(streak)) if (!paid.includes(days)) { paid.push(days); events.push({ type: 'streak', days, dust: STREAK.dust }); }
     Object.assign(d, { day, streak, best: Math.max(Number.isInteger(d.best) ? d.best : 0, streak), paid }); delete d.at;
     for (const e of events) { m.dust += e.dust; m.earned += e.dust; }
     events.push(...award(m, slices(), realmOf()));
@@ -253,8 +269,8 @@ window.VGCollection = (() => {
      locks (file://, older browsers, tests) it is onDailyDone straight away. If the lock does not come within a
      moment, the step runs without it rather than leaving the player waiting. The interface shows the reward from
      inside done, so it is only ever shown after the save holds it. */
-  function finishDaily(day, done) {
-    withLock(() => { let events = []; try { events = onDailyDone(day); } catch (e) { events = []; } if (typeof done === 'function') done(events); });
+  function finishDaily(day, done, opts) {
+    withLock(() => { let events = []; try { events = onDailyDone(day, opts); } catch (e) { events = []; } if (typeof done === 'function') done(events); });
   }
   /* The combo: right answers in a row, over every realm and every kind of problem. kind 'hit' is right on the first check
      with no help, 'hold' is right after help (the combo stays), 'miss' ends it. Every fifth hit in a row pays a little
@@ -286,19 +302,22 @@ window.VGCollection = (() => {
   }
   /* Totals of a list of events, for a toast. */
   function summary(events) {
-    const s = { dust: 0, solves: 0, stars: 0, chapters: 0, drills: 0, achievements: [], finds: [] };
+    const s = { dust: 0, solves: 0, stars: 0, chapters: 0, drills: 0, bosses: 0, achievements: [], finds: [], gifts: [] };
     for (const e of Array.isArray(events) ? events : []) {
       if (!isObject(e)) continue; s.dust += Number.isFinite(e.dust) ? e.dust : 0;
       if (e.type === 'find' && isText(e.name)) s.finds.push(e.name);
-      if (e.type === 'solve') s.solves++; else if (e.type === 'star') s.stars++; else if (e.type === 'chapter') s.chapters++; else if (e.type === 'drill') s.drills++; else if (e.type === 'achievement') s.achievements.push(e);
+      if (e.type === 'gift' && isObject(e.figure) && isText(e.figure.name)) s.gifts.push(e.figure.name);
+      if (e.type === 'solve') s.solves++; else if (e.type === 'star') s.stars++; else if (e.type === 'chapter') s.chapters++; else if (e.type === 'drill') s.drills++; else if (e.type === 'boss') s.bosses++; else if (e.type === 'achievement') s.achievements.push(e);
     }
     return s;
   }
   /* One short plain sentence for a list of events, or '' when nothing was earned. */
   function describe(events) {
     const s = summary(events), n = (k, one, many) => k ? [k === 1 ? one : k + ' ' + many] : [];
-    if (!s.dust && !s.achievements.length) return s.finds.length ? 'You found something: ' + s.finds.join(', ') + '. See Finds in your collection.' : '';
+    const gifts = s.gifts.map(name => 'new figure: ' + name);
+    if (!s.dust && !s.achievements.length) return s.finds.length ? 'You found something: ' + s.finds.join(', ') + '. See Finds in your collection.' : gifts.length ? 'Gift · ' + gifts.join(', ') : '';
     const parts = [...n(s.solves, 'mission solved', 'missions solved'), ...n(s.stars, 'first-try star', 'first-try stars'), ...n(s.chapters, 'chapter finished', 'chapters finished'), ...n(s.drills, 'drill done', 'drills done'),
+      ...n(s.bosses, 'boss beaten', 'bosses beaten'), ...gifts,
       ...(s.achievements.length === 1 ? ['achievement: ' + s.achievements[0].name] : s.achievements.length ? [s.achievements.length + ' achievements'] : []),
       ...s.finds.map(name => 'found: ' + name)];
     return '+' + s.dust + ' stardust' + (parts.length ? ' · ' + parts.join(', ') : '');
@@ -355,6 +374,50 @@ window.VGCollection = (() => {
     return { ok: true, figure: fig, rarity, duplicate, refund, free, cost: price, count: m.owned[fig.id], stars: starsFor(m.owned[fig.id]), dust: m.dust, events };
   }
 
+  /* ---------- chapter bosses (expedition.js) ---------- */
+  const BOSS = Object.freeze({ dust: 40 });
+  /* The realm ids a figure's work belongs to (figures.js `realms`). */
+  const realmsOf = f => isObject(f) && Array.isArray(f.realms) ? texts(f.realms) : [];
+  const bossList = (m, realmId) => isObject(m.bosses) && has(m.bosses, realmId) && Array.isArray(m.bosses[realmId]) ? m.bosses[realmId].filter(n => Number.isInteger(n) && n >= 0) : [];
+  /* Whether the first win over that boss has been paid. */
+  const bossPaid = (realmId, chapter) => safeId(realmId) && bossList(read(), realmId).includes(chapter);
+  /* The first win over a chapter boss pays BOSS.dust once per realm and chapter, ever: meta.bosses = { realm: [chapter] }
+     (optional; kept by save-store.js, export and import like the rest of meta). A save that beat a boss before 4.4 is
+     paid at its next win. Counts as a day played. Returns the events, or [] when it was paid before or could not be stored. */
+  function bossWon(realmId, chapter) {
+    if (!store() || !safeId(realmId) || !Number.isInteger(chapter) || chapter < 0) return [];
+    const m = read(), before = JSON.stringify(m), list = bossList(m, realmId);
+    if (list.includes(chapter)) return [];
+    if (!isObject(m.bosses)) m.bosses = {};
+    m.bosses[realmId] = [...new Set([...list, chapter])].sort((a, b) => a - b);
+    m.dust += BOSS.dust; m.earned += BOSS.dust; markPlayed(m);
+    const events = [{ type: 'boss', realm: realmId, chapter, dust: BOSS.dust }, ...award(m, slices(), realmOf())];
+    return commit(m, before) ? events : [];
+  }
+  /* A free figure for a boss win. Like a summon, but it costs nothing, is not counted as a summon (so the first summon
+     stays free) and leaves the guarantee counters alone. It is drawn from the figures of that realm not owned yet; when
+     the player has all of those, from every figure not owned yet; when every figure is owned, from the realm's figures
+     (a duplicate adds a star and gives the usual stardust back). The rarity follows the usual chances among the
+     rarities left in that pool. rng: optional, as for pull(). Returns [{ type: 'gift', figure, rarity, duplicate,
+     refund, count, stars, dust, realm, free: true }, ...achievement events], or [] (no collection, no figures, or
+     nothing could be stored). expedition.js calls it once, right after bossWon() paid. */
+  function giftSummon(realmId, rng) {
+    const figs = figureList(); if (!figs.length || !store()) return [];
+    const m = read(), before = JSON.stringify(m), next = typeof rng === 'function' ? rng : random;
+    const mine = f => has(m.owned, f.id), tagged = safeId(realmId) ? figs.filter(f => realmsOf(f).includes(realmId)) : [];
+    const pool = [tagged.filter(f => !mine(f)), figs.filter(f => !mine(f)), tagged, figs].find(p => p.length);
+    const groups = RARITIES.map(r => [r, pool.filter(f => rarityOf(f) === r)]).filter(g => g[1].length);
+    const weights = groups.map(g => RULES.rates[g[0]]), sum = weights.reduce((a, b) => a + b, 0);
+    let x = draw(next) * sum, k = 0;
+    while (k < groups.length - 1 && x >= weights[k]) { x -= weights[k]; k++; }
+    const [rarity, group] = groups[k], fig = group[Math.min(group.length - 1, Math.floor(draw(next) * group.length))];
+    const duplicate = mine(fig), refund = duplicate ? RULES.refund[rarity] : 0;
+    m.owned[fig.id] = (duplicate ? m.owned[fig.id] : 0) + 1; m.dust += refund;
+    m.gifts = (Number.isInteger(m.gifts) && m.gifts > 0 ? m.gifts : 0) + 1;
+    const events = [{ type: 'gift', realm: isText(realmId) ? realmId : '', figure: fig, rarity, duplicate, refund, free: true, count: m.owned[fig.id], stars: starsFor(m.owned[fig.id]), dust: refund }, ...award(m, slices(), realmOf())];
+    return commit(m, before) ? events : [];
+  }
+
   /* ---------- figures owned, equipping, perks ---------- */
   const row = (f, m) => { const count = has(m.owned, f.id) ? m.owned[f.id] : 0; return { figure: f, id: f.id, rarity: rarityOf(f), perk: perkInfo(perkOf(f)), owned: count > 0, count, stars: starsFor(count), equipped: m.equipped === f.id }; };
   const figures = () => { const m = read(); return figureList().map(f => row(f, m)); };
@@ -404,7 +467,8 @@ window.VGCollection = (() => {
   const earned = () => read().earned;
   const state = () => read();
   const stored = () => lastStored;
-  return { RULES, RARITIES, PERKS, DAILY, COMBO, onCombo, streakOn, markPlayed, today, settle, onDrillDone, onDailyDone, finishDaily, withLock, summary, describe, pull, canPull, cost, odds, baseOdds, guarantees, rollRarity,
+  return { RULES, RARITIES, PERKS, DAILY, STREAK, BOSS, COMBO, onCombo, streakOn, markPlayed, today, settle, onDrillDone, onDailyDone, finishDaily, withLock, summary, describe, pull, canPull, cost, odds, baseOdds, guarantees, rollRarity,
+    bossWon, bossPaid, giftSummon, realmsOf,
     equip, equipped, perk, perkInfo, secondLookAvailable, useSecondLook, figures, owned, counts, figure, achievements, context: () => context(read(), slices(), realmOf()),
     dust, earned, state, stored, pageRealm };
 })();

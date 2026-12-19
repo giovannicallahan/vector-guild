@@ -191,7 +191,7 @@ mk({
   const bad = []; for (let i = 1; i <= N; i++) if (i % a === 0 && i % b === 0) bad.push(i);
   const l = bad[0];
   return {
-  prompt: `A depot rule says: “for every whole number n from 1 to ${n(N)}, n is not a multiple of ${n(a)} or n is not a multiple of ${n(b)}.” Use De Morgan’s laws to write the negation of the “not … or not …” part, then test the rule. Enter the smallest counterexample, then how many numbers from 1 to ${n(N)} are counterexamples.`,
+  prompt: `A depot rule says: “for every whole number n from 1 to ${n(N)}, n is not a multiple of ${n(a)} or n is not a multiple of ${n(b)}.” Enter the smallest counterexample, then how many numbers from 1 to ${n(N)} are counterexamples.`,
   answer: [l, bad.length],
   hints: ['A counterexample is an n that makes the part after the comma false. De Morgan’s laws turn ¬(¬p ∨ ¬q) into p ∧ q, so the counterexamples are the numbers that are a multiple of both.', 'A number that is a multiple of both numbers is a multiple of their lowest common multiple. List the multiples of the larger number and test each one against the smaller, then keep listing up to the end of the domain.'],
   solution: `The negation of “not a multiple of ${n(a)} or not a multiple of ${n(b)}” is, by De Morgan’s laws, “a multiple of ${n(a)} and a multiple of ${n(b)}”. So a counterexample is a number from 1 to ${n(N)} that is a multiple of both. The smallest is ${n(l)}, the lowest common multiple of ${n(a)} and ${n(b)}. The counterexamples are ${list(bad)}: ${n(bad.length)} of them.`,
@@ -274,7 +274,7 @@ mk({
  build: ({ a, t, b, N }) => {
   const { hyp, bad } = brk17d(a, t, b, N), lo = bad[0], hi = bad[bad.length - 1];
   return {
-  prompt: `A depot rule reads: “for every whole number n from 1 to ${n(N)}, if n is a multiple of ${n(a)} and n is greater than ${n(t)}, then n is a multiple of ${n(b)}.” A number breaks the rule when the rule’s “if … then” is false for it. Enter how many numbers from 1 to ${n(N)} break the rule, then the smallest and the largest of them.`,
+  prompt: `A depot rule reads: “for every whole number n from 1 to ${n(N)}, if n is a multiple of ${n(a)} and n is greater than ${n(t)}, then n is a multiple of ${n(b)}.” Enter how many numbers from 1 to ${n(N)} break the rule, then the smallest and the largest of them.`,
   answer: [bad.length, lo, hi],
   hints: ['The rule has the form (p ∧ q) → r, so its negation is p ∧ q ∧ ¬r: a multiple of the first number, greater than the limit, and not a multiple of the last number.', 'List the multiples of the first number that are greater than the limit, then cross out the ones that are also multiples of the last number. Those left are the rule-breakers.'],
   solution: `A number breaks the rule when it is a multiple of ${n(a)}, greater than ${n(t)}, and not a multiple of ${n(b)}. The multiples of ${n(a)} greater than ${n(t)} up to ${n(N)} are ${list(hyp)}. Taking out those that are multiples of ${n(b)} leaves ${list(bad)}. So ${n(bad.length)} numbers break the rule: the smallest is ${n(lo)} and the largest is ${n(hi)}.`,
@@ -361,7 +361,7 @@ mk({
  canonical: { f: 2, pm: 0 },
  draw: R => { let p; do { p = { f: R.int(0, FORMS18D.length - 1), pm: R.int(0, 23) }; } while (p.f === 2 && p.pm === 0); return p; },
  build: ({ f, pm }) => { const m = ORD4[pm], F = { prem: FORMS18D[f].prem.map(s => rename(s, m)), conc: rename(FORMS18D[f].conc, m) }, w = argWork(4, F.prem, F.conc); return {
-  prompt: `Four lamps on the council board are each lit (1) or dark (0): p, q, r and s. A speaker argues: premise 1, ${rl(F.prem[0])}; premise 2, ${rl(F.prem[1])}; premise 3, ${rl(F.prem[2])}; so, conclusion: ${rl(F.conc)}. Four letters give 16 rows. Build the truth table over p, q, r and s. Enter the number of rows on which all three premises are true, then how many of those rows have a false conclusion, then 1 if the argument is valid or 0 if it is not.`,
+  prompt: `Four lamps on the council board are each lit (1) or dark (0): p, q, r and s. A speaker argues: premise 1, ${rl(F.prem[0])}; premise 2, ${rl(F.prem[1])}; premise 3, ${rl(F.prem[2])}; so, conclusion: ${rl(F.conc)}. Over all 16 ways the four lamps can be set, enter the number of settings that make all three premises true, then how many of those make the conclusion false, then 1 if the argument is valid or 0 if it is not.`,
   answer: w.answer, hints: ARG_HINTS, solution: w.solution, guidance: w.guidance }; }
 });
 
@@ -537,7 +537,7 @@ mk({
   const first = val.indexOf(0) + 1, a3 = val[0] + val[1] + val[2], b3 = val[3] + val[4] + val[5];
   const txt = i => argText(Fs[i], at.slice(3 * i, 3 * i + 3));
   return {
-  prompt: `Six arguments come before the chamber. ${Fs.map((F, i) => `Argument ${n(i + 1)}: ${txt(i)}`).join(' ')} Some rules use “not” in their parts, so take care: a rule “if p, then q” and its contrapositive “if not q, then not p” say the same thing. Enter how many of the six arguments are valid, then the number of the first argument that is a fallacy.`,
+  prompt: `Six arguments come before the chamber. ${Fs.map((F, i) => `Argument ${n(i + 1)}: ${txt(i)}`).join(' ')} Enter how many of the six arguments are valid, then the number of the first argument that is a fallacy.`,
   answer: [nv, first],
   hints: ['Write each rule in letters, with “not” as ¬, and look for the valid patterns: modus ponens, modus tollens, the chain rule. A rule with a ¬ in it may need turning into its contrapositive first.', 'A rule given in one direction and a conclusion in the opposite direction, or a fact that matches the wrong part of the rule, is a fallacy. If you are unsure, check every row of a three-letter truth table for true premises and a false conclusion.'],
   solution: `${Fs.map((F, i) => `${i ? 'argument' : 'Argument'} ${n(i + 1)} is ${val[i] ? 'valid (1)' : 'a fallacy (0)'}`).join('; ')}. That makes ${n(nv)} valid arguments, and the first fallacy is argument ${n(first)}. (Each was checked for a row with every premise true and the conclusion false.)`,

@@ -22,28 +22,38 @@ node qa/install.test.js
 ```
 
 `build-sw.js` lists every file in `game/` (not `home-preview.html`, not `collection/preview.html`, not `sw.js` itself, no
-dot files) and hashes their bytes into the cache version. Any change under `game/` makes `sw.js` stale, and
+dot files) and hashes their bytes into the cache version; `HASHES` keeps each file's own hash. Any change under
+`game/` makes `sw.js` stale, and
 `qa/install.test.js` fails until `build-sw.js` is run again. Run it last, after every other change. The changed
 `sw.js` is also what tells a browser that a new release exists.
 
 ## Service worker rules
 
 - Registered only when the page is on `https:` (or `http:` on localhost) and the browser has service workers.
-- **Network first for every request.** Whatever the server answers is passed on untouched, so a new release is never
-  hidden behind an old cache. The cache is read only when the network gives no answer at all.
+- **Network first, revalidated.** Every request goes to the server with `cache: 'no-cache'`, so GitHub Pages' 10-minute
+  HTTP cache never hands back a file of an older release next to newer ones. Whatever the server answers in time is
+  passed on untouched (a new release, a 404).
+- **3 second limit.** When the network has not answered within 3 s, or fails, the answer comes from this release's
+  offline copy if it has the file; otherwise the network is waited for. A weak signal no longer freezes the page.
+- **One page, one source.** A page that took one answer from the offline copy gets the rest of its files from it too, at
+  once: no 3 s wait per script, and no mix of two releases within the page.
+- Audio (Mira's clips, byte-range requests) is left to the browser and is not in the offline copy.
 - **One cache is one release.** Cache name: `mathcosmos-<version>`. It is filled during install only; nothing is written
   into it while the game runs, so files of two releases never end up in one cache.
-- **Install is all or nothing.** Every file is downloaded straight from the server. If one fails, the install fails, the
-  half-filled cache is dropped, and the previous worker and its complete cache stay. The browser tries again on a later
-  visit. A cache counts only once its last entry, `precache-complete`, is written.
+- **Install is all or nothing, 8 files at a time.** Each file is downloaded straight from the server (`cache: 'reload'`)
+  and tried once more if it fails. A file whose hash is the same as in the previous complete release is copied from that
+  cache instead, so an update downloads only what changed. If a file still fails, the install fails, the half-filled
+  cache is dropped, and the previous worker and its complete cache stay. The browser tries again on a later visit. A
+  cache counts only once its last entry, `precache-complete` (the release and its file hashes), is written.
 - On activate, every other `mathcosmos-*` cache is deleted, and only if the new cache is complete.
 - No `skipWaiting`: a page that is open keeps the worker and the offline copy of the release it was loaded with. The new
   worker takes over when every tab and the installed app have been closed. Online, the newest files are served either way.
 - Only same-origin `GET` requests are handled. The cache key ignores `?query`, so `realm.html?realm=la` and
   `realm.html?realm=found` share one entry.
-- Known limit: on a connection that fails halfway through loading a page, files already loaded from the server can meet
-  cached files of the previous release. Reloading when online fixes it. Progress is safe in that case too: the realm page
-  writes back the missions it does not know unchanged (`app.js`, "parked").
+- Known limit: a page loaded before its worker finished installing can still meet two releases on a connection that
+  fails halfway. Reloading when online fixes it. Progress is safe in that case too: the realm page writes back the
+  missions it does not know unchanged (`app.js`, "parked"), and `boot-guard.js` shows Reload and Home instead of a
+  blank page.
 - The save is not touched. It stays in `localStorage` under the same keys (docs/SAVE-V2.md). An installed copy on the
   same site shares the browser's save on Android and desktop. On iPhone, a Home Screen app keeps its own storage, so
   the player should use "Back up or restore save" to carry progress over.
@@ -63,3 +73,26 @@ install on a phone, the installed app's icon and splash screen, an update from o
 on a real device need a manual check on the live site after the release is published: in desktop Chrome, DevTools >
 Application shows the worker and one complete `mathcosmos-<version>` cache, and the home page and both realms load with
 the network set to Offline.
+
+## The Android app (app/, build-apk.sh)
+
+- **Backup.** `allowBackup` is on. `res/xml/backup_rules.xml` (Android 6-11) and `res/xml/data_extraction_rules.xml`
+  (Android 12+, cloud backup and phone-to-phone transfer) include only the WebView's localStorage folder, where the
+  save lives: `app_webview/Default/Local Storage/` (seen on an Android 16 emulator with WebView 133) and the older
+  `app_webview/Local Storage/`. Caches and the rest of the WebView profile are left out.
+- **Zoom.** Pinch zoom is on (`setBuiltInZoomControls(true)`), the on-screen zoom buttons are off, and the system font
+  size still applies.
+- **Saves.** The import picker offers any file; the home page refuses anything that is not a MathCosmos save. If Android
+  restarts the app while a picker is open, a picked save is handed to the new page (same confirm and messages), and an
+  export waiting for the save picker is kept in the app's cache folder until the picker answers.
+- **Old WebView.** A system WebView older than Chrome 80 (the game needs optional chaining) gets a message with a link to
+  update Android System WebView in the Play Store; `boot-guard.js` shows the same advice inside the page.
+- **Size.** `build-apk.sh` re-encodes Mira's clips in the build copy only (`tools/voice/compact.sh`: HE-AAC mono about
+  20 kbps with macOS `afconvert`; `VOICE_COMPACT=0` skips it). A 1-in-20 sample came to 53% of the stored size, so the
+  clips drop from about 340 MiB to about 180 MiB and the APK from about 343 MiB to about 190 MiB. `game/voice` is never
+  changed. Without `afconvert` the clips ship as stored.
+- **Dev pages.** The old `home-preview.html` and `collection/preview.html` were deleted from `game/` in 4.4 (nothing
+  used them). Should a copy come back, it still never ships: `build-apk.sh` removes them from its copy, Gradle's
+  `syncGame` (a `Sync`, so removed files leave the assets too) excludes them, and the service worker skips them.
+- Checked 2026-12-19: build-tools 37.0.0 still ships `aapt`, and `javac -source 8 -target 8` works on JDK 25 (with an
+  "obsolete" warning). `qa/android.test.js` checks these settings.

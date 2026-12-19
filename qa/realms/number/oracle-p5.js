@@ -27,10 +27,10 @@ Object.assign(window.ORACLE, {
   q22b: p => { const f = phi(p.M); return [f, p.K % f, powSlow(p.a, p.K, p.M)]; },
   /* the counter really ticks K times: reading × A each tick, mod 100 */
   q22c: p => { let v = p.S; for (let i = 0; i < p.K; i++) v = (v * p.A) % 100; return [p.K % 40, powSlow(p.A, p.K % 40, 100), v]; },
-  q22d: p => { const s = powSlow(p.A, p.K, 1000); return [phi(1000), p.K % phi(1000), s, Math.floor(s / 100)]; },
+  q22d: p => { const s = powSlow(p.A, p.K, 1000); return [s, Math.floor(s / 100)]; },
   q23b: p => { const x = crtSearch([[p.r1, p.m1], [p.r2, p.m2]]), f = phi(p.M); return [x, p.K % f, powSlow(x, p.K, p.M)]; },
   q23c: p => { const y = crtSearch([[p.r1, p.m1], [p.r2, p.m2]]), x = crtSearch([[p.r1, p.m1], [p.r2, p.m2], [p.r3, p.m3]]); return [y, x, p.K % 40, powSlow(x, p.K, 100)]; },
-  q23d: p => { const x = crtSearch([[p.r1, p.m1], [p.r2, p.m2]]), f = phi(1000); return [x, f, p.K % f, powSlow(x, p.K, 1000)]; },
+  q23d: p => { const x = crtSearch([[p.r1, p.m1], [p.r2, p.m2]]); return [x, powSlow(x, p.K, 1000)]; },
   q24b: p => [factMod(p.p - 3, p.p), factMod(p.p - 1, p.p), factMod(p.p - 2, p.p)],
   q24c: p => { const A = factMod(p.p - 1, p.p), B = (2 * factMod(p.p - 3, p.p)) % p.p; return [A, B, (A + B) % p.p]; },
   q24d: p => [factMod(p.p - 3, p.p), factMod(p.p - 4, p.p), factMod(p.p - 5, p.p)],

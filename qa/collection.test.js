@@ -504,7 +504,71 @@ test('summary and describe turn a list of events into totals and one short line'
   assert.equal(C.describe(ev), '+' + total(ev) + ' stardust · 9 missions solved, 2 first-try stars, chapter finished, 4 achievements');
   assert.equal(C.describe([{ type: 'solve', realm: 'la', qid: 'q01', dust: 10 }]), '+10 stardust · mission solved');
   assert.equal(C.describe([{ type: 'achievement', id: 'x', name: 'First light', text: '', dust: 15 }]), '+15 stardust · achievement: First light');
-  assert.equal(C.describe([]), ''); assert.equal(C.describe(null), ''); eq(plain(C.summary(undefined)), { dust: 0, solves: 0, stars: 0, chapters: 0, drills: 0, achievements: [], finds: [] });
+  assert.equal(C.describe([]), ''); assert.equal(C.describe(null), ''); eq(plain(C.summary(undefined)), { dust: 0, solves: 0, stars: 0, chapters: 0, drills: 0, bosses: 0, achievements: [], finds: [], gifts: [] });
+});
+
+/* 4.4: chapter bosses pay their first win once, and give a figure of their realm. */
+const TAGGED = FIXTURE.map((f, i) => ({ ...f, realms: i < 6 ? ['found'] : i < 9 ? ['calc1', 'found'] : ['la'] }));
+test('bossWon: the first win over a boss pays 40 once per realm and chapter, ever, and survives export and import', () => {
+  const { C, S } = page(new Map(), { VG_FIGURES: TAGGED });
+  S.load();
+  const first = C.bossWon('found', 2); eq(types(first).slice(0, 1), ['boss']); assert.equal(first[0].dust, C.BOSS.dust); assert.equal(C.BOSS.dust, 40);
+  assert.equal(C.dust(), 40); assert.equal(C.earned(), 40); assert.equal(C.bossPaid('found', 2), true); assert.equal(C.bossPaid('found', 3), false);
+  eq(C.bossWon('found', 2), [], 'never twice'); assert.equal(C.dust(), 40);
+  assert.equal(C.bossWon('found', 0)[0].dust, 40); assert.equal(C.bossWon('calc1', 2)[0].dust, 40, 'another realm has its own bosses');
+  eq(plain(S.meta().bosses), { found: [0, 2], calc1: [2] });
+  for (const bad of [['__proto__', 1], ['', 1], ['found', -1], ['found', 1.5], [null, 0], ['found', '1']]) eq(C.bossWon(...bad), [], 'refused: ' + JSON.stringify(bad));
+  /* A realm reset leaves the record, so beating the boss again pays nothing; an import carries it. */
+  S.reset('found'); eq(C.bossWon('found', 2), []);
+  const backup = S.exportAll(); const other = page(new Map(), { VG_FIGURES: TAGGED }); assert.ok(other.S.importAny(backup).ok);
+  eq(other.C.bossWon('found', 2), []); assert.equal(other.C.dust(), 120);
+  assert.match(C.describe(first), /^\+40 stardust · boss beaten/);
+});
+test('giftSummon: a free figure from the realm, outside the summon count and the guarantees', () => {
+  const { C, S } = page(new Map(), { VG_FIGURES: TAGGED });
+  S.load(); const before = S.meta();
+  const g = C.giftSummon('found', mulberry(7)); assert.equal(g[0].type, 'gift');
+  assert.ok(g[0].figure.realms.includes('found'), 'a figure of that realm'); assert.equal(g[0].duplicate, false); assert.equal(g[0].free, true); assert.equal(g[0].dust, 0);
+  const m = S.meta(); assert.equal(m.pulls, 0, 'not a summon: the first summon stays free'); assert.equal(C.cost(), 0);
+  assert.equal(m.sinceRare, before.sinceRare); assert.equal(m.sinceLegend, before.sinceLegend); assert.equal(m.gifts, 1);
+  assert.equal(m.owned[g[0].figure.id], 1);
+  /* Nine figures carry "found": gifts find each of them once before anything else comes. */
+  const seen = new Set([g[0].figure.id]);
+  for (let i = 0; i < 8; i++) { const e = C.giftSummon('found', mulberry(100 + i))[0]; assert.ok(e.figure.realms.includes('found') && !e.duplicate, 'unowned realm figure ' + i); seen.add(e.figure.id); }
+  assert.equal(seen.size, 9);
+  /* All of the realm's figures owned: the next gift is any figure not owned yet. */
+  const next = C.giftSummon('found', mulberry(5))[0]; assert.ok(!next.figure.realms.includes('found') && !next.duplicate);
+  /* Every figure owned: a realm figure again, as a duplicate with the usual stardust back. */
+  const all = S.meta(); for (const f of TAGGED) all.owned[f.id] = all.owned[f.id] || 1; S.putMeta(all);
+  const dust = C.dust(), dupEvents = C.giftSummon('calc1', mulberry(9)), dup = dupEvents[0];
+  assert.ok(dup.duplicate && dup.figure.realms.includes('calc1')); assert.equal(dup.refund, C.RULES.refund[dup.rarity]); assert.equal(dup.dust, dup.refund);
+  assert.equal(C.dust(), dust + total(dupEvents), 'the refund, and any achievement the gift completes');
+  assert.match(C.describe([next]), /^Gift · new figure: /);
+  /* An unknown realm, or a list without realm tags, gives any figure; no figures or no storage gives nothing. */
+  assert.equal(C.giftSummon('nowhere', mulberry(3))[0].type, 'gift');
+  eq(page(new Map(), { VG_FIGURES: [] }).C.giftSummon('found'), []);
+  const plainFigs = page(new Map()); assert.equal(plainFigs.C.giftSummon('found', mulberry(1))[0].type, 'gift');
+});
+test('late game: after the 30-day milestone, every further 30 days of streak pays 150 once', () => {
+  const { C, S } = page();
+  S.load(); const DAY = 30000, got = [];
+  for (let d = 0; d < 125; d++) for (const e of C.onDailyDone(DAY + d)) if (e.type === 'streak') got.push([e.days, e.dust]);
+  eq(got, [[3, 20], [7, 40], [14, 80], [30, 150], [60, 150], [90, 150], [120, 150]]);
+  eq(plain(C.DAILY.milestones), [[3, 20], [7, 40], [14, 80], [30, 150]], 'the milestone list itself is unchanged');
+  eq(plain(C.STREAK), { every: 30, dust: 150 });
+  /* A long streak from an older save that never reached day 60 here is paid once, at its next review. */
+  const q = page(); q.S.load(); const m = q.S.meta(); m.daily = { day: DAY, streak: 74, best: 74, paid: [3, 7, 14, 30], seen: {} }; q.S.putMeta(m);
+  eq(q.C.onDailyDone(DAY + 1).filter(e => e.type === 'streak').map(e => e.days), [60]);
+  eq(q.C.onDailyDone(DAY + 2).filter(e => e.type === 'streak'), []);
+  assert.deepEqual(plain(q.S.meta().daily.paid), [3, 7, 14, 30, 60], 'kept through the save store');
+});
+test('daily review: with opts.correct it pays 5 per right answer and still counts the day', () => {
+  const { C, S } = page(); S.load(); const DAY = 40000;
+  assert.equal(C.onDailyDone(DAY, { correct: 0 })[0].dust, 0); assert.equal(S.meta().daily.streak, 1);
+  assert.equal(C.onDailyDone(DAY + 1, { correct: 2 })[0].dust, 10); assert.equal(S.meta().daily.streak, 2);
+  assert.equal(C.onDailyDone(DAY + 2, { correct: 9 })[0].dust, 15, 'never more than all three');
+  assert.equal(C.onDailyDone(DAY + 3)[0].dust, 15, 'without opts, as before');
+  let shown = null; C.finishDaily(DAY + 4, e => { shown = e; }, { correct: 1 }); assert.equal(shown[0].dust, 5);
 });
 
 test('the real figure list (when it exists) works with these rules', () => {

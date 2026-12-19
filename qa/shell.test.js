@@ -276,7 +276,7 @@ check(() => {
   assert.match(indexHtml, /<link rel="stylesheet" href="shell\/shell\.css"><link rel="stylesheet" href="shell\/home\.css">/);
   assert.match(indexHtml, /<div id="vg-home"><\/div>/);
   /* Every way out of the tunnel goes through startMap, which hands over to the home view first. */
-  assert.match(shellSrc, /function startMap\(flashIn\)\{\s*\$\('vg-homebtn'\)\.hidden=!mapMode;\s*if\(!mapMode&&showHome\(flashIn\)\)\{[^}]*phase='home';stop\(\);[^}]*stage\.hidden=true/);
+  assert.match(shellSrc, /function startMap\(flashIn\)\{\s*document\.body\.classList\.remove\('vg-intro'\);\s*\$\('vg-homebtn'\)\.hidden=!mapMode;\s*if\(!mapMode&&showHome\(flashIn\)\)\{[^}]*phase='home';stop\(\);[^}]*stage\.hidden=true/);
   /* Focus goes to the home heading when the stage held it, or when the tunnel ended by itself with nothing focused;
      the active element is read before the stage is hidden. The condition is run here with stand-in elements. */
   {
@@ -310,7 +310,7 @@ check(() => {
   assert.match(shellSrc, /introSeen:call\('introSeen',true\)/, 'the intro uses the saved flag across tab and app restarts');
   assert.match(shellSrc, /function startTunnel\(\)\{[\s\S]*?call\('setIntroSeen'\)/, 'skipping still counts as having seen the intro');
   assert.doesNotMatch(shellSrc, /sessionStorage/);
-  assert.match(shellSrc, /label:'Back up or restore save',onClick:openBackup/);
+  assert.match(shellSrc, /label:'Back up or restore save',kind:'backup',onClick:openBackup/);
   assert.match(shellSrc, /function canReplay\(\)\{return !!renderer&&!reduced&&!contextLost\}/, 'no replay under reduced motion or without WebGL');
   /* Back: the panel after the collection and the dialog. Progress: read again on return from a realm. */
   assert.match(shellSrc, /if\(a==='home'\)return !!root\.VGHome\.back\(\);/);
@@ -462,5 +462,36 @@ check(() => {
   assert.match(uiSrc, /n\.tabIndex >= 0/, 'Tab only stops on things that take Tab');
   assert.match(uiSrc, /setAttribute\('role', 'tablist'\)/);
 }, 'collection: sizes, motion, scoping and dialog semantics');
+
+check(() => {
+  /* 4.4 intro: real elapsed time, at most 3 seconds, friendly symbols, and Skip as the only control. */
+  assert.equal(L.introProgress(1000, 1000, 3), 0); assert.equal(L.introProgress(1000, 2500, 3), 0.5); assert.equal(L.introProgress(1000, 4000, 3), 1);
+  assert.equal(L.introProgress(1000, 99000, 3), 1, 'a slow device that drew few frames still ends on time');
+  assert.equal(L.introProgress(5000, 1000, 3), 0); assert.equal(L.introProgress(0, 1, 0), 1);
+  const intro = +shellSrc.match(/INTRO=(\d+(?:\.\d+)?)/)[1]; assert.ok(intro > 0 && intro <= 3, 'the intro lasts at most 3 s: ' + intro);
+  assert.match(shellSrc, /k=introProgress\(t0Wall,wallNow,INTRO\)/, 'the tunnel is timed by the wall clock, not the capped frame clock');
+  const eq = shellSrc.match(/var EQ=\[([\s\S]*?)\];/)[1];
+  for (const hard of ['e^{iπ}', '∫', '∇', 'det(', 'P(A|B)', 'Σ', '∂', 'ℤ', '⇒', 'σ²', '‖', 'lim']) assert.ok(!eq.includes(hard), 'no university formula: ' + hard);
+  for (const easy of ['+', '×', 'π', '√', '½', 'GRAPH:']) assert.ok(eq.includes(easy), 'friendly symbol: ' + easy);
+  assert.match(shellCss, /\.vg-intro \.vg-tools>:not\(#vg-skip\),\.vg-intro \.vg-brand \.vg-hint\{display:none!important\}/);
+  assert.match(shellSrc, /phase='tunnel';[^\n]*document\.body\.classList\.add\('vg-intro'\)/);
+  const index = fs.readFileSync(game + '/index.html', 'utf8'), stageTop = index.slice(index.indexOf('<div class="vg-top">'), index.indexOf('<aside class="vg-card"'));
+  assert.ok(!stageTop.includes('data-backup'), 'backup is not in the intro or star map header');
+  assert.match(stageTop, /id="vg-skip" type="button" hidden>Skip<\/button>/);
+  /* The home page's footer keeps the backup button, as a quiet link with the reminder. */
+  assert.match(shellSrc, /kind:'backup',onClick:openBackup/); assert.match(shellSrc, /Save\.markBackup\(\)/);
+  /* Text 12px or larger. */
+  for (const m of shellCss.matchAll(/font(?:-size)?:[^;}]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12, 'font size ' + m[0]);
+}, 'intro: real time, at most 3 s, friendly symbols, only Skip; backup moves to the home footer');
+
+check(() => {
+  /* tech-9: no animation frames at all while the collection covers the star map; its dialog's close restarts the map. */
+  const frame = shellSrc.slice(shellSrc.indexOf('function frame(now){'), shellSrc.indexOf('function start(){'));
+  assert.match(frame, /if\(collOpen\(\)\)\{stop\(\);collPaused=true;return\}/);
+  assert.doesNotMatch(frame, /collOpen\(\)\)\{[^}]*requestAnimationFrame/);
+  assert.match(shellSrc, /document\.addEventListener\('close',function\(\)\{setTimeout\(resumeAfterColl,0\)\},true\)/);
+  /* The models are built from one read of each slice. */
+  assert.match(shellSrc, /function buildModels\(\)\{memo=\{\};try\{/);
+}, 'star map: paused under the collection; one slice read per model build');
 
 console.log('shell logic: ' + checks + ' checks passed');

@@ -158,7 +158,7 @@ mk({
  canonical: { a: 0, pa: 0, b: 2, pb: 5 },
  draw: R => { let p; do { p = drawPair(R, TPL4, 24); } while (p.a === 0 && p.b === 2 && p.pa === 0); return p; },
  build: p => { const t = pairTable(p, TPL4, tpl4, ['p', 'q', 'r', 's']); return {
-  prompt: `An interlock reads four sensors p, q, r and s. Rule A opens it when ${txt(t.fa)} is true; rule B opens it when ${txt(t.fb)} is true. Each sensor doubles the number of cases, so the table has 2 × 2 × 2 × 2 = 16 rows, in the standard order with row 1 all true and row 16 all false. Enter the number of rows on which A is true, the number on which B is true, and the number of rows where A and B differ.`,
+  prompt: `An interlock reads four sensors p, q, r and s. Rule A opens it when ${txt(t.fa)} is true; rule B opens it when ${txt(t.fb)} is true. Over every way the four sensors can be set, enter the number of settings on which A is true, the number on which B is true, and the number on which A and B differ.`,
   answer: [t.ta, t.tb, t.d],
   hints: ['Four letters make 16 rows. Fill in the inner brackets as their own columns before the main connective, and keep the same row order for both rules.',
    'Equal counts of ones do not make two rules equivalent. Compare the two final columns row by row and count the rows that disagree.'],
@@ -372,30 +372,31 @@ mk({
   ] }; }
 });
 
-/* Rovers and beacons: a fine per rule-breaker. */
+/* Rovers and beacons: who broke the rule, and the dark rovers that still kept it (the rule says nothing about early returns). */
 const roverEntry = ([v, o], i) => `rover ${i + 1} at hour ${n(v)}, beacon ${o ? 'on' : 'off'}`;
+const ROVER_CANON = { h: 18, log: [[19, 0], [16, 1], [21, 1], [18, 0], [22, 0], [15, 0], [20, 1], [23, 1], [17, 1], [19, 1]] };
 mk({
  id: 'q14c', parent: 'q14', kind: 'applied', title: 'Fines for dark rovers',
- brief: 'Rovers that return late must keep their beacons on, and the garage office needs the fine for every rover that did not.',
- labels: ['rovers back after the hour', 'rovers that broke the rule', 'total fine in credits'], tolerance: 0.01,
- gl: [['rovers back after the hour'], ['rovers that broke the rule'], ['total fine in credits']]
+ brief: 'Rovers that return late must keep their beacons on, and the garage office must fine exactly the rovers that broke the rule, not every rover seen with its beacon off.',
+ labels: ['rovers back after the hour', 'rovers that broke the rule', 'beacon off but kept the rule'], tolerance: 0.01,
+ gl: [['rovers back after the hour'], ['rovers that broke the rule'], ['beacon off but kept the rule']]
 }, {
- canonical: { h: 18, f: 15, log: [[19, 0], [16, 1], [21, 1], [18, 0], [22, 0], [15, 0], [20, 1], [23, 1], [17, 1], [19, 1]] },
+ canonical: ROVER_CANON,
  draw: R => { let p; do {
   const h = R.int(16, 20), log = []; for (let i = 0; i < 10; i++) log.push([R.int(h - 4, h + 5), R.int(0, 1)]);
   log[R.int(0, 9)] = [h, 0];
-  p = { h, f: R.int(5, 20), log };
- } while (!(() => { const late = p.log.filter(e => e[0] > p.h), br = late.filter(e => !e[1]).length, trap = p.log.filter(e => e[0] <= p.h && !e[1]).length; return late.length >= 3 && br >= 1 && br <= 4 && br < late.length && trap >= 1; })() || (p.h === 18 && p.f === 15)); return p; },
- build: ({ h, f, log }) => { const late = log.filter(e => e[0] > h).length, br = log.filter(e => e[0] > h && !e[1]).length, fine = br * f; return {
-  prompt: `Garage rule: “If a rover returns after hour ${n(h)}, then its beacon is on.” A rover that breaks the rule is fined ${n(f)} credits. Returns: ${log.map(roverEntry).join('; ')}. Enter how many rovers returned after hour ${n(h)}, then how many of them had the beacon off, then the total fine in credits.`,
-  answer: [late, br, fine],
-  hints: ['The rule is broken only when both things happen: the rover is back after the hour and its beacon is off. A rover back at or before the hour is never fined.',
-   'Count the late rovers first, then pick out the ones with the beacon off. Multiply that count by the fine for one rover.'],
-  solution: `${n(late)} rovers returned after hour ${n(h)}. The rule is broken by those with the beacon off, which makes “after hour ${n(h)} and beacon off” true: ${n(br)} ${br === 1 ? 'rover' : 'rovers'}. The total fine is ${n(br)} × ${n(f)} = ${n(fine)} credits.`,
+  p = { h, log };
+ } while (!(() => { const late = p.log.filter(e => e[0] > p.h), br = late.filter(e => !e[1]).length, trap = p.log.filter(e => e[0] <= p.h && !e[1]).length; return late.length >= 3 && br >= 1 && br <= 4 && br < late.length && trap >= 1; })() || JSON.stringify(p) === JSON.stringify(ROVER_CANON)); return p; },
+ build: ({ h, log }) => { const late = log.filter(e => e[0] > h).length, br = log.filter(e => e[0] > h && !e[1]).length, kept = log.filter(e => e[0] <= h && !e[1]).length; return {
+  prompt: `Garage rule: “If a rover returns after hour ${n(h)}, then its beacon is on.” A rover that breaks the rule is fined. Returns: ${log.map(roverEntry).join('; ')}. Enter how many rovers returned after hour ${n(h)}, then how many rovers broke the rule, then how many rovers had the beacon off and still kept the rule.`,
+  answer: [late, br, kept],
+  hints: ['The rule is broken only when both things happen: the rover is back after the hour and its beacon is off.',
+   'A rover back at or before the hour cannot break the rule, whatever its beacon shows: “if p, then q” is true whenever p is false.'],
+  solution: `${n(late)} rovers returned after hour ${n(h)}. The rule is broken by those with the beacon off, which makes “after hour ${n(h)} and beacon off” true: ${n(br)} ${br === 1 ? 'rover' : 'rovers'}. A rover back at or before hour ${n(h)} makes the “if” part false, so it keeps the rule even with its beacon off: ${n(kept)} ${kept === 1 ? 'rover does' : 'rovers do'} that, and fining ${kept === 1 ? 'it' : 'them'} would be a mistake.`,
   guidance: [
    { prompt: `How many rovers returned after hour ${n(h)}? A rover back at hour ${n(h)} exactly is not after it.`, answer: [late], explanation: `${n(late)} rovers are in the log with an hour above ${n(h)}.` },
    { prompt: 'Of those rovers, how many had the beacon off? They are the rule-breakers.', answer: [br], explanation: `${n(br)} ${br === 1 ? 'rover' : 'rovers'} came back late with the beacon off.` },
-   { prompt: `Each rule-breaker is fined ${n(f)} credits. What is the total fine?`, answer: [fine], explanation: `${n(br)} × ${n(f)} = ${n(fine)}.` }
+   { prompt: `Now look at the rovers back at or before hour ${n(h)}. How many of them had the beacon off? The rule makes no claim about them, so they kept it.`, answer: [kept], explanation: `${n(kept)} ${kept === 1 ? 'rover' : 'rovers'}: the “if” part is false, so the rule is true for ${kept === 1 ? 'it' : 'them'}.` }
   ] }; }
 });
 
@@ -414,7 +415,7 @@ mk({
   p = { a, log };
  } while (!(() => { const rb = p.log.filter(e => e[0] < p.a && !e[1]).length, cb = p.log.filter(e => e[0] >= p.a && e[1]).length; return rb >= 1 && rb <= 4 && cb >= 1 && cb <= 5; })() || p.a === 8); return p; },
  build: ({ a, log }) => { const rb = log.filter(e => e[0] < a && !e[1]).length, cb = log.filter(e => e[0] >= a && e[1]).length, both = log.length - rb - cb; return {
-  prompt: `Cold store rule: “If a sample’s temperature is below ${n(a)} degrees, then its seal is intact.” Beside it someone has posted its converse: “If a sample’s seal is intact, then its temperature is below ${n(a)} degrees.” A sample breaks a statement when it makes the “if” part true and the “then” part false. Log: ${log.map(sampleEntry).join('; ')}. Enter how many samples break the rule, how many break the converse, and how many samples keep both, breaking neither.`,
+  prompt: `Cold store rule: “If a sample’s temperature is below ${n(a)} degrees, then its seal is intact.” Beside it someone has posted its converse: “If a sample’s seal is intact, then its temperature is below ${n(a)} degrees.” Log: ${log.map(sampleEntry).join('; ')}. Enter how many samples break the rule, how many break the converse, and how many samples keep both, breaking neither.`,
   answer: [rb, cb, both],
   hints: ['A statement “if p, then q” is broken exactly by the cases with p true and q false. Do it once for the rule and once for the converse, whose parts are swapped.',
    'No sample can break both: the rule needs a cold sample with a broken seal, the converse needs an intact seal at or above the limit. So the samples that keep both are the rest of the log.'],
@@ -464,25 +465,25 @@ mk({
 
 mk({
  id: 'q15c', parent: 'q15', kind: 'applied', title: 'Pallets for the cargo lift',
- brief: 'The cargo lift may run only if every pallet on its list is light enough, and each pallet that fails has to be re-weighed at a fee.',
- labels: ['pallets that fail', 'claim (1 or 0)', 'total re-weigh fee in credits'], tolerance: 0.01,
- gl: [['pallets that fail'], ['claim (1 or 0)'], ['total re-weigh fee in credits']]
+ brief: 'The cargo lift may run only if every pallet on its list is light enough, and the yard wants to know what limit the whole list would pass.',
+ labels: ['pallets that fail', 'claim (1 or 0)', 'smallest limit that makes it true (kg)'], tolerance: 0.01,
+ gl: [['pallets that fail'], ['claim (1 or 0)'], ['smallest limit that makes it true (kg)']]
 }, {
- canonical: { dom: [18, 24, 31, 37, 42, 48, 55, 63], L: 50, f: 6 },
+ canonical: { dom: [18, 24, 31, 37, 42, 48, 55, 63], L: 50 },
  draw: R => { let p; do {
   const dom = distinct(R, 8, 12, 70), k = R.pick([0, 1, 1, 2, 2, 3, 4]), L = k === 0 ? dom[7] + R.int(1, 6) : R.int(dom[7 - k] + 1, dom[8 - k]);
-  p = { dom, L, f: R.int(3, 12) };
- } while (p.L === 50 && p.f === 6); return p; },
- build: ({ dom, L, f }) => { const fails = dom.filter(x => x >= L), claim = fails.length ? 0 : 1, fee = fails.length * f; return {
-  prompt: `The cargo lift may run only if every pallet on its list weighs less than ${n(L)} kg, the claim ∀x (x < ${n(L)}). The pallets in the domain weigh ${numList(dom)} kg. Each pallet that fails the test is re-weighed at a fee of ${n(f)} credits. Enter how many pallets fail the test, then 1 or 0 for whether the ∀ claim is true, then the total re-weigh fee in credits.`,
-  answer: [fails.length, claim, fee],
+  p = { dom, L };
+ } while (p.L === 50 && p.dom.join() === '18,24,31,37,42,48,55,63'); return p; },
+ build: ({ dom, L }) => { const fails = dom.filter(x => x >= L), claim = fails.length ? 0 : 1, top = Math.max(...dom), need = top + 1; return {
+  prompt: `The cargo lift may run only if every pallet on its list weighs less than ${n(L)} kg, the claim ∀x (x < ${n(L)}). The pallets in the domain weigh ${numList(dom)} kg. Enter how many pallets fail the test, then 1 or 0 for whether the ∀ claim is true, then the smallest whole number of kilograms M for which the claim ∀x (x < M) would be true for this list.`,
+  answer: [fails.length, claim, need],
   hints: ['A pallet fails when it does not weigh less than the limit, so a pallet weighing exactly the limit fails too. Test every pallet in the list.',
-   'A ∀ claim is true only when no pallet fails. Then multiply the number of failing pallets by the fee for one.'],
-  solution: `${fails.length ? `The pallets that do not weigh less than ${n(L)} kg are ${numList(fails)}: ${n(fails.length)}.` : `Every pallet weighs less than ${n(L)} kg, so 0 fail.`} ${claim ? 'None fails, so the claim ∀x (x < ' + n(L) + ') is true (1).' : `At least one fails, so the claim ∀x (x < ${n(L)}) is false (0).`} The fee is ${n(fails.length)} × ${n(f)} = ${n(fee)} credits.`,
+   'A ∀ claim is true only when no pallet fails, so the new limit has to beat every pallet, the heaviest included, and “less than” is strict.'],
+  solution: `${fails.length ? `The pallets that do not weigh less than ${n(L)} kg are ${numList(fails)}: ${n(fails.length)}.` : `Every pallet weighs less than ${n(L)} kg, so 0 fail.`} ${claim ? 'None fails, so the claim ∀x (x < ' + n(L) + ') is true (1).' : `At least one fails, so the claim ∀x (x < ${n(L)}) is false (0).`} For ∀x (x < M) to hold, the heaviest pallet, ${n(top)} kg, must weigh less than M, and a limit of exactly ${n(top)} would fail it, so the smallest whole number is ${n(need)} kg.`,
   guidance: [
    { prompt: `Test each pallet in ${numList(dom)} against “x < ${n(L)}”. How many fail?`, answer: [fails.length], explanation: fails.length ? `The failing pallets are ${numList(fails)}: ${n(fails.length)}.` : 'Every pallet passes, so 0 fail.' },
    { prompt: 'The claim says every pallet passes. Is it true (1) or false (0)?', answer: [claim], explanation: claim ? 'No pallet fails, so the claim holds.' : 'At least one pallet fails, so the claim is false.' },
-   { prompt: `Each failing pallet costs ${n(f)} credits to re-weigh. What is the total fee?`, answer: [fee], explanation: `${n(fails.length)} × ${n(f)} = ${n(fee)}.` }
+   { prompt: `Which pallet decides whether ∀x (x < M) is true, and what is the smallest whole number M that it passes?`, answer: [need], explanation: `The heaviest, ${n(top)} kg. It passes only when ${n(top)} < M, so M = ${n(need)}.` }
   ] }; }
 });
 

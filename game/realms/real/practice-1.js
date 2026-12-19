@@ -66,24 +66,25 @@ mk({
 });
 
 mk({
- id: 'q01c', parent: 'q01', kind: 'applied', title: 'Headroom on the relay limiter',
- brief: 'A relay repeater is climbing towards a steady signal strength, and the station must know how much room its limiter leaves and when the signal is close enough.',
- labels: ['sup S (dB)', 'spare room (dB)', 'smallest n'], tolerance: 0.005,
- gl: [['sup S (dB)'], ['spare room (dB)'], ['smallest n']]
+ id: 'q01c', parent: 'q01', kind: 'applied', title: 'Where the relay readings settle',
+ brief: 'A relay repeater is climbing towards a steady signal strength, and the station must know the range of its readings and when the signal is close enough.',
+ labels: ['sup S (dB)', 'inf S (dB)', 'smallest n'], tolerance: 0.005,
+ gl: [['sup S (dB)'], ['inf S (dB)'], ['smallest n']]
 }, {
- /* Readings a − b/n rise to a. Limiter at C = a + room. Close means above a − D/10, i.e. n > 10b/D; D never divides 10b, so the next whole number is exact.
+ /* Readings a − b/n rise to a; the lowest is the first, a − b, which is inf S (a member). room is kept in the draw so saved
+    rolls stay valid; it is no longer asked. Close means above a − D/10, i.e. n > 10b/D; D never divides 10b, so the next whole number is exact.
     Never the worked example {5 − 2/n}. */
  canonical: { a: 9, b: 4, room: 3, D: 12 },
  draw: R => retry(() => ({ a: R.int(3, 12), b: R.int(2, 9), room: R.int(1, 6), D: R.pick([2, 3, 4, 6, 7, 8, 12, 15, 16, 20, 25]) }),
   p => (10 * p.b) % p.D !== 0 && !(p.a === 5 && p.b === 2), { a: 9, b: 4, room: 3, D: 12 }),
- build: ({ a, b, room, D }) => { const C = a + room, d = D / 10, n1 = Math.floor(10 * b / D) + 1; return {
-  prompt: `Relay repeater R-7 sends a test pulse for each n = 1, 2, 3, …, and the strength it receives on test n is ${n(a)} − ${n(b)}/n decibels (dB). These readings form the set S. A limiter on the housing cuts in at ${n(C)} dB. Enter sup S in dB, then the spare room between sup S and the limiter's level, in dB. A test counts as close when its reading is above sup S − ${n(d)} dB; the readings only rise, so every test after a close one is close too. Enter the smallest n whose test is close.`,
-  answer: [a, room, n1],
-  hints: ['The readings rise as n grows. Ask what number they get close to but never pass. The spare room is the limiter level minus that number.', 'A reading above sup S − d, where d is the distance in the problem, means the shrinking part (the number divided by n) is smaller than d. So n must be above that number divided by d. Take the next whole number above it; if the division comes out whole, that whole number is not enough.'],
-  solution: `The readings ${n(a)} − ${n(b)}/n rise as n grows, because ${n(b)}/n shrinks, and they stay below ${n(a)}, since ${n(b)}/n is positive. So ${n(a)} is an upper bound. No smaller number u is one: ${n(b)}/n becomes smaller than the gap ${n(a)} − u once n is large enough, and then that reading lies above u. So sup S = ${n(a)} dB. The spare room is ${n(C)} − ${n(a)} = ${n(room)} dB. A test is close when ${n(a)} − ${n(b)}/n > ${n(a)} − ${n(d)}, which means ${n(b)}/n < ${n(d)}, so n > ${n(b)} ÷ ${n(d)} = ${dots(10 * b, D)}. The smallest whole number above that is ${n(n1)}.`,
+ build: ({ a, b, room, D }) => { const lo = a - b, d = D / 10, n1 = Math.floor(10 * b / D) + 1; return {
+  prompt: `Relay repeater R-7 sends a test pulse for each n = 1, 2, 3, …, and the strength it receives on test n is ${n(a)} − ${n(b)}/n decibels (dB). These readings form the set S. Enter sup S in dB, then inf S in dB. A test counts as close when its reading is above sup S − ${n(d)} dB; the readings only rise, so every test after a close one is close too. Enter the smallest n whose test is close.`,
+  answer: [a, lo, n1],
+  hints: ['The readings rise as n grows. Ask what number they get close to but never pass. For inf S, ask which reading is lowest: a rising list starts at its smallest.', 'A reading above sup S − d, where d is the distance in the problem, means the shrinking part (the number divided by n) is smaller than d. So n must be above that number divided by d. Take the next whole number above it; if the division comes out whole, that whole number is not enough.'],
+  solution: `The readings ${n(a)} − ${n(b)}/n rise as n grows, because ${n(b)}/n shrinks, and they stay below ${n(a)}, since ${n(b)}/n is positive. So ${n(a)} is an upper bound. No smaller number u is one: ${n(b)}/n becomes smaller than the gap ${n(a)} − u once n is large enough, and then that reading lies above u. So sup S = ${n(a)} dB, and it is not a reading. The lowest reading is the first, ${n(a)} − ${n(b)} = ${n(lo)} dB: it is a lower bound because the readings only rise, and nothing larger is one because it is itself in S. So inf S = ${n(lo)} dB, and S has a least element but no greatest. A test is close when ${n(a)} − ${n(b)}/n > ${n(a)} − ${n(d)}, which means ${n(b)}/n < ${n(d)}, so n > ${n(b)} ÷ ${n(d)} = ${dots(10 * b, D)}. The smallest whole number above that is ${n(n1)}.`,
   guidance: [
    { prompt: `What is the smallest number at or above every reading, sup S, in dB?`, answer: [a], explanation: `The readings rise towards ${n(a)} and get as close to it as you like, but never pass it. So ${n(a)} is an upper bound and nothing smaller is: sup S = ${n(a)}.` },
-   { prompt: `The limiter cuts in at ${n(C)} dB. How much room is there between sup S and that level, in dB?`, answer: [room], explanation: `${n(C)} − ${n(a)} = ${n(room)} dB.` },
+   { prompt: `What is the greatest number at or below every reading, inf S, in dB?`, answer: [lo], explanation: `The readings rise, so the first one, ${n(a)} − ${n(b)} = ${n(lo)}, is the lowest. It is a lower bound and it belongs to S, so no larger number is a lower bound: inf S = ${n(lo)}.` },
    { prompt: `A test is close when ${n(b)}/n < ${n(d)}, that is when n > ${n(b)} ÷ ${n(d)}. What is the smallest whole n that works?`, answer: [n1], explanation: `${n(b)} ÷ ${n(d)} = ${dots(10 * b, D)}, and the smallest whole number above it is ${n(n1)}.` }
   ] }; }
 });
@@ -211,22 +212,23 @@ mk({
 
 mk({
  id: 'q03c', parent: 'q03', kind: 'applied', title: 'Strokes to trip the tank alarm',
- brief: 'A hand pump tops up a reserve tank in small strokes, and the crew must know how many strokes it takes to trip the high-level alarm and by how much it overshoots.',
- labels: ['litres to add', 'smallest number of strokes', 'overshoot (litres)'], tolerance: 0.005,
- gl: [['litres to add'], ['smallest number of strokes'], ['overshoot (litres)']]
+ brief: 'A hand pump tops up a reserve tank in small strokes, and the crew must know how many strokes it takes to trip the high-level alarm with the big pump and with a fine one.',
+ labels: ['litres to add', 'smallest number of strokes', 'strokes with the fine pump'], tolerance: 0.005,
+ gl: [['litres to add'], ['smallest number of strokes'], ['strokes with the fine pump']]
 }, {
- /* need = N/10 litres (alarm level minus current level); stroke X/100 litres; smallest n with n·x > need is floor(10N ÷ X) + 1; overshoot = n·x − need = (nX − 10N)/100. */
+ /* need = N/10 litres (alarm level minus current level); stroke X/100 litres; smallest n with n·x > need is floor(10N ÷ X) + 1.
+    The fine pump adds X/1000 litres: smallest n with n·X > 100N is floor(100N ÷ X) + 1, which is not always 10 times the first. */
  canonical: { N: 134, h: 25, X: 35 },
  draw: R => ({ N: R.int(60, 300), h: R.int(10, 60), X: R.int(15, 95) }),
- build: ({ N, h, X }) => { const need = N / 10, T = need + h, x = X / 100, w = Math.floor(10 * N / X), ns = w + 1, over = (ns * X - 10 * N) / 100, tie = (10 * N) % X === 0; return {
-  prompt: `A reserve tank holds ${n(h)} litres and a high-level alarm trips as soon as it holds more than ${n(T)} litres. A hand pump adds ${n(x)} litres per stroke. Enter the number of litres that must be added for the tank to reach the alarm level, then the smallest whole number of strokes that takes it past the alarm level (strictly more than the alarm level is needed), then by how many litres the tank is above the alarm level after that many strokes.`,
-  answer: [rd(need), ns, rd(over)],
-  hints: ['The litres to add are the alarm level minus what the tank holds now. The strokes must add more than that.', 'n strokes add n × x litres, and n × x > y is the same as n > y ÷ x. Take the next whole number above y ÷ x; if the division comes out whole, that many strokes only just reach the level.'],
-  solution: `The tank must gain ${n(T)} − ${n(h)} = ${n(need)} litres. n strokes add n × ${n(x)} litres, so we need n × ${n(x)} > ${n(need)}, that is n > ${n(need)} ÷ ${n(x)}. ${tie ? `${n(need)} ÷ ${n(x)} = ${n(w)} exactly, and ${n(w)} strokes only reach the alarm level without passing it, so the smallest number is ${n(ns)}.` : `${n(need)} ÷ ${n(x)} = ${dots(10 * N, X)}, and the smallest whole number above it is ${n(ns)}.`} After ${n(ns)} strokes the tank has gained ${n(ns)} × ${n(x)} = ${n(ns * x)} litres, which is ${n(ns * x)} − ${n(need)} = ${n(over)} litres over.`,
+ build: ({ N, h, X }) => { const need = N / 10, T = need + h, x = X / 100, w = Math.floor(10 * N / X), ns = w + 1, tie = (10 * N) % X === 0, xf = X / 1000, wf = Math.floor(100 * N / X), nf = wf + 1, tief = (100 * N) % X === 0; return {
+  prompt: `A reserve tank holds ${n(h)} litres and a high-level alarm trips as soon as it holds more than ${n(T)} litres. A hand pump adds ${n(x)} litres per stroke. Enter the number of litres that must be added for the tank to reach the alarm level, then the smallest whole number of strokes that takes it past the alarm level (strictly more than the alarm level is needed). A fine pump adds a tenth as much, ${n(xf)} litres per stroke: enter the smallest number of its strokes that takes the tank past the alarm level (type it without commas).`,
+  answer: [rd(need), ns, nf],
+  hints: ['The litres to add are the alarm level minus what the tank holds now. The strokes must add more than that.', 'n strokes add n × x litres, and n × x > y is the same as n > y ÷ x. Take the next whole number above y ÷ x; if the division comes out whole, that many strokes only just reach the level. Work the fine pump out the same way: ten times the first answer is not always the smallest.'],
+  solution: `The tank must gain ${n(T)} − ${n(h)} = ${n(need)} litres. n strokes add n × ${n(x)} litres, so we need n × ${n(x)} > ${n(need)}, that is n > ${n(need)} ÷ ${n(x)}. ${tie ? `${n(need)} ÷ ${n(x)} = ${n(w)} exactly, and ${n(w)} strokes only reach the alarm level without passing it, so the smallest number is ${n(ns)}.` : `${n(need)} ÷ ${n(x)} = ${dots(10 * N, X)}, and the smallest whole number above it is ${n(ns)}.`} With the fine pump, n × ${n(xf)} > ${n(need)} means n > ${n(need)} ÷ ${n(xf)}${tief ? ` = ${n(wf)} exactly, which only reaches the level, so the smallest number is ${n(nf)}` : ` = ${dots(100 * N, X)}, so the smallest number is ${n(nf)}`}${nf === 10 * ns ? ', exactly ten times as many.' : `, not ${n(10 * ns)}: ten times ${n(ns)} strokes is more than the fewest needed, because rounding up happens once, not ten times.`}`,
   guidance: [
    { prompt: `The alarm trips above ${n(T)} litres and the tank holds ${n(h)} litres. How many litres must be added to reach the alarm level?`, answer: [need], explanation: `${n(T)} − ${n(h)} = ${n(need)} litres.` },
    { prompt: `What is the smallest whole number of strokes n with n × ${n(x)} > ${n(need)}?`, answer: [ns], explanation: tie ? `${n(need)} ÷ ${n(x)} = ${n(w)} exactly, so ${n(w)} strokes only just reach the level. The smallest number that passes it is ${n(ns)}.` : `n > ${n(need)} ÷ ${n(x)} = ${dots(10 * N, X)}, and the smallest whole number above it is ${n(ns)}.` },
-   { prompt: `After ${n(ns)} strokes the tank has gained ${n(ns)} × ${n(x)} litres. By how many litres is that above ${n(need)}?`, answer: [over], explanation: `${n(ns)} × ${n(x)} = ${n(ns * x)}, and ${n(ns * x)} − ${n(need)} = ${n(over)} litres.` }
+   { prompt: `The fine pump adds ${n(xf)} litres a stroke. What is the smallest whole number of strokes n with n × ${n(xf)} > ${n(need)}?`, answer: [nf], explanation: tief ? `${n(need)} ÷ ${n(xf)} = ${n(wf)} exactly, so ${n(wf)} strokes only just reach the level, and the smallest number that passes it is ${n(nf)}.` : `n > ${n(need)} ÷ ${n(xf)} = ${dots(100 * N, X)}, and the smallest whole number above it is ${n(nf)}.` }
   ] }; }
 });
 
@@ -241,7 +243,7 @@ mk({
  draw: R => ({ a: R.int(2, 12), b: R.int(2, 9), k1: R.pick([20, 25, 30, 40, 50, 60, 80]), k2: R.pick([1, 2, 3, 4, 5, 6, 8]) }),
  build: ({ a, b, k1, k2 }) => { const e1 = k1 / 1000, e2 = k2 / 1000, w1 = Math.floor(1000 * b / k1), w2 = Math.floor(1000 * b / k2), m1 = w1 + 1, m2 = w2 + 1, t1 = (1000 * b) % k1 === 0, t2 = (1000 * b) % k2 === 0;
   const s = (e, k, w, m, t) => t ? `${n(b)} ÷ ${n(e)} = ${n(w)} exactly, and n = ${n(w)} gives a reading only equal to sup S − ${n(e)}, not above it. So the smallest n is ${n(m)}.` : `${n(b)} ÷ ${n(e)} = ${dots(1000 * b, k)}, and the smallest whole number above it is ${n(m)}.`; return {
-  prompt: `Mira's rod gives the reading ${n(a)} − ${n(b)}/n on test n = 1, 2, 3, …, and the readings form the set S. Enter sup S. A reading is within ε of the supremum when it is above sup S − ε; the readings only rise, so once a test is within ε every later test is too. Enter the smallest n that is within ε = ${n(e1)} of the supremum, then the smallest n that is within ε = ${n(e2)}. Type each answer without commas.`,
+  prompt: `Mira's rod gives the reading ${n(a)} − ${n(b)}/n on test n = 1, 2, 3, …, and the readings form the set S. Enter sup S. A reading is within ε of the supremum when it is above sup S − ε. Enter the smallest n from which every reading is within ε = ${n(e1)} of the supremum, then the smallest n from which every reading is within ε = ${n(e2)}. Type each answer without commas.`,
   answer: [a, m1, m2],
   hints: ['The readings rise towards a number they never pass; that number is the supremum.', 'A reading above sup S − ε means the shrinking part (the number divided by n) is smaller than ε, so n is above that number divided by ε. Take the next whole number above it; if the division comes out whole, that whole number is not enough.'],
   solution: `The readings ${n(a)} − ${n(b)}/n rise as n grows and stay below ${n(a)}, and no smaller number is an upper bound, so sup S = ${n(a)}. A reading is within ε when ${n(a)} − ${n(b)}/n > ${n(a)} − ε, that is ${n(b)}/n < ε, so n > ${n(b)} ÷ ε. For ε = ${n(e1)}: ${s(e1, k1, w1, m1, t1)} For ε = ${n(e2)}: ${s(e2, k2, w2, m2, t2)}`,

@@ -13,7 +13,8 @@ Object.assign(window.ORACLE, {
   /* Uniform field E kV/m across d mm: V = E d in SI; point s mm in. */
   q16b: p => [r2(p.E * 1e3 * p.d * 1e-3), r2(p.E * 1e3 * p.s * 1e-3)],
   /* Field = V ÷ d in kV/m; largest V = limit L kV/m × d; spare = largest − supply. */
-  q16c: p => [r2(p.V / (p.d * 1e-3) / 1e3), r2(p.L * 1e3 * p.d * 1e-3), r2(p.L * 1e3 * p.d * 1e-3 - p.V)],
+  /* Field, largest safe voltage E_max d, then the smallest safe gap V / E_max in mm. */
+  q16c: p => [r2(p.V / (p.d * 1e-3) / 1e3), r2(p.L * 1e3 * p.d * 1e-3), r2(p.V / (p.L * 1e3) * 1e3)],
   /* Two gaps in a row: potentials add; average field = last potential ÷ total distance (kV/m). */
   q16d: p => {
     const v1 = p.E1 * 1e3 * p.d1 * 1e-3, v2 = v1 + p.E2 * 1e3 * p.d2 * 1e-3;

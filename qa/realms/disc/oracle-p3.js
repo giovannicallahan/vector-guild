@@ -34,7 +34,9 @@ Object.assign(window.ORACLE, {
   q11c: p => {
     let tags = 0;
     for (let z = 0; z < p.Z; z++) for (let d1 = 1; d1 <= 9; d1++) for (let d2 = 0; d2 <= 9; d2++) if (d2 !== d1) tags++;
-    return [tags, tags - p.N];
+    /* Fewest letters: add one letter's worth of tags (same digit rules) until the crates are covered. */
+    const per = tags / p.Z; let letters = 0; while (letters * per < p.N) letters++;
+    return [tags, letters];
   },
   /* q11d: L letters, first digit 1..a, second digit 1..b; f = |difference|, codomain 0..9. */
   q11d: p => {

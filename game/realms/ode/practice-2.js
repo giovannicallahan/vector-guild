@@ -92,15 +92,15 @@ mk({
 mk({
  id: 'q06d', parent: 'q06', kind: 'challenge', uses: 'q03', title: 'The misting ramp',
  brief: 'A misting line in the seedling bay speeds up as it runs, and the controller needs the film of water it has built up by the end of the cycle.',
- labels: ['exponent', 'film at the later time (mL)'], tolerance: 0.0005,
+ labels: ['film at the later time (mL)'], tolerance: 0.0005,
  gl: [['exponent'], ['film at the later time (mL)']]
 }, {
  canonical: { a: 0.2, b: 0.1, y0: 4, T: 5 },
  draw: R => retry(() => ({ a: R.pick([-0.5, -0.3, -0.2, 0.1, 0.2, 0.3, 0.4]), b: R.pick([-0.2, -0.1, 0.1, 0.2, 0.4]), y0: R.int(2, 20), T: R.int(2, 5) }),
   p => { const e = p.a * p.T + p.b * p.T * p.T / 2, v = p.y0 * Math.exp(e); return Math.abs(e) <= 4 && Math.abs(e) > 0.2 && !tie(v, 3) && v < 900 && v > 0.5 && dec(e, 4); }, { a: 0.2, b: 0.1, y0: 4, T: 5 }),
  build: ({ a, b, y0, T }) => { const e = rd(a * T + b * T * T / 2, 4), Y = rd(y0 * Math.exp(a * T + b * T * T / 2), 3), h = rd(b / 2, 4), g = `${n(a)} ${sgn(b)} ${cf(Math.abs(b))}t`, w = `${n(a)}t ${sgn(b)} ${n(Math.abs(h))}t²`; return {
-  prompt: `In the seedling bay a misting line deposits a film of water on a tray, and the film changes at a rate that itself changes with time. The film y, in millilitres, obeys y′ = (${g})y, where t is the time in minutes, and y(0) = ${n(y0)}. Solve it by separating the variables. Enter the exponent of e in y(${n(T)}) = ${n(y0)}e^(exponent) first, then y(${n(T)}) to 3 decimal places.`,
-  answer: [e, Y],
+  prompt: `In the seedling bay a misting line deposits a film of water on a tray, and the film changes at a rate that itself changes with time. The film y, in millilitres, obeys y′ = (${g})y, where t is the time in minutes, and y(0) = ${n(y0)}. Enter y(${n(T)}), in millilitres, to 3 decimal places.`,
+  answer: [Y],
   hints: ['Separate the variables: dy ÷ y on the left, the bracket times dt on the right. Integrate the bracket term by term; the integral of t dt is t² ÷ 2.', 'The constant of integration becomes the factor in front of the exponential, and y(0) fixes it. Put in the later time and round only at the end.'],
   solution: `Separate: dy ÷ y = (${g}) dt. Integrating both sides gives ln y = ${w} + c, so y = Ae^(${w}) with A = e^c. At t = 0 this is A, so A = ${n(y0)}. At t = ${n(T)} the exponent is ${n(a)} × ${n(T)} ${sgn(h)} ${n(Math.abs(h))} × ${n(T)}² = ${n(e)}, so y(${n(T)}) = ${n(y0)}${ex(e)} = ${n(Y)} millilitres to 3 decimal places.`,
   guidance: [
@@ -166,7 +166,7 @@ mk({
  draw: R => retry(() => ({ p: R.pick([0.5, 1, 2, 4]), B: R.int(2, 15), C: R.nz(-6, 6), y0: R.int(0, 12), T: R.int(1, 3) }),
   p => { const m = p.C / p.p, c = p.B / p.p - p.C / (p.p * p.p), Y = m * p.T + c + (p.y0 - c) * Math.exp(-p.p * p.T), pT = p.p * p.T; return pT >= 0.5 && pT <= 5 && Y > 0 && Y < 900 && Math.abs(p.y0 - c) >= 1 && !tie(Y, 3) && dec(c, 3) && dec(m, 3) && Math.abs(p.C) !== 1 && Math.abs(c) > 0; }, { p: 2, B: 6, C: 4, y0: 3, T: 2 }),
  build: ({ p, B, C, y0, T }) => { const m = rd(C / p, 4), c = rd(B / p - C / (p * p), 4), D = rd(y0 - c, 4), pT = rd(p * T, 4), Y = rd(m * T + c + D * Math.exp(-p * T), 3), g = `${n(B)} ${sgn(C)} ${cf(Math.abs(C))}t`, line = `${co(m, 't')} ${sgn(c)} ${n(Math.abs(c))}`; return {
-  prompt: `The controller on a coolant line ramps its heater up steadily. The temperature y of the line, in degrees above the room, obeys y′ + ${co(p, 'y')} = ${g}, where t is the time in minutes, and y(0) = ${n(y0)}. After the start-up effect fades, y climbs along a straight line y = mt + c. Enter m, the long-run rise in degrees per minute. Then solve the equation and enter y(${n(T)}) to 3 decimal places.`,
+  prompt: `The controller on a coolant line ramps its heater up steadily. The temperature y of the line, in degrees above the room, obeys y′ + ${co(p, 'y')} = ${g}, where t is the time in minutes, and y(0) = ${n(y0)}. After the start-up effect fades, y climbs along a straight line y = mt + c. Enter m, the long-run rise in degrees per minute. Then enter y(${n(T)}) to 3 decimal places.`,
   answer: [m, Y],
   hints: ['Multiply by the integrating factor e^(pt). The right side becomes (B + Ct)e^(pt), and the t term needs integration by parts: the integral of t·e^(pt) dt is (t ÷ p − 1 ÷ p²)e^(pt).', 'Divide by e^(pt) at the end. What is left is a straight line in t plus a constant times e^(−pt); put in y(0) to find that constant.'],
   solution: `The integrating factor is ${ext(p)}, so (${ext(p)}y)′ = (${g})${ext(p)}. By parts, the integral of (${g})${ext(p)} is ${ext(p)}(${co(m, 't')} ${sgn(c)} ${n(Math.abs(c))}) + D, because differentiating it gives ${ext(p)}(${n(p)} × ${pt(m, 't')} + ${n(p)} × ${par(c)} + ${par(m)}) = ${ext(p)}(${g}). Dividing by ${ext(p)} gives y = ${line} + D${ext(-p)}. So m = ${n(m)}. At t = 0, y = ${n(c)} + D = ${n(y0)}, so D = ${n(D)}. Then y(${n(T)}) = ${n(m)} × ${n(T)} ${sgn(c)} ${n(Math.abs(c))} ${sgn(D)} ${cf(Math.abs(D))}${ex(-pT)} = ${pl(Y, 'degree')} to 3 decimal places.`,
@@ -383,15 +383,15 @@ mk({
 mk({
  id: 'q10d', parent: 'q10', kind: 'challenge', uses: 'q09', title: 'The crowded culture',
  brief: 'A bacterial culture was seeded far too heavily for its tank, and the crew needs to know how fast it thins out.',
- labels: ['A', 'time to fall to the level (days)', 'population after the time (thousand cells)'], tolerance: 0.005,
+ labels: ['time to fall to the level (days)', 'population after the time (thousand cells)'], tolerance: 0.005,
  gl: [['A'], ['time to fall to the level (days)'], ['population after the time (thousand cells)']]
 }, {
  canonical: { k: 0.4, K: 200, g: 2, f: 0.5, T: 4 },
  draw: R => retry(() => ({ k: R.pick([0.2, 0.3, 0.4, 0.5, 0.6]), K: R.pick([100, 200, 250, 300, 400]), g: R.pick([1.25, 2, 2.5, 4]), f: R.pick([0.25, 0.5, 0.75]), T: R.int(1, 6) }),
   p => { const P0 = p.g * p.K, L = p.K + p.f * (P0 - p.K), A = (p.K - P0) / P0, t = Math.log(A * L / (p.K - L)) / p.k, P = p.K / (1 + A * Math.exp(-p.k * p.T)); return P0 <= 900 && dec(P0, 2) && dec(L, 2) && t > 0.3 && !tie(t, 2) && !tie(P, 2); }, { k: 0.4, K: 200, g: 2, f: 0.5, T: 4 }),
  build: ({ k, K, g, f, T }) => { const P0 = rd(g * K, 4), L = rd(K + f * (P0 - K), 4), A = rd((K - P0) / P0, 4), kT = rd(k * T, 4), t = rd(Math.log((K - P0) / P0 * L / (K - L)) / k, 2), P = rd(K / (1 + (K - P0) / P0 * Math.exp(-k * T)), 2); return {
-  prompt: `A colony of cleaner bacteria in the coolant loop was seeded too heavily. P thousand cells obeys the logistic equation P′ = ${co(k, 'P')}(1 − P ÷ ${n(K)}), where t is in days, and P(0) = ${n(P0)}, which is above the carrying capacity. The solution is still P = ${n(K)} ÷ (1 + Ae^(−${n(k)}t)) with A = (${n(K)} − P(0)) ÷ P(0), but A is now negative. Enter A. Then enter the time, in days to 2 decimal places, when the colony first falls to ${n(L)} thousand cells. Then enter the population after ${pl(T, 'day')}, in thousand cells to 2 decimal places.`,
-  answer: [A, t, P],
+  prompt: `A colony of cleaner bacteria in the coolant loop was seeded too heavily. P thousand cells obeys the logistic equation P′ = ${co(k, 'P')}(1 − P ÷ ${n(K)}), where t is in days, and P(0) = ${n(P0)}, which is above the carrying capacity. Enter the time, in days to 2 decimal places, when the colony first falls to ${n(L)} thousand cells. Then enter the population after ${pl(T, 'day')}, in thousand cells to 2 decimal places.`,
+  answer: [t, P],
   hints: ['Put P(0) into A = (K − P(0)) ÷ P(0): the top is negative because P(0) is above K, so A is negative and lies between −1 and 0.', 'To find a time, set P equal to the level and rearrange as for any logistic problem: e^(kt) = A × level ÷ (K − level). Both A and K − level are negative here, so the ratio is positive and the logarithm exists. Round only the final values.'],
   solution: `A = (${n(K)} − ${n(P0)}) ÷ ${n(P0)} = ${n(A)}. Setting P = ${n(L)} gives 1 + ${par(A)}e^(−${n(k)}t) = ${n(K)} ÷ ${n(L)}, so e^(${n(k)}t) = ${par(A)} × ${n(L)} ÷ (${n(K - L)}), and t = ln(${par(A)} × ${n(L)} ÷ (${n(K - L)})) ÷ ${n(k)} = ${n(t)} days to 2 decimal places. At t = ${n(T)}, the exponent is −${n(k)} × ${n(T)} = −${n(kT)}, so P = ${n(K)} ÷ (1 + ${par(A)}${ex(-kT)}) = ${n(P)} thousand cells to 2 decimal places.`,
   guidance: [

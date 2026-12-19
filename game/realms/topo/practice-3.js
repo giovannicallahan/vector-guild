@@ -512,32 +512,32 @@ mk({
 /* Applied: spares bent as T are re-bent into homeomorphic letters (cost R each); other letters need fresh cable (cost U each). */
 mk({
  id: 'q14c', parent: 'q14', kind: 'applied', title: 'Reusing the spare tubing',
- brief: 'The sign shop has a rack of spare cable already bent into one letter, and it wants to know how many letters of the next order can be made from it.',
- labels: ['letters made from spares', 'letters needing fresh cable', 'total cost (credits)'], tolerance: 0.01,
- gl: [['letters made from spares'], ['letters needing fresh cable'], ['total cost (credits)']]
+ brief: 'The sign shop has a rack of spare cable already bent into one letter, and it wants to know how many letters of the next order can be made from it, and how many different shapes the order needs.',
+ labels: ['letters made from spares', 'different shapes in the order'], tolerance: 0.01,
+ gl: [['letters made from spares'], ['different shapes in the order']]
 }, {
- canonical: { w: 'TOWER', T: 'Y', cr: 3, cu: 8 },
+ canonical: { w: 'TOWER', T: 'Y' },
  draw: R => tryDraw(() => {
-  const w = R.pick(WORDS), T = R.next() < 0.75 ? R.pick(w.split('')) : R.pick(FONT), cr = R.int(2, 5), cu = cr + R.int(2, 5), p = { w, T, cr, cu };
-  return same(p, { w: 'TOWER', T: 'Y', cr: 3, cu: 8 }) ? null : p;
- }, { w: 'KAYAK', T: 'Y', cr: 2, cu: 6 }),
- build: ({ w, T, cr, cu }) => {
-  const letters = w.split(''), len = letters.length, sig = sigOf(T), match = letters.filter(L => sigOf(L) === sig), m = match.length, fresh = len - m, cost = cr * m + cu * fresh;
+  const w = R.pick(WORDS), T = R.next() < 0.75 ? R.pick(w.split('')) : R.pick(FONT), p = { w, T };
+  return same(p, { w: 'TOWER', T: 'Y' }) ? null : p;
+ }, { w: 'KAYAK', T: 'Y' }),
+ build: ({ w, T }) => {
+  const letters = w.split(''), sig = sigOf(T), match = letters.filter(L => sigOf(L) === sig), m = match.length;
+  const groups = {}; for (const L of [...new Set(letters)]) (groups[sigOf(L)] = groups[sigOf(L)] || []).push(L);
+  const cls = Object.values(groups), k = cls.length, clsTxt = andList(cls.map(g => g.length === 1 ? g[0] : `{${g.join(', ')}}`));
   const per = [...new Set(letters)].map(L => `${L} has ${shapeTxt(L)}`).join('; ');
   const matchTxt = m === 0 ? `none of the letters of ${w} matches ${T}` : m === 1 ? `the only letter that matches is ${match[0]}` : `the letters that match are ${andList(match)}`;
   return {
-   prompt: `The sign shop keeps a rack of spare cables, each already bent into the letter ${T} of the lab’s stencil font, which is drawn in thin strokes: ${describe(letters, T)}. A spare can be re-bent, with no cutting or gluing, into any letter homeomorphic to ${T}, and finishing such a letter costs ${n(cr)} credits. Every other letter needs a fresh cable and costs ${n(cu)} credits. An order is for the letters of ${w}, one cable for each letter, a repeated letter needing a cable each time. Enter how many letters can be made from spares, then how many need fresh cable, then the total cost in credits. ${FONT_RULE}`,
-   answer: [m, fresh, cost],
+   prompt: `The sign shop keeps a rack of spare cables, each already bent into the letter ${T} of the lab’s stencil font, which is drawn in thin strokes: ${describe(letters, T)}. A spare can be re-bent, with no cutting or gluing, into any letter homeomorphic to ${T}; every other letter needs a fresh cable. An order is for the letters of ${w}, one cable for each letter, a repeated letter needing a cable each time. Enter how many letters of the order can be made from spares, then into how many different shapes the letters of ${w} fall, where two letters count as the same shape when they are homeomorphic. ${FONT_RULE}`,
+   answer: [m, k],
    hints: [
-    'Work out the end points, the branch points (with how many strokes meet at each) and the holes for each letter. A spare can only become a letter with the same three numbers.',
-    'Count a letter each time it appears. The letters that cannot be made from spares are all the others.',
-    'Total cost is the number of spare-made letters times their price, plus the number of fresh-cable letters times theirs.'
+    'Work out the end points, the branch points (with how many strokes meet at each) and the holes for each letter. A spare can only become a letter with the same three numbers, and each letter counts every time it appears.',
+    'Sort the different letters of the word into groups that share all three numbers. Each group is one shape, however many letters are in it.'
    ],
-   solution: `${T} has ${shapeTxt(T)}. In ${w}: ${per}. So ${matchTxt}: ${pl(m, 'letter')} from spares and ${n(len)} − ${n(m)} = ${n(fresh)} from fresh cable. The cost is ${n(m)} × ${n(cr)} + ${n(fresh)} × ${n(cu)} = ${n(cost)} credits.`,
+   solution: `${T} has ${shapeTxt(T)}. In ${w}: ${per}. So ${matchTxt}: ${pl(m, 'letter')} from spares. Grouping the letters that share end points, branch points and holes gives ${clsTxt}, so the order needs ${pl(k, 'different shape')}.`,
    guidance: [
     { prompt: `Compare each letter of ${w} with ${T}. How many letters, counting repeats, have the same end points, branch points and holes as ${T}?`, answer: [m], explanation: `${T} has ${shapeTxt(T)}. In ${w}: ${per}. So ${matchTxt}.` },
-    { prompt: `The order has ${n(len)} letters in all. How many of them need fresh cable?`, answer: [fresh], explanation: `${n(len)} − ${n(m)} = ${n(fresh)} letters.` },
-    { prompt: `Spare-made letters cost ${n(cr)} credits and fresh-cable letters ${n(cu)} credits. What is the total cost of the order?`, answer: [cost], explanation: `${n(m)} × ${n(cr)} + ${n(fresh)} × ${n(cu)} = ${n(cost)} credits.` }
+    { prompt: `Group the different letters of ${w} so that letters in a group are homeomorphic. How many groups are there?`, answer: [k], explanation: `${per}. The groups are ${clsTxt}: ${pl(k, 'shape')}.` }
    ] };
  }
 });

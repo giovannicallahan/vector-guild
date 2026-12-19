@@ -82,10 +82,10 @@ Object.assign(window.ORACLE, {
     let e = 0; p.p.forEach((v, i) => { e += (i + 1) * v; });
     return [r6(e / 100), r6(p.D * e / 100)];
   },
-  /* q15c: X takes the values 0, 1, 2, ... in order; cost per repair c. */
+  /* q15c: X takes the values 0, 1, 2, ... in order; the kit covers 2, so the repairs it misses are max(X − 2, 0). */
   q15c: p => {
-    let e = 0; p.p.forEach((v, i) => { e += i * v; });
-    return [r6(e / 100), r6(p.c * e / 100), r6(p.D * p.c * e / 100)];
+    let e = 0, m = 0; p.p.forEach((v, i) => { e += i * v; m += Math.max(i - 2, 0) * v; });
+    return [r6(e / 100), r6(m / 100)];
   },
   /* q15d: fill the missing hundredths, then weigh each value 0..5. */
   q15d: p => {

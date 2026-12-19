@@ -16,6 +16,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const { ids: packIds, written } = require('./pack-list.js'), PACK_IDS = packIds();
+/* `--realm <id>` (repeatable, or a comma list) plays only those packs. All 19 in one process take about 3 minutes, so CI
+   runs one pack per job (.github/workflows/checks.yml); with no --realm every pack is played, as before. */
+const ONLY = process.argv.slice(2).flatMap((a, i, all) => (all[i - 1] === '--realm' ? a.split(',').filter(Boolean) : []));
+for (const id of ONLY) assert.ok(PACK_IDS.includes(id), 'unknown realm: ' + id);
+const RUN_IDS = ONLY.length ? PACK_IDS.filter(id => ONLY.includes(id)) : PACK_IDS;
 const KEY = 'vector-guild-save-v2', DAY = 86400000;
 const plain = x => JSON.parse(JSON.stringify(x)); // out of the vm realm, so deepEqual compares values
 const same = (a, b, message) => assert.deepEqual(plain(a), plain(b), message);
@@ -65,7 +70,7 @@ function suite(realm) {
     const p = page();
     assert.equal(p.skip.state(0), 'open'); assert.equal(p.skip.state(1), 'early');
     const html = p.qa.show('campaign');
-    assert.match(html, /class="secondary skip-start" data-skip="0">Already know this\? Take the check ↗<\/button>/);
+    assert.match(html, /class="secondary skip-start" data-skip="0">Take the check <span aria-hidden="true">↗<\/span><\/button>/, 'the offer\'s button (its arrow hidden from screen readers; the paragraph asks "Already know this?")');
     assert.ok(!/data-skip="1"/.test(html), 'no button for a chapter that cannot be checked yet');
     assert.match(p.skip.offer(1), /opens when the chapters before it are learned or checked/);
     assert.match(p.skip.offer(0), new RegExp(`each of the ${one.length} lessons`));
@@ -253,7 +258,7 @@ function suite(realm) {
 /* Every pack in game/realms/packs.js (qa/pack-list.js). A pack whose learn missions are not all written yet is left
    for later with a NOTE: these suites need whole chapters. */
 const covered = [], waiting = [];
-for (const realm of PACK_IDS) { if (suite(realm)) covered.push(realm); else waiting.push(realm); }
+for (const realm of RUN_IDS) { if (suite(realm)) covered.push(realm); else waiting.push(realm); }
 const packs = fs.readFileSync(path.join(__dirname, '..', 'game', 'realms', 'packs.js'), 'utf8'), src = fs.readFileSync(path.join(__dirname, '..', 'game', 'skip.js'), 'utf8');
 { const w = {}; require('node:vm').runInNewContext(packs, { window: w }); assert.ok(Object.keys(w.VG_PACKS).length >= 3 && Object.values(w.VG_PACKS).every(p => p.scripts.includes('skip.js')), 'every pack loads skip.js'); }
 assert.ok(!/\bfetch\(|\bimport\s|localStorage|document\./.test(src), 'skip.js is a classic script with no page or storage code');

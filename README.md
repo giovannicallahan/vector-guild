@@ -1,8 +1,26 @@
 # MathCosmos for Android
 
-**Current: version 4.3.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 4.4.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.4
+
+[Play online](https://giovannicallahan.github.io/vector-guild/)
+
+Fixes from the whole-game review of 4.3.0.
+
+- **Problem first.** A mission opens on the problem, with the lesson one tap away and a single Help button. On a phone the first Calculus 1 problem now fits one screen. Questions with a fixed set of answers (352 missions) use tap buttons.
+- **Tune it.** After a solve, an optional bonus turns the lesson's picture into a challenge: turn a dial until the model hits a target, with fresh numbers and limited tries.
+- **Honest progress.** A guided step that reveals the answer needs a fresh-number check before the lesson counts. Levels come about six times slower, gold needs a passed review, and skill points show only where they can be spent.
+- **Bosses you can lose.** Three hearts, a retry on new numbers, and a win pays stardust and a figure from that realm.
+- **Typeset maths.** Formulas are set as maths with spoken labels for screen readers, and the two brand fonts ship with the game.
+- **Teaching.** All 68 linear algebra lessons are rewritten at full length with new narration; the learn questions, answers and numbers are unchanged. Foundations teaches the sign rules for negative numbers. Challenge missions in the 17 higher realms no longer name the method.
+- **Home.** A shorter intro, one Practice card, a timed run with a best time, and a quiet backup reminder.
+- **Safety.** If a realm file fails to load the game stops saving and shows a message, so solved missions are never dropped. Android backs up progress to a new phone and allows pinch zoom.
+- **Upgrade.** Install over your existing signed 3.0 or 4.x app to retain progress.
+
+To check these features, run `node qa/mission.test.js`, `node qa/tune.test.js`, `node qa/mathtext.test.js`, `node qa/save-safety.test.js` and `node qa/la-teaching.test.js`.
 
 ## MathCosmos 4.3
 

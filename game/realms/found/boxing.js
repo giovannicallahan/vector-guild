@@ -102,7 +102,8 @@
     </svg>`;
   }
 
-  function draw(root, n) {
+  /* loose: show the leftover packets. The station shows them only once the leftover has been typed and checked. */
+  function draw(root, n, loose = false) {
     const svg = root?.querySelector?.('.vg-boxing-scene');
     if (!svg?.querySelectorAll || !Number.isInteger(n)) return;
     const boxes = svg.querySelectorAll('.vg-boxing-box');
@@ -110,7 +111,7 @@
     const visible = (el, show) => el.setAttribute('visibility', show ? 'visible' : 'hidden');
     boxes.forEach((box, i) => visible(box, i < packed));
     visible(svg.querySelector('.vg-boxing-batch'), packed < boxes.length);
-    visible(svg.querySelector('.vg-boxing-loose'), packed === boxes.length);
+    visible(svg.querySelector('.vg-boxing-loose'), packed === boxes.length && !!loose);
     svg.querySelector('.vg-boxing-belt').setAttribute('stroke-dashoffset', String(-packed * 36));
   }
 

@@ -61,11 +61,19 @@ Object.assign(window.ORACLE, {
     const H = subgroup(p.m, p.d); let v = p.x % p.m, j = 1; while (!H.has(v)) { v = (v + p.x) % p.m; j++; }
     return [cosets(p.m, H).size, j, ordIn(p.x, p.m)];
   },
-  /* q28d: m, H = multiples of d, x the named coset; count the cosets whose order equals the number of cosets. */
+  /* q28d: S₃ as arrays of where each slot goes, in the order e, (1 2), (1 3), (2 3), (1 2 3), (1 3 2); H from c. The cosets are
+     built as sets of products; the rule is a group exactly when every pair of picks from every pair of cosets lands in one coset
+     (checked over all 6⁴ picks, not by testing normality). */
   q28d: p => {
-    const H = subgroup(p.m, p.d), cs = cosets(p.m, H), seen = new Set(); let gens = 0;
-    for (let x = 0; x < p.m; x++) { const key = cosetKey(x, p.m, H); if (seen.has(key)) continue; seen.add(key); if (cosetOrder(x, p.m, H) === cs.size) gens++; }
-    return [cs.size, cosetOrder(p.x, p.m, H), gens];
+    const S = [[1, 2, 3], [2, 1, 3], [3, 2, 1], [1, 3, 2], [2, 3, 1], [3, 1, 2]], key = s => s.join('');
+    const comp = (f, g) => [1, 2, 3].map(x => f[g[x - 1] - 1]);
+    const H = p.c < 3 ? [S[0], S[p.c + 1]] : [S[0], S[4], S[5]];
+    const coset = g => H.map(h => key(comp(g, h))).sort().join('|');
+    const same = coset(comp(S[p.a], S[p.b])) === coset(comp(S[p.u], S[p.v])) ? 1 : 0;
+    let ok = 1;
+    for (const a of S) for (const a2 of S) for (const b of S) for (const b2 of S)
+      if (coset(a) === coset(a2) && coset(b) === coset(b2) && coset(comp(a, b)) !== coset(comp(a2, b2))) ok = 0;
+    return [new Set(S.map(coset)).size, same, ok];
   },
   /* q29b: N input positions, M output positions, k the multiplier, t the input reading asked about. */
   q29b: p => { const t = table(p.N, p.M, p.k); return [t.filter(v => v === 0).length, new Set(t).size, t[p.t]]; },

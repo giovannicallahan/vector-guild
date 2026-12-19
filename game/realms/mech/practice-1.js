@@ -181,7 +181,7 @@ mk({
  draw: R => { const m = () => R.int(12, 99); return retry(() => ({ a1: m(), e1: R.int(3, 5), a2: m(), e2: R.int(-3, -1), a3: m(), e3: R.int(-3, -1) }),
   p => p.a1 % 10 && p.a2 % 10 && p.a3 % 10, { a1: 24, e1: 3, a2: 56, e2: -1, a3: 39, e3: -2 }); },
  build: ({ a1, e1, a2, e2, a3, e3 }) => { const m1 = a1 / 10, m2 = a2 / 10, m3 = a3 / 10, ms = pw10(a1, e1 - 4), m = pw10(a2, e2 + 2), kJ = pw10(a3, e3 + 2); return {
-  prompt: `Three old logs use different prefixes from the new report. A relay delay is ${n(m1)} × 10${sup(e1)} μs, a path is ${n(m2)} × 10${sup(e2)} km long, and a storage cell holds ${n(m3)} × 10${sup(e3)} MJ. To move from one prefixed unit to another, first multiply by the old prefix’s power of ten to reach the plain unit (for μs to s, × 10⁻⁶), then divide by the new prefix’s. Enter the delay in milliseconds (ms), the path in metres (m), then the energy in kilojoules (kJ).`,
+  prompt: `Three old logs use different prefixes from the new report. A relay delay is ${n(m1)} × 10${sup(e1)} μs, a path is ${n(m2)} × 10${sup(e2)} km long, and a storage cell holds ${n(m3)} × 10${sup(e3)} MJ. Enter the delay in milliseconds (ms), the path in metres (m), then the energy in kilojoules (kJ).`,
   answer: [ms, m, kJ],
   hints: ['The prefixes are micro- (μ) 10⁻⁶, milli- (m) 10⁻³, kilo- (k) 10³ and mega- (M) 10⁶. Go to the plain unit first, then to the new prefix.',
    'Multiplying by the old power of ten and dividing by the new one add and subtract the exponents. Keep the exponent of the amount, add the old prefix’s exponent, and subtract the new one.'],

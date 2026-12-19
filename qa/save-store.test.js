@@ -324,4 +324,83 @@ test('meta.daily (the daily review): absent stays absent, present is made safe, 
   other.resetAll(); assert.equal('daily' in other.meta(), false);
 });
 
+/* ---------- 4.4: one parse per unchanged save, the backup reminder, asking to keep storage ---------- */
+test('speed: an unchanged save is parsed once however often it is read; any write, here or in another tab, is seen at once', () => {
+  const storage = new Map();
+  let parses = 0;
+  const countingJSON = { parse: (t, r) => { parses++; return JSON.parse(t, r); }, stringify: (v, r, sp) => JSON.stringify(v, r, sp) };
+  const localStorage = { getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) };
+  const window = { localStorage };
+  storage.set(V2, JSON.stringify({ v: 2, seed: 5, intro: true, realms: { found: { solved: ['q01', 'q02'], tools: [], xp: 30 }, la: { solved: ['q01'], tools: [], xp: 10 } } }));
+  vm.runInNewContext(source, { window, Math, JSON: countingJSON });
+  const store = window.VGSave;
+  store.realm('found'); const base = parses;
+  for (let i = 0; i < 200; i++) { store.realm('found'); store.realm('la'); store.totalXp(); store.seed('found'); }
+  /* Each read still clones its slice (one JSON round trip per copy), but the whole save is not parsed again. */
+  const perRead = parses - base;
+  assert.ok(perRead <= 400, 'at most the slice copies, no whole-save parses: ' + perRead);
+  const copy = store.realm('found'); copy.solved.push('mutated');
+  assert.deepEqual(plain(store.realm('found').solved), ['q01', 'q02'], 'callers get copies, never the cached object');
+  /* Another tab writes: the next read sees it. */
+  const d = JSON.parse(storage.get(V2)); d.realms.found.solved.push('q03'); storage.set(V2, JSON.stringify(d));
+  assert.deepEqual(plain(store.realm('found').solved), ['q01', 'q02', 'q03']);
+  /* This page writes: the next read sees it, and nothing else is lost. */
+  store.putRealm('la', { solved: ['q01', 'q02'], tools: [], xp: 20 });
+  assert.deepEqual(plain(store.realm('found').solved), ['q01', 'q02', 'q03']); assert.equal(store.totalXp(), 50);
+  assert.equal(typeof store.forget, 'function'); store.forget(); assert.equal(store.realm('la').xp, 20);
+});
+
+test('backup reminder: due after 15 solves with no backup in 7 days; markBackup counts from now; it travels in export and import', () => {
+  const { store } = page();
+  store.load();
+  const DAY = 86400000, now = Date.UTC(2026, 11, 19);
+  store.putRealm('found', { solved: ['q01', 'q02', 'q03'], tools: [] });
+  assert.deepEqual(plain(store.backupInfo(now)), { last: 0, solvesSince: 3, due: false });
+  store.putRealm('found', { solved: Array.from({ length: 12 }, (_, i) => 'q' + String(i + 1).padStart(2, '0')), tools: [] });
+  store.putRealm('la', { solved: ['q01', 'q02', 'q03', 'q03'], tools: [] });
+  assert.equal(store.totalSolved(), 15, 'distinct ids per realm');
+  assert.deepEqual(plain(store.backupInfo(now)), { last: 0, solvesSince: 15, due: true });
+  assert.equal(store.markBackup(now), true);
+  assert.deepEqual(plain(store.meta().backup), { last: now, solvesSince: 0, at: 15 });
+  assert.deepEqual(plain(store.backupInfo(now + DAY)), { last: now, solvesSince: 0, due: false });
+  store.putRealm('la', { solved: Array.from({ length: 18 }, (_, i) => 'q' + String(i + 1).padStart(2, '0')), tools: [] });
+  assert.equal(store.backupInfo(now + DAY).solvesSince, 15); assert.equal(store.backupInfo(now + DAY).due, false, 'a backup in the last 7 days');
+  assert.equal(store.backupInfo(now + 8 * DAY).due, true, '15 solves and the last backup over 7 days ago');
+  /* The field survives export and import, and the collection's other fields are untouched. */
+  const file = store.exportAll(), other = page().store; other.load();
+  assert.equal(other.importAny(plain(file)).ok, true); assert.deepEqual(plain(other.meta().backup), { last: now, solvesSince: 0, at: 15 });
+  /* A backup stored without `at` (as a realm page may write it: { last, solvesSince }) keeps its own count and is
+     anchored once, so every later solve counts from then on instead of the reminder going quiet for good. */
+  const m = other.meta(); m.backup = { last: now, solvesSince: 4 }; other.putMeta(m);
+  const total = other.totalSolved();
+  assert.equal(other.backupInfo(now).solvesSince, 4);
+  assert.deepEqual(plain(other.meta().backup), { last: now, solvesSince: 4, at: total - 4 }, 'anchored once');
+  m.backup = { last: now, solvesSince: 0 }; other.putMeta(m); assert.equal(other.backupInfo(now).solvesSince, 0);
+  other.putRealm('calc1', { solved: Array.from({ length: 15 }, (_, i) => 'q' + String(i + 1).padStart(2, '0')), tools: [] });
+  assert.equal(other.backupInfo(now).solvesSince, 15, 'solves after a { last, solvesSince: 0 } backup are counted');
+  assert.equal(other.backupInfo(now + 8 * DAY).due, true);
+});
+
+test('the browser is asked once to keep storage, after a solve is stored, and never from file:// or without the API', () => {
+  const calls = [];
+  const storageApi = { persisted: () => ({ then: f => { calls.push('persisted'); f(false); } }), persist: () => { calls.push('persist'); return { then() {} }; } };
+  const { store, storage } = page(new Map(), { navigator: { storage: storageApi }, location: { protocol: 'https:' } });
+  store.load(); store.putRealm('found', { solved: [], tools: [] });
+  assert.deepEqual(calls, [], 'nothing before the first solve');
+  store.putRealm('found', { solved: ['q01'], tools: [] });
+  assert.deepEqual(calls, ['persisted', 'persist']); assert.equal(storage.get('mathcosmos-persist-asked'), '1');
+  store.putRealm('found', { solved: ['q01', 'q02'], tools: [] }); assert.equal(calls.length, 2, 'asked once');
+  const local = page(new Map(), { navigator: { storage: storageApi }, location: { protocol: 'file:' } }); local.store.load(); local.store.putRealm('found', { solved: ['q01'], tools: [] });
+  assert.equal(calls.length, 2, 'not in the Android app (file://)');
+  const none = page(new Map(), { navigator: {} }); none.store.load(); assert.equal(none.store.putRealm('found', { solved: ['q01'], tools: [] }), true, 'no API: nothing breaks');
+});
+
+test('meta.daily.at.right (4.4): the right answers of a half-done review are kept, capped at the problems done', () => {
+  const { store } = page(); store.load();
+  const m = store.meta(); m.daily = { day: null, at: { day: 20800, n: 2, right: 5 } }; store.putMeta(m);
+  assert.deepEqual(plain(store.meta().daily.at), { day: 20800, n: 2, right: 2 });
+  m.daily = { day: null, at: { day: 20800, n: 2 } }; store.putMeta(m); assert.deepEqual(plain(store.meta().daily.at), { day: 20800, n: 2 }, 'older saves without it load unchanged');
+  const m2 = store.meta(); m2.runBest = { ms: 90000, n: 5 }; store.putMeta(m2); assert.deepEqual(plain(store.meta().runBest), { ms: 90000, n: 5 }, 'meta.runBest is kept');
+});
+
 console.log(`PASS: ${count} save-store tests.`);

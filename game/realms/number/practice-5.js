@@ -196,15 +196,15 @@ mk({
 mk({
  id: 'q22d', parent: 'q22', kind: 'challenge', title: 'The long-range seal',
  brief: 'The long-range link needs a three-digit seal from a power of a thousand-fold size, and the office wants its first digit too.',
- labels: ['φ(1000)', 'r', 'seal', 'hundreds digit'], tolerance: 0.01,
+ labels: ['seal', 'hundreds digit'], tolerance: 0.01,
  gl: [['φ(1000)'], ['r'], ['seal'], ['hundreds digit']]
 }, {
  /* A coprime to 1000 with 3 ≤ A ≤ 99, K from 1000 to 99999 with K mod 400 at least 2 and a seal other than 1. */
  canonical: { A: 7, K: 12345 },
  draw: R => retry(() => { const A = R.int(3, 99), K = R.int(1000, 99999); if (!coprime1000(A) || K % 400 < 2) return null; return squaring(A, K % 400, 1000).value === 1 ? null : { A, K }; }, { A: 7, K: 12345 }),
  build: ({ A, K }) => { const F = phi(1000), r = K % F, Q = (K - r) / F, S = squaring(A, r, 1000), v = S.value, h = Math.floor(v / 100); return {
-  prompt: `The Signal Office’s long-range seal is the last three digits of ${n(A)}${sup(K)}: its remainder on division by 1000. ${n(A)} and 1000 are coprime. Enter φ(1000), then r, the remainder of ${n(K)} on division by φ(1000), then ${n(A)}${sup(K)} mod 1000 as a number from 0 to 999, then the hundreds digit of the seal (0 when the last three digits are 000 to 099).`,
-  answer: [F, r, v, h],
+  prompt: `The Signal Office’s long-range seal is the last three digits of ${n(A)}${sup(K)}: its remainder on division by 1000. ${n(A)} and 1000 are coprime. Enter ${n(A)}${sup(K)} mod 1000 as a number from 0 to 999, then the hundreds digit of the seal (0 when the last three digits are 000 to 099).`,
+  answer: [v, h],
   hints: ['Write 1000 as a product of prime powers and multiply φ of each. Euler’s theorem then lets you drop every whole block of φ(1000) from the exponent, because a and 1000 are coprime.', 'Write r as a sum of powers of 2, build those powers by squaring again and again, and reduce mod 1000 after every multiplication so the numbers stay small.'],
   solution: `${phiWork(1000)}. ${n(A)} is coprime to 1000, so ${n(A)}${sup(F)} ≡ 1 (mod 1000). ${n(K)} = ${n(F)} × ${n(Q)} + ${n(r)}, so ${n(A)}${sup(K)} ≡ ${n(A)}${sup(r)} (mod 1000). Squaring: ${S.text} So the last three digits are ${three(v)}: ${n(A)}${sup(K)} mod 1000 = ${n(v)}, and the hundreds digit is ${n(h)}.`,
   guidance: [
@@ -275,7 +275,7 @@ mk({
 mk({
  id: 'q23d', parent: 'q23', kind: 'challenge', title: 'The long-range relay seal',
  brief: 'The long-range relays use longer cycles and a three-digit seal, and the office must rebuild the number and seal it in one pass.',
- labels: ['x', 'φ(1000)', 'r', 'check code'], tolerance: 0.01,
+ labels: ['x', 'check code'], tolerance: 0.01,
  gl: [['x'], ['φ(1000)', 'r'], ['check code']]
 }, {
  /* m1 < m2 coprime from 3 to 19 with m1 × m2 ≤ 400; the smallest positive x is coprime to 1000 and at least 3; K from 1000 to 99999
@@ -286,8 +286,8 @@ mk({
   const x = last(crtList(m1, p.r1, m2, p.r2)); if (x < 3 || !coprime1000(x)) return null;
   return squaring(x, p.K % 400, 1000).value === 1 ? null : p; }, { m1: 8, r1: 3, m2: 13, r2: 5, K: 54321 }),
  build: ({ m1, r1, m2, r2, K }) => { const list = crtList(m1, r1, m2, r2), x = last(list), F = phi(1000), r = K % F, Q = (K - r) / F, S = squaring(x, r, 1000), v = S.value; return {
-  prompt: `Two long-range relay counters fix a signal number x: x leaves remainder ${n(r1)} on division by ${n(m1)} and remainder ${n(r2)} on division by ${n(m2)}. The smallest positive such x is coprime to 1000. Enter that x, then φ(1000), then r, the remainder of ${n(K)} on division by φ(1000), then the check code x${sup(K)} mod 1000, a number from 0 to 999.`,
-  answer: [x, F, r, v],
+  prompt: `Two long-range relay counters fix a signal number x: x leaves remainder ${n(r1)} on division by ${n(m1)} and remainder ${n(r2)} on division by ${n(m2)}. The smallest positive such x is coprime to 1000. Enter that x, then the check code x${sup(K)} mod 1000, a number from 0 to 999.`,
+  answer: [x, v],
   hints: ['List the positive numbers with the right remainder for the larger cycle length, adding that length each time, and keep the first one that also has the right remainder for the smaller one.', 'Write 1000 as a product of prime powers to find φ(1000). Euler’s theorem then lets you drop whole blocks of φ(1000) from the exponent, and repeated squaring mod 1000, reducing after every multiplication, finishes the job.'],
   solution: `${list.length === 1 ? `${n(x)} has remainder ${n(r2)} on division by ${n(m2)} and already leaves remainder ${n(r1)} on division by ${n(m1)}` : `The numbers with remainder ${n(r2)} on division by ${n(m2)} are ${lst(list)}; the last of these leaves remainder ${n(r1)} on division by ${n(m1)}`}, so x = ${n(x)}. ${n(m1)} and ${n(m2)} are coprime, so by the Chinese remainder theorem this is the only answer below ${n(m1 * m2)}. Next, ${phiWork(1000)}, and x is coprime to 1000, so ${n(x)}${sup(F)} ≡ 1 (mod 1000). ${n(K)} = ${n(F)} × ${n(Q)} + ${n(r)}, so ${n(x)}${sup(K)} ≡ ${n(x)}${sup(r)} (mod 1000). Squaring: ${S.text} The check code is ${n(v)}.`,
   guidance: [

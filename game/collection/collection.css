@@ -5,7 +5,7 @@
    is tinted with its rarity colour through --vgc-r (line), --vgc-t (fill) and --vgc-e (edge and glow). No
    one-sided accent borders. All motion stops under prefers-reduced-motion (last rule). */
 .vgc-root{--vgc-void:#081114;--vgc-panel:#1b292b;--vgc-panel2:#223336;--vgc-line:#354448;--vgc-muted:#a9b8b4;--vgc-ivory:#edf0dd;--vgc-lime:#d4f36a;--vgc-cyan:#8cddd4;--vgc-amber:#ffbf5e;--vgc-violet:#b69cff;--vgc-warn:#ffc2a6;
-  --vgc-display:'Space Grotesk',sans-serif;--vgc-body:'DM Sans',sans-serif;--vgc-mono:monospace;--vgc-r:#c3cfc4;--vgc-t:rgba(195,207,196,.09);--vgc-e:rgba(195,207,196,.42);
+  --vgc-display:'Space Grotesk',sans-serif;--vgc-body:'Instrument Sans',sans-serif;--vgc-mono:monospace;--vgc-r:#c3cfc4;--vgc-t:rgba(195,207,196,.09);--vgc-e:rgba(195,207,196,.42);
   color:var(--vgc-ivory);font:16px/1.5 var(--vgc-body);-webkit-text-size-adjust:100%}
 .vgc-root *,.vgc-root *::before,.vgc-root *::after{box-sizing:border-box}
 .vgc-root [hidden],.vgc-root[hidden]{display:none!important}
@@ -201,13 +201,60 @@ dialog.vgc-dialog::backdrop{background:transparent}
 .vgc-toasts .vgc-toast-icon{flex:0 0 auto;width:18px;height:18px;margin-top:1px;color:var(--vgc-lime)}
 
 /* Chip: the equipped emblem (or a spark) and the stardust count. The host page's own classes win over :where(). */
-:where(.vgc-chip){display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;font:700 12px/1 'DM Sans',sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#91a29f;background:rgba(8,17,20,.72);border:1px solid #354448;border-radius:3px;cursor:pointer;white-space:nowrap}
+:where(.vgc-chip){display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;font:700 12px/1 'Instrument Sans',sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#91a29f;background:rgba(8,17,20,.72);border:1px solid #354448;border-radius:3px;cursor:pointer;white-space:nowrap}
 .vgc-chip{display:inline-flex;align-items:center;gap:7px}
 .vgc-chip .vgc-chip-emblem{flex:0 0 auto;width:22px;height:22px;color:#d4f36a}
 .vgc-chip .vgc-chip-emblem.is-spark{width:15px;height:15px}
 .vgc-chip .vgc-chip-emblem.is-common{color:#c3cfc4}.vgc-chip .vgc-chip-emblem.is-rare{color:#8cddd4}.vgc-chip .vgc-chip-emblem.is-legendary{color:#ffbf5e}
 .vgc-chip .vgc-chip-emblem svg{display:block;width:100%;height:100%}
 .vgc-chip .vgc-chip-dust{font:700 13px/1 monospace;letter-spacing:0;color:#edf0dd}
+
+/* The staged summon (ui.js flipCard and stageReveal), in the overlay and in a boss's reward card. The card's back is a
+   summoning circle that charges for about a second; near the end it takes the rarity colour (the tell), then a flash
+   and sparks burst out and the card turns over to the figure. Legendary cards keep a slow sheen. Reduced motion: the
+   plain card, at once (ui.js never builds this, and the last rule of this file stops all motion). */
+.vgc-root .vgc-flip{position:relative;perspective:1400px;min-width:0;border-radius:12px;outline:none}
+.vgc-root .vgc-flip-in{position:relative;transform-style:preserve-3d;transition:transform .64s cubic-bezier(.3,1.3,.5,1)}
+.vgc-root .vgc-flip-front{transform:rotateY(180deg);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.vgc-root .vgc-flip-back{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;border:1px solid #5d6f8f;border-radius:12px;color:#d9d2ff;
+  background:radial-gradient(circle at 50% 46%,rgba(182,156,255,.32),transparent 55%),repeating-conic-gradient(from 0deg at 50% 46%,rgba(182,156,255,.08) 0 6deg,transparent 6deg 18deg),linear-gradient(160deg,#1d2440,#0d1424)}
+.vgc-root .vgc-flip.is-flipped .vgc-flip-in{transform:rotateY(180deg)}
+.vgc-root .vgc-orb{position:relative;width:120px;height:120px;display:block}
+.vgc-root .vgc-orb i{position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;opacity:.7}
+.vgc-root .vgc-orb i:nth-child(2){inset:18px;border-style:dashed;opacity:.85}
+.vgc-root .vgc-orb i:nth-child(3){inset:38px;border:0;background:radial-gradient(circle,#fff 0,currentColor 45%,transparent 72%);opacity:.9}
+.vgc-root .vgc-flip-mark{position:absolute;width:30px;height:30px;top:calc(46% - 15px);left:calc(50% - 15px);color:#fff}
+.vgc-root .vgc-flip-hint{font:800 13px/1 var(--vgc-body);letter-spacing:2px;text-transform:uppercase;color:#cfc6ff}
+.vgc-root .vgc-flip.is-tell .vgc-flip-back{color:var(--vgc-r);border-color:var(--vgc-r);box-shadow:inset 0 0 60px -10px var(--vgc-r)}
+.vgc-root .vgc-flip.is-tell .vgc-flip-hint{color:var(--vgc-r)}
+.vgc-root .vgc-flip .vgc-burst{position:absolute;left:50%;top:46%;width:0;height:0;z-index:3;pointer-events:none}
+.vgc-root .vgc-flip .vgc-burst i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--vgc-r);box-shadow:0 0 12px var(--vgc-r);opacity:0}
+.vgc-root .vgc-flip .vgc-burst i:nth-child(3n){background:#fff;width:6px;height:6px}
+.vgc-root .vgc-flash{position:absolute;inset:-30px;z-index:2;pointer-events:none;border-radius:50%;opacity:0;background:radial-gradient(circle at 50% 46%,#fff 0,var(--vgc-r) 30%,transparent 70%)}
+.vgc-root .vgc-flip.is-done .vgc-reveal{box-shadow:0 0 40px -8px var(--vgc-r)}
+.vgc-root .vgc-flip.is-legendary .vgc-reveal{position:relative;overflow:hidden}
+.vgc-root .vgc-flip.is-compact .vgc-reveal{text-align:left}
+/* A boss's gift sits inside the boss's reward card: the emblem beside the words, also on phones, so the card stays short. */
+.vgc-root .vgc-reveal.is-compact{flex-direction:row;align-items:center;text-align:left;padding:14px;gap:14px}
+.vgc-root .vgc-reveal.is-compact .vgc-reveal-art{width:76px;height:76px}
+.vgc-root .vgc-reveal.is-compact h3{font-size:21px}
+.vgc-root .vgc-reveal.is-compact .vgc-reveal-text{align-items:flex-start;gap:4px}
+.vgc-root .vgc-reveal.is-compact .vgc-known{font-size:15px;line-height:1.4}
+.vgc-root .vgc-realms{font-size:14px;color:var(--vgc-r);font-weight:700}
+@keyframes vgc-charge{0%{transform:scale(1.7) rotate(0);opacity:0}30%{opacity:.9}100%{transform:scale(.55) rotate(160deg);opacity:.2}}
+@keyframes vgc-core{0%,100%{transform:scale(.8);filter:brightness(1)}50%{transform:scale(1.15);filter:brightness(1.8)}}
+@keyframes vgc-jitter{0%,100%{transform:translate(0,0)}25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1.5px,1px)}75%{transform:translate(1px,1.5px)}}
+@keyframes vgc-flashout{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+@keyframes vgc-sheen{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(260%) skewX(-18deg)}}
+.vgc-root .vgc-flip.is-charging .vgc-orb i:nth-child(1){animation:vgc-charge .9s ease-in infinite}
+.vgc-root .vgc-flip.is-charging .vgc-orb i:nth-child(2){animation:vgc-charge .9s .3s ease-in infinite}
+.vgc-root .vgc-flip.is-charging .vgc-orb i:nth-child(3){animation:vgc-core .45s ease-in-out infinite}
+.vgc-root .vgc-flip.is-charging .vgc-flip-back{animation:vgc-jitter .12s linear infinite}
+.vgc-root .vgc-flip.is-burst .vgc-flash{animation:vgc-flashout .6s ease-out both}
+.vgc-root .vgc-flip.is-burst .vgc-burst i{animation:vgc-spark .9s cubic-bezier(.1,.7,.3,1) both}
+.vgc-root .vgc-flip.is-burst.is-legendary .vgc-burst i{animation-duration:1.4s}
+.vgc-root .vgc-flip.is-done.is-legendary .vgc-reveal::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,236,190,.22),transparent);animation:vgc-sheen 3.2s 0.4s ease-in-out infinite}
 
 @media(max-width:700px){
   dialog.vgc-dialog,div.vgc-dialog{padding:0}

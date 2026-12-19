@@ -179,17 +179,23 @@ check(() => {
   assert.equal(find('vgh-cta').attrs['aria-label'], 'Play. Start first mission');
   assert.equal(find('vgh-deck-art').children.length, 1, 'the deck shows the realm shape');
   assert.equal(find('vgh-deck-combo').hidden, true, 'no combo chip without a combo');
-  const states = () => ['vgh-daily', 'vgh-run'].map(cls => find(cls).children[0].attrs['data-state']);
-  assert.deepEqual(states(), ['locked', 'locked']);
-  assert.match(homeCss, /\.vgh \.vgd\[data-state="locked"\]\{display:none\}/);
+  /* One Practice card (4.4) instead of separate daily, run and revisit tiles; hidden until practice unlocks. */
+  const practice = () => find('vgh-practice');
+  assert.equal(practice().hidden, true, 'no Practice card before three solves');
+  assert.equal(find('vgh-daily').hidden, true, 'the daily review draws nothing at rest');
+  assert.equal(find('vgh-run').hidden, true, 'nor does the run');
   ctx.VGSave.putRealm('found', { solved: ids(2), tools: [] });
   ctx.VGSave.putMeta({ resume: { realm: 'la', mission: 'q01' } });
   ctx.VGHome.refresh();
   assert.equal(find('vgh-cta').href, 'realm.html?realm=la&resume=1');
-  assert.match(find('vgh-cta-note').textContent, /1 more mission to unlock daily review/);
+  assert.match(find('vgh-cta-note').textContent, /1 more mission to unlock practice/);
   ctx.VGSave.putRealm('la', { solved: ids(1), tools: [] });
   ctx.VGHome.refresh();
-  assert.deepEqual(states(), ['ready', 'ready']);
+  assert.equal(practice().hidden, false, 'the Practice card shows after three solves');
+  assert.equal(find('is-daily').textContent, 'Daily review · 3'); assert.equal(find('is-daily').hidden, false);
+  assert.equal(find('is-run').textContent, 'Quick run · 3', 'three solved concepts make a three-problem run (five from five concepts)'); assert.equal(find('is-run').hidden, false);
+  assert.match(find('vgh-practice-note').textContent, /get 2 of 3 right for 10 stardust today/);
+  assert.match(find('vgh-practice-line').textContent, /3 problems with fresh numbers, 5 stardust for each right answer/);
   assert.equal(find('vgh-cta-note').textContent, '1 mission solved in Linear algebra');
   ctx.VGSave.putMeta({ resume: { realm: 'la', mission: 'q01' }, combo: { n: 4, best: 4, day: 1, paid: 0 } });
   ctx.VGHome.refresh();
@@ -235,6 +241,70 @@ check(() => {
   assert.ok(H.shortLine({ node: 'x', learn: 'A very long opening clause that keeps going well past what fits on a small card' }).length <= 44);
   assert.equal(H.shortLine({ node: 'constructor' }), '', 'odd ids do not reach Object.prototype');
 }, 'short card lines');
+
+check(() => {
+  /* The Practice card at rest (4.4): one line for the day, two buttons, a note for the run. */
+  const daily = (st, extra) => ({ status: Object.assign({ state: 'ready', streak: 0, best: 0, progress: 0, need: 0 }, st), per: 5, problems: 3, ...extra });
+  const run = (st, extra) => ({ status: Object.assign({ locked: false, need: 0, bonus: true, best: null }, st), dust: 10, max: 5, ...extra });
+  let v = H.practiceView(daily({ state: 'locked', need: 2 }), run({ locked: true, need: 2 }), 0);
+  assert.equal(v.show, false); assert.equal(v.locked, true); assert.equal(v.need, 2);
+  assert.equal(H.practiceView(daily({ state: 'locked', need: 2 }), run({ locked: true, need: 2 }), 3).show, true, 'topics to revisit show the card even before practice opens');
+  v = H.practiceView(daily({}), run({}), 0);
+  assert.deepEqual([v.show, v.dailyShown, v.dailyLabel, v.runShown, v.runLabel], [true, true, 'Daily review · 3', true, 'Quick run · 5']);
+  assert.match(v.line, /5 stardust for each right answer/); assert.match(v.note, /get 3 of 5 right for 10 stardust today/);
+  assert.equal(v.streak, '');
+  v = H.practiceView(daily({ progress: 1, streak: 4, best: 9 }), run({ bonus: false, best: { ms: 102000, n: 5 } }), 2);
+  assert.equal(v.dailyLabel, 'Daily review · 2 left'); assert.equal(v.line, 'Today’s review: 1 of 3 done.'); assert.equal(v.streak, 'Review streak 4 · best 9');
+  assert.equal(v.dailyName, 'Continue daily review, 2 left'); assert.equal(v.runName, 'Quick run, 5 problems', 'spoken names without the middle dot');
+  assert.equal(H.practiceView(daily({}), run({}), 0).dailyName, 'Daily review, 3 problems');
+  assert.match(v.note, /Runs are unlimited\. Best clean run 1:42\./);
+  v = H.practiceView(daily({ state: 'done', streak: 5, best: 5 }), run({}), 0);
+  assert.equal(v.dailyShown, false, 'no review button once today is done'); assert.match(v.line, /done/); assert.equal(v.runShown, true);
+  assert.equal(H.practiceView(daily({ state: 'clock' }), run({}), 0).dailyShown, false);
+  assert.equal(H.practiceView(null, null, 0).show, false); assert.equal(H.practiceView(null, run({}), 0).runShown, true, 'each part works alone');
+  /* The backup reminder line: only when due, with the age of the last backup. */
+  const day = 86400000, now = Date.UTC(2026, 11, 19);
+  assert.equal(H.backupLine({ due: false, last: 0, solvesSince: 3 }, now), '');
+  assert.equal(H.backupLine({ due: true, last: 0, solvesSince: 20 }, now), 'Back up your progress · last backup: never');
+  assert.equal(H.backupLine({ due: true, last: now - 12 * day, solvesSince: 20 }, now), 'Back up your progress · last backup: 12 days ago');
+  assert.equal(H.backupLine(null, now), '');
+  assert.equal(H.clockText(61000), '1:01');
+  /* The old separate tiles are gone from the page. */
+  assert.doesNotMatch(homeSrc, /vgh-tiles/); assert.match(homeSrc, /embedded:true,onIdle:function\(\)\{practiceIdle\('daily'\)\}/); assert.match(homeSrc, /embedded:true,onIdle:function\(\)\{practiceIdle\('run'\)\}/);
+  assert.match(homeSrc, /S\.review=root\.VGReviewHome\.mount\(revisit,extras\)/, 'the topics to revisit sit inside the Practice card');
+  assert.match(homeCss, /\.vgh-pbtn\{[^}]*min-height:58px/);
+}, 'one Practice card and the backup reminder');
+
+check(() => {
+  /* A new player sees one Play button: free play and quick methods wait for three solved missions. */
+  assert.equal(H.showDetours(0), false); assert.equal(H.showDetours(2), false); assert.equal(H.showDetours(3), true);
+  assert.match(homeSrc, /S\.detours=\[stations,methods\]/);
+  assert.match(homeSrc, /S\.detours\.forEach\(function\(d\)\{d\.hidden=!showDetours\(all\)\}\)/);
+  /* The hero names the next lesson in words, never by id ("Q19"). */
+  assert.equal(H.lessonLine('q19', 'Coordinates in the plane'), 'Lesson 19 · Coordinates in the plane');
+  assert.equal(H.lessonLine('q05', ''), 'Lesson 5');
+  assert.equal(H.lessonLine('q05b', 'Ratios'), 'Ratios');
+  assert.doesNotMatch(homeSrc, /next\[0\]\.toUpperCase\(\)/);
+}, 'a calm first screen: detours after 3 solves, lessons named in words');
+
+check(() => {
+  /* tech-9 on the home page: while the collection overlay is open, no frame draws or asks for another. */
+  let pending = null, renders = 0, open = true;
+  const root = { requestAnimationFrame(fn) { pending = fn; return 1; }, cancelAnimationFrame() { pending = null; },
+    VGCollectionUI: { isOpen: () => open } };
+  const icon = { el: { getBoundingClientRect: () => ({ width: 100, height: 100, top: 10, bottom: 110, left: 8, right: 108 }) },
+    holder: { rotation: { set() {} } }, spin: 0 };
+  const S = { root: { clientWidth: 360, clientHeight: 800, classList: { toggle() {} },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 360, bottom: 800 }) }, icons: [icon], drawn: false,
+    renderer: { setPixelRatio() {}, setSize() {}, setScissorTest() {}, setViewport() {}, setScissor() {}, clear() {}, render() { renders++; } } };
+  const ctx = { root, S, document: { hidden: false } };
+  vm.runInNewContext(homeSrc.slice(homeSrc.indexOf('function draw(dt)'), homeSrc.indexOf('/* ---------- Mount')), ctx);
+  ctx.frame(100);
+  assert.equal(renders, 0, 'nothing drawn under the collection'); assert.equal(pending, null, 'no next frame asked for'); assert.equal(S.paused, true);
+  open = false; ctx.requestDraw(); assert.ok(pending); pending(200);
+  assert.equal(renders, 1, 'drawing resumes once it closes'); assert.equal(S.paused, false);
+  assert.match(homeSrc, /on\(document,'close',resume,true\)/);
+}, 'home 3D icons pause under the collection overlay');
 
 check(() => {
   /* Exercise the frame loop against a narrow viewport and a counting renderer. */

@@ -1,6 +1,8 @@
-/* Install from the website (docs/INSTALL.md): the manifest and icons, the service worker (network first, cache as the
-   offline fallback, all-or-nothing install, one cache per release, precache list that matches the files in game/), and install.js (nothing on file://, the install
-   button, the iPhone line, hidden once installed). Runs sw.js and install.js in a vm with small fakes; no browser.
+/* Install from the website (docs/INSTALL.md): the manifest and icons, the service worker (network first and revalidated,
+   the offline copy after 3 s or on failure, one release per page, all-or-nothing install 8 files at a time with one
+   retry each, unchanged files copied from the previous release, one cache per release, precache list that matches the
+   files in game/), and install.js (nothing on file://, the install button, the iPhone line, hidden once installed).
+   Runs sw.js and install.js in a vm with small fakes; no browser. The worker's timers run 1000 times faster.
    Run: node qa/install.test.js (VERBOSE=1 lists each group). */
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -17,12 +19,16 @@ const swSrc = read('sw.js'), installSrc = read('install.js');
 const indexHtml = read('index.html'), realmHtml = read('realm.html');
 
 /* ---------- fakes for the service worker ---------- */
+/* opts: caches (name -> {key: response}), missing (404), dropped (the connection fails for that file every time),
+   flaky (fails the first time only), delay (ms before every network answer, real time), slow (url -> ms),
+   src (another sw.js text). The worker's own timers run 1000 times faster: its 3 s limit is 3 ms here. */
+const SW_SPEED = 1000;
 function makeSw(opts) {
   opts = opts || {};
   const stores = new Map(Object.entries(opts.caches || {}).map(([k, v]) => [k, new Map(Object.entries(v))]));
-  /* missing: the server answers 404; dropped: the connection fails for that one file. */
-  const net = { online: true, log: [], missing: new Set(opts.missing || []), dropped: new Set(opts.dropped || []) };
-  const response = (url, body) => ({ ok: true, type: 'basic', url, body, clone() { return response(url, body); } });
+  const net = { online: true, log: [], missing: new Set(opts.missing || []), dropped: new Set(opts.dropped || []), flaky: new Set(opts.flaky || []),
+    delay: opts.delay || 0, slow: new Map(Object.entries(opts.slow || {})), inflight: 0, maxInflight: 0, tries: new Map() };
+  const response = (url, body) => ({ ok: true, type: 'basic', url, body, clone() { return response(url, body); }, text: async () => body });
   const cacheApi = name => ({
     put: async (key, res) => { net.puts.push(name); if (stores.has(name)) stores.get(name).set(typeof key === 'string' ? key : key.url, res); },
     match: async key => (stores.get(name) || new Map()).get(typeof key === 'string' ? key : key.url),
@@ -37,8 +43,11 @@ function makeSw(opts) {
   };
   const sandbox = {
     self, URL, Promise,
-    Request: function (url, init) { this.url = url; this.method = 'GET'; Object.assign(this, init); },
-    Response: function (body) { this.ok = true; this.body = body; },
+    /* Like the real one: a Request (or anything with a url) is copied, then init overrides. */
+    Request: function (input, init) { if (input && typeof input === 'object') Object.assign(this, input); else { this.url = input; this.method = 'GET'; } Object.assign(this, init); },
+    Response: function (body) { this.ok = true; this.body = body; this.text = async () => body; },
+    setTimeout: (fn, ms) => setTimeout(fn, (ms || 0) / SW_SPEED),
+    clearTimeout: id => clearTimeout(id),
     caches: {
       open: async name => { if (!stores.has(name)) stores.set(name, new Map()); return cacheApi(name); },
       has: async name => stores.has(name),
@@ -47,17 +56,26 @@ function makeSw(opts) {
     },
     fetch: async req => {
       const url = typeof req === 'string' ? req : req.url;
-      net.log.push({ url, cache: req.cache });
-      if (!net.online || net.dropped.has(url)) throw new TypeError('offline');
-      if (net.missing.has(url)) return { ok: false, status: 404, type: 'basic', clone() { return this; } };
-      return response(url, 'net:' + url);
+      net.log.push({ url, cache: req.cache, mode: req.mode });
+      net.tries.set(url, (net.tries.get(url) || 0) + 1);
+      net.inflight++; net.maxInflight = Math.max(net.maxInflight, net.inflight);
+      try {
+        const ms = net.slow.has(url) ? net.slow.get(url) : net.delay;
+        await (ms ? new Promise(r => setTimeout(r, ms)) : new Promise(r => setImmediate(r)));
+        if (!net.online || net.dropped.has(url)) throw new TypeError('offline');
+        if (net.flaky.has(url) && net.tries.get(url) === 1) throw new TypeError('connection reset');
+        if (net.missing.has(url)) return { ok: false, status: 404, type: 'basic', clone() { return this; } };
+        return response(url, 'net:' + url);
+      } finally { net.inflight--; }
     },
   };
-  vm.runInNewContext(swSrc, sandbox);
+  vm.runInNewContext(opts.src || swSrc, sandbox);
   const lifecycle = async type => { const waits = []; handlers[type]({ waitUntil: p => waits.push(p) }); await Promise.all(waits); };
   const request = async (url, init) => {
     const waits = []; let answer;
-    handlers.fetch({ request: Object.assign({ url, method: 'GET', mode: 'no-cors' }, init), respondWith: p => { answer = p; }, waitUntil: p => waits.push(p) });
+    init = init || {};
+    handlers.fetch({ request: Object.assign({ url, method: 'GET', mode: 'no-cors' }, init), clientId: init.clientId || '', resultingClientId: init.resultingClientId || '',
+      respondWith: p => { answer = p; }, waitUntil: p => waits.push(p) });
     if (answer === undefined) return { handled: false };
     let res, err;
     try { res = await answer; } catch (e) { err = e; }
@@ -189,7 +207,10 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
     const store = sw.stores.get(cacheName);
     assert.equal(store.size, files.length + 1, 'every file, and the entry that marks the cache complete');
     for (const f of files) assert.ok(store.has(BASE + f), f);
-    assert.equal(store.get(DONE).body, sw.sandbox.VERSION);
+    const done = JSON.parse(store.get(DONE).body), hashes = build.hashesOf(files);
+    assert.equal(done.version, sw.sandbox.VERSION, 'the complete mark names the release');
+    assert.deepEqual(Object.keys(done.hashes), [...files], 'and lists every file with its hash');
+    files.forEach((f, i) => assert.equal(done.hashes[f], hashes[i], f));
     assert.equal([...store.keys()].pop(), DONE, 'the complete mark is written last');
     assert.ok(sw.net.log.every(r => r.cache === 'reload'), 'precache skips the browser cache');
     assert.ok(sw.stores.has('mathcosmos-old'), 'installing deletes nothing');
@@ -270,6 +291,97 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
   }, 'service worker fetch: network first, cache read only when the network fails, never written at run time');
 
   await check(async () => {
+    const files = makeSw().sandbox.FILES, hashes = build.hashesOf(files);
+    assert.equal(makeSw().sandbox.PARALLEL, 8);
+    /* 8 downloads at a time at most (not 600 at once), and more than one. */
+    const sw = makeSw();
+    await sw.lifecycle('install');
+    assert.ok(sw.net.maxInflight <= 8 && sw.net.maxInflight >= 4, 'downloads in batches of 8 (saw ' + sw.net.maxInflight + ' at once)');
+    assert.equal(sw.net.log.length, files.length, 'one download per file');
+    /* A file whose connection drops once is tried again and the install succeeds; one that fails twice fails it. */
+    const flaky = BASE + 'realms/la/practice-1.js';
+    const once = makeSw({ flaky: [flaky] });
+    await once.lifecycle('install');
+    assert.equal(once.net.tries.get(flaky), 2, 'tried once more');
+    assert.ok(once.stores.get(once.sandbox.CACHE).get(DONE), 'and the cache is complete');
+    const twice = makeSw({ dropped: [flaky] });
+    await rejects(twice.lifecycle('install'), 'a file that fails twice fails the install');
+    assert.equal(twice.net.tries.get(flaky), 2, 'two tries, no more');
+    assert.ok(twice.net.log.length < files.length, 'the other workers stop taking files once one has failed for good');
+    /* An update copies every file whose hash is unchanged from the previous complete release and downloads the rest. */
+    const prevName = 'mathcosmos-aaaaaaaaaaaa', prevHashes = {};
+    files.forEach((f, i) => { prevHashes[f] = hashes[i]; });
+    prevHashes['app.js'] = '000000000000';                    /* app.js changed in this release */
+    delete prevHashes['tune.js'];                             /* a file that is new in this release */
+    const mark = JSON.stringify({ version: 'aaaaaaaaaaaa', hashes: prevHashes });
+    const prev = { [DONE]: { body: mark, text: async () => mark } };
+    for (const f of files) prev[BASE + f] = { url: BASE + f, body: 'old:' + f };
+    const up = makeSw({ caches: { [prevName]: prev } });
+    await up.lifecycle('install');
+    const got = up.stores.get(up.sandbox.CACHE), fetched = up.net.log.map(r => r.url).sort();
+    const want = [BASE + 'app.js'].concat(files.includes('tune.js') ? [BASE + 'tune.js'] : []).sort();
+    assert.deepEqual(fetched, want, 'only the changed and the new file are downloaded');
+    assert.equal(got.get(BASE + 'app.js').body, 'net:' + BASE + 'app.js');
+    assert.equal(got.get(BASE + 'index.html').body, 'old:index.html', 'an unchanged file is copied');
+    assert.equal(got.size, files.length + 1);
+    assert.ok(up.stores.has(prevName), 'the previous release stays until activate');
+    await up.lifecycle('activate');
+    assert.deepEqual([...up.stores.keys()], [up.sandbox.CACHE]);
+    /* A previous cache that never completed (no mark), or a mark without hashes (a 4.3 cache): everything is downloaded. */
+    for (const old of [null, { body: 'old', text: async () => 'old' }]) {
+      const c = Object.assign({}, prev); if (old) c[DONE] = old; else delete c[DONE];
+      const full = makeSw({ caches: { [prevName]: c } });
+      await full.lifecycle('install');
+      assert.equal(full.net.log.length, files.length, 'nothing copied from ' + (old ? 'a cache without hashes' : 'an incomplete cache'));
+    }
+  }, 'service worker install: 8 files at a time, one retry per file, an update downloads only what changed');
+
+  await check(async () => {
+    assert.equal(makeSw().sandbox.TIMEOUT, 3000, 'the network gets 3 s');
+    const ready = async o => {
+      const sw = makeSw(o);
+      await sw.lifecycle('install'); await sw.lifecycle('activate');
+      sw.stores.get(sw.sandbox.CACHE).set(BASE + 'app.js', { url: BASE + 'app.js', body: 'release copy' });
+      sw.net.log.length = 0;
+      return sw;
+    };
+    /* Every request is revalidated with the server: the browser's 10-minute HTTP cache never mixes two releases. */
+    let sw = await ready();
+    await sw.request(BASE + 'app.js', { clientId: 'a' });
+    await sw.request(BASE + 'realm.html?realm=la', { mode: 'navigate', resultingClientId: 'a' });
+    assert.deepEqual(sw.net.log.map(r => r.cache), ['no-cache', 'no-cache'], 'cache: no-cache on files and on pages');
+    /* A weak signal: no answer within 3 s, so this release's offline copy answers. */
+    sw = await ready({ delay: 80 });
+    const t0 = Date.now();
+    let r = await sw.request(BASE + 'app.js', { clientId: 'page1' });
+    assert.equal(r.res.body, 'release copy', 'the offline copy answers after the time limit');
+    assert.ok(Date.now() - t0 < 60, 'without waiting for the slow network');
+    /* The same page then takes the rest of its files from the copy at once: one release per page, no wait per file. */
+    const asked = sw.net.log.length;
+    r = await sw.request(BASE + 'realm.html', { clientId: 'page1' });
+    assert.equal(r.res.url, BASE + 'realm.html');
+    assert.equal(sw.net.log.length, asked, 'no network request for the rest of that page');
+    /* A file this copy does not have: the slow network is waited for. */
+    r = await sw.request(BASE + 'realms/la/practice-99.js', { clientId: 'page1' });
+    assert.equal(r.res.body, 'net:' + BASE + 'realms/la/practice-99.js');
+    /* Another page still tries the network first. */
+    sw.net.delay = 0;
+    r = await sw.request(BASE + 'app.js', { clientId: 'page2' });
+    assert.equal(r.res.body, 'net:' + BASE + 'app.js');
+    /* Slow and not in the copy, for a fresh page: waited for, then passed on. Offline and not in the copy: the error. */
+    sw = await ready({ slow: { [BASE + 'realms/la/practice-99.js']: 40 } });
+    r = await sw.request(BASE + 'realms/la/practice-99.js', { clientId: 'p' });
+    assert.equal(r.res.body, 'net:' + BASE + 'realms/la/practice-99.js');
+    sw.net.online = false;
+    r = await sw.request(BASE + 'realms/la/practice-99.js', { clientId: 'q' });
+    assert.ok(r.err instanceof TypeError);
+    /* Mira's clips (byte ranges, audio) are left to the browser. */
+    const range = { get: k => (String(k).toLowerCase() === 'range' ? 'bytes=0-' : null) };
+    assert.equal((await sw.request(BASE + 'voice/found/q01.m4a', { headers: range })).handled, false);
+    assert.equal((await sw.request(BASE + 'voice/found/q01.m4a', { destination: 'audio' })).handled, false);
+  }, 'service worker fetch: 3 s limit, then the offline copy; revalidated; one page, one release');
+
+  await check(async () => {
     /* file:// (the Android app): nothing registered, no listeners, no DOM changes, no throw. */
     for (const o of [{ protocol: 'file:', hostname: '' }, { protocol: 'http:', hostname: 'site.example' }, { protocol: 'content:', hostname: '' }]) {
       const p = makePage(o); p.mountHome(); const before = p.home.all().length;
@@ -310,7 +422,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
     let b = p.find();
     assert.ok(b && b.tagName === 'BUTTON' && b.type === 'button');
     assert.equal(b.textContent, 'Install MathCosmos');
-    assert.deepEqual(b.className.split(' '), ['vg-ghost', 'vgh-action'], 'styled like the other home actions (44px, 12px text)');
+    assert.deepEqual(b.className.split(' '), ['vgh-quiet', 'vgh-action'], 'a quiet footer link like the other home footer actions (44px target)');
     assert.equal(b.parentNode.className, 'vgh-foot');
     assert.equal(b.parentNode.children.length, 2, 'added to the existing footer actions');
     /* The home page is rebuilt (Replay intro, coming back from a realm): the button comes back, once. */

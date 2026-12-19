@@ -210,4 +210,39 @@ test('a new stage rises once after a solve; never under reduced motion; never on
   assert.ok(moving.later <= still.frames + 1 && moving.firstFrames <= still.frames + 1, 'only once, and not on the first drawing');
 });
 
+/* 4.4 (visual-4, visual-7): the realm page shows the model in its hero (picture) and folds the toggle, customising and
+   the sector list into "Outpost and progress" (controls). Plots not started are dim silhouettes of the finished building. */
+test('the hero picture and the folded controls; a new player sees a preview of the finished outpost', () => {
+  const P = loaded.get(packs[0]), flat = '<figure class="op-preview">FLAT</figure>';
+  const L0 = layoutFor(P, []), pic = O.picture(L0, '3d', flat);
+  assert.match(pic, /^<div class="op3 op3-hero" data-op3><canvas class="op3-canvas" tabindex="0" role="img" aria-label="A preview of your finished outpost[^"]*">/, 'the canvas, labelled as a preview');
+  assert.match(pic, /<p class="op3-caption" aria-hidden="true">Preview · your finished outpost<\/p>/);
+  assert.ok(pic.includes('<div class="op3-flat" data-op3-flat hidden>' + flat + '</div>'), 'the flat picture kept whole behind the toggle');
+  assert.match(pic, /<div id="op3-blueprint" class="op3-blueprint" hidden>/, 'customising waits, hidden, under the model');
+  assert.ok(!/data-op3-view|data-op3-plot|data-op3-edit/.test(pic), 'no controls in the hero');
+  const flatFirst = O.picture(L0, 'flat', flat);
+  assert.ok(flatFirst.startsWith('<div class="op3 op3-hero" data-op3 hidden>') && flatFirst.includes('<div class="op3-flat" data-op3-flat>' + flat), 'a remembered Flat view opens flat');
+  const some = layoutFor(P, [P.quests[0].id]);
+  assert.match(O.picture(some, '3d', flat), /aria-label="Your outpost in 3D: \d+ of \d+ sectors online, 1 of \d+ missions\./); assert.ok(!O.picture(some, '3d', flat).includes('op3-caption'));
+  const ctl = O.controls(L0, '3d');
+  assert.match(ctl, /^<div class="op3-controls"><div class="op3-toggle" role="group" aria-label="Outpost view">/);
+  assert.match(ctl, /<button class="op3-design" type="button" data-op3-edit aria-controls="op3-blueprint" aria-expanded="false">Customise outpost<\/button>/);
+  assert.equal((ctl.match(/data-op3-plot="/g) || []).length, L0.plots.length, 'one button per sector');
+  assert.match(ctl, /<p class="op3-info" data-op3-info aria-live="polite">/);
+  const N = load(false).Outpost3D;
+  assert.equal(N.picture(N.layout({ sectors: P.REALM.sectors, quests: P.quests, solved: [], realmId: P.REALM.id }), '3d', flat), flat, 'without Scene3D: the flat picture alone');
+  assert.equal(N.controls(N.layout({ sectors: P.REALM.sectors, quests: P.quests, solved: [], realmId: P.REALM.id })), '', 'and no controls');
+});
+test('the next mission\'s plot is marked, and plots not started are drawn as silhouettes, not empty boxes', () => {
+  for (const [id, P] of loaded) {
+    const base = { sectors: P.REALM.sectors, quests: P.quests, solved: [], built: [], landmarks: P.REALM.landmarks, realmId: P.REALM.id };
+    assert.equal(O.layout({ ...base, focus: 2 }).focus, 2, id + ': focus kept'); assert.equal(O.layout({ ...base, focus: 99 }).focus, -1); assert.equal(O.layout(base).focus, -1);
+    const L = O.layout({ ...base, focus: 0 });
+    const items = fracs => { const sc = S.create(null, { view: L.view }); O.build(sc, L, { fracs }); return sc.stats(); };
+    const ghost = items(undefined), bare = items(L.plots.map(() => 0));
+    assert.equal(ghost.skipped, 0, id + ': nothing skipped'); assert.ok(ghost.items <= 1500, id + ': within budget');
+    assert.ok(ghost.items >= bare.items + 6 * L.plots.length, `${id}: every plot shows a silhouette (${ghost.items} items against ${bare.items} for footprints alone)`);
+  }
+});
+
 console.log(`PASS: ${count} 3D outpost checks over ${loaded.size} packs: ${[...loaded.keys()].join(', ')}.`);

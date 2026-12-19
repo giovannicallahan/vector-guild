@@ -109,7 +109,7 @@ Object.assign(window.ORACLE, {
   q18d: p => {
     const t = promptOf('q18d', p), prem = [...t.matchAll(/premise \d+, ([^;]+);/g)].map(m => parse(m[1]));
     if (prem.length !== 3) throw new Error('q18d: expected three premises');
-    return printedTable(prem, parse(grab(t, /conclusion: (.+?)\. Four letters/)[1]), ['p', 'q', 'r', 's']);
+    return printedTable(prem, parse(grab(t, /conclusion: (.+?)\. Over all 16/)[1]), ['p', 'q', 'r', 's']);
   },
   /* q19b: for each entry, c = [rule-if sentence, its not-flag, then sentence, its not-flag, 1 if the log denies the then-part].
      Solve by trying every true/false value for the two sentences and keeping those the rule and the log allow. */

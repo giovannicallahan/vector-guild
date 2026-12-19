@@ -41,20 +41,18 @@ Object.assign(window.ORACLE, {
     const total = repeatAdd(1000, p.a) + repeatAdd(100, p.b) + repeatAdd(10, p.c) + repeatAdd(1, p.d);
     return [total, repeatAdd(1000, digitAt(total, 3))];
   },
-  /* Subtract by counting up from the bill to the balance; add by counting on. */
+  /* q02b adds only: count the books on one at a time, box by box. */
   q02b: p => {
-    const afterBill = countUp(p.b, p.a);
-    let afterWages = afterBill; for (let i = 0; i < p.c; i++) afterWages++;
-    return [afterBill, afterWages];
+    let books = p.x;
+    for (let i = 0; i < p.y; i++) books++;
+    const afterFirst = books;
+    for (let i = 0; i < p.z; i++) books++;
+    return [afterFirst, books];
   },
-  /* Add the three weeks column by column (ones, tens, hundreds, with carries); count up to the target. */
+  /* q02c subtracts only: count up from each amount used to the amount it was taken from. */
   q02c: p => {
-    let carry = 0, walked = 0;
-    for (let place = 0; place < 5; place++) {
-      const col = digitAt(p.a, place) + digitAt(p.b, place) + digitAt(p.c, place) + carry;
-      walked += (col % 10) * Math.pow(10, place); carry = (col - col % 10) / 10;
-    }
-    return [walked, countUp(walked, p.t)];
+    const afterKitchen = countUp(p.k, p.t);
+    return [afterKitchen, countUp(p.s, afterKitchen)];
   },
   /* Only the two readings are shown: count up from the old reading to today's, then count h back off. */
   q02d: p => {

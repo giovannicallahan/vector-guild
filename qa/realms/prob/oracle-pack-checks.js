@@ -23,7 +23,7 @@ for (const q of QUESTS) {
     if (q.id === 'q20c') { const t = p.T * m.answer[0] * 10, f = t - Math.floor(t); if (Math.abs(f - 0.5) < 1e-6) fail(`${where}: ${p.T} × ${m.answer[0]} is halfway at 1 decimal place`); }
     /* A Poisson answer must be what the printed 4-place e^(−λ) gives (review: λ = 3, k = 4 gives 0.1681 from 0.0498, 0.1680 exactly). */
     if (['q24', 'q24b', 'q24c', 'q24d'].includes(q.id)) { const lam = q.id === 'q24c' ? Math.round(p.r * p.t * 1e9) / 1e9 : p.lam, r4 = x => Math.round(x * 1e4) / 1e4;
-      let f = 1; for (let i = 2; i <= p.k; i++) f *= i; const pk = m.answer[1];
+      let f = 1; for (let i = 2; i <= p.k; i++) f *= i; const pk = m.answer[q.id === 'q24d' ? 0 : 1];   // q24d asks for P(exactly k) first (no k! box)
       if (r4(Math.pow(lam, p.k) * r4(Math.exp(-lam)) / f) !== r4(pk)) fail(`${where}: the printed e^(−${lam}) does not give the answer ${pk}`); }
     /* A sample proportion k ÷ n must print exactly (review: k ÷ 96 repeats, so the z-score depended on how p̂ was rounded). */
     if ((q.id === 'q40' && p.kind === 2 || q.id === 'q40b') && p.nn !== 100 && p.nn !== 400) fail(`${where}: k ÷ ${p.nn} does not print exactly`);

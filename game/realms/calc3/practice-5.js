@@ -179,7 +179,7 @@ mk({
  canonical: { x0: 3, y0: 1, li: 1 },
  draw: R => { const li = R.int(0, 2), xs = li === 0 ? [2, 4, 6] : [1, 2, 3, 4, 5, 6]; return { x0: R.pick(xs) * (R.bool() ? 1 : -1), y0: R.int(1, 4) * (R.bool() ? 1 : -1), li }; },
  build: ({ x0, y0, li }) => { const lam = [0.25, 0.5, 1][li], A = 2 * lam * x0, B = 8 * lam * y0, K = x0 * x0 + 4 * y0 * y0, top = 2 * lam * K, L2 = 4 * A * A + B * B; return {
-  prompt: `A heater trolley runs along an oval walkway round the garden dome: its position (x, y), in metres from the dome’s centre, always satisfies x² + 4y² = ${n(K)}. The temperature it reads there, in degrees Celsius above the garden’s own, is f(x, y) = ${poly([[A, 'x'], [B, 'y']])}. Use a Lagrange multiplier with g(x, y) = x² + 4y², in the form ∇f = λ∇g (this fixes the sign of λ): enter the largest value of f on the walkway, then the value of λ at the point where it happens (a decimal is fine).`,
+  prompt: `A heater trolley runs along an oval walkway round the garden dome: its position (x, y), in metres from the dome’s centre, always satisfies x² + 4y² = ${n(K)}. The temperature it reads there, in degrees Celsius above the garden’s own, is f(x, y) = ${poly([[A, 'x'], [B, 'y']])}. Enter the largest value of f on the walkway, then the multiplier λ at the point where it happens, taken with ∇f = λ∇g for g(x, y) = x² + 4y² (a decimal is fine).`,
   answer: [top, lam],
   hints: ['Work out ∇g for g(x, y) = x² + 4y²: it is ⟨2x, 8y⟩. Then ∇f = λ∇g gives one equation for each component, so x and y can be written in terms of λ.', 'Put x and y into the constraint x² + 4y² = (the number) and solve for λ. The two signs of λ give two points: work out f at both and keep the larger.'],
   solution: `∇f = ⟨${n(A)}, ${n(B)}⟩ and ∇g = ⟨2x, 8y⟩, so ${n(A)} = 2λx and ${n(B)} = 8λy, which give x = ${n(A)} ÷ (2λ) and y = ${n(B)} ÷ (8λ). Putting these into x² + 4y² = ${n(K)} gives ${n(A * A)} ÷ (4λ²) + ${n(B * B)} ÷ (16λ²) = ${n(K)}, so λ² = (${n(4 * A * A)} + ${n(B * B)}) ÷ (16 × ${n(K)}) = ${n(L2)} ÷ ${n(16 * K)} and λ = ${n(lam)} or λ = −${n(lam)}. With λ = ${n(lam)} the point is (${n(x0)}, ${n(y0)}) and f = ${n(A)} × ${par(x0)} + ${par(B)} × ${par(y0)} = ${n(top)}; with λ = −${n(lam)} the point is (${n(-x0)}, ${n(-y0)}) and f = −${n(top)}. The largest value is ${n(top)} degrees, where λ = ${n(lam)}.`,
@@ -298,24 +298,25 @@ mk({
 
 mk({
  id: 'q24c', parent: 'q24', kind: 'applied', title: 'Dust on the landing pad',
- brief: 'A dust storm has laid a layer over the landing pad, and the cleaning crew need to know how much there is and what clearing it will cost.',
- labels: ['dust (L)', 'cost (credits)'], tolerance: 0.01,
- gl: [['A', 'B'], ['dust (L)'], ['cost (credits)']]
+ brief: 'A dust storm has laid a layer over the landing pad, and the cleaning crew need to know how much there is on the whole pad and on the half they clear first.',
+ labels: ['dust (L)', 'dust on the near half (L)'], tolerance: 0.01,
+ gl: [['A', 'B'], ['dust (L)'], ['dust on the near half (L)']]
 }, {
  /* Thickness t = e + ax² + by millimetres over [x1, x1 + 3] × [y1, y1 + dy], dy even: the integral of x² over a width-3 range is whole, and so is the integral of y.
-    1 mm over 1 m² is 1 litre. Not q24's form (d + cxy). */
+    1 mm over 1 m² is 1 litre. Not q24's form (d + cxy). The near half, y from y1 to y1 + dy/2, reuses the inner integral A + By:
+    a second use of the iterated integral (w, an old price per litre, stays in the draw unused). */
  canonical: { e: 4, a: 1, b: 2, x1: 1, y1: 0, dy: 4, w: 3 },
  draw: R => ({ e: R.int(2, 8), a: R.int(1, 2), b: R.int(1, 3), x1: R.int(0, 3), y1: R.int(0, 3), dy: 2 * R.int(1, 3), w: R.int(2, 5) }),
- build: ({ e, a, b, x1, y1, dy, w }) => { const dx = 3, x2 = x1 + dx, y2 = y1 + dy, S3 = (x2 ** 3 - x1 ** 3) / 3, Sy = (y2 * y2 - y1 * y1) / 2, A = e * dx + a * S3, B = b * dx, V = A * dy + B * Sy, cost = w * V,
+ build: ({ e, a, b, x1, y1, dy, w }) => { const dx = 3, x2 = x1 + dx, y2 = y1 + dy, S3 = (x2 ** 3 - x1 ** 3) / 3, Sy = (y2 * y2 - y1 * y1) / 2, A = e * dx + a * S3, B = b * dx, V = A * dy + B * Sy, h = dy / 2, ym = y1 + h, Sh = (ym * ym - y1 * y1) / 2, Vh = A * h + B * Sh,
   t = poly([[e, ''], [a, 'x²'], [b, 'y']]), inn = poly([[A, ''], [B, 'y']]); return {
-  prompt: `A dust storm has laid a layer of regolith over a rectangular landing pad at Dome Works. Across the pad x runs from ${n(x1)} to ${n(x2)} metres and y from ${n(y1)} to ${n(y2)} metres, and the layer is t(x, y) = ${t} millimetres thick at the point (x, y). One square metre of dust 1 millimetre thick is 1 litre. The crew clear it at ${cr(w)} per litre. Enter the volume of dust on the pad in litres, then the cost of clearing it in credits (type both without commas).`,
-  answer: [V, cost],
-  hints: ['Work from the inside out. Integrate the thickness with respect to x across the pad, holding y fixed as if it were a number; the integral of x² is x³ ÷ 3. Then integrate the result with respect to y.', 'The cost is the price per litre times the number of litres.'],
-  solution: `Inside: the integral of ${t} with respect to x from ${n(x1)} to ${n(x2)} is ${times1(e)}${n(dx)} + ${times1(a)}(${n(x2 ** 3)} − ${n(x1 ** 3)}) ÷ 3 + ${times1(b)}${n(dx)} × y = ${inn}. Outside: the integral of ${inn} with respect to y from ${n(y1)} to ${n(y2)} is ${n(A)} × ${n(dy)} + ${n(B)} × (${n(y2 * y2)} − ${n(y1 * y1)}) ÷ 2 = ${n(A * dy)} + ${n(B * Sy)} = ${n(V)} litres. The cost is ${n(w)} × ${n(V)} = ${n(cost)} credits.`,
+  prompt: `A dust storm has laid a layer of regolith over a rectangular landing pad at Dome Works. Across the pad x runs from ${n(x1)} to ${n(x2)} metres and y from ${n(y1)} to ${n(y2)} metres, and the layer is t(x, y) = ${t} millimetres thick at the point (x, y). One square metre of dust 1 millimetre thick is 1 litre. Enter the volume of dust on the pad in litres. The crew clear the near half first, where y runs from ${n(y1)} to ${n(ym)}: enter the volume of dust on that half (type both without commas).`,
+  answer: [V, Vh],
+  hints: ['Work from the inside out. Integrate the thickness with respect to x across the pad, holding y fixed as if it were a number; the integral of x² is x³ ÷ 3. Then integrate the result with respect to y.', 'For the near half only the outside limits change: integrate the same inside result from y = y1 to the middle of the pad. The layer thickens with y, so the near half holds less than half the dust.'],
+  solution: `Inside: the integral of ${t} with respect to x from ${n(x1)} to ${n(x2)} is ${times1(e)}${n(dx)} + ${times1(a)}(${n(x2 ** 3)} − ${n(x1 ** 3)}) ÷ 3 + ${times1(b)}${n(dx)} × y = ${inn}. Outside: the integral of ${inn} with respect to y from ${n(y1)} to ${n(y2)} is ${n(A)} × ${n(dy)} + ${n(B)} × (${n(y2 * y2)} − ${n(y1 * y1)}) ÷ 2 = ${n(A * dy)} + ${n(B * Sy)} = ${n(V)} litres. For the near half the same inside result is integrated from ${n(y1)} to ${n(ym)}: ${n(A)} × ${n(h)} + ${n(B)} × (${n(ym * ym)} − ${n(y1 * y1)}) ÷ 2 = ${n(A * h)} + ${n(B * Sh)} = ${n(Vh)} litres, less than half of ${n(V)} because the layer is thicker at larger y.`,
   guidance: [
    { prompt: `Integrate the thickness with respect to x from x = ${n(x1)} to x = ${n(x2)}, holding y fixed. The result has the form A + By: enter A, then B.`, answer: [A, B], explanation: `The ${n(e)} gives ${n(e)} × ${n(dx)} = ${n(e * dx)} and the ${poly([[a, 'x²']])} gives ${n(a)} × (${n(x2 ** 3)} − ${n(x1 ** 3)}) ÷ 3 = ${n(a * S3)}, so A = ${n(A)}. The ${poly([[b, 'y']])} gives ${n(b)} × ${n(dx)} × y, so B = ${n(B)}.` },
    { prompt: `Now integrate ${inn} with respect to y from y = ${n(y1)} to y = ${n(y2)}. How many litres of dust is that?`, answer: [V], explanation: `${n(A)} × ${n(dy)} + ${n(B)} × (${n(y2 * y2)} − ${n(y1 * y1)}) ÷ 2 = ${n(A * dy)} + ${n(B * Sy)} = ${n(V)} litres.` },
-   { prompt: `Clearing costs ${cr(w)} per litre. What is the cost of clearing ${n(V)} litres, in credits?`, answer: [cost], explanation: `${n(w)} × ${n(V)} = ${n(cost)} credits.` }
+   { prompt: `For the near half, integrate the same ${inn} with respect to y from y = ${n(y1)} to y = ${n(ym)}. How many litres is that?`, answer: [Vh], explanation: `${n(A)} × ${n(h)} + ${n(B)} × (${n(ym * ym)} − ${n(y1 * y1)}) ÷ 2 = ${n(A * h)} + ${n(B * Sh)} = ${n(Vh)} litres.` }
   ] }; }
 });
 

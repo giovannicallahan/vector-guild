@@ -274,6 +274,101 @@
     reveal.textContent=shown?'Hide answer':'Show answer';
   }
 
-  root.VGTeaching={picture,coach,shortcuts,handle};
+  /* Tap buttons for an answer that is a choice, not a quantity (4.4). choices(prompt, labels) gives, for each answer
+     field, [[value, text], ...] or null. The stored answer stays the number; the buttons only type it. Covered:
+     a label that names its codes ("converges (1) or diverges (0)", "1 significant, 0 not", "repel 1, attract −1",
+     "(1 yes, 0 no)", "(1 = knight)"), a label that lists bare codes ("kind (1, 2 or 3)") with the names in the prompt
+     ("1 if it is a tautology, 2 if …"), a field that names a code or shares words with such a group in the prompt
+     ("tail code", "sign", "positive definite"), and "the number of the model / technique / choice / test" with a
+     numbered list in the prompt ("1 substitution, 2 …", "(1) … (2) …", "1, Poisson (…); 2, uniform (…)"). */
+  function choices(prompt, labels) {
+    const P = String(prompt || '').replace(/[−–]/g, '-'), labs = (labels || []).map(x => String(x || '').replace(/[−–]/g, '-').trim()), out = labs.map(() => null);
+    const cap = s => { s = String(s).trim().replace(/^(?:that|whether)\s+/i, ''); return /^[a-z]/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+    const YN = [[1, 'Yes'], [0, 'No']], NOT = /^(?:not|no|otherwise|if not|do not)$/i;
+    const distinct = o => o && o.length >= 2 && new Set(o.map(x => x[0])).size === o.length ? o : null;
+    const negate = (a, b) => NOT.test(b.trim()) ? 'Not ' + a.trim().replace(/^./, c => c.toLowerCase()) : b;
+    /* Groups written in the prompt: "1 if A, 0 if B", "1 if A or 0 otherwise", "1 for yes, 0 for no". */
+    const groups = [];
+    {
+      const re = /(-?\d) if ((?:(?!\b-?\d if )[^,;.])+?)(?=\s*(?:[,;]\s*)?(?:or |and )?-?\d if |[,;.]|\s+or 0 otherwise|$)/g;
+      let m, cur = null, end = -1;
+      while ((m = re.exec(P))) {
+        const gap = P.slice(end, m.index);
+        if (cur && end >= 0 && /^\s*(?:[,;]\s*)?(?:or |and )?\s*$/.test(gap)) cur.raw.push([Number(m[1]), m[2].trim()]);
+        else { cur = { raw: [[Number(m[1]), m[2].trim()]], at: m.index }; groups.push(cur); }
+        end = m.index + m[0].length;
+        const tail = P.slice(end).match(/^\s*,?\s*or 0 otherwise/);
+        if (tail) { cur.raw.push([0, 'otherwise']); end += tail[0].length; }
+      }
+      const yn = /\b1 for yes,? (?:or )?0 for no\b/gi; let y;
+      while ((y = yn.exec(P))) groups.push({ raw: [[1, 'yes'], [0, 'no']], at: y.index });
+    }
+    groups.forEach(g => { g.opts = g.raw.some(x => NOT.test(x[1]) || x[1] === 'yes') ? YN : g.raw.map(([v, t]) => [v, cap(t)]); g.text = g.raw.map(x => x[1]).join(' '); });
+    const live = groups.filter(g => distinct(g.opts)).sort((a, b) => a.at - b.at), used = new Set();
+    /* A numbered list: "techniques: 1 substitution, 2 …", "models: 1, Poisson (…); 2, uniform (…)", "(1) … (2) …". */
+    const list = (() => {
+      const paren = P.search(/\(1\)\s/), colon = P.search(/:\s*1,?\s+(?=\S)/), s = paren >= 0 ? paren : colon;
+      if (s < 0) return null;
+      const head = P.slice(s).match(paren >= 0 ? /^\(1\)\s+/ : /^:\s*1,?\s+/), marks = [[1, s, s + head[0].length]];
+      for (let k = 2; k <= 12; k++) {
+        const from = marks[marks.length - 1][2];
+        const re = paren >= 0 ? new RegExp('\\s\\(' + k + '\\)\\s+') : new RegExp('(?:[,;]\\s*(?:and\\s+|or\\s+)?|\\.\\s+|\\s(?:and|or)\\s+)' + k + ',?\\s+(?=\\S)');
+        const m = re.exec(P.slice(from)); if (!m) break;
+        marks.push([k, from + m.index, from + m.index + m[0].length]);
+      }
+      if (marks.length < 2) return null;
+      return marks.map(([k, , start], i) => {
+        let t = P.slice(start, i + 1 < marks.length ? marks[i + 1][1] : P.length);
+        if (i === marks.length - 1) { const e = t.search(/\.\s+[A-Z]|\.$|;/); if (e >= 0) t = t.slice(0, e); }
+        return [k, cap(t.replace(/[\s,;.]*(?:and|or)?\s*$/, '').trim())];
+      });
+    })();
+    labs.forEach((L, i) => {
+      let m = L.match(/^(.+?)\s*\((-?\d)\)\s*or\s*(.+?)\s*\((-?\d)\)\s*$/i);
+      if (m) { const a = cap(m[1]), b = cap(negate(a, m[3])); out[i] = distinct(a.split(' ').length > 2 && m[3].split(' ').length < 2 && +m[2] === 1 && +m[4] === 0 ? YN : [[+m[2], a], [+m[4], b]]); return; }
+      if (/\(\s*1\s*(?:yes)?\s*(?:or|,|\/)\s*0\s*(?:no)?\s*\)\s*$|\?\s*\(?1 or 0\)?\s*$/i.test(L)) { out[i] = YN; return; }
+      const code = (L.match(/\(([^()]*\d[^()]*)\)\s*$/) || [])[1] ?? (L.includes(':') ? L.slice(L.lastIndexOf(':') + 1) : L);
+      const parts = code.split(/,|\s+or\s+/).map(x => x.trim()).filter(Boolean);
+      if (parts.length >= 2 && parts.every(x => /^-?\d\s*(?:=|for)?\s*\D.*$|^\D.*\s-?\d$/.test(x))) {
+        const o = parts.map(x => { const a = x.match(/^(-?\d)\s*(?:=|for)?\s*(.+)$/); if (a) return [+a[1], a[2]]; const b = x.match(/^(.+?)\s+(-?\d)$/); return [+b[2], b[1]]; });
+        out[i] = distinct(o.map(([v, t], k) => [v, cap(k ? negate(o[0][1], t) : t)])); if (out[i]) return;
+      }
+      if (/^\s*-?\d(?:\s*,\s*-?\d)*\s*,?\s*or\s*-?\d\s*$/.test(code)) {
+        const bare = code.match(/-?\d/g).map(Number), fit = c => c.opts.length === bare.length && bare.every(v => c.opts.some(x => x[0] === v)), g = live.find(c => !used.has(c) && fit(c)) || live.find(fit);
+        if (g) { out[i] = bare.map(v => g.opts.find(x => x[0] === v)); used.add(g); return; }
+      }
+      m = L.match(/\(\s*1\s*=\s*([^)]+)\)\s*$/);
+      if (m) {
+        const want = m[1].trim().toLowerCase(), g = live.find(c => c.raw.some(x => x[0] === 1 && x[1].toLowerCase().endsWith(want)) && c.raw.some(x => x[0] === 0));
+        const zero = g && g.raw.find(x => x[0] === 0)[1].split(' ').pop();
+        out[i] = [[1, cap(m[1])], [0, zero ? cap(zero) : 'Not ' + m[1].trim()]]; return;
+      }
+      if (list && /\b(technique|model|method|choice|option|statement|rule|test)s?\b/i.test(L) && !/how many|number of (?:the next|cells|rows|runs)/i.test(L)) out[i] = list;
+    });
+    /* A field settled by its label uses up the prompt group with the same codes, so that group names no other field. */
+    const key = o => o.map(x => x[0]).sort().join(',');
+    out.forEach(o => { if (!o || o === list) return; const g = live.find(c => !used.has(c) && key(c.opts) === key(o)); if (g) used.add(g); });
+    /* A prompt group for a field the labels did not settle: a field that names a code ("tail code", "sign", "steadier
+       probe"), or one that shares two words with the group and is not an amount. */
+    const stem = s => new Set((s.toLowerCase().match(/[a-zα-ω]{5,}/g) || []).map(w => w.slice(0, 5)));
+    const NAMES = /\b(code|sign|direction|kind|symbol|type|steadier|stranger|cheaper|further|better|decision)\b/i;
+    const AMOUNT = /\b(number|count|how many|value|length|total|cost|sum|mean|probability|bound|limit|degree|rows|order|index|price|area|time|rate|force|field|energy|size|integral|radius|ratio|residual|intercept|slope)\b|\([^)]*\d[^)]*\)|\((?:cm|m|km|s|N|J|W|kWh|mT|T|V|A|Hz|nm|μ\w*|%|°\w*|rad|kg|L)\)/i;
+    for (const g of live) {
+      if (used.has(g)) continue;
+      const text = stem(g.text); let best = -1;
+      for (let i = 0; i < labs.length && best < 0; i++) {
+        const L = labs[i]; if (out[i]) continue;
+        if (NAMES.test(L) && !AMOUNT.test(L.replace(NAMES, ''))) { best = i; break; }
+        if (AMOUNT.test(L)) continue;
+        let n = 0; for (const w of stem(L)) if (text.has(w)) n++;
+        if (n >= 2 || /\?\s*$/.test(L)) best = i;
+      }
+      if (best >= 0) { out[best] = g.opts; used.add(g); }
+    }
+    return out;
+  }
+
+  root.VGTeaching={picture,coach,shortcuts,handle,choices};
+  if (typeof module!=='undefined' && module.exports) module.exports=root.VGTeaching;
   root.document?.addEventListener?.('click',handle);
 })(typeof window!=='undefined'?window:globalThis);

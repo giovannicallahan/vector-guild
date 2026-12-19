@@ -44,13 +44,14 @@ Object.assign(window.ORACLE, {
     const stretch = (u, v) => len(cross(d1(r, u, v), d2(r, u, v)));
     return [r6(stretch(0.3 * p.L, 0.6 * p.W)), r6(simpson2(stretch, 0, p.L, 0, p.W, 8))];
   },
-  /* q36c: the index ti picks the sweep of θ from the list π/2, π, 3π/2, 2π; k and K are the area and the cost divided by π. */
+  /* q36c: the index ti picks the sweep of θ from the list π/2, π, 3π/2, 2π; k and m are the wall's and the floor's areas divided by π. */
   q36c: p => {
     const th = [PI / 2, PI, 3 * PI / 2, 2 * PI][p.ti];
     const r = (t, z) => [p.R * Math.cos(t), p.R * Math.sin(t), z];
     const stretch = (t, z) => len(cross(d1(r, t, z), d2(r, t, z)));
     const area = simpson2(stretch, 0, th, 0, p.H, 24);
-    return [r6(stretch(0.4, 0.5)), r6(area / PI), r6(p.price * area / PI)];
+    const fl = (u, t) => [u * Math.cos(t), u * Math.sin(t), 0], fs = (u, t) => len(cross(d1(fl, u, t), d2(fl, u, t)));
+    return [r6(stretch(0.4, 0.5)), r6(area / PI), r6(simpson2(fs, 0, p.R, 0, th, 24) / PI)];
   },
   /* q36d: the cone r = ⟨p u cos θ, p u sin θ, h u⟩ with p² + h² = 25 (p = 3 gives h = 4, p = 4 gives h = 3); θ sweeps t·π. */
   q36d: p => {

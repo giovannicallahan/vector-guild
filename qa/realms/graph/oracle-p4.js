@@ -74,10 +74,10 @@ Object.assign(window.ORACLE, {
     const lastAt = Math.max(...best.map(e => order.indexOf(p.edges.find(x => x === e))));
     return [total(best), lastAt + 1 - (p.V - 1)];
   },
-  /* q16c: cheapest tree by trying every tree; cost = length × p per hundred metres; saving = cable on every tunnel minus it. */
+  /* q16c: cheapest tree by trying every tree; tunnels outside it; its longest edge. */
   q16c: p => {
-    const len = cheapest(p.V, p.edges);
-    return [len, len * p.p, (total(p.edges) - len) * p.p];
+    const trees = allTrees(p.V, p.edges), best = trees.reduce((a, b) => total(b) < total(a) ? b : a);
+    return [total(best), p.edges.length - best.length, Math.max(...best.map(e => e[2]))];
   },
   /* q16d: p.f is the index in the list of the tunnel that must be laid. Tunnels left bare = tunnels - (V-1) cabled. */
   q16d: p => {
@@ -89,10 +89,10 @@ Object.assign(window.ORACLE, {
     const g = theta(p.w), trees = allTrees(g.V, g.edges);
     return [g.V - 1, trees.length, Math.min(...trees.map(total))];
   },
-  /* q17c: p.p credits per hundred metres, p.f credits per fitting (one per cable). */
+  /* q17c: cheapest tree by trying every tree; its size, length and longest edge. */
   q17c: p => {
-    const g = theta(p.w), len = cheapest(g.V, g.edges);
-    return [g.V - 1, len, len * p.p + (g.V - 1) * p.f];
+    const g = theta(p.w), trees = allTrees(g.V, g.edges), best = trees.reduce((a, b) => total(b) < total(a) ? b : a);
+    return [g.V - 1, total(best), Math.max(...best.map(e => e[2]))];
   },
   /* q17d */
   q17d: p => {
@@ -121,11 +121,8 @@ Object.assign(window.ORACLE, {
     const all = perms(Array.from({ length: p.n - 1 }, (x, i) => i + 2));
     return [all.filter(r => r[0] < r[r.length - 1]).length, all.length];
   },
-  /* q19c: p.m stations, p.s seconds to price one loop. */
-  q19c: p => {
-    const loops = tours(p.m, 1).length;
-    return [loops, r6(loops * p.s / 60)];
-  },
+  /* q19c: p.m stations, then the same count for p.m + p.k stations (each listed tour is one loop). */
+  q19c: p => [tours(p.m, 1).length, tours(p.m + p.k, 1).length],
   /* q19d: p.m depots; p.a and p.b are the depot numbers of the corridor asked about. */
   q19d: p => {
     const all = tours(p.m, 1);

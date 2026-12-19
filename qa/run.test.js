@@ -45,8 +45,26 @@ test('stardust once per day for the first finished run; runs are unlimited and c
   r = L.settle(r.meta, day + 1); assert.equal(r.events.length, 1); assert.equal(r.meta.dust, 25);
   const input = { dust: 1, run: { paid: 'x', runs: -2, later: true } }, out = L.settle(input, day);
   assert.deepEqual(plain(out.meta.run), { paid: day, runs: 1, later: true }, 'damage is mended; unknown fields are kept'); assert.equal(input.dust, 1, 'the input is not changed');
-  assert.deepEqual(plain(L.status(undefined, day, 2)), { locked: true, need: 1, bonus: true, runs: 0 });
+  assert.deepEqual(plain(L.status(undefined, day, 2)), { locked: true, need: 1, bonus: true, runs: 0, best: null });
   assert.equal(L.status({ paid: day, runs: 3 }, day, 9).bonus, false); assert.equal(L.status({ paid: day, runs: 3 }, day + 1, 9).bonus, true);
+});
+
+test('honest rewards (4.4): a run pays only with 3 of 5 right; a clean run keeps the best time', () => {
+  const L = logicOnly().VGRun.logic, day = 20780;
+  assert.equal(L.needRight(5), 3); assert.equal(L.needRight(4), 3); assert.equal(L.needRight(3), 2);
+  let r = L.settle({ dust: 0, earned: 0 }, day, { right: 2, total: 5, ms: 60000 });
+  assert.deepEqual(plain(r.events), [], 'two of five pays nothing'); assert.equal(r.meta.dust, 0); assert.equal(r.short, true); assert.equal(r.meta.run.paid, null, 'the day\'s bonus is still to be had');
+  assert.equal(r.meta.run.runs, 1, 'the run still counts'); assert.equal(r.best, null, 'not clean, so no best time');
+  r = L.settle(r.meta, day, { right: 3, total: 5, ms: 61000 }); assert.equal(r.events.length, 1); assert.equal(r.meta.dust, 10); assert.equal(r.short, false);
+  /* Clean runs: the first one is a new best; a slower one is not; a faster one is. */
+  r = L.settle(r.meta, day, { right: 5, total: 5, ms: 90500 }); assert.deepEqual(plain(r.best), { ms: 90500, n: 5, isNew: true, prev: null }); assert.deepEqual(plain(r.meta.runBest), { ms: 90500, n: 5 });
+  assert.equal(r.events.length, 0, 'today\'s stardust was already paid'); assert.equal(r.short, false);
+  r = L.settle(r.meta, day, { right: 5, total: 5, ms: 95000 }); assert.equal(r.best.isNew, false); assert.equal(r.best.ms, 90500); assert.deepEqual(plain(r.meta.runBest), { ms: 90500, n: 5 });
+  r = L.settle(r.meta, day, { right: 3, total: 3, ms: 20000 }); assert.equal(r.best.isNew, false, 'a shorter clean run does not beat a five-problem best');
+  r = L.settle(r.meta, day, { right: 5, total: 5, ms: 80000 }); assert.equal(r.best.isNew, true); assert.deepEqual(plain(r.best.prev), { ms: 90500, n: 5 });
+  assert.equal(L.status({}, day, 9, r.meta.runBest).best.ms, 80000); assert.equal(L.status({}, day, 9, { ms: -1, n: 5 }).best, null, 'a damaged best is ignored');
+  assert.equal(L.clock(0), '0:00'); assert.equal(L.clock(61999), '1:01'); assert.equal(L.clock(3723000), '1:02:03');
+  assert.equal(L.spoken(102000), '1 minute 42 seconds'); assert.equal(L.spoken(1000), '1 second'); assert.equal(L.spoken(120000), '2 minutes');
 });
 
 test('the end screen: how many right, and each missed concept once', () => {
@@ -83,7 +101,9 @@ function pageWith(storage, clock, extra = {}) {
   vm.runInNewContext(read('save-store.js'), ctx);
   for (const file of [...SHARED.before, ...PACKS.found.scripts, ...SHARED.after]) { if (file === 'collection/ui.js' || file === 'handson.js') continue; vm.runInNewContext(read(file), ctx); }
   vm.runInNewContext(read('run.js'), ctx);
-  return { window, R: window.VGRun, C: window.VGCollection, S: window.VGSave, V: window.Variants, toasts, host: node('div') };
+  const out = { window, R: window.VGRun, C: window.VGCollection, S: window.VGSave, V: window.Variants, toasts, host: node('div'), last: null };
+  const make = window.Variants.make; window.Variants.make = id => { const v = make(id); out.last = v; return v; };
+  return out;
 }
 
 test('the card: locked under three solves, then five problems, one try each, an end screen, and 10 stardust once a day', () => {
@@ -94,7 +114,7 @@ test('the card: locked under three solves, then five problems, one try each, an 
   storage.set(V2, JSON.stringify({ v: 2, seed: 1, intro: true, realms: { found: slice(ids(8)) } }));
   p = pageWith(storage, () => nowIs); p.R.mount(p.host, { heading: 'h2' }); p.C.settle();
   const dust0 = p.C.dust();
-  assert.match(p.host.textContent, /Five-minute run/); assert.match(p.host.textContent, /Your first run today gives 10 stardust\./);
+  assert.match(p.host.textContent, /Quick run/); assert.match(p.host.textContent, /Get 3 of 5 right in your first good run today for 10 stardust\./); assert.match(p.host.textContent, /there is no time limit/);
   const made = []; const realMake = p.V.make; p.V.make = id => { const v = realMake(id); made.push(v); return v; };
   btn(p.host, 'Start a run').click();
   for (let i = 0; i < 5; i++) {
@@ -109,9 +129,10 @@ test('the card: locked under three solves, then five problems, one try each, an 
     btn(p.host, i === 4 ? 'See how it went' : 'Next problem').click();
   }
   assert.equal(made.length, 5); assert.equal(new Set(made.map(v => v.id)).size, 5, 'five different concepts');
-  assert.match(p.host.textContent, /3 of 5 right\. Good work\./); assert.match(p.host.textContent, /\+10 stardust for today’s first run\./);
+  assert.match(p.host.textContent, /3 of 5 right\. Good work\. Time: \d+ seconds?\./); assert.match(p.host.textContent, /\+10 stardust for today’s first good run\./);
+  assert.equal(byClass(p.host, 'vgr-best').length, 0, 'not a clean run, so no best time');
   assert.equal(byClass(p.host, 'vgr-list')[0].children.length, 2, 'two to revisit');
-  assert.equal(p.C.dust(), dust0 + 10); assert.equal(p.S.meta().run.runs, 1); assert.deepEqual(plain(p.toasts), ['+10 stardust · five-minute run']);
+  assert.equal(p.C.dust(), dust0 + 10); assert.equal(p.S.meta().run.runs, 1); assert.deepEqual(plain(p.toasts), ['+10 stardust · quick run']);
   assert.ok(p.S.meta().played.includes(p.window.VGDaily.today()), 'a run counts as a day played');
   assert.equal(p.S.meta().daily, undefined, 'the daily review is untouched');
   /* Another run the same day: no more stardust, and the card says so kindly. */
@@ -120,8 +141,24 @@ test('the card: locked under three solves, then five problems, one try each, an 
   assert.doesNotMatch(p.host.textContent, /\+10 stardust/); assert.equal(p.C.dust(), dust0 + 10); assert.equal(p.S.meta().run.runs, 2);
   btn(p.host, 'Done').click(); assert.match(p.host.textContent, /Today’s run stardust is already yours\. Runs are unlimited/);
   /* The next day pays again. */
-  nowIs = at(2026, 11, 27, 9); p.R.refresh(); assert.match(p.host.textContent, /Your first run today gives 10 stardust\./);
+  nowIs = at(2026, 11, 27, 9); p.R.refresh(); assert.match(p.host.textContent, /Get 3 of 5 right in your first good run today for 10 stardust\./);
+  /* A clean run: the time is staged as a new best, and kept. Then a run with too few right does not pay. */
+  btn(p.host, 'Start a run').click(); answerAll(p);
+  assert.match(p.host.textContent, /All 5 right\. A clean run\./); assert.equal(byClass(p.host, 'vgr-best').length, 1);
+  assert.ok(byClass(p.host, 'vgr-best')[0].className.includes('is-new')); assert.match(p.host.textContent, /New best! Your first clean run\./);
+  assert.equal(p.S.meta().runBest.n, 5); assert.ok(p.S.meta().runBest.ms > 0);
+  nowIs = at(2026, 11, 28, 9); const d1 = p.C.dust(); btn(p.host, 'Another run').click();
+  for (let i = 0; i < 5; i++) { btn(p.host, 'Show me').click(); btn(p.host, i === 4 ? 'See how it went' : 'Next problem').click(); }
+  assert.equal(p.C.dust(), d1, 'none right: no stardust'); assert.match(p.host.textContent, /Get 3 of 5 right to earn today’s 10 stardust\. Try another run\./);
+  btn(p.host, 'Done').click(); assert.match(p.host.textContent, /Best clean run: \d+:\d\d\./);
 });
+/* Answers every problem of the run on screen with the right value. */
+function answerAll(p) {
+  for (let i = 0; i < 6 && btn(p.host, 'Check'); i++) {
+    byClass(p.host, 'vgd-input')[0].value = String(p.last.target); btn(p.host, 'Check').click();
+    (btn(p.host, 'Next problem') || btn(p.host, 'See how it went')).click();
+  }
+}
 
 test('the card: a run finished in another tab first is not paid twice', () => {
   const storage = new Map([[V2, JSON.stringify({ v: 2, seed: 1, intro: true, realms: { found: slice(ids(5)) } })]]), clock = () => at(2026, 11, 26, 9);
@@ -140,11 +177,11 @@ test('a run finished after midnight is settled on the day it finishes, for the b
   const mon = p.window.VGDaily.today(), d0 = p.C.dust();
   btn(p.host, 'Start a run').click();
   nowIs = at(2026, 11, 24, 0); nowIs.setMinutes(1);
-  for (let i = 0; i < 5; i++) { btn(p.host, 'Show me').click(); btn(p.host, i === 4 ? 'See how it went' : 'Next problem').click(); }
+  answerAll(p);
   const tue = mon + 1, m = p.S.meta();
   assert.equal(m.run.paid, tue, 'the bonus is Tuesday\'s'); assert.ok(m.played.includes(tue) && !m.played.includes(mon), 'Tuesday is the day played');
   assert.equal(p.C.dust(), d0 + 10);
-  playRun(p); assert.equal(p.C.dust(), d0 + 10, 'a second run on Tuesday pays nothing more'); assert.equal(p.S.meta().run.runs, 2);
+  btn(p.host, 'Another run').click(); answerAll(p); assert.equal(p.C.dust(), d0 + 10, 'a second run on Tuesday pays nothing more'); assert.equal(p.S.meta().run.runs, 2);
 });
 
 test('the run settles inside the save lock the daily review takes, and keeps a daily reward written before it', () => {
@@ -154,7 +191,7 @@ test('the run settles inside the save lock the daily review takes, and keeps a d
   const a = pageWith(storage, clock, { navigator: { locks }, setTimeout: () => 0 }), b = pageWith(storage, clock);
   a.R.mount(a.host, { heading: 'h2' }); a.C.settle(); const d0 = a.C.dust(), day = a.window.VGDaily.today();
   btn(a.host, 'Start a run').click();
-  for (let i = 0; i < 5; i++) { btn(a.host, 'Show me').click(); btn(a.host, i === 4 ? 'See how it went' : 'Next problem').click(); }
+  answerAll(a);
   assert.deepEqual(names, ['mathcosmos-save']); assert.equal(a.S.meta().run, undefined, 'nothing is read or written before the lock is held');
   assert.doesNotMatch(a.host.textContent, /\+10 stardust/, 'and the reward is not shown yet');
   /* Another tab finishes its daily review while this one waits for the lock. */
@@ -162,8 +199,8 @@ test('the run settles inside the save lock the daily review takes, and keeps a d
   queue.shift()();
   const m = a.S.meta();
   assert.equal(m.daily.day, day, 'the daily review stays paid'); assert.equal(m.run.paid, day, 'and the run is paid too');
-  assert.equal(a.C.dust(), d0 + 15 + 10); assert.match(a.host.textContent, /\+10 stardust for today’s first run\./);
-  const src = read('collection/core.js'); assert.match(src, /function finishDaily\(day, done\) \{\s*withLock\(/, 'the daily review uses the same lock');
+  assert.equal(a.C.dust(), d0 + 15 + 10); assert.match(a.host.textContent, /\+10 stardust for today’s first good run\./);
+  const src = read('collection/core.js'); assert.match(src, /function finishDaily\(day, done(, opts)?\) \{\s*withLock\(/, 'the daily review uses the same lock');
 });
 
 test('after a run is saved, the daily card on the same page shows today in its week row, also when no bonus is paid', () => {
@@ -177,14 +214,14 @@ test('after a run is saved, the daily card on the same page shows today in its w
   assert.doesNotMatch(p.host.textContent, /\+10 stardust/); assert.match(dailyHost.textContent, /Days played this week: 1 of 7/);
 });
 
-test('wiring: the home page loads run.js after daily.js and mounts it under the daily card; the realm pages do not', () => {
+test('wiring: the home page loads run.js after daily.js and mounts it in the Practice card; the realm pages do not', () => {
   const index = read('index.html'), home = read('shell/home.js'), scripts = [...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.ok(scripts.indexOf('run.js') > scripts.indexOf('daily.js') && scripts.indexOf('run.js') < scripts.indexOf('shell/home.js'));
-  assert.match(home, /root\.VGRun\.mount\(S\.run,\{heading:'h2'\}\)/); assert.match(home, /root\.VGRun\.refresh\(\)/);
+  assert.match(home, /root\.VGRun\.mount\(S\.run,\{heading:'h2',embedded:true,/); assert.match(home, /root\.VGRun\.refresh\(\)/);
   assert.ok(!SHARED.after.includes('run.js'));
   assert.ok(read('sw.js').includes("'run.js'") || read('sw.js').includes('"run.js"'), 'run.js is in the precache');
   assert.match(read('daily.js'), /API\.lib = sandbox;/);
   const w = {}; vm.runInNewContext(read('run.js'), { window: w, Math, JSON }); w.VGRun.mount(null); w.VGRun.refresh();
 });
 
-console.log('PASS: ' + count + ' five-minute run tests.');
+console.log('PASS: ' + count + ' quick run tests.');

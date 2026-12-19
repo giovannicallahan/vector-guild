@@ -31,7 +31,15 @@ Object.assign(window.ORACLE, {
      (printed tolerance e ÷ 10). */
   q36d: p => {
     const gap = n => p.p * p.b * p.b / n;
-    return [r6(p.q * p.x0), r6(gap(p.n0)), firstN(n => p.p * p.b * p.b * 10 < p.e * n - 1e-9)];
+    /* The second model by numbers: its largest gap from the pointwise limit on a grid that crowds towards x = 1, at
+       n = 2000; uniform (1) when that gap is tiny. g: 0 xⁿ on [0, 1], 1 xⁿ on [0, bg], 2 xⁿ ÷ n on [0, 1], 3 xⁿ on [0, 1). */
+    const N = 2000, hi = p.g === 1 ? p.bg : 1, xs = [];
+    for (let i = 0; i <= 1000; i++) xs.push(hi * i / 1000);
+    if (hi === 1) for (let k = 1; k <= 12; k++) xs.push(1 - Math.pow(10, -k));
+    const pts = xs.filter(x => !(p.g === 3 && x === 1));
+    const gN = x => p.g === 2 ? Math.pow(x, N) / N : Math.pow(x, N), lim = x => (x === 1 && p.g !== 2) ? 1 : 0;
+    const worst = Math.max(...pts.map(x => Math.abs(gN(x) - lim(x))));
+    return [r6(p.q * p.x0), r6(gap(p.n0)), firstN(n => p.p * p.b * p.b * 10 < p.e * n - 1e-9), worst < 0.01 ? 1 : 0];
   },
   /* q37b: |c sin(nx) ÷ n| ≤ c ÷ n; N from "10c < e·n" (tolerance e ÷ 10). The integral of a x + c sin(nx) ÷ n over [0, L]
      is a L² ÷ 2 + c (1 − cos nL) ÷ n², taken at a huge n. */

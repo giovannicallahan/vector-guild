@@ -125,7 +125,7 @@ mk({
  canonical: { j: 2, a: -1, R: 3, k: -6 },
  draw: R => ({ j: R.int(2, 3), a: R.int(-3, 3), R: R.int(2, 4), k: R.nz(-12, 12) }),
  build: ({ j, a, R, k }) => { const val = k * fact(j) / 2, av = Math.abs(val), Rj = Math.pow(R, j), M = Math.abs(k) / 2 * Rj, fj = `${der(j)}(${n(a)})`; return {
-  prompt: `A sealed drum hides a signal f that is analytic on and inside the circle ${circ(a, R)}. A gauge that goes once anticlockwise round that circle reads ∮ f(z) ÷ ${zp(a)}${SUP[j + 1]} dz = ${kpi(k)}. The formula for derivatives says that this integral equals 2πi ${fj} ÷ ${n(j)}!. Enter |${fj}|, then the smallest ceiling M for |f(z)| on the circle that Cauchy’s inequality |${fj}| ≤ ${n(j)}! M ÷ ${n(R)}${SUP[j]} allows.`,
+  prompt: `A sealed drum hides a signal f that is analytic on and inside the circle ${circ(a, R)}. A gauge that goes once anticlockwise round that circle reads ∮ f(z) ÷ ${zp(a)}${SUP[j + 1]} dz = ${kpi(k)}. Enter |${fj}|, then the smallest ceiling M for |f(z)| on the circle that Cauchy’s inequality allows.`,
   answer: [av, M],
   hints: ['The gauge reading kπi is 2πi f⁽ⁿ⁾(a) ÷ n!, with n the order of the derivative, so k = 2 f⁽ⁿ⁾(a) ÷ n!. Solve for f⁽ⁿ⁾(a), then take its size, which is never negative.',
    'Turn Cauchy’s inequality round: if |f⁽ⁿ⁾(a)| ≤ n! M ÷ Rⁿ then M ≥ |f⁽ⁿ⁾(a)| × Rⁿ ÷ n!. The smallest possible M makes the two sides equal.'],
@@ -197,7 +197,7 @@ mk({
  draw: R => tries(() => ({ al: R.pick([-2, -1, 1, 2]), be: R.int(-4, 4), ga: R.int(-5, 5), p: R.int(-2, 2), q: R.nz(-3, 3), r: R.int(1, 3) }),
   p => { const xe = p.p + p.r; return p.al * (xe * xe - p.q * p.q) + p.be * xe + p.ga !== p.al * (p.p * p.p - p.q * p.q) + p.be * p.p + p.ga; }, { al: 2, be: -3, ga: 1, p: 1, q: 2, r: 2 }),
  build: ({ al, be, ga, p, q, r }) => { const xe = p + r, ue = al * (xe * xe - q * q) + be * xe + ga, ru = al * (p * p - q * q) + be * p + ga, rv = 2 * al * p * q + be * q; return {
-  prompt: `A signal f(z) = ${poly([al, be, ga], 'z')} is analytic at every point of the plane, and u(x, y) and v(x, y) are its real and imaginary parts: f(x + iy) = u + iv. A ring in the field lab is the circle of radius ${n(r)} centred at the point a = ${cx(p, q)}. Cauchy’s integral formula, with z = a + r(cos θ + i sin θ) going once round the circle, says that the average of f(z) round the ring is f(a). So the average of u is the real part of f(a) and the average of v is its imaginary part. Enter u at the point ${cx(xe, q)} on the ring, then the average of u round the ring, then the average of v round the ring.`,
+  prompt: `A signal f(z) = ${poly([al, be, ga], 'z')} is analytic at every point of the plane, and u(x, y) and v(x, y) are its real and imaginary parts: f(x + iy) = u + iv. A ring in the field lab is the circle of radius ${n(r)} centred at the point a = ${cx(p, q)}. Enter u at the point ${cx(xe, q)} on the ring, then the average of u round the ring, then the average of v round the ring.`,
   answer: [ue, ru, rv],
   hints: ['For a complex number x + iy, (x + iy)² = x² − y² + 2xy i. Put the point into f, work out the square, and read off the real part: that is u there.',
    'Cauchy’s formula turns each average into a single value: put the centre a itself into f, and read its real part for the average of u and its imaginary part for the average of v.'],
@@ -266,7 +266,7 @@ mk({
  draw: R => tries(() => { const e = R.int(2, 4), r = R.int(2, 3); return { e, R: r, c: R.pick([-1, 1]) * R.int(1, 40) }; },
   p => (fact(p.e) * Math.abs(p.c)) % Math.pow(p.R, p.e) === 0 && !(p.e === 2 && p.R === 2 && p.c === 3), { e: 3, R: 2, c: -4 }),
  build: ({ e, R, c }) => { const Re = Math.pow(R, e), ac = Math.abs(c), M = Re + ac, bound = fact(e) * M / Re, tru = fact(e), f = `z${SUP[e]} ${c < 0 ? '−' : '+'} ${n(ac)}`, fe = `${der(e)}(0)`; return {
-  prompt: `The strength of a field coil’s signal over the disc |z| ≤ ${n(R)} is |f(z)|, with f(z) = ${f}. Enter the largest value M of |f(z)| on the whole disc. Cauchy’s inequality says that if |f(z)| ≤ M on the circle |z| = ${n(R)}, then |${fe}| ≤ ${n(e)}! M ÷ ${n(R)}${SUP[e]}. Enter that bound, using the M you found, then the true value of |${fe}|.`,
+  prompt: `The strength of a field coil’s signal over the disc |z| ≤ ${n(R)} is |f(z)|, with f(z) = ${f}. Enter the largest value M of |f(z)| on the whole disc. Enter the bound that Cauchy’s inequality on the circle |z| = ${n(R)} gives for |${fe}|, using the M you found, then the true value of |${fe}|.`,
   answer: [M, bound, tru],
   hints: ['By the maximum modulus principle the largest value of |f| on the disc is on its edge. On the edge |zⁿ| = Rⁿ, and zⁿ goes all the way round the circle of radius Rⁿ, so it can point the same way as c.',
    'For the true value, differentiate zⁿ as many times as the order of the derivative: each step brings down the next power, and the constant c disappears at the first derivative.'],
@@ -337,7 +337,7 @@ mk({
   p => p.M > 0 && p.al * p.a * p.a * p.a + p.be * p.a * p.a + p.ga * p.a + p.de !== 0 && 3 * p.al * p.a * p.a + 2 * p.be * p.a + p.ga !== 0, { al: 1, be: -1, ga: 2, de: 3, a: 1, c: 0, R: 2, w: 3, j: 3, c2: 1, rho: 2, M: 16 }),
  build: ({ al, be, ga, de, a, c, R, w, j, c2, rho, M }) => { const f = poly([al, be, ga, de], 'z'), pa = [al * a * a * a, be * a * a, ga * a, de], fa = pa.reduce((s, v) => s + v, 0),
   pd = [3 * al * a * a, 2 * be * a, ga], d1 = pd.reduce((s, v) => s + v, 0), k1 = 2 * w * fa, k2 = 2 * w * d1, rj = Math.pow(rho, j), bound = fact(j) * M / rj; return {
-  prompt: `The coil cable is wound ${n(w)} times anticlockwise round the circle ${circ(c, R)}, so it winds ${n(w)} times round every point inside, and an integral along the whole cable is ${n(w)} times the integral round one turn. The field model is f(z) = ${f}. Enter k in ∮ f(z) ÷ ${zp(a)} dz = kπi along the whole cable, then k in ∮ f(z) ÷ ${zp(a)}² dz = kπi along the whole cable. A signal g is analytic on and inside the circle ${circ(c2, rho)}, with |g(z)| ≤ ${n(M)} on that circle: enter the largest value Cauchy’s inequality allows for |${der(j, 'g')}(${n(c2)})|.`,
+  prompt: `The coil cable is wound ${n(w)} times anticlockwise round the circle ${circ(c, R)}. The field model is f(z) = ${f}. Enter k in ∮ f(z) ÷ ${zp(a)} dz = kπi along the whole cable, then k in ∮ f(z) ÷ ${zp(a)}² dz = kπi along the whole cable. A signal g is analytic on and inside the circle ${circ(c2, rho)}, with |g(z)| ≤ ${n(M)} on that circle: enter the largest value Cauchy’s inequality allows for |${der(j, 'g')}(${n(c2)})|.`,
   answer: [k1, k2, bound],
   hints: ['For one turn round a point a inside, ∮ f(z) ÷ (z − a) dz = 2πi f(a) and ∮ f(z) ÷ (z − a)² dz = 2πi f′(a). A cable that winds w times round a multiplies each of these by w.',
    'Cauchy’s inequality: |g⁽ⁿ⁾(c)| ≤ n! M ÷ Rⁿ for a circle of radius R centred on c, with |g| ≤ M on it.'],

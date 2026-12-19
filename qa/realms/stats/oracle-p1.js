@@ -39,7 +39,7 @@ Object.assign(window.ORACLE, {
   /* q02c: sample mean, then scale to all p.M plots. */
   q02c: p => { const m = sum(p.x) / p.x.length; return [m, m * p.M]; },
   /* q02d: p.x holds the 8 known readings, so the 9 readings of the prompt are those plus the lost one (count = length + 1). */
-  q02d: p => { const n = p.x.length + 1, total = p.m * n; return [total, total - sum(p.x)]; },
+  q02d: p => { const n = p.x.length + 1, total = p.m * n; return [total - sum(p.x)]; },
   /* q03b: mode and median of the waits. */
   q03b: p => [mode(p.x), median(p.x)],
   /* q03c: median, mean, and the gap between them. */

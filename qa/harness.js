@@ -10,7 +10,8 @@
    The pack's scripts are read from game/realms/packs.js in the order realm.html loads them, with the scripts every
    realm page shares (VG_REALM_SHARED: the collection) around them. Every page load below has the collection running,
    so the linear algebra checks also prove that it changes no XP, answer or unlock.
-   Required from another test (qa/realm-collection.test.js), this file runs its checks and exports boot(). */
+   Required from another test (qa/realm-collection.test.js), this file runs its checks and exports boot(); the slow
+   reroll sweep runs only when this file is run directly (or with VG_HARNESS_FULL=1). */
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
@@ -226,7 +227,7 @@ function boot(storage = new Map(), page = {}) {
   const guided = element('#guided');
   Object.defineProperty(guided, 'innerHTML', { get() { return this._html; }, set(html) {
     this._html = html;
-    const n = Number((html.match(/GUIDED STEP (\d+)/) || [])[1] || 0);
+    const n = Number((html.match(/guided step (\d+)/i) || [])[1] || 0);
     guidedInputs = n && byId[activeId]?.guidance?.[n - 1] ? byId[activeId].guidance[n - 1].answer.map(() => ({ value: '', setAttribute() {} })) : [];
   }});
   const guidedFeedback = element('.guided-feedback');
@@ -244,7 +245,7 @@ function boot(storage = new Map(), page = {}) {
   dc.querySelectorAll = sel => sel === '#mission-stage > .mission-panel > .answer-grid input' ? mainInputs : [];
   Object.defineProperty(dc, 'innerHTML', { get() { return this._html || ''; }, set(html) {
     this._html = html;
-    const id = (html.match(/OPERATION \/ (Q\d+[A-Z]?)/) || [])[1]?.toLowerCase();
+    const id = (html.match(/data-mission="(q\d+[a-z]?)"/) || [])[1]; // the mission dialog's header names its mission (app.js)
     if (id) { activeId = id; mainInputs = []; guidedInputs = []; stage._html = html; guided._html = ''; }
   }});
   /* The dialog keeps its listeners, so a test can close it as the browser would (closeDialog fires "close"). */
@@ -282,18 +283,25 @@ boot.storeOver = storage => {
   const w = { VG_SEED: 0, localStorage: { getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) } };
   vm.runInNewContext(storeSource, { window: w, Math, JSON }); return w.VGSave;
 };
-/* The 3D outpost on the campaign card (outpost3d.js): one plot per sector and a toggle, with the flat picture kept
-   whole behind it; without Scene3D or outpost3d.js the card is exactly the flat one. */
+/* The realm page (4.4, visual-4 and visual-7): the hero holds the 3D outpost, with the flat picture behind its toggle,
+   and one big button for the next mission; then the chapters; the toggle, customising and the sector list are folded
+   into "Outpost and progress" under them. A new player sees a dimmed preview of the finished outpost. Without Scene3D
+   or outpost3d.js the page shows the flat picture, and the sector status list in the fold. */
 {
   const html = boot().qa.show('campaign');
   assert.equal((html.match(/data-op3-plot="/g) || []).length, REALM.sectors.length, 'the 3D outpost has one plot per sector');
   assert.ok(html.includes('data-op3-view="3d"') && html.includes('data-op3-view="flat"') && html.includes('aria-pressed="true">3D view'), 'a 3D view / Flat view toggle, 3D by default');
-  assert.ok(/<div class="op3-flat" data-op3-flat hidden><svg class="outpost-scene"/.test(html) && html.includes('class="outpost-status"') && html.includes('class="construction-key"'), 'the flat picture, its status list and key are kept behind the toggle');
-  assert.ok(html.indexOf('id="begin"') < html.indexOf('data-op3'), 'the next-mission button stays above the outpost picture');
+  assert.ok(/<div class="op3-flat" data-op3-flat hidden><figure class="op-preview" role="img" aria-label="A preview of your finished outpost[^"]*"><svg class="outpost-scene"[^>]*aria-hidden="true"/.test(html), 'a new player: the flat picture behind the toggle is a preview of the finished outpost');
+  const at = s => html.indexOf(s);
+  assert.ok(at('class="realm-hero"') >= 0 && at('class="realm-hero"') < at('data-op3') && at('data-op3') < at('id="begin"') && at('id="begin"') < at('data-dd="campaign:0"') && at('data-dd="campaign:0"') < at('data-op3-plot'), 'hero picture, the next-mission button, the chapters, then the outpost controls');
+  assert.ok(/<details class="realm-more" data-dd="campaign:more"><summary>/.test(html) && at('<details class="realm-more"') < at('data-op3-view="3d"'), 'the outpost controls are folded into "Outpost and progress", closed');
+  const shown = html.slice(0, at('class="sector dd')).replace(/<div id="op3-blueprint" class="op3-blueprint" hidden>[\s\S]*?<\/p><\/div>/, '');
+  assert.equal((shown.match(/<button\b/g) || []).length, 1, 'before the chapter list a new player has one button: the next mission (customising is hidden until asked for)');
+  assert.doesNotMatch(html, /xp-bosses|class="next-up"|progress-details|OPERATION|SYSTEM ONLINE/, 'no boss tabs, no next-up strip, no second fold, no console words');
   const without = boot(new Map(), { Outpost3D: undefined }).qa.show('campaign');
   const S = curriculumWindow.Scene3D; delete curriculumWindow.Scene3D;
   let noScene; try { noScene = boot().qa.show('campaign'); } finally { curriculumWindow.Scene3D = S; }
-  assert.ok(!without.includes('data-op3') && without.includes('<svg class="outpost-scene"'), 'without outpost3d.js the flat outpost is shown');
+  assert.ok(!without.includes('data-op3') && without.includes('<svg class="outpost-scene"') && without.includes('class="outpost-status"'), 'without outpost3d.js the flat outpost is shown, and its status list in the fold');
   const ids = t => t.replace(/vg-(sky|terrain)-\d+/g, 'vg-$1'); // each picture numbers its gradients
   assert.equal(ids(noScene), ids(without), 'without Scene3D the campaign page is the flat one, unchanged');
 }
@@ -305,14 +313,18 @@ if (isLA) {
   function enter(inputs, values) { assert.equal(inputs.length, values.length, `expected ${values.length} inputs, got ${inputs.length}`); inputs.forEach((x,i) => x.value = String(values[i])); }
   function submitMain(values) { enter(qa.getMain(), values); click('#submit-answer'); return el('.feedback').textContent; }
 
-  // Learn must be completed before the answer form exists. Lesson review stays beside the inputs.
+  // Problem first (4.4): the answer form is there at once; the lesson waits in one collapsed panel above it, whose
+  // "Go to the problem" button (#ready) only closes the panel.
   qa.mission('q01');
-  assert.equal(qa.getMain().length, 0, 'No answer inputs before Learn gate');
-  assert.match(h.stage._html, /01 \/ LEARN/);
-  assert.equal(typeof el('#ready').onclick, 'function');
-  click('#ready');
   assert.equal(qa.getMain().length, byId.q01.answer.length, 'Main input count matches answer key');
-  assert.match(h.stage._html, /lesson-review/);
+  assert.match(h.stage._html, /<details class="lesson-review"><summary>Need the idea first\? Read the lesson<\/summary>/, 'the lesson is one closed panel');
+  assert.ok(h.stage._html.indexOf('lesson-review') < h.stage._html.indexOf('id="answer-0"'), 'the panel sits above the problem');
+  assert.doesNotMatch(h.dc._html, /OPERATION|start-choice|How do you want to start/);
+  assert.match(h.dc._html, /data-mission="q01">Lesson 1 · /, 'the header names the lesson, not an id');
+  assert.match(h.dc._html, /<h2 id="mission-title" tabindex="-1">/);
+  assert.match(h.stage._html, /id="help-btn"/); assert.doesNotMatch(h.stage._html, /id="(hint|guide|solution)-btn"/, 'one Help button');
+  assert.equal(typeof el('#ready').onclick, 'function');
+  click('#ready'); assert.equal(qa.getMain().length, byId.q01.answer.length, '"Go to the problem" keeps the answers');
   assert.match(h.stage._html, /Revealing the full solution makes this attempt practice/);
   assert.match(h.dc._html, /STUDY THE SOURCE/);
 
@@ -327,13 +339,13 @@ if (isLA) {
   enter(qa.getGuided(), Array(byId.q01.guidance[0].answer.length).fill(999));
   click('#check-guided');
   assert.match(h.guided.querySelector('.guided-feedback').textContent, /try this step again|work through/i);
-  click('#guide-btn');
+  click('#help-btn'); click('#help-btn'); // Help, pressed again, goes back to the open guided step
   assert.equal(qa.getGuided()[0].value, '999', 'Guided input survives re-entry');
   click('#check-guided');
   assert.match(h.guided.querySelector('.guided-feedback').innerHTML, /Let’s work through it/);
   assert.match(h.guided.querySelector('.guided-feedback').innerHTML, /Continue to/);
   click('guided feedback button');
-  assert.match(h.guided._html, /GUIDED STEP 2/);
+  assert.match(h.guided._html, /Guided step 2 of/);
 
   // Complete all guided steps correctly, then solve main objective for full rewards exactly once.
   for (let stepIndex = 1; stepIndex < byId.q01.guidance.length; stepIndex++) {
@@ -341,13 +353,20 @@ if (isLA) {
     enter(qa.getGuided(), step.answer);
     click('#check-guided'); click('#check-guided');
   }
-  // First step was explained; continue advanced. No XP is awarded for guided answers alone.
+  // First step was explained, which showed its answer (onramp-1): the right answer alone pays nothing, and the reward
+  // needs one check with fresh numbers, like a revealed solution.
   assert.equal(qa.getState().xp, 0);
-  assert.match(submitMain(byId.q01.answer), /Mission complete/);
+  assert.match(submitMain(byId.q01.answer), /step’s answer was shown, so one check with fresh numbers/);
+  assert.equal(qa.getState().xp, 0, 'no free unlock after a worked step'); assert.equal(qa.available('q02'), false);
+  const gate = qa.variant(); assert.ok(gate, 'the fresh-number check is open');
+  el('#variant-answer').value = String(curriculumWindow.Variants.show(gate.target)).replace(/\u2212/g, '-'); click('#variant-check');
+  assert.match(el('.feedback').textContent, /Mission complete/);
   assert.equal(qa.getState().xp, byId.q01.xp); assert.equal(qa.getState().points, 1);
-  assert.match(el('.feedback')._html, /build-payoff/);
-  assert.match(el('.feedback')._html, /INSTALLATION COMPLETE/);
+  assert.match(el('.feedback')._html, /<section class="build-payoff" data-win="q01"/);
+  assert.match(el('.feedback')._html, /class="win-title" id="win-title" tabindex="-1">Solved!</);
+  assert.match(el('.feedback')._html, /<ul class="win-chips" aria-label="Rewards"><li class="win-chip chip-xp">\+\d+ XP<\/li><li class="win-chip">\+1 skill point<\/li>/, 'one row of chips; linear algebra shows its skill point');
   assert.match(el('.feedback')._html, /installed/);
+  assert.equal(qa.getState().reviews.q01.n, 0, 'a first solve schedules the first review'); assert.ok(qa.reviewDue('q01') > Date.now(), 'due a day later');
   /* Each answer field says whether it is right, in words that fit any pack (not "component"). */
   assert.equal(el('#answer-status-0').textContent, '✓ This one is right');
   /* Numbers as typed. A comma is a decimal point ("1,5"), and also a thousands separator when that is what fits. */
@@ -472,7 +491,8 @@ if (isLA) {
   // Review schedule: a pass moves the next review out (1, 3, 7 ... days); a miss brings it back in a day
   // and the notebook entry stays open until a later pass.
   const day = 86400000, spaced = boot(new Map([['vector-guild-save-v1', JSON.stringify({ solved: ['q01','q02','q03'], tools: [] })]]));
-  assert.equal(spaced.qa.pickReview().why, 'First review');
+  /* This 1.x save has no first-try stars, so every concept may count as found tricky (design-3) and come first. */
+  assert.ok(['First review', 'You found this one tricky'].includes(spaced.qa.pickReview().why));
   const now = Date.now();
   spaced.qa.setState({ reviews: { q01: { n: 1, last: now - 2 * day }, q02: { n: 2, last: now - 2 * day }, q03: { n: 1, last: now } } });
   assert.equal(spaced.qa.reviewDue('q01'), now - day); assert.equal(spaced.qa.reviewDue('q02'), now + day);
@@ -480,6 +500,10 @@ if (isLA) {
   spaced.qa.review(); const drillVariant = spaced.qa.variant();
   spaced.el('#review-answer').value = String(drillVariant.target); spaced.el('#review-check').onclick();
   assert.equal(spaced.qa.getState().reviews.q01.n, 2); assert.match(spaced.el('#review-feedback').textContent, /Next review in 3 days/);
+  // An early pass keeps the step (Codex 4): quick passes in a row do not push a review out to 90 days.
+  spaced.qa.setState({ reviews: { ...spaced.qa.getState().reviews, q02: { n: 2, last: now } } });
+  for (let k = 0; k < 6; k++) { spaced.qa.review('q02'); spaced.el('#review-answer').value = String(spaced.qa.variant().target); spaced.el('#review-check').onclick(); }
+  assert.equal(spaced.qa.getState().reviews.q02.n, 2, 'passes before the due date keep the step');
   spaced.qa.setState({ reviews: { q01: { n: 2, last: now }, q02: { n: 2, last: now }, q03: { n: 3, last: now - 9 * day } } });
   spaced.qa.review(); spaced.el('#review-answer').value = String(spaced.qa.variant().target + 50); spaced.el('#review-check').onclick();
   assert.equal(spaced.qa.getState().reviews.q03.n, 0, 'a miss resets the streak'); assert.equal(spaced.qa.getState().errors.q03.n, 1);
@@ -491,6 +515,9 @@ if (isLA) {
   const starRun = boot(); starRun.qa.mission('q01'); starRun.el('#ready').onclick();
   enter(starRun.qa.getMain(), byId.q01.answer); starRun.el('#submit-answer').onclick();
   assert.deepEqual(JSON.parse(JSON.stringify(starRun.qa.getState().clean)), ['q01']);
+  /* Codex 4: a first solve schedules the first review, due a day later, at step 0. */
+  assert.equal(starRun.qa.getState().reviews.q01.n, 0, 'a first solve starts the review ladder at step 0');
+  assert.equal(starRun.qa.reviewDue('q01') - starRun.qa.getState().reviews.q01.last, day, 'and its first review is due a day later');
   assert.deepEqual(JSON.parse(JSON.stringify(h.qa.getState().clean)), [], 'the guided q01 solve above earned no star');
   assert.equal(h.qa.getState().errors.q01.n, 2, 'both early misses on q01 were logged');
 
@@ -715,7 +742,8 @@ if (!isLA && learn.length) {
     assert.equal(locked.qa.available(p0.id), false, `${p0.id} is locked until ${parent.id} is solved`);
     locked.qa.mission(p0.id); assert.equal(locked.qa.getMain().length, 0, 'a locked practice mission shows no answer boxes'); assert.match(locked.stage._html, /Locked\. Complete /);
     const lockedHome = locked.el('#content').innerHTML;
-    assert.match(lockedHome, new RegExp(`class="practice-chip locked" data-quest="${p0.id}"[^>]*aria-label="[^"]*Locked[^"]*"[^>]*>.*?◇ LOCKED`), 'a locked practice chip says so in text and to a screen reader');
+    /* 4.4 (visual-4): practice chips appear once the learn mission is solved, so a new player's chapter list is the learn missions alone. */
+    assert.doesNotMatch(lockedHome, new RegExp(`class="practice-chip[^"]*" data-quest="${p0.id}"`), 'no practice chip shows before its learn mission is solved');
     assert.equal(boot(saved([p0.id])).qa.getState().solved.length, 0, 'a save that claims a practice mission without its parent loses the claim');
     const run = boot(saved(upTo)), after = learn[learn.indexOf(parent) + 1];
     assert.deepEqual(Array.from(run.qa.getState().solved), Array.from(upTo), 'a save with learn missions only loads unchanged');
@@ -723,13 +751,13 @@ if (!isLA && learn.length) {
     assert.match(run.el('#content').innerHTML, new RegExp(`class="practice-chip ready" data-quest="${p0.id}"`));
     run.qa.mission(p0.id);
     assert.equal(run.qa.getMain().length, p0.answer.length, 'a practice mission opens on the problem, with no "I\'m ready" step');
-    assert.match(run.stage._html, /<details class="lesson-review"><summary>Review the lesson<\/summary>/, 'the parent\'s lesson is collapsed behind "Review the lesson"');
+    assert.match(run.stage._html, /<details class="lesson-review"><summary>Need a reminder\? Read the lesson<\/summary>/, 'the parent\'s lesson is collapsed behind "Need a reminder? Read the lesson"');
     assert.ok(run.stage._html.includes(parent.teaching.example.answer.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')), 'and it is the parent\'s worked example');
-    assert.doesNotMatch(run.stage._html, /01 \/ LEARN/); assert.match(run.dc._html, new RegExp(`PRACTICE OPERATION / ${p0.id.toUpperCase()}<`));
+    assert.doesNotMatch(run.stage._html, /01 \/ LEARN/); assert.match(run.dc._html, new RegExp(`>Practice · (Setting|Applied|Challenge|More practice) · [^<]+<`), 'the eyebrow names the practice kind and topic, no id');
     fill(run.qa.getMain(), p0.answer.map(x => x + 7)); run.el('#submit-answer').onclick();
     assert.equal(run.qa.getState().errors[parent.id]?.n, 1, 'a miss on a practice mission is logged under its concept'); assert.equal(run.qa.getState().errors[p0.id], undefined);
     fill(run.qa.getMain(), p0.answer); run.el('#submit-answer').onclick();
-    assert.match(run.el('.feedback').textContent, /Mission complete/); assert.match(run.el('.feedback')._html, /PRACTICE COMPLETE/);
+    assert.match(run.el('.feedback').textContent, /Mission complete/); assert.match(run.el('.feedback')._html, /Practice complete/);
     assert.equal(run.qa.getState().xp, xpOf(upTo) + parent.xp, 'a practice mission pays the XP of its concept (its tier, where the pack fixes XP by tier)'); assert.equal(run.qa.getState().points, upTo.length + 1);
     assert.deepEqual(Array.from(run.qa.getState().clean), [], 'a solve after a miss earns no first-try star');
     assert.ok(JSON.parse(run.storage.get(KEY)).realms[sid].solved.includes(p0.id), 'the practice id is saved in the realm\'s slice');
@@ -907,7 +935,9 @@ if (!isLA && learn.length) {
   assert.match(run.el('.feedback').textContent, /Mission complete/, 'a correct answer typed with a thousands comma is accepted');
   assert.equal(run.qa.getState().errors[first.id], undefined, 'and logs no miss'); assert.deepEqual(Array.from(run.qa.getState().clean), [first.id], 'and keeps the first-try star');
   const payoff = run.el('.feedback')._html.split('<svg')[0];
-  assert.ok(payoff.includes('<h3>You learned: ' + first.topic + ' ✦</h3>'), 'the celebration heading names the concept');
+  /* 4.4: one staged win card. Its eyebrow names the concept, its heading says "Solved!", then one row of reward chips. */
+  assert.ok(payoff.includes('You learned: ' + first.topic + ' ✦'), 'the celebration names the concept');
+  assert.match(payoff, /<h3 class="win-title" id="win-title" tabindex="-1">Solved!<\/h3><ul class="win-chips" aria-label="Rewards"><li class="win-chip chip-xp">\+\d+ XP<\/li>/, 'the win card says Solved! and leads its chips with the XP');
   assert.doesNotMatch(payoff, /module|installed ✦|Design verified/, 'no linear algebra wording in the celebration');
   assert.ok(payoff.includes('That is right. ') && payoff.includes(first.sector + ' has a new part now, so we can '), 'the mentor line is a plain sentence');
   for (const q of learn) { const line = curriculumWindow.Outpost.consequence(q), head = curriculumWindow.Outpost.heading(q); assert.ok(!/module|undefined/.test(line + head) && line.includes(q.solution) && head.includes(q.topic), q.id + ': celebration text'); assert.ok(!line.includes(q.title.toLowerCase()) || q.solution.includes(q.title.toLowerCase()), q.id + ': the title is not lower-cased into the sentence'); }
@@ -933,7 +963,10 @@ if (!isLA && learn.length) {
   assert.ok(wholeDrills > 0, 'the pack has whole-number drills to check');
 }
 
-{
+/* The reroll sweep below is about 95% of this file's run time (10-20 s a pack). A test that requires this file for its
+   page stand-in (skip, realm-collection and others, often once per pack) skips it; run directly, or with
+   VG_HARNESS_FULL=1, it always runs. CI runs this file directly for every pack. */
+if (require.main === module || process.env.VG_HARNESS_FULL) {
   /* After "Reveal solution" the mission must come back as a different problem: two rolls can draw the same numbers,
      and the answer has just been shown. For every generated mission and many seeds, the roll chosen after a reveal
      never repeats the prompt, and repeats the answers only where the mission has few different answers. */

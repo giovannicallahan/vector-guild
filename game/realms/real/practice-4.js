@@ -73,23 +73,23 @@ mk({
 /* The n-th correction has size c ÷ n²; the bound c ÷ (N + 1)² is below e exactly when (N + 1)² > c ÷ e = K², so N = K.
    c = e × K² is a whole number, K ≤ 31 so that K² is below 1000. Not the parent's worked example. */
 mk({
- id: 'q16c', parent: 'q16', kind: 'applied', title: 'The correction time budget',
- brief: 'The relay applies its corrections one at a time, and the shift supervisor needs to know how many to schedule and how long they will take.',
- labels: ['smallest N', 'total minutes'], tolerance: 0.01,
- gl: [['c ÷ ε'], ['N'], ['total minutes']]
+ id: 'q16c', parent: 'q16', kind: 'applied', title: 'How many corrections to schedule',
+ brief: 'The relay applies its corrections one at a time, and the shift supervisor needs to know how many to schedule for a normal certificate and for a strict one.',
+ labels: ['smallest N', 'smallest N, strict'], tolerance: 0.01,
+ gl: [['c ÷ ε'], ['N'], ['N, strict']]
 }, {
  canonical: { c: 4, K: 20, e: 0.01, t: 3 },
  draw: R => tries(() => ({ K: R.int(4, 31), e: R.pick([0.01, 0.04, 0.09, 0.1, 0.16, 0.25]), t: R.int(2, 9) }),
   p => { const c = tidy(p.e * p.K * p.K); p.c = c; return Number.isInteger(c) && c >= 2 && c <= 30; }, GEN.q16c.canonical),
- build: ({ c, K, e, t }) => { const N = K, time = N * t; return {
-  prompt: `A relay applies a chain of corrections one after another, alternately up and down, and the n-th correction has size ${n(c)} ÷ n² millivolts, for n = 1, 2, 3, …. The corrections add up to a total S. The sizes shrink to 0, so S lies within the next correction of every partial sum: |S − s_N| ≤ ${n(c)} ÷ (N + 1)². The certificate needs the error below ${n(e)} millivolts, and each correction takes ${n(t)} minutes to apply. Enter the smallest number of corrections N for which this bound guarantees |S − s_N| < ${n(e)}, then the total minutes needed to apply those N corrections.`,
-  answer: [N, time],
-  hints: ['The bound is the size of the next correction. Put it below the allowed error and solve for (N + 1)².', 'Take the square root: N + 1 must be larger than the square root of (the size constant ÷ the allowed error). The time is the number of corrections times the time for one.'],
-  solution: `The bound ${n(c)} ÷ (N + 1)² < ${n(e)} needs (N + 1)² > ${n(c)} ÷ ${n(e)} = ${n(K * K)}, so N + 1 > ${n(K)}. The first whole number above ${n(K)} for N + 1 is ${n(K + 1)}, so the smallest N is ${n(N)}. Applying ${n(N)} corrections at ${n(t)} minutes each takes ${n(N)} × ${n(t)} = ${n(time)} minutes.`,
+ build: ({ c, K, e, t }) => { const N = K, es = tidy(e / 100), N2 = 10 * K; return {
+  prompt: `A relay applies a chain of corrections one after another, alternately up and down, and the n-th correction has size ${n(c)} ÷ n² millivolts, for n = 1, 2, 3, …. The corrections add up to a total S. The sizes shrink to 0, so S lies within the next correction of every partial sum: |S − s_N| ≤ ${n(c)} ÷ (N + 1)². The certificate needs the error below ${n(e)} millivolts. Enter the smallest number of corrections N for which this bound guarantees |S − s_N| < ${n(e)}. A strict certificate needs the error below ${n(es)} millivolts, a hundred times smaller: enter the smallest N for that one.`,
+  answer: [N, N2],
+  hints: ['The bound is the size of the next correction. Put it below the allowed error and solve for (N + 1)².', 'Take the square root: N + 1 must be larger than the square root of (the size constant ÷ the allowed error). Do the same for the strict error; a hundred times less error does not need a hundred times more corrections.'],
+  solution: `The bound ${n(c)} ÷ (N + 1)² < ${n(e)} needs (N + 1)² > ${n(c)} ÷ ${n(e)} = ${n(K * K)}, so N + 1 > ${n(K)}. The first whole number above ${n(K)} for N + 1 is ${n(K + 1)}, so the smallest N is ${n(N)}. For the strict certificate, (N + 1)² > ${n(c)} ÷ ${n(es)} = ${n(100 * K * K)}, so N + 1 > ${n(10 * K)} and the smallest N is ${n(N2)}: a hundred times less error costs only ten times as many corrections, because the bound shrinks like 1 ÷ N².`,
   guidance: [
    { prompt: `The bound ${n(c)} ÷ (N + 1)² < ${n(e)} needs (N + 1)² to be larger than ${n(c)} ÷ ${n(e)}. What is ${n(c)} ÷ ${n(e)}?`, answer: [K * K], explanation: `${n(c)} ÷ ${n(e)} = ${n(K * K)}, so (N + 1)² must be larger than ${n(K * K)}.` },
    { prompt: `(N + 1)² > ${n(K * K)} means N + 1 > ${n(K)}, since ${n(K)} × ${n(K)} = ${n(K * K)}. What is the smallest whole number N?`, answer: [N], explanation: `N + 1 must be at least ${n(K + 1)}, so N = ${n(N)}. N = ${n(K - 1)} would make the bound exactly ${n(e)}, which is not below it.` },
-   { prompt: `Each correction takes ${n(t)} minutes. How many minutes do ${n(N)} corrections take?`, answer: [time], explanation: `${n(N)} × ${n(t)} = ${n(time)} minutes.` }
+   { prompt: `For the strict certificate, ${n(c)} ÷ (N + 1)² < ${n(es)} needs (N + 1)² > ${n(100 * K * K)}. What is the smallest whole number N?`, answer: [N2], explanation: `${n(10 * K)} × ${n(10 * K)} = ${n(100 * K * K)}, so N + 1 must be at least ${n(10 * K + 1)}, and N = ${n(N2)}.` }
   ] }; }
 });
 
@@ -98,15 +98,15 @@ mk({
 mk({
  id: 'q16d', parent: 'q16', kind: 'challenge', uses: 'q14', title: 'Signed echoes and a tight bound',
  brief: 'A long relay logs signed echoes, and the audit must settle whether they add up absolutely and how many terms pin down a second chain.',
- labels: ['ratio numerator', 'ratio denominator', '1 absolute, 0 diverges', 'smallest N'], tolerance: 0.01,
+ labels: ['1 absolute, 0 diverges', 'smallest N'], tolerance: 0.01,
  gl: [['numerator'], ['denominator'], ['1 absolute, 0 diverges'], ['N']]
 }, {
  canonical: { p: 7, q: 5, a: 3, c: 9, K: 9, e: 0.1 },
  draw: R => tries(() => ({ p: R.int(2, 9), q: R.int(2, 9), a: R.int(1, 6), K: R.int(4, 30), e: R.pick([0.5, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01]) }),
   p => { const c = tidy(p.e * p.K * (p.K + 1)); p.c = c; return p.p !== p.q && gcd(p.p, p.q) === 1 && Number.isInteger(c) && c >= 2 && c <= 60; }, GEN.q16d.canonical),
  build: ({ p, q, a, c, K, e }) => { const code = p < q ? 1 : 0, M = K * (K + 1), N = K; return {
-  prompt: `The relay also logs signed echoes. Series A has terms aₙ = (−1)ⁿ × (n + ${n(a)}) × ${n(p)}ⁿ ÷ ${n(q)}ⁿ, for n = 1, 2, 3, …. Apply the ratio test to the sizes |aₙ|: if the limit L of |aₙ₊₁ ÷ aₙ| is below 1, then Σ aₙ converges absolutely, and if L is above 1, then Σ aₙ diverges. Enter L as a fraction in lowest terms, numerator then denominator, then 1 if Σ aₙ converges absolutely, or 0 if it diverges. Series B has terms (−1)ⁿ⁺¹ × ${n(c)} ÷ (n(n + 1)), with sum S. Its sizes shrink to 0, so |S − s_N| ≤ ${n(c)} ÷ ((N + 1)(N + 2)). Enter the smallest N for which this bound guarantees |S − s_N| < ${n(e)}.`,
-  answer: [p, q, code, N],
+  prompt: `The relay also logs signed echoes. Series A has terms aₙ = (−1)ⁿ × (n + ${n(a)}) × ${n(p)}ⁿ ÷ ${n(q)}ⁿ, for n = 1, 2, 3, …. Enter 1 if Σ aₙ converges absolutely, or 0 if it diverges. Series B has terms (−1)ⁿ⁺¹ × ${n(c)} ÷ (n(n + 1)), with sum S and partial sums s_N. Enter the smallest N for which the alternating series error bound guarantees |S − s_N| < ${n(e)}.`,
+  answer: [code, N],
   hints: ['Divide the size of term n + 1 by the size of term n. The signs drop out, and (n + 1 + shift) ÷ (n + shift) tends to 1.', 'Compare L with 1. For series B, (N + 1)(N + 2) grows with N: find where it first passes the constant divided by the allowed error.'],
   solution: `|aₙ₊₁ ÷ aₙ| = ((n + 1 + ${n(a)}) ÷ (n + ${n(a)})) × ${n(p)} ÷ ${n(q)}. The first factor tends to 1, so L = ${n(p)}/${n(q)}, in lowest terms. ${code ? `This is below 1, so Σ aₙ converges absolutely: 1.` : `This is above 1, so by the ratio test Σ aₙ diverges: 0.`} For series B, ${n(c)} ÷ ((N + 1)(N + 2)) < ${n(e)} needs (N + 1)(N + 2) > ${n(c)} ÷ ${n(e)} = ${n(M)}. Since ${n(K)} × ${n(K + 1)} = ${n(M)}, N + 1 = ${n(K)} only reaches ${n(M)}, which is not enough, while N + 1 = ${n(K + 1)} gives ${n(K + 1)} × ${n(K + 2)}, which is more. The smallest N is ${n(N)}.`,
   guidance: [
@@ -251,7 +251,7 @@ mk({
  draw: R => tries(() => ({ p: R.pick([2, 3, 4, 5, 7]), q: R.pick([2, 3, 4, 5, 8]), b: R.int(-9, 9), c: R.int(1, 6), e: R.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1.2]), c2: R.int(1, 9), dl: R.pick([0.05, 0.1, 0.25, 0.5]) }),
   p => { const df = p.e * p.q / p.p; return gcd(p.p, p.q) === 1 && short(df, 3) && df >= 0.02 && short((p.p * p.c + p.b) / p.q, 4) && Math.min(df, p.dl) >= 0.02; }, GEN.q18d.canonical),
  build: ({ p, q, b, c, e, c2, dl }) => { const L = tidy((p * c + b) / q), df = tidy(e * q / p), sq = c2 * c2, e2 = tidy(2 * c2 * dl + dl * dl), top = tidy(sq + e2), rt = tidy(c2 + dl), dm = Math.min(df, dl), nn = Math.floor(1 / dm + 1e-9) + 1; return {
-  prompt: `Two gauges share one input dial. The first reads f(x) = ${b === 0 ? lin(p, b) : `(${lin(p, b)})`} ÷ ${n(q)}, and f(x) → ${n(L)} as x → ${n(c)}. Enter the largest δ such that |f(x) ${mns(L)}| < ${n(e)} whenever 0 < |x − ${n(c)}| < δ. The second reads g(x) = x², and g(x) → ${n(sq)} as x → ${n(c2)}. Enter the largest δ such that |x² − ${n(sq)}| < ${n(e2)} whenever 0 < |x − ${n(c2)}| < δ. One window on the dial must serve both gauges, so it can be no wider than the smaller of the two largest δ values. Finally enter the smallest whole number n such that 1 ÷ n is below that smaller δ (a whole number n with 1 ÷ n below any δ > 0 always exists, by the Archimedean property).`,
+  prompt: `Two gauges share one input dial. The first reads f(x) = ${b === 0 ? lin(p, b) : `(${lin(p, b)})`} ÷ ${n(q)}, and f(x) → ${n(L)} as x → ${n(c)}. Enter the largest δ such that |f(x) ${mns(L)}| < ${n(e)} whenever 0 < |x − ${n(c)}| < δ. The second reads g(x) = x², and g(x) → ${n(sq)} as x → ${n(c2)}. Enter the largest δ such that |x² − ${n(sq)}| < ${n(e2)} whenever 0 < |x − ${n(c2)}| < δ. One window on the dial must serve both gauges. Finally enter the smallest whole number n such that 1 ÷ n is less than the largest δ that works for both gauges at once.`,
   answer: [df, dl, nn],
   hints: ['The slope of f is a fraction, so |f(x) − L| = (size of the slope) × |x − c|. For x² at a positive point, the right side limits δ: solve (c + δ)² = c² + ε.', 'The window that serves both gauges is the smaller of the two δ values. Then 1 ÷ n < δ means n > 1 ÷ δ, so take the first whole number above 1 ÷ δ.'],
   solution: `f(x) ${mns(L)} = (${n(p)} ÷ ${n(q)})(x − ${n(c)}), so |f(x) ${mns(L)}| = (${n(p)} ÷ ${n(q)}) × |x − ${n(c)}|. That is below ${n(e)} exactly when |x − ${n(c)}| < ${n(e)} × ${n(q)} ÷ ${n(p)} = ${n(df)}. For g, the right side binds: x² < ${n(sq)} + ${n(e2)} = ${n(top)} means x < √${n(top)} = ${n(rt)}, which is ${n(c2)} + ${n(dl)}, and the left side never fails first. So the largest δ for g is ${n(dl)}. The smaller of ${n(df)} and ${n(dl)} is ${n(dm)}. 1 ÷ n < ${n(dm)} means n > 1 ÷ ${n(dm)} = ${n(tidy(1 / dm))}, so the smallest whole number n is ${n(nn)}.`,
@@ -401,7 +401,7 @@ mk({
  draw: R => { const c = R.pick([-4, -3, -2, -1, 1, 2, 3, 4, 5]), t = R.next() < 0.35 ? 0 : R.nz(-6, 6);
   const v = t === 0 ? (R.bool() ? 2 * c : 2 * c + R.nz(-5, 5)) : R.pick([2 * c, 2 * c + t, 2 * c - t, 2 * c + R.nz(-3, 3)]); return { c, t, v }; },
  build: ({ c, t, v }) => { const b0 = 2 * c, L = b0 - t, Rt = b0 + t, code = L !== Rt ? 2 : (v === b0 ? 0 : 1), d = `x ${mns(c)}`, absPart = t === 0 ? '' : ` ${t < 0 ? '−' : '+'} ${n(Math.abs(t))} × |${d}| ÷ (${d})`; return {
-  prompt: `A gauge law is defined for every x except x = ${n(c)} by f(x) = (x² − ${n(c * c)}) ÷ (${d})${absPart}, and the lab sets f(${n(c)}) = ${n(v)}. ${t === 0 ? '' : `For x < ${n(c)}, |${d}| ÷ (${d}) equals −1, and for x > ${n(c)} it equals 1. `}A removable discontinuity is one where the limit exists but is not f(${n(c)}); a jump discontinuity is one where the two one-sided limits differ. Enter the left-hand limit of f at ${n(c)}, then the right-hand limit, then a code: 0 if f is continuous at ${n(c)}, 1 if it has a removable discontinuity there, 2 if it has a jump discontinuity.`,
+  prompt: `A gauge law is defined for every x except x = ${n(c)} by f(x) = (x² − ${n(c * c)}) ÷ (${d})${absPart}, and the lab sets f(${n(c)}) = ${n(v)}. A removable discontinuity is one where the limit exists but is not f(${n(c)}); a jump discontinuity is one where the two one-sided limits differ. Enter the left-hand limit of f at ${n(c)}, then the right-hand limit, then a code: 0 if f is continuous at ${n(c)}, 1 if it has a removable discontinuity there, 2 if it has a jump discontinuity.`,
   answer: [L, Rt, code],
   hints: [`For x ≠ ${n(c)}, x² − ${n(c * c)} equals (${d})(x${cst(c)}), so the fraction is just x${cst(c)} away from ${n(c)}.${t === 0 ? '' : ' The absolute value part is a fixed number on each side.'}`, 'Put the stitching point into what is left on each side. Different one-sided limits make a jump; equal ones that differ from the value make a removable discontinuity; equal ones that match the value mean continuity.'],
   solution: `For x ≠ ${n(c)}, x² − ${n(c * c)} = (${d})(x${cst(c)}), so (x² − ${n(c * c)}) ÷ (${d}) = x${cst(c)}, which tends to ${n(b0)} as x → ${n(c)}.${t === 0 ? '' : ` On the left, f(x) = x${cst(c)}${cst(-t)}, which tends to ${n(L)}. On the right, f(x) = x${cst(c)}${cst(t)}, which tends to ${n(Rt)}.`} ${code === 2 ? `The one-sided limits ${n(L)} and ${n(Rt)} differ, so f has a jump discontinuity at ${n(c)}: code 2.` : code === 1 ? `Both one-sided limits are ${n(L)}, but f(${n(c)}) = ${n(v)}: redefining that one value would mend it, so this is a removable discontinuity, code 1.` : `Both one-sided limits are ${n(L)}, and f(${n(c)}) = ${n(v)} matches, so f is continuous at ${n(c)}: code 0.`}`,

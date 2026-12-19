@@ -85,7 +85,7 @@ practice({
  id: 'q36d', parent: 'q36', kind: 'challenge', uses: 'q16',
  title: 'From the survey boat’s acceleration',
  brief: 'The survey boat’s log records only its acceleration, one speed and one position, and the crew wants to know where it will be.',
- labels: ['constant C₁ (m/min)', 'constant C₂ (m)', 'distance at the later time (m)'], tolerance: 0.01
+ labels: ['velocity at the later time (m/min)', 'distance at the later time (m)'], tolerance: 0.01
 }, [['C₁ (m/min)'], ['C₂ (m)'], ['distance (m)']], {
  canonical: { A: 12, t1: 2, V1: 29, t2: 1, S2: 27, T: 5 },
  /* a(t) = At with A = 6k, so v(t) = 3kt² + C₁ and s(t) = kt³ + C₁t + C₂ have whole coefficients. C₁ is 2 to 12 and
@@ -93,11 +93,11 @@ practice({
     position reading and at most 6, so the distance stays below 600 m. */
  draw: R => { const k = R.int(1, 2), t1 = R.int(1, 3), C1 = R.int(2, 12), t2 = R.int(1, 3), C2 = R.int(5, 40), T = R.int(Math.max(4, t2 + 2), 6);
   return { A: 6 * k, t1, V1: 3 * k * t1 * t1 + C1, t2, S2: k * t2 ** 3 + C1 * t2 + C2, T }; },
- build: ({ A, t1, V1, t2, S2, T }) => { const k = A / 6, K = 3 * k, C1 = V1 - K * t1 * t1, g2 = k * t2 ** 3 + C1 * t2, C2 = S2 - g2, sT = k * T ** 3 + C1 * T + C2; return {
-  prompt: `A survey boat heads straight out across the reservoir from the shore station, speeding up as it goes. Its acceleration is a(t) = ${n(A)}t metres per minute per minute, t minutes after a timer starts. At t = ${n(t1)} its velocity is ${n(V1)} metres per minute, and at t = ${n(t2)} it is ${n(S2)} m from the station. Its velocity v(t) is an antiderivative of a(t) plus a constant C₁, and its distance s(t) from the station is an antiderivative of v(t) plus a constant C₂. Enter C₁, then C₂, then the boat’s distance from the station at t = ${n(T)}, in metres.`,
-  answer: [C1, C2, sT],
+ build: ({ A, t1, V1, t2, S2, T }) => { const k = A / 6, K = 3 * k, C1 = V1 - K * t1 * t1, g2 = k * t2 ** 3 + C1 * t2, C2 = S2 - g2, sT = k * T ** 3 + C1 * T + C2, vT = K * T * T + C1; return {
+  prompt: `A survey boat heads straight out across the reservoir from the shore station, speeding up as it goes. Its acceleration is a(t) = ${n(A)}t metres per minute per minute, t minutes after a timer starts. At t = ${n(t1)} its velocity is ${n(V1)} metres per minute, and at t = ${n(t2)} it is ${n(S2)} m from the station. Enter the boat’s velocity at t = ${n(T)} in metres per minute, then its distance from the station at t = ${n(T)} in metres.`,
+  answer: [vT, sT],
   hints: [`Acceleration is the derivative of velocity, so v(t) = ${n(K)}t² + C₁. Fix C₁ with the velocity at t = ${n(t1)} first.`, `Then s(t) = ${co(k, 't³')} + C₁t + C₂. Put in the value of C₁ you found and fix C₂ with the distance at t = ${n(t2)}.`],
-  solution: `Velocity is an antiderivative of acceleration: an antiderivative of ${n(A)}t is ${n(K)}t², so v(t) = ${n(K)}t² + C₁. At t = ${n(t1)}: ${n(K)} × ${n(t1 * t1)} + C₁ = ${n(V1)}, so C₁ = ${n(V1)} − ${n(K * t1 * t1)} = ${n(C1)}. Position is an antiderivative of velocity: an antiderivative of ${n(K)}t² + ${n(C1)} is ${co(k, 't³')} + ${n(C1)}t, so s(t) = ${co(k, 't³')} + ${n(C1)}t + C₂. At t = ${n(t2)}: ${n(k)} × ${n(t2 ** 3)} + ${n(C1)} × ${n(t2)} + C₂ = ${n(S2)}, so ${n(g2)} + C₂ = ${n(S2)} and C₂ = ${n(C2)}. Then s(${n(T)}) = ${n(k)} × ${n(T ** 3)} + ${n(C1)} × ${n(T)} + ${n(C2)} = ${n(k * T ** 3)} + ${n(C1 * T)} + ${n(C2)} = ${n(sT)} metres from the station.`,
+  solution: `Velocity is an antiderivative of acceleration: an antiderivative of ${n(A)}t is ${n(K)}t², so v(t) = ${n(K)}t² + C₁. At t = ${n(t1)}: ${n(K)} × ${n(t1 * t1)} + C₁ = ${n(V1)}, so C₁ = ${n(V1)} − ${n(K * t1 * t1)} = ${n(C1)}. Position is an antiderivative of velocity: an antiderivative of ${n(K)}t² + ${n(C1)} is ${co(k, 't³')} + ${n(C1)}t, so s(t) = ${co(k, 't³')} + ${n(C1)}t + C₂. At t = ${n(t2)}: ${n(k)} × ${n(t2 ** 3)} + ${n(C1)} × ${n(t2)} + C₂ = ${n(S2)}, so ${n(g2)} + C₂ = ${n(S2)} and C₂ = ${n(C2)}. Then s(${n(T)}) = ${n(k)} × ${n(T ** 3)} + ${n(C1)} × ${n(T)} + ${n(C2)} = ${n(k * T ** 3)} + ${n(C1 * T)} + ${n(C2)} = ${n(sT)} metres from the station, and its velocity then is v(${n(T)}) = ${n(K)} × ${n(T * T)} + ${n(C1)} = ${n(vT)} metres per minute.`,
   guidance: [
    { prompt: `v(t) = ${n(K)}t² + C₁, and the velocity at t = ${n(t1)} is ${n(V1)} metres per minute. What is C₁?`, answer: [C1], explanation: `${n(K)} × ${n(t1 * t1)} = ${n(K * t1 * t1)}, so ${n(K * t1 * t1)} + C₁ = ${n(V1)} and C₁ = ${n(C1)}. So v(t) = ${n(K)}t² + ${n(C1)}.` },
    { prompt: `An antiderivative of ${n(K)}t² + ${n(C1)} is ${co(k, 't³')} + ${n(C1)}t, so s(t) = ${co(k, 't³')} + ${n(C1)}t + C₂. The boat is ${n(S2)} m out at t = ${n(t2)}. What is C₂?`, answer: [C2], explanation: `${n(k)} × ${n(t2 ** 3)} + ${n(C1)} × ${n(t2)} = ${n(g2)}, so ${n(g2)} + C₂ = ${n(S2)} and C₂ = ${n(S2)} − ${n(g2)} = ${n(C2)}.` },
@@ -155,7 +155,7 @@ practice({
  id: 'q37d', parent: 'q37', kind: 'challenge',
  title: 'Half-hour strips on the dredge log',
  brief: 'The silt dredge speeds up through its shift, and the crew wants a fenced-in estimate of the silt it lifted in one stretch.',
- labels: ['width Δt (h)', 'left-endpoint estimate (kg)', 'right-endpoint estimate (kg)', 'gap between the estimates (kg)'], tolerance: 0.01
+ labels: ['left-endpoint estimate (kg)', 'right-endpoint estimate (kg)', 'gap between the estimates (kg)'], tolerance: 0.01
 }, [['width Δt (h)'], ['sum of the heights (kg/h)', 'left-endpoint estimate (kg)'], ['sum of the heights (kg/h)', 'right-endpoint estimate (kg)'], ['gap (kg)']], {
  canonical: { a: 4, b: 6, c: 15, s: 1, k: 6 },
  /* r(t) = at² + bt + c with a = 4 or 8 and b even, so the rate at every half hour is a whole number and every
@@ -164,8 +164,8 @@ practice({
  draw: R => ({ a: R.pick([4, 8]), b: R.pick([2, 4, 6]), c: R.int(5, 30), s: R.int(1, 3), k: R.pick([4, 6]) }),
  build: ({ a, b, c, s, k }) => { const w = 0.5, E = s + k * w, ts = Array.from({ length: k + 1 }, (_, i) => s + i * w), hs = ts.map(t => a * t * t + b * t + c);
   const left = hs.slice(0, k), right = hs.slice(1), sL = sum(left), sR = sum(right), L = w * sL, Rr = w * sR, gap = Rr - L; return {
-  prompt: `The silt dredge on the reservoir bed lifts silt at r(t) = ${n(a)}t² + ${n(b)}t + ${n(c)} kilograms per hour, t hours into its shift, working faster as it goes. Estimate the silt it lifts between t = ${n(s)} and t = ${n(E)} with ${n(k)} rectangles of equal width. Enter the width of each rectangle in hours, then the left-endpoint estimate and the right-endpoint estimate in kilograms, then the gap between the two estimates, which is the most either can be off by.`,
-  answer: [w, L, Rr, gap],
+  prompt: `The silt dredge on the reservoir bed lifts silt at r(t) = ${n(a)}t² + ${n(b)}t + ${n(c)} kilograms per hour, t hours into its shift, working faster as it goes. Estimate the silt it lifts between t = ${n(s)} and t = ${n(E)} with ${n(k)} rectangles of equal width. Enter the left-endpoint estimate and the right-endpoint estimate in kilograms, then the gap between the two estimates, which is the most either can be off by.`,
+  answer: [L, Rr, gap],
   hints: [`Find the length of the stretch from t = ${n(s)} to t = ${n(E)} first. The left endpoints start at t = ${n(s)}, not at 0.`, 'The rate rises, so the true amount lies between the left and right sums; the gap is the right sum minus the left sum.'],
   solution: `The stretch is ${n(E)} − ${n(s)} = ${n(E - s)} hours, so each rectangle is ${n(E - s)} ÷ ${n(k)} = ${n(w)} hours wide. The rates at t = ${list(ts)} are ${list(hs)} kilograms per hour. The left-endpoint sum uses the first ${n(k)}: ${n(w)} × (${left.map(n).join(' + ')}) = ${n(w)} × ${n(sL)} = ${n(L)} kilograms. The right-endpoint sum uses the last ${n(k)}: ${n(w)} × (${right.map(n).join(' + ')}) = ${n(w)} × ${n(sR)} = ${n(Rr)} kilograms. The rate rises all through the stretch, so the true amount lies between them, and neither estimate is off by more than ${n(Rr)} − ${n(L)} = ${n(gap)} kilograms.`,
   guidance: [
@@ -224,7 +224,7 @@ practice({
  id: 'q38d', parent: 'q38', kind: 'challenge',
  title: 'The filter bed log between half hours',
  brief: 'The filter bed’s flow log covers only part of a run, with the flow turning round on a half minute, and the crew wants the exact net amount.',
- labels: ['crossing time (min)', 'area above the axis', 'area below the axis', 'definite integral'], tolerance: 0.005
+ labels: ['area above the axis', 'area below the axis', 'definite integral'], tolerance: 0.005
 }, [['crossing time t (min)'], ['r at the start (L/min)', 'r at the end, as a positive number (L/min)'], ['area above', 'area below'], ['definite integral']], {
  canonical: { b: 4, B: 14, p: 1, q: 5 },
  /* r(t) = B − bt with b even is zero at a half minute t0 = j + 0.5; the log runs from a whole minute p before t0 to a
@@ -233,8 +233,8 @@ practice({
  draw: R => { let p; do { const b = R.pick([2, 4, 6]), j = R.int(2, 5), t0 = j + 0.5; p = { b, B: b * t0, p: R.int(1, j), q: j + R.int(1, 3) }; }
   while (Math.abs((p.B - p.b * p.p) * (p.B / p.b - p.p) - (p.b * p.q - p.B) * (p.q - p.B / p.b)) < 1e-9); return p; },
  build: ({ b, B, p, q }) => { const t0 = B / b, hp = B - b * p, hq = b * q - B, up = (t0 - p) * hp / 2, down = (q - t0) * hq / 2, I = up - down; return {
-  prompt: `The net flow into the reservoir’s filter bed is r(t) = ${n(B)} − ${n(b)}t litres per minute, and the log covers only the stretch from t = ${n(p)} to t = ${n(q)} minutes. Find the definite integral ∫ from ${n(p)} to ${n(q)} of (${n(B)} − ${n(b)}t) dt from areas. Enter the time at which the flow is zero, then the area above the axis and the area below it, both as positive numbers, then the definite integral. Give exact values; they may have up to two decimal places.`,
-  answer: [t0, up, down, I],
+  prompt: `The net flow into the reservoir’s filter bed is r(t) = ${n(B)} − ${n(b)}t litres per minute, and the log covers only the stretch from t = ${n(p)} to t = ${n(q)} minutes. Over that stretch, enter the area between the graph of r and the t-axis that lies above the axis, then the area that lies below it, both as positive numbers, then the definite integral ∫ from ${n(p)} to ${n(q)} of (${n(B)} − ${n(b)}t) dt. Give exact values; they may have up to two decimal places.`,
+  answer: [up, down, I],
   hints: [`The flow is zero at a time between two whole minutes. The triangle above the axis starts at t = ${n(p)}, not at 0, so its base is measured from there.`, 'The heights of the two triangles are the sizes of the flow at the two ends of the log. Each area is half its base times its height.'],
   solution: `${n(B)} − ${n(b)}t = 0 at t = ${n(B)} ÷ ${n(b)} = ${n(t0)}. At t = ${n(p)} the flow is ${n(B)} − ${n(b * p)} = ${n(hp)}, and at t = ${n(q)} it is ${n(B)} − ${n(b * q)} = ${n(-hq)}. Above the axis, from t = ${n(p)} to t = ${n(t0)}, is a triangle with base ${n(t0 - p)} and height ${n(hp)}: area ${n(t0 - p)} × ${n(hp)} ÷ 2 = ${n(up)}. Below the axis, from t = ${n(t0)} to t = ${n(q)}, is a triangle with base ${n(q - t0)} and height ${n(hq)}: area ${n(q - t0)} × ${n(hq)} ÷ 2 = ${n(down)}. The definite integral is ${n(up)} − ${n(down)} = ${n(I)}, so over the logged stretch the filter bed ${I < 0 ? 'lost' : 'gained'} ${n(Math.abs(I))} litres.`,
   guidance: [
@@ -297,7 +297,7 @@ practice({
  id: 'q39d', parent: 'q39', kind: 'challenge', uses: 'q22',
  title: 'The stream easing after the storm',
  brief: 'After a storm the stream into the reservoir is easing off, and the crew wants the exact inflow over a few hours, not an estimate.',
- labels: ['part from the ÷ t term (kL)', 'water in (kL)'], tolerance: 0.005
+ labels: ['water in (kL)'], tolerance: 0.005
 }, [['part from the constant term (kL)'], ['part from the ÷ t term (kL)'], ['water in (kL)']], {
  canonical: { c: 6, k: 10, p: 1, q: 4 },
  /* The interval is 2 to 4 hours long and starts at t = 1, 2 or 3. The logarithm part, k ln(q ÷ p), is never within
@@ -305,8 +305,8 @@ practice({
  draw: R => { let p; do { const s = R.int(1, 3); p = { c: R.int(2, 9), k: R.int(2, 12), p: s, q: s + R.int(2, 4) }; }
   while (Math.abs((p.k * Math.log(p.q / p.p) * 100) % 1 - 0.5) < 0.05); return p; },
  build: ({ c, k, p, q }) => { const cp = c * (q - p), lp = k * Math.log(q / p), lpR = r2(lp), tot = r2(cp + lp); return {
-  prompt: `After a storm the stream into the reservoir eases off: its flow is r(t) = ${n(c)} + ${n(k)} ÷ t kilolitres per hour, t hours after the rain stops. Use the Fundamental Theorem of Calculus to find the water that flows in from t = ${n(p)} to t = ${n(q)}. Enter the part of the integral that comes from the ${n(k)} ÷ t term, then the whole integral, both in kilolitres rounded to 2 decimal places.`,
-  answer: [lpR, tot],
+  prompt: `After a storm the stream into the reservoir eases off: its flow is r(t) = ${n(c)} + ${n(k)} ÷ t kilolitres per hour, t hours after the rain stops. Enter the water that flows in from t = ${n(p)} to t = ${n(q)}, in kilolitres rounded to 2 decimal places.`,
+  answer: [tot],
   hints: [`The derivative of ln t is 1 ÷ t, so ${n(k)} ln t is an antiderivative of ${n(k)} ÷ t; an antiderivative of the constant ${n(c)} is ${n(c)}t.`, `Take F(${n(q)}) − F(${n(p)}) one part at a time: the constant gives ${n(c)} × (${n(q)} − ${n(p)}), the other term gives ${n(k)} × (ln ${n(q)} − ln ${n(p)}). Round only at the end.`],
   solution: `An antiderivative of r(t) is F(t) = ${n(c)}t + ${n(k)} ln t, because the derivative of ln t is 1 ÷ t. By the Fundamental Theorem of Calculus the water is F(${n(q)}) − F(${n(p)}) = ${n(c)} × (${n(q)} − ${n(p)}) + ${n(k)} × (ln ${n(q)} − ln ${n(p)}). The first part is ${n(c)} × ${n(q - p)} = ${n(cp)}. ${p === 1 ? `ln 1 = 0 and ln ${n(q)} ≈ ${n(r4(Math.log(q)))}` : `ln ${n(q)} ≈ ${n(r4(Math.log(q)))} and ln ${n(p)} ≈ ${n(r4(Math.log(p)))}`}, so the second part is ${n(k)} × (ln ${n(q)} − ln ${n(p)}) ≈ ${n(r4(lp))}, which rounds to ${n(lpR)}. The whole integral is ${n(cp)} + ${n(r4(lp))} ≈ ${n(r4(cp + lp))}, which rounds to ${n(tot)} kilolitres.`,
   guidance: [
@@ -345,23 +345,23 @@ practice({
  id: 'q40c', parent: 'q40', kind: 'applied',
  title: 'Will the upper dam spill?',
  brief: 'Snowmelt is pouring into the upper reservoir, and the crew must know whether the water will reach the top of the dam.',
- labels: ['largest volume (kL)', 'room below the spill level (kL)'], tolerance: 0.01
-}, [['time of the peak (h)'], ['net change (kL)'], ['largest volume (kL)', 'room below the spill level (kL)']], {
+ labels: ['largest volume (kL)', 'volume at the end (kL)'], tolerance: 0.01
+}, [['time of the peak (h)'], ['net change (kL)'], ['largest volume (kL)', 'volume at the end (kL)']], {
  canonical: { c: 54, A: 6, V0: 620, cap: 800 },
  /* r(t) = c − At² with A = 3a and c = 3a·t0², zero at t0 = 2, 3 or 4; the reservoir gains 2a·t0³ up to then. The spill
     level is a whole number of hundreds, 1 to 3 hundred above the peak. The prompt’s window ends 2 hours after t0, where
-    the volume is still at least V0 − 48. */
+    the volume is still at least V0 − 48; that end volume is the second use of the net change. */
  draw: R => { const a = R.int(1, 3), t0 = R.int(2, 4), V0 = 10 * R.int(30, 150), peak = V0 + 2 * a * t0 ** 3;
   return { c: 3 * a * t0 * t0, A: 3 * a, V0, cap: 100 * (Math.floor(peak / 100) + R.int(1, 3)) }; },
- build: ({ c, A, V0, cap }) => { const a = A / 3, t0 = Math.round(Math.sqrt(c / A)), ct = c * t0, at3 = a * t0 ** 3, gain = ct - at3, peak = V0 + gain, room = cap - peak; return {
-  prompt: `Snowmelt fills the upper reservoir at r(t) = ${n(c)} − ${n(A)}t² kilolitres per hour, t hours after 9 a.m., for the next ${n(t0 + 2)} hours; once the rate turns negative, the outlet is taking away more than the melt brings in. At 9 a.m. the reservoir holds ${n(V0)} kilolitres, and water spills over the dam once it holds ${n(cap)} kilolitres. Enter the largest volume the reservoir reaches in that time, then how far that peak stays below the spill level, both in kilolitres (type them without commas).`,
-  answer: [peak, room],
-  hints: ['The volume is largest at the moment the rate passes through zero. Find that time first.', 'The water gained up to that time is the integral of r(t) from 0 to that time; add it to the 9 a.m. volume.'],
-  solution: `r(t) = 0 when ${n(A)}t² = ${n(c)}, so t² = ${n(t0 * t0)} and t = ${n(t0)} hours. The reservoir fills before then and drains after, so it peaks at t = ${n(t0)}. An antiderivative of r(t) is F(t) = ${n(c)}t − ${co(a, 't³')}, so the net change up to the peak is F(${n(t0)}) − F(0) = ${n(c)} × ${n(t0)} − ${n(a)} × ${n(t0 ** 3)} = ${n(ct)} − ${n(at3)} = ${n(gain)} kilolitres. The largest volume is ${n(V0)} + ${n(gain)} = ${n(peak)} kilolitres, which is ${n(cap)} − ${n(peak)} = ${n(room)} kilolitres below the spill level, so the dam does not spill.`,
+ build: ({ c, A, V0, cap }) => { const a = A / 3, t0 = Math.round(Math.sqrt(c / A)), ct = c * t0, at3 = a * t0 ** 3, gain = ct - at3, peak = V0 + gain, T = t0 + 2, net = c * T - a * T ** 3, end = V0 + net; return {
+  prompt: `Snowmelt fills the upper reservoir at r(t) = ${n(c)} − ${n(A)}t² kilolitres per hour, t hours after 9 a.m., for the next ${n(t0 + 2)} hours; once the rate turns negative, the outlet is taking away more than the melt brings in. At 9 a.m. the reservoir holds ${n(V0)} kilolitres, and water spills over the dam once it holds ${n(cap)} kilolitres. Enter the largest volume the reservoir reaches in that time, then the volume it holds at the end of the ${n(T)} hours, both in kilolitres (type them without commas).`,
+  answer: [peak, end],
+  hints: ['The volume is largest at the moment the rate passes through zero. Find that time first.', 'The water gained up to a time is the integral of r(t) from 0 to that time; add it to the 9 a.m. volume. The same antiderivative gives the volume at the end of the window.'],
+  solution: `r(t) = 0 when ${n(A)}t² = ${n(c)}, so t² = ${n(t0 * t0)} and t = ${n(t0)} hours. The reservoir fills before then and drains after, so it peaks at t = ${n(t0)}. An antiderivative of r(t) is F(t) = ${n(c)}t − ${co(a, 't³')}, so the net change up to the peak is F(${n(t0)}) − F(0) = ${n(c)} × ${n(t0)} − ${n(a)} × ${n(t0 ** 3)} = ${n(ct)} − ${n(at3)} = ${n(gain)} kilolitres. The largest volume is ${n(V0)} + ${n(gain)} = ${n(peak)} kilolitres, below the spill level of ${n(cap)}, so the dam does not spill. Over the whole window the net change is F(${n(T)}) − F(0) = ${n(c * T)} − ${n(a * T ** 3)} = ${n(net)} kilolitres, so at the end the reservoir holds ${addSigned(V0, net)} = ${n(end)} kilolitres: the outlet has taken back part of what came in.`,
   guidance: [
    { prompt: `At what time t is the rate ${n(c)} − ${n(A)}t² equal to zero?`, answer: [t0], explanation: `${n(A)}t² = ${n(c)} gives t² = ${n(t0 * t0)}, so t = ${n(t0)} hours. The volume stops rising there.` },
    { prompt: `An antiderivative of r(t) is F(t) = ${n(c)}t − ${co(a, 't³')}. What is the net change from t = 0 to t = ${n(t0)}?`, answer: [gain], explanation: `F(${n(t0)}) − F(0) = ${n(ct)} − ${n(at3)} − 0 = ${n(gain)} kilolitres.` },
-   { prompt: `What is the largest volume, and how far is it below the spill level of ${n(cap)} kilolitres?`, answer: [peak, room], explanation: `${n(V0)} + ${n(gain)} = ${n(peak)} kilolitres, and ${n(cap)} − ${n(peak)} = ${n(room)} kilolitres of room are left.` }
+   { prompt: `What is the largest volume? Then use F again: what does the reservoir hold at t = ${n(T)}, the end of the window?`, answer: [peak, end], explanation: `${n(V0)} + ${n(gain)} = ${n(peak)} kilolitres at the peak. F(${n(T)}) − F(0) = ${n(c * T)} − ${n(a * T ** 3)} = ${n(net)}, so the end volume is ${addSigned(V0, net)} = ${n(end)} kilolitres.` }
   ] }; }
 });
 

@@ -93,14 +93,14 @@ mk({
 mk({
  id: 'q06d', parent: 'q06', kind: 'challenge', uses: 'q04', title: 'The roof turret',
  brief: 'A camera turret on the reservoir wall turns faster the further it travels along its rail, and its controller needs the total angle.',
- labels: ['upper limit in u', 'angle turned (rad)'], tolerance: 0.0005,
+ labels: ['angle turned (rad)'], tolerance: 0.0005,
  gl: [['upper limit in u'], ['upper limit in v'], ['angle turned (rad)']]
 }, {
  canonical: { a: 4, L: 3 },
  draw: R => ({ a: R.pick([2, 4, 5, 8, 10]), L: R.int(2, 6) }),
  build: ({ a, L }) => { const L2 = L * L, w = rd(L2 / a), V = r3(Math.atan(w) / (2 * a)); return {
-  prompt: `A camera turret on the reservoir wall turns at x ÷ (${n(a * a)} + x⁴) radians per metre when it is x metres along its rail. Enter the angle it turns through from x = 0 to x = ${n(L)}, which is ∫ from 0 to ${n(L)} of x ÷ (${n(a * a)} + x⁴) dx. Use the substitution u = x²: enter the new upper limit in u first, then the angle in radians to 3 decimal places.`,
-  answer: [L2, V],
+  prompt: `A camera turret on the reservoir wall turns at x ÷ (${n(a * a)} + x⁴) radians per metre when it is x metres along its rail. Enter the angle it turns through from x = 0 to x = ${n(L)}, which is ∫ from 0 to ${n(L)} of x ÷ (${n(a * a)} + x⁴) dx. Give it in radians to 3 decimal places.`,
+  answer: [V],
   hints: [`With u = x², du = 2x dx, so x dx = du ÷ 2, and x⁴ = u². The limits change too: they are the values of u = x² at x = 0 and x = ${n(L)}.`, `The new integral is half of ∫ du ÷ (${n(a * a)} + u²). Take ${n(a * a)} out and use v = u ÷ ${n(a)}, or use the arctan rule directly: the factor in front is 1 ÷ ${n(a)}.`],
   solution: `With u = x², du = 2x dx, so x dx = du ÷ 2 and x⁴ = u². The limits become u = 0 and u = ${n(L)}² = ${n(L2)}. The angle is (1 ÷ 2) ∫ from 0 to ${n(L2)} of du ÷ (${n(a * a)} + u²). With v = u ÷ ${n(a)} this is (1 ÷ 2)(1 ÷ ${n(a)}) arctan(${n(L2)} ÷ ${n(a)}) = arctan ${n(w)} ÷ ${n(2 * a)} ≈ ${f3(V)} radians.`,
   guidance: [
@@ -237,7 +237,7 @@ mk({
  draw: R => { const d = R.pick([3, 6]), r = R.int(-4, 1); return { al: R.pick([1, 2]), d, r, s: r + (d === 3 ? R.pick([2, 4]) : R.int(2, 5)), b1: R.int(-4, 4), c1: R.int(-5, 5) }; },
  build: ({ al, d, r, s, b1, c1 }) => { const S = r + s, w = s - r, P = y => -(d / 3) * cub(y) + (d * S / 2) * y * y - d * r * s * y, Pr = P(r), Ps = P(s), area = Ps - Pr, ym = S / 2, longest = d * (w / 2) * (w / 2),
   left = poly([al, b1, c1], 'y'), right = poly([al - d, b1 + d * S, c1 - d * r * s], 'y'), eq = poly([d, -d * S, d * r * s], 'y'), D = poly([-d, d * S, -d * r * s], 'y'), Pt = poly([-d / 3, d * S / 2, -d * r * s, 0], 'y'); return {
-  prompt: `A curved fin is cut from the flat region between the left edge x = ${left} and the right edge x = ${right}, in metres. Slice it along y into horizontal strips. Enter the area of the fin in square metres, then the length in metres of the longest strip.`,
+  prompt: `A curved fin is cut from the flat region between the left edge x = ${left} and the right edge x = ${right}, in metres. Enter the area of the fin in square metres, then the length in metres of the longest horizontal line segment that fits across it.`,
   answer: [area, longest],
   hints: ['Set the two formulas equal and move every term to one side: the quadratic factorises and gives the y-values where the strips start and stop. A strip is as long as right minus left.', 'The strip length is a quadratic in y that opens downwards, so it is longest where its derivative is zero, which is halfway between the two meeting heights.'],
   solution: `Setting ${left} = ${right} and moving every term to one side gives ${eq} = 0, which is ${facs(d, r, s, 'y')} = 0, so the edges meet at y = ${n(r)} and y = ${n(s)}. A strip between them has length right minus left, ${D}. An antiderivative is P(y) = ${Pt}. P(${n(s)}) = ${n(Ps)} and P(${n(r)}) = ${n(Pr)}, so the area is ${n(Ps)} − ${par(Pr)} = ${n(area)} square metres. The strip length has derivative ${poly([-2 * d, d * S], 'y')}, which is zero at y = ${n(ym)}, halfway between ${n(r)} and ${n(s)}. There the length is ${n(longest)} metres.`,
@@ -363,7 +363,7 @@ mk({
 mk({
  id: 'q10d', parent: 'q10', kind: 'challenge', uses: 'q07', title: 'The thrust collar',
  brief: 'A thrust collar is turned from a template that floats clear of the spindle, and Mira needs the metal it takes.',
- labels: ['left meeting x', 'right meeting x', 'k'], tolerance: 0.00005,
+ labels: ['k'], tolerance: 0.00005,
  gl: [['left meeting x', 'right meeting x'], ['integral of the outer part'], ['k']]
 }, {
  canonical: { r: 1, s: 3 },
@@ -372,8 +372,8 @@ mk({
   F = x => 5 * S * S * cub(x) - 15 * S * Pq * x * x + 15 * Pq * Pq * x - 3 * Math.pow(x, 5), N = F(s) - F(r), k = N / 15,
   outer = F(s) - F(r) + 3 * (Math.pow(s, 5) - Math.pow(r, 5)), Ia = frac(outer, 15), Ib = frac(3 * (Math.pow(s, 5) - Math.pow(r, 5)), 15),
   expand = poly([-1, 0, S * S, -2 * S * Pq, Pq * Pq], 'x'), outerPoly = poly([S * S, -2 * S * Pq, Pq * Pq], 'x'), ks = frac(N, 15), Fs = frac(F(s), 15), Fr = frac(F(r), 15), Fx = `${n(S * S)}x³ ÷ 3 − ${n(S * Pq)}x² + ${n(Pq * Pq)}x − x⁵ ÷ 5`; return {
-  prompt: `The foundry spins the flat region between the line y = ${line} and the curve y = x² (in metres) about the x-axis to make a thrust collar. The region does not touch the axis. Enter the two x-values where the line meets the curve, smaller first, then the volume of the collar as k·π cubic metres: enter k (a fraction such as 7/15 is fine, or a decimal to 4 places; type any whole part without commas).`,
-  answer: [r, s, k],
+  prompt: `The foundry spins the flat region between the line y = ${line} and the curve y = x² (in metres) about the x-axis to make a thrust collar. The volume of the collar is k·π cubic metres: enter k (a fraction such as 7/15 is fine, or a decimal to 4 places; type any whole part without commas).`,
+  answer: [k],
   hints: ['Set the line equal to the curve and move every term to one side: the quadratic factorises. Between the two meeting points the line is above the curve.', 'Both edges are above the x-axis there, so a slice is a washer with outer radius R = the line and inner radius r = x². Expand the square of the line before you integrate.'],
   solution: `Setting x² = ${line} gives ${poly([1, -S, Pq], 'x')} = 0, which is ${facs(1, r, s, 'x')} = 0, so the line meets the curve at x = ${n(r)} and x = ${n(s)}. Between them the line is on top, so the outer radius is R = ${line} and the inner radius is r = x². Each washer has area π(${expand}). An antiderivative of ${expand} is ${Fx}. At x = ${n(s)} it is ${Fs} and at x = ${n(r)} it is ${Fr}, so k = ${Fs} − ${pf(Fr)} = ${ks}.`,
   guidance: [

@@ -52,6 +52,14 @@ const eigen = M => {
   const root = Math.sqrt(Math.max(0, disc));
   return [tidy((tr - root) / 2), tidy((tr + root) / 2)];
 };
+/* Trace and determinant by their definitions, and the eigenvalues as the roots of det(M − λI) = 0 found by a search in
+   steps of a quarter, not by the quadratic formula. There must be exactly two roots; they must add up to the trace and
+   multiply to the determinant. Returns [trace, det, smaller, larger]. */
+const traceDetRoots = M => {
+  const tr = M[0][0] + M[1][1], det = M[0][0] * M[1][1] - M[0][1] * M[1][0], hits = [];
+  for (let q = -400; q <= 400; q++) { const l = q / 4; if (near((M[0][0] - l) * (M[1][1] - l) - M[0][1] * M[1][0], 0)) hits.push(l); }
+  return hits.length === 2 && near(hits[0] + hits[1], tr) && near(hits[0] * hits[1], det) ? [tr, det, hits[0], hits[1]] : [NaN, NaN, NaN, NaN];
+};
 /* The x that makes (x, y) an eigenvector of M for lam: searched in steps of a quarter, and it must be the only one. */
 const eigenX = (M, lam, y) => {
   const hits = [];
@@ -90,16 +98,19 @@ Object.assign(window.ORACLE, {
     return ok ? [r11, r12, r22, tidy(x1), tidy(x2)] : [NaN, NaN, NaN, NaN, NaN];
   },
 
-  /* Two sites: tomorrow's A = a × A, tomorrow's B = o × A + d × B. Eigenvalues from the characteristic equation. */
-  q23b: p => eigen([[p.a, 0], [p.o, p.d]]),
+  /* Two sites: tomorrow's P = a × P + b × Q, tomorrow's Q = c × P + d × Q, the matrix row by row in p.m. */
+  q23b: p => traceDetRoots(flat(p.m)),
   /* Photo filter: Av by the matrix, λ as (v·Av)/(v·v), checked entry by entry and against the characteristic equation. */
   q23c: p => {
     const M = flat(p.m), w = apply(M, p.v), lam = dot(p.v, w) / dot(p.v, p.v);
     const ok = near(w[0], lam * p.v[0]) && near(w[1], lam * p.v[1]) && eigen(M).some(e => near(e, lam));
     return ok ? [w[0], w[1], tidy(lam)] : [NaN, NaN, NaN];
   },
-  /* Gear maps: the full product AB (B acts first), then its characteristic equation. */
-  q23d: p => eigen(times(p.A, p.B)),
+  /* Gear maps: the full product AB (B acts first); its determinant must equal det A × det B. */
+  q23d: p => {
+    const out = traceDetRoots(times(p.A, p.B)), d = M => M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    return near(out[1], d(p.A) * d(p.B)) ? out : [NaN, NaN, NaN, NaN];
+  },
 
   /* Rolling mill: search for the x that makes (x, y) an eigenvector. */
   q24b: p => [eigenX(flat(p.m), p.lam, p.y), p.y],
@@ -127,9 +138,14 @@ Object.assign(window.ORACLE, {
     const x = power(N, p.steps, x0).map(t => t / det ** p.steps);
     return x.map(tidy);
   },
-  /* Servers: apply A to the load hour by hour. */
-  q25c: p => power(flat(p.m), p.steps, p.x0),
-  /* Dynamics Lab: eigenvector (x, 1) by search, then apply A cycle by cycle. */
-  q25d: p => { const M = flat(p.m); return [eigenX(M, p.m[3], 1), ...power(M, p.steps, p.x0)]; },
+  /* Servers: the eigenvalue of each given eigenvector, (1, 1) then (1, −1), read from A times it (both entries must
+     agree, and it must be a root found by traceDetRoots); then apply A to the load hour by hour. */
+  q25c: p => {
+    const M = flat(p.m), roots = traceDetRoots(M).slice(2);
+    const lams = [[1, 1], [1, -1]].map(v => { const w = apply(M, v), l = w[0] / v[0]; return near(w[1], l * v[1]) && roots.some(r => near(r, l)) ? l : NaN; });
+    return [...lams, ...power(M, p.steps, p.x0)];
+  },
+  /* Dynamics Lab: trace, determinant and eigenvalues as above, then apply A to the start cycle by cycle. */
+  q25d: p => { const M = flat(p.m); return [...traceDetRoots(M), ...power(M, p.steps, p.x0)]; },
 });
 })();

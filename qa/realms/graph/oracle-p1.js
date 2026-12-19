@@ -39,11 +39,12 @@ Object.assign(window.ORACLE, {
     for (const e of p.E) { links++; if (e[0] === p.k || e[1] === p.k) near++; }
     return [links, near];
   },
-  /* q01c (k is the relay mast, c the cable price, j the lamp price): cables = pairs, lamps = pairs touching k. */
+  /* q01c (k is the relay mast): cables = pairs, lamps = pairs touching k, repeaters = masts neither k nor joined to k. */
   q01c: p => {
     let cables = 0, lamps = 0;
     for (const e of p.E) { cables++; if (e[0] === p.k || e[1] === p.k) lamps++; }
-    return [cables, cables * p.c, lamps * p.j];
+    let rep = 0; for (let x = 1; x <= p.V; x++) if (x !== p.k && !p.E.some(e => (e[0] === x && e[1] === p.k) || (e[1] === x && e[0] === p.k))) rep++;
+    return [cables, lamps, rep];
   },
   /* q01d (k is a dome number): edges, neighbours of k, and the domes left over, by checking each dome in turn. */
   q01d: p => {
@@ -58,12 +59,12 @@ Object.assign(window.ORACLE, {
     let n = 0; while (2 * n < sum) n++;
     return [sum, n];
   },
-  /* q02c (c is the price of a door): each tunnel has two doors; the last dome takes what the others leave. */
+  /* q02c: each tunnel has two doors; the last dome takes what the others leave; tunnels not at it are the rest. */
   q02c: p => {
     let total = 0; for (let t = 0; t < p.m; t++) total += 2;
     let fitted = 0; for (const x of p.d) fitted += x;
     const last = total - fitted;
-    return [total, last, last * p.c];
+    return [total, last, p.m - last];
   },
   /* q02d: each of the m tunnels adds 2 to the sum; search for the twin degree t that makes the sum fit. */
   q02d: p => {
@@ -79,11 +80,12 @@ Object.assign(window.ORACLE, {
     let atPost = 0; for (let b = 1; b <= p.k; b++) if (b !== 1) atPost++;
     return [full, atPost, full - ring.size];
   },
-  /* q03c (k stations, c the price of one road): pairs for the full network, distinct ring edges for the ring. */
+  /* q03c (k stations): pairs for the full network, distinct ring edges for the ring, pairs of k + 1 stations. */
   q03c: p => {
     let full = 0; for (let a = 1; a <= p.k; a++) for (let b = a + 1; b <= p.k; b++) full++;
     const ring = new Set(); for (let i = 1; i <= p.k; i++) { const j = i % p.k + 1; ring.add(Math.min(i, j) + '-' + Math.max(i, j)); }
-    return [full, ring.size, (full - ring.size) * p.c];
+    let more = 0; for (let a = 1; a <= p.k + 1; a++) for (let b = a + 1; b <= p.k + 1; b++) more++;
+    return [full, ring.size, more];
   },
   /* q03d (k domes, every one of degree r): sum by adding, tunnels by search (2n = sum), complete graph by pairs. */
   q03d: p => {
@@ -98,11 +100,11 @@ Object.assign(window.ORACLE, {
     for (let a = 1; a <= p.V; a++) for (let b = a + 1; b <= p.V; b++) { if (M[a][b] && b <= p.j) sub++; if (!M[a][b]) comp++; }
     return [sub, comp, p.V - 1 - degreeOf(M, p.V, p.k)];
   },
-  /* q04c (k is a dome number, c the price of one tunnel): the missing pairs are the new tunnels. */
+  /* q04c (k is a dome number): the missing pairs are the new tunnels. */
   q04c: p => {
     const M = matrix(p.V, p.E); let missing = 0, atK = 0;
     for (let a = 1; a <= p.V; a++) for (let b = a + 1; b <= p.V; b++) if (!M[a][b]) { missing++; if (a === p.k || b === p.k) atK++; }
-    return [missing, missing * p.c, atK];
+    return [missing, atK];
   },
   /* q04d (r ring domes plus a hub numbered r + 1): build the graph, then scan the complement. */
   q04d: p => {

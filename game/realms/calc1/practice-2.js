@@ -146,13 +146,13 @@ mk({ id: 'q07c', parent: 'q07', kind: 'applied',
 mk({ id: 'q07d', parent: 'q07', kind: 'challenge', uses: 'q05',
  title: 'Patching the mixing valve rule',
  brief: 'The mixing valve’s first control rule breaks down at the switch setting, and the second rule needs a constant that meets it there.',
- labels: ['left-hand limit', 'k'], tolerance: 0.01 },
+ labels: ['k'], tolerance: 0.01 },
  [['h'], ['left-hand limit'], ['k']], {
  canonical: { c: 5, e: 3, m: 3 },
  draw: R => { let p; do { const c = R.int(2, 6); p = { c, e: R.except(-5, 9, [0, -c]), m: R.int(2, 6) }; } while (p.c + p.e - p.m * p.c === 0); return p; },
  build: ({ c, e, m }) => { const top = quad('x', e - c, -c * e), L = c + e, K = L - m * c, fac = `x ${cst(e)}`; return {
-  prompt: `A mixing valve at Flow Control switches control rules at the setting x = ${n(c)}. Its output is V(x) = (${top}) ÷ (x − ${n(c)}) for x < ${n(c)} and V(x) = ${n(m)}x + k for x ≥ ${n(c)}, where k is a constant. The first rule gives 0 ÷ 0 at x = ${n(c)}. Enter the limit of V(x) as x approaches ${n(c)} from the left, then the value of k that makes V continuous at x = ${n(c)}.`,
-  answer: [L, K],
+  prompt: `A mixing valve at Flow Control switches control rules at the setting x = ${n(c)}. Its output is V(x) = (${top}) ÷ (x − ${n(c)}) for x < ${n(c)} and V(x) = ${n(m)}x + k for x ≥ ${n(c)}, where k is a constant. Enter the value of k that makes V continuous at x = ${n(c)}.`,
+  answer: [K],
   hints: [`The top of the first rule is 0 at x = ${n(c)}, so x − ${n(c)} is one of its factors. Factor, cancel, and substitute.`, `At x = ${n(c)} the second rule gives ${n(m)} × ${n(c)} + k. Set that equal to the limit from the left and solve for k, keeping its sign.`],
   solution: `${top} = (x − ${n(c)})(${fac}), so for x < ${n(c)} the output is V(x) = ${fac}, which approaches ${n(c)} ${cst(e)} = ${n(L)}. At x = ${n(c)} the second rule gives ${n(m)} × ${n(c)} + k = ${n(m * c)} + k. Continuity needs ${n(m * c)} + k = ${n(L)}, so k = ${n(L)} − ${n(m * c)} = ${n(K)}.`,
   guidance: [
@@ -354,7 +354,7 @@ mk({ id: 'q10d', parent: 'q10', kind: 'challenge',
  build: p => { const { k, c, d, w } = p, f = f10d(p), a = -k - 1, b = -k, s = halve(f, a, b, 3), fa = f(a), fb = f(b), inv = W10[w];
   let N = 0; while (2 ** N <= inv) N++;
   const say = st => `f(${n(st.m)}) is about ${n(r2(st.v))}, which is ${sign(st.v)}, so keep ${n(st.lo)} to ${n(st.hi)}`; return {
-  prompt: `The coolant mixer at Flow Control is balanced at the temperature x °C where f(x) = x³ ${trm(c, 'x')} + ${n(d)} is 0. f is continuous, f(${n(a)}) is negative and f(${n(b)}) is positive, so the balance temperature lies between ${n(a)} and ${n(b)}. Halve that interval three times, keeping the half where f changes sign, and enter the left end and the right end of the final interval. Then enter how many halvings in all, starting from the interval of length 1, would trap the temperature in an interval shorter than ${n(w)} °C.`,
+  prompt: `The coolant mixer at Flow Control is balanced at the temperature x °C where f(x) = x³ ${trm(c, 'x')} + ${n(d)} is 0. The balance temperature lies somewhere between ${n(a)} and ${n(b)}. Trap it in an interval 0.125 °C long whose ends are multiples of 0.125, and enter the left end and the right end of that interval. Then enter how many halvings of the interval from ${n(a)} to ${n(b)} it takes to trap the temperature in an interval shorter than ${n(w)} °C.`,
   answer: [s[2].lo, s[2].hi, N],
   hints: [`The ends are negative, but the method is the same: the midpoint of ${n(a)} and ${n(b)} is their sum divided by 2. Cube a negative number carefully: the result is negative.`, 'Each halving halves the length, so after n halvings the interval is 1 ÷ 2ⁿ long.'],
   solution: `f(${n(a)}) = ${n(fa)} and f(${n(b)}) = ${n(fb)}, so by the Intermediate Value Theorem f is 0 somewhere between ${n(a)} and ${n(b)}. ${say(s[0])}. ${say(s[1])}. ${say(s[2])}. The balance temperature lies between ${n(s[2].lo)} and ${n(s[2].hi)} °C. After n halvings the interval is 1 ÷ 2ⁿ long, which is shorter than ${n(w)} exactly when 2ⁿ is greater than 1 ÷ ${n(w)} = ${n(inv)}. 2${sup(N - 1)} = ${n(2 ** (N - 1))} is not, and 2${sup(N)} = ${n(2 ** N)} is, so ${n(N)} halvings are needed.`,

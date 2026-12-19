@@ -28,10 +28,10 @@ Object.assign(window.ORACLE, {
     const disp = p.v * p.T, stop = p.x0 + disp;
     return [disp, stop, Math.abs(p.x1 - p.x0) + Math.abs(stop - p.x1)];
   },
-  /* q06d: east and north parts separately, then the size of the average velocity. */
+  /* q06d: size of the displacement from its east and north parts, then the size of the average velocity. */
   q06d: p => {
     const e = p.x1 - p.x0, n = p.y1 - p.y0;
-    return [e, n, Math.hypot(e / p.T, n / p.T)];
+    return [Math.hypot(e, n), Math.hypot(e / p.T, n / p.T)];
   },
   /* q07b: x(t) = d + b t² − a t³ (a, b, d from the prompt); velocity by numerical slope; speed is its size. */
   q07b: p => {

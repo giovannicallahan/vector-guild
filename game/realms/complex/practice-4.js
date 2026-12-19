@@ -101,7 +101,7 @@ mk({
  canonical: { P: 2, S: -1, x0: 1, y0: 2 },
  draw: R => tries(() => ({ P: R.nz(-3, 3), S: R.nz(-3, 3), x0: R.int(-3, 3), y0: R.int(-3, 3) }), q => q.x0 !== 0 || q.y0 !== 0, { P: 2, S: -1, x0: 1, y0: 2 }),
  build: ({ P, S, x0, y0 }) => { const r = -3 * P, q = -3 * S, ux = 3 * P * x0 * x0 + 2 * q * x0 * y0 + r * y0 * y0, uy = q * x0 * x0 + 2 * r * x0 * y0 + 3 * S * y0 * y0, z0 = C([x0, y0]); return {
-  prompt: `The tank wall’s pressure model is the cubic u(x, y) = ${T([[P, 'x³'], [1, 'qx²y'], [1, 'rxy²'], [S, 'y³']])}, where q and r are constants, and u must be harmonic. Suppose u is also the real part of an analytic function f = u + iv. For such an f, f′ = ∂u/∂x + i ∂v/∂x, and the second Cauchy–Riemann equation says ∂v/∂x = −∂u/∂y. Enter r, then q, then the real part and the imaginary part of f′(z₀) at z₀ = ${z0}.`,
+  prompt: `The tank wall’s pressure model is the cubic u(x, y) = ${T([[P, 'x³'], [1, 'qx²y'], [1, 'rxy²'], [S, 'y³']])}, where q and r are constants, and u must be harmonic. Suppose u is also the real part of an analytic function f = u + iv. Enter r, then q, then the real part and the imaginary part of f′(z₀) at z₀ = ${z0}.`,
   answer: [r, q, ux, -uy],
   hints: ['The Laplacian of this cubic has the form (something)x + (something)y. It must be 0 at every point, so each of the two “somethings” must be 0 on its own: that gives one equation for r and one for q.',
    'With q and r found, differentiate u once in x and once in y as formulas, put in x and y from z₀ = x + iy, and use ∂v/∂x = −∂u/∂y for the imaginary part.'],
@@ -172,7 +172,7 @@ mk({
   fp = [3 * p * x0 * x0 + k * y0 * y0 + 2 * g * x0, 2 * m * x0 * y0 + 2 * g * y0],
   f = [p * x0 * x0 * x0 + k * x0 * y0 * y0 + g * x0 * x0 - g * y0 * y0, m * x0 * x0 * y0 - p * y0 * y0 * y0 + 2 * g * x0 * y0],
   w = [x0 - c0, y0], prod = cm(fp, w), h = ca(prod, f), fac = `(z ${c0 < 0 ? '+' : '−'} ${n(Math.abs(c0))})`; return {
-  prompt: `The flow round a fin is f = u + iv with u(x, y) = ${T([[p, 'x³'], [1, 'kxy²'], [g, 'x²'], [-g, 'y²']])} and v(x, y) = ${T([[1, 'mx²y'], [-p, 'y³'], [2 * g, 'xy']])}, where k and m are constants that make u harmonic and make u and v satisfy the Cauchy–Riemann equations. A control surface multiplies the flow by a factor: h(z) = f(z)${fac}. Enter k, then m, then the real part and the imaginary part of h′(z₀) at z₀ = ${z0}. Use f′ = ∂u/∂x + i ∂v/∂x and the product rule.`,
+  prompt: `The flow round a fin is f = u + iv with u(x, y) = ${T([[p, 'x³'], [1, 'kxy²'], [g, 'x²'], [-g, 'y²']])} and v(x, y) = ${T([[1, 'mx²y'], [-p, 'y³'], [2 * g, 'xy']])}, where k and m are constants that make u harmonic and make u and v satisfy the Cauchy–Riemann equations. A control surface multiplies the flow by a factor: h(z) = f(z)${fac}. Enter k, then m, then the real part and the imaginary part of h′(z₀) at z₀ = ${z0}.`,
   answer: [k, m, h[0], h[1]],
   hints: ['u is harmonic when ∂²u/∂x² + ∂²u/∂y² = 0 at every point; fix k with that. Then u and v satisfy the Cauchy–Riemann equations when ∂u/∂x = ∂v/∂y and ∂u/∂y = −∂v/∂x at every point; fix m with the first of them.',
    'The product rule (fg)′ = f′g + fg′ works for complex functions. Here g(z) = z minus a constant, so g′ = 1 and h′(z₀) = f′(z₀) × g(z₀) + f(z₀). Find f(z₀) = u + iv and f′(z₀) = ∂u/∂x + i ∂v/∂x at the point, and multiply the complex numbers with i² = −1.'],
@@ -248,7 +248,7 @@ mk({
  canonical: { ar: -3, ai: 1, br: 1, bi: 4, p: 2 },
  draw: R => tries(() => ({ ar: R.int(-4, 4), ai: R.int(-4, 4), br: R.int(-4, 4), bi: R.int(-4, 4), p: R.pick([-3, -2, 2, 3]) }), q => q.ar !== q.br || q.ai !== q.bi, { ar: -3, ai: 1, br: 1, bi: 4, p: 2 }),
  build: ({ ar, ai, br, bi, p }) => { const A = [ar, ai], B = [br, bi], z1 = intZ(A, B), z2 = intZbar(A, B), tot = [z1.v[0] + p * z2.v[0], z1.v[1] + p * z2.v[1]], pz = p < 0 ? `z − ${n(-p)}z̄` : `z + ${n(p)}z̄`; return {
-  prompt: `A control line along a straight stretch of the ring road carries a mixed field f(z) = ${pz}, where z̄ is the conjugate of z. The stretch runs from A = ${C(A)} to B = ${C(B)}. Parametrise it as γ(t) = A + t(B − A) for t from 0 to 1. Enter the real part, then the imaginary part, of ∫_γ f(z) dz. If a part ends in a half, type it as a decimal such as 2.5.`,
+  prompt: `A control line along a straight stretch of the ring road carries a mixed field f(z) = ${pz}, where z̄ is the conjugate of z. The stretch runs from A = ${C(A)} to B = ${C(B)}. Enter the real part, then the imaginary part, of ∫_γ f(z) dz. If a part ends in a half, type it as a decimal such as 2.5.`,
   answer: [tot[0], tot[1]],
   hints: ['An integral of a sum is the sum of the integrals, and a constant factor comes outside: ∫_γ (z + p z̄) dz = ∫_γ z dz + p ∫_γ z̄ dz. On the segment, γ(t) = A + tD with D = B − A and γ′(t) = D.',
    'For z, the integrand is (A + tD)D = AD + tD², so the integral is AD + D² ÷ 2. For z̄ it is (Ā + tD̄)D = ĀD + t|D|², so the integral is ĀD + |D|² ÷ 2. Work the complex products with i² = −1.'],
@@ -314,7 +314,7 @@ mk({
  canonical: { ar: 1, ai: -1, br: -1, bi: 2, p: 2 },
  draw: R => tries(() => ({ ar: R.int(-2, 2), ai: R.int(-2, 2), br: R.int(-2, 2), bi: R.int(-2, 2), p: R.pick([-4, -2, 2, 4]) }), q => q.ar !== q.br || q.ai !== q.bi, { ar: 1, ai: -1, br: -1, bi: 2, p: 2 }),
  build: ({ ar, ai, br, bi, p }) => { const a = [ar, ai], b = [br, bi], pa = cp(a, 4), pb = cp(b, 4), df = cs(pb, pa), zb = intZbar(a, b), tot = [df[0] + p * zb.v[0], df[1] + p * zb.v[1]], pz = p < 0 ? `4z³ − ${n(-p)}z̄` : `4z³ + ${n(p)}z̄`; return {
-  prompt: `A cable runs along the straight segment from a = ${C(a)} to b = ${C(b)}, parametrised as γ(t) = a + t(b − a) for t from 0 to 1. The field along it is f(z) = ${pz}, where z̄ is the conjugate of z. Enter the real part, then the imaginary part, of ∫_γ f(z) dz.`,
+  prompt: `A cable runs along the straight segment from a = ${C(a)} to b = ${C(b)}. The field along it is f(z) = ${pz}, where z̄ is the conjugate of z. Enter the real part, then the imaginary part, of ∫_γ f(z) dz.`,
   answer: [tot[0], tot[1]],
   hints: ['Split the integral: ∫_γ (4z³ + p z̄) dz = ∫_γ 4z³ dz + p ∫_γ z̄ dz. The first part has an antiderivative, so only the end points matter. The second has none, so it needs the parametrisation γ(t) = a + tD with D = b − a and γ′(t) = D.',
    'Use ∫_γ 4z³ dz = b⁴ − a⁴. For z̄, the integrand is (ā + tD̄)D = āD + t|D|², so ∫_γ z̄ dz = āD + |D|² ÷ 2. Work the powers and products with i² = −1.'],

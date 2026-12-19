@@ -24,11 +24,11 @@ Object.assign(window.ORACLE, {
     const x = t => p.a * Math.cos(t) - p.b * Math.sin(t);
     return [tidy(D(x, Math.PI)), r2(D(x, Math.PI / 3))];
   },
-  /* x(t) = a cos t + b sin t: velocity at pi/3 by differences, then the room left under the speed limit L. */
+  /* x(t) = a cos t + b sin t: velocity at pi/3 by differences, then the acceleration by a central second difference. */
   q21c: p => {
-    const x = t => p.a * Math.cos(t) + p.b * Math.sin(t);
-    const v = D(x, Math.PI / 3);
-    return [r2(v), r2(p.L - Math.abs(v))];
+    const x = t => p.a * Math.cos(t) + p.b * Math.sin(t), t0 = Math.PI / 3, h = 1e-4;
+    const v = D(x, t0), acc = (x(t0 + h) - 2 * x(t0) + x(t0 - h)) / (h * h);
+    return [r2(v), r2(acc)];
   },
   /* f(t) = a sin(kt) + b cos(mt): difference at 0 and pi/6. */
   q21d: p => {

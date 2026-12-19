@@ -35,11 +35,11 @@ Object.assign(window.ORACLE, {
     const second = []; for (let i = 0; i < p.v2; i++) second.push(p.k2);
     return [edgesOf(p.d1), edgesOf(second)];
   },
-  /* Total plugs = 2 × roads, so the last degree is what is missing; cost by repeated addition. */
+  /* Total plugs = 2 × roads, so the last degree is what is missing; then count the odd degrees one by one. */
   q37c: p => {
     let last = 0; while (sum(p.known) + last < 2 * p.e) last++;
-    let cost = 0; for (let i = 0; i < p.e; i++) cost += p.c;
-    return [last, cost];
+    let odd = 0; for (const d of p.known.concat([last])) if (d % 2 === 1) odd++;
+    return [last, odd];
   },
   /* North works: roads from the plugs by group. South works: roads follow from the draw (4x + y + 3t plugs); search for
      the number of degree-3 junctions that makes the plugs equal twice those roads. */
@@ -55,13 +55,11 @@ Object.assign(window.ORACLE, {
     let out = p.F; for (let kept = 0; kept < p.V - 1; kept++) out--;
     return [v, out];
   },
-  /* Roads kept = V − 1 (count them); the rest close. Salvage and maintenance by repeated addition. */
+  /* Roads kept = V − 1 (count them); the rest close. A forest of 2 trees on V2 junctions keeps V2 − 2 roads. */
   q38c: p => {
     let kept = 0; for (let i = 1; i < p.V; i++) kept++;
-    const close = p.E - kept;
-    let salvage = 0; for (let i = 0; i < close; i++) salvage += p.s;
-    let upkeep = 0; for (let i = 0; i < kept; i++) upkeep += p.u;
-    return [close, salvage, upkeep];
+    let kept2 = 0; for (let i = 2; i < p.V2; i++) kept2++;
+    return [p.E - kept, p.E2 - kept2];
   },
   /* Search for the number of leaves L so that the degree total equals twice the roads of a tree (junctions − 1). */
   q38d: p => {

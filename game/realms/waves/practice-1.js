@@ -170,14 +170,14 @@ const okQ02d = ({ T, k }) => { const w = TAU / T, m = k / (w * w); return clear(
 mk({
  id: 'q02d', parent: 'q02', kind: 'challenge', uses: 'q01', title: 'The worn label',
  brief: 'The mass label on a seismometer pod has worn away, but the spring is rated and the bobs can be counted.',
- labels: ['frequency (Hz)', 'angular frequency ω (rad/s)', 'mass (kg)'], tolerance: 0.005,
+ labels: ['frequency (Hz)', 'mass (kg)'], tolerance: 0.005,
  gl: [['frequency (Hz)'], ['angular frequency ω (rad/s)'], ['mass (kg)']]
 }, {
  canonical: { N: 15, T: 0.8, k: 200 },
  draw: R => retry(() => ({ N: R.int(5, 30), T: R.pick(TIMED), k: 10 * R.int(2, 40) }), okQ02d, { N: 15, T: 0.8, k: 200 }),
  build: ({ N, T, k }) => { const t = tid(N * T), f = tid(1 / T), w = TAU * f, m = k / (w * w); return {
-  prompt: `A seismometer pod hangs on a spring of spring constant k = ${n(k)} N/m, and the label with its mass has worn away. Mira times it: ${n(N)} full bobs take ${n(t)} s. Enter the frequency in hertz. Then enter ω = 2πf in radians per second, and the mass in kg, both to 2 decimal places. Squaring ω = √(k/m) gives m = k ÷ ω²; use the unrounded ω for it.`,
-  answer: [f, rd(w, 2), rd(m, 2)],
+  prompt: `A seismometer pod hangs on a spring of spring constant k = ${n(k)} N/m, and the label with its mass has worn away. Mira times it: ${n(N)} full bobs take ${n(t)} s. Enter the frequency in hertz, then the mass of the pod in kg to 2 decimal places (do not round until the end).`,
+  answer: [f, rd(m, 2)],
   hints: ['The period is the total time divided by the number of bobs, and the frequency is 1 divided by the period.', 'ω = 2πf. Square both sides of ω = √(k/m) to get ω² = k/m, then solve for the mass: m = k ÷ ω².'],
   solution: `Each bob takes ${n(t)} ÷ ${n(N)} = ${n(T)} s, so f = 1 ÷ ${n(T)} = ${n(f)} Hz. Then ω = 2πf = 2π × ${n(f)} ${eq(w, 2)} ${fx(w, 2)} rad/s, and m = k ÷ ω² = ${n(k)} ÷ ${r4(w * w)} ${eq(m, 2)} ${fx(m, 2)} kg.`,
   guidance: [
@@ -318,7 +318,7 @@ mk({
  canonical: { m: 1, w: 4, A: 0.2, ph: 0.5, t: 0.6 },
  draw: R => retry(() => ({ m: R.int(1, 8) / 2, w: R.int(2, 10), A: R.int(5, 40) / 100, ph: R.int(1, 15) / 10, t: R.int(1, 20) / 10 }), okQ04d, { m: 1, w: 4, A: 0.2, ph: 0.5, t: 0.6 }),
  build: ({ m, w, A, ph, t }) => { const k = tid(m * w * w), E = 0.5 * k * A * A, ang = tid(w * t + ph), s = Math.sin(ang), v = -A * w * s, KE = 0.5 * m * v * v; return {
-  prompt: `A ${n(m)} kg pod on a spring at the Quake Station moves as x(t) = ${n(A)} cos(${n(w)}t + ${n(ph)}) metres, with t in seconds and the angle in radians, and there is no friction. Enter the spring constant k in N/m, using k = mω², where ω is the number multiplying t. Then enter the total energy ½kA² in joules, then the kinetic energy ½mv² at t = ${n(t)} s in joules, both to 3 decimal places. The velocity is v = −Aω sin(ωt + φ).`,
+  prompt: `A ${n(m)} kg pod on a spring at the Quake Station moves as x(t) = ${n(A)} cos(${n(w)}t + ${n(ph)}) metres, with t in seconds and the angle in radians, and there is no friction. Enter the spring constant k in N/m. Then enter the total energy ½kA² in joules, then the kinetic energy ½mv² at t = ${n(t)} s in joules, both to 3 decimal places. The velocity is v = −Aω sin(ωt + φ).`,
   answer: [k, rd(E, 3), rd(KE, 3)],
   hints: ['In x(t) = A cos(ωt + φ) the number multiplying t is ω. For a mass on a spring ω² = k/m, so k = mω².', 'The total energy is ½kA². For the kinetic energy put t into the angle, find the velocity from −Aω sin of the angle, and take ½mv²; squaring removes the sign of v.'],
   solution: `Here ω = ${n(w)} rad/s, so k = mω² = ${n(m)} × ${n(w * w)} = ${n(k)} N/m. The total energy is ½kA² = ½ × ${n(k)} × ${n(tid(A * A))} ${eq(E, 3)} ${fx(E, 3)} J. At t = ${n(t)} s the angle is ${n(w)} × ${n(t)} + ${n(ph)} = ${n(ang)} rad, where sin ≈ ${fx(s, 4)}, so v ≈ −${n(A)} × ${n(w)} × ${fp(s, 4)} ≈ ${fx(v, 4)} m/s and the kinetic energy is ½ × ${n(m)} × v² ≈ ${fx(KE, 3)} J.`,

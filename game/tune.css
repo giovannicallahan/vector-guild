@@ -1,0 +1,86 @@
+/* Tune it (game/tune.js): the scored dial challenge. Linked by tune.js itself the first time it mounts. */
+.vgt{--vgt-ink:#f2f6e6;--vgt-soft:#b4c8c3;--vgt-lime:#d4f36a;--vgt-cyan:#66e3d6;--vgt-amber:#ffbf5e;--vgt-knob:200px;position:relative;margin:14px 0;padding:16px 16px 12px;border:2px solid transparent;border-radius:20px;background:linear-gradient(160deg,#10262e,#151d33) padding-box,linear-gradient(120deg,var(--vgt-cyan),var(--vgt-lime) 55%,var(--vgt-amber)) border-box;color:var(--vgt-ink);box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:left}
+.vgt *{box-sizing:border-box}
+.vgt-compact{--vgt-knob:176px;margin:10px 0;padding:12px 12px 8px;border-radius:16px}
+.vgt-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.vgt-tag{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 8px;border-radius:999px;background:#d4f36a;color:#10232b;font:800 14px/1.2 'Space Grotesk','Instrument Sans',sans-serif;letter-spacing:.02em}
+.vgt-tag-icon{width:16px;height:16px;border-radius:50%;border:2.5px solid #10232b;position:relative}
+.vgt-tag-icon::after{content:'';position:absolute;left:50%;top:1px;width:2.5px;height:5px;margin-left:-1.25px;border-radius:2px;background:#10232b}
+.vgt-tries{font:700 13px/1.2 'Instrument Sans',sans-serif;color:var(--vgt-soft)}
+.vgt-goal{margin:4px 0 12px;font:600 19px/1.35 'Space Grotesk','Instrument Sans',sans-serif;color:var(--vgt-ink)}
+.vgt-compact .vgt-goal{font-size:17px;margin-bottom:8px}
+.vgt-target{display:inline-block}
+.vgt-label{color:var(--vgt-cyan)}
+.vgt-goal-num{display:inline-block;font-size:1.45em;font-weight:800;color:var(--vgt-amber);text-shadow:0 0 18px rgba(255,191,94,.45);white-space:nowrap}
+.vgt-play{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center}
+.vgt-stage{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.vgt-controls{flex:1 1 250px;max-width:340px;min-width:0;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:12px}
+.vgt-pic{margin:0}
+.vgt-pic svg{display:block;width:100%;max-width:420px;height:auto;border-radius:12px;box-shadow:inset 0 0 0 1px #2b4950}
+.vgt-pic figcaption{margin-top:6px;font-size:14px;line-height:1.45;color:var(--vgt-soft)}
+.vgt-setup{margin:0;padding:10px 12px;border:1px solid rgba(140,221,212,.35);border-radius:10px;background:rgba(140,221,212,.08);font-size:15px;line-height:1.5;color:#dde9e2}
+.vgt-setup:empty{display:none}
+.vgt-compact .vgt-setup{font-size:14px;padding:8px 10px}
+.vgt-meter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:12px;border-radius:12px;background:#0d1d24;box-shadow:inset 0 0 0 1px #2b4950}
+.vgt-meter-name{font:700 13px/1.2 'Instrument Sans',sans-serif;color:var(--vgt-soft)}
+.vgt-heat{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.vgt-heat i{display:block;height:20px;border-radius:7px;background:#20363e;transition:background-color .18s,box-shadow .18s}
+.vgt-heat i.on[data-heat="0"]{background:#5aa9ff}.vgt-heat i.on[data-heat="1"]{background:#66e3d6}.vgt-heat i.on[data-heat="2"]{background:#d4f36a}.vgt-heat i.on[data-heat="3"]{background:#ffbf5e}.vgt-heat i.on[data-heat="4"]{background:#ff7a59;box-shadow:0 0 14px rgba(255,122,89,.6)}
+.vgt-heat-word{grid-column:2;grid-row:1;font:800 17px/1.2 'Space Grotesk','Instrument Sans',sans-serif;color:#8fc3ff}
+.vgt-meter[data-level="1"] .vgt-heat-word{color:var(--vgt-cyan)}.vgt-meter[data-level="2"] .vgt-heat-word{color:var(--vgt-lime)}.vgt-meter[data-level="3"] .vgt-heat-word{color:var(--vgt-amber)}.vgt-meter[data-level="4"] .vgt-heat-word{color:#ff8c6e}
+.vgt-dial{width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+.vgt-step{flex:none;width:52px;height:52px;display:grid;place-items:center;padding:0;border:2px solid #3f6a73;border-radius:50%;background:#1b3740;color:var(--vgt-lime);font:800 30px/1 'Space Grotesk','Instrument Sans',sans-serif;cursor:pointer;touch-action:manipulation;transition:transform .1s,background-color .15s,border-color .15s}
+.vgt-step,.vgt-lock{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.vgt-step:hover{border-color:var(--vgt-lime);background:#21434d}
+.vgt-step:active{transform:scale(.92)}
+.vgt-knob{flex:0 1 var(--vgt-knob);min-width:150px;max-width:var(--vgt-knob);border-radius:50%;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.vgt-knob:active{cursor:grabbing}
+.vgt-step:focus-visible,.vgt-lock:focus-visible{outline:3px solid #8cddd4;outline-offset:3px}
+.vgt-knob:focus{outline:none}
+.vgt-knob:focus-visible{outline:3px solid #8cddd4;outline-offset:2px}
+.vgt-dial-svg{display:block;width:100%;height:auto;overflow:visible}
+.vgt-tick{stroke:#4a6a71;stroke-width:2;stroke-linecap:round}
+.vgt-tick-big{stroke:#a7c7c3;stroke-width:3}
+.vgt-track{fill:none;stroke:#1a3139;stroke-width:16;stroke-linecap:round}
+.vgt-fill{fill:none;stroke-width:16;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;filter:drop-shadow(0 0 5px rgba(212,243,106,.55));transition:stroke-dashoffset .18s ease-out}
+.vgt-rim{fill:none;stroke:rgba(255,255,255,.14);stroke-width:2}
+.vgt-rot{transform-box:view-box;transform-origin:100px 100px;transition:transform .2s cubic-bezier(.3,1.45,.5,1)}
+.vgt-needle{stroke:var(--vgt-lime);stroke-width:5;stroke-linecap:round}
+.vgt-thumb{fill:#f4f7e8;stroke:#0f2026;stroke-width:3;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+.vgt-thumb-dot{fill:var(--vgt-amber)}
+.vgt-num{fill:var(--vgt-ink);font:800 34px 'Space Grotesk','Instrument Sans',sans-serif}
+.vgt-cap{fill:#a9bfbb;font:700 12px 'Instrument Sans',sans-serif;letter-spacing:.08em}
+.vgt-burst{fill:none;stroke:var(--vgt-lime);stroke-width:6;opacity:0;transform-box:view-box;transform-origin:100px 100px}
+.vgt-spark{fill:var(--vgt-lime);opacity:0;transform-box:fill-box;transform-origin:center}
+.vgt-sparks g:nth-child(3n) .vgt-spark{fill:var(--vgt-amber)}
+.vgt-sparks g:nth-child(3n+1) .vgt-spark{fill:var(--vgt-cyan)}
+.vgt-lock{width:100%;max-width:300px;min-height:52px;padding:10px 26px;border:0;border-radius:14px;background:linear-gradient(135deg,#d4f36a,#66e3d6);color:#0c1e23;font:800 18px/1.2 'Space Grotesk','Instrument Sans',sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 6px 18px rgba(102,227,214,.32);transition:transform .1s,filter .15s}
+.vgt-lock:hover{filter:brightness(1.07)}
+.vgt-lock:active{transform:translateY(1px) scale(.98)}
+.vgt-step:disabled{cursor:default;opacity:.45;filter:saturate(.5);transform:none}
+.vgt-lock[aria-disabled="true"]{cursor:default;transform:none;filter:none}
+.vgt-won .vgt-lock{background:#d4f36a;box-shadow:0 0 0 3px rgba(212,243,106,.25),0 6px 18px rgba(212,243,106,.3)}
+.vgt-lost .vgt-lock{background:#2a3f45;color:#e8efe2;box-shadow:none}
+.vgt-feedback{min-height:24px;margin:12px 0 2px;font-size:16px;line-height:1.45;color:#dce8df}
+.vgt-feedback b{color:var(--vgt-lime)}
+/* Big moments: a miss shakes the dial; the right setting flashes and rings out; after the last miss the dial turns to the answer. */
+.vgt-miss .vgt-knob{animation:vgt-shake .42s ease-in-out}
+@keyframes vgt-shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.vgt-won{background:linear-gradient(160deg,#122d2a,#18233a) padding-box,linear-gradient(120deg,#fff3a8,var(--vgt-lime) 45%,var(--vgt-amber)) border-box;box-shadow:0 0 0 4px rgba(212,243,106,.16),0 12px 34px rgba(0,0,0,.4)}
+.vgt-won .vgt-burst{animation:vgt-burst .9s ease-out forwards}
+.vgt-won .vgt-spark{animation:vgt-spark .85s cubic-bezier(.15,.75,.3,1) forwards}
+.vgt-won .vgt-sparks g:nth-child(even) .vgt-spark{animation-delay:.06s}
+.vgt-won .vgt-thumb{fill:var(--vgt-lime)}
+.vgt-won .vgt-num{fill:var(--vgt-lime)}
+.vgt-won .vgt-goal-num{animation:vgt-pop .5s cubic-bezier(.3,1.6,.5,1)}
+.vgt-won .vgt-feedback{font-size:18px}
+.vgt-won .vgt-feedback b{font:800 20px 'Space Grotesk','Instrument Sans',sans-serif;color:var(--vgt-lime);display:inline-block;animation:vgt-pop .5s cubic-bezier(.3,1.6,.5,1)}
+.vgt-lost .vgt-rot{transition:transform .9s cubic-bezier(.25,1,.4,1)}
+.vgt-lost .vgt-fill{transition:stroke-dashoffset .9s cubic-bezier(.25,1,.4,1)}
+.vgt-lost .vgt-needle{stroke:var(--vgt-amber)}
+.vgt-lost .vgt-feedback b{color:var(--vgt-amber)}
+@keyframes vgt-burst{0%{opacity:.9;transform:scale(.55)}70%{opacity:.35}100%{opacity:0;transform:scale(1.25)}}
+@keyframes vgt-spark{0%{opacity:1;transform:translateY(-44px) scale(.5)}70%{opacity:1}100%{opacity:0;transform:translateY(-106px) scale(1)}}
+@keyframes vgt-pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@media (max-width:420px){.vgt{padding:14px 12px 10px}.vgt-goal{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.vgt *,.vgt{animation:none!important;transition:none!important}}

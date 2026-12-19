@@ -142,7 +142,7 @@ mk({
  build: ({ a, d, p, q, r }) => { const b = a - d, g = poly([[p, 2], [q, 1], [r, 0]]), g1 = poly([[2 * p, 1], [q, 0]]),
   ga = p * a * a + q * a + r, g1a = 2 * p * a + q, gb = p * b * b + q * b + r, top = g1a * d - ga, ra = top / (d * d), rb = gb / (d * d),
   den = `${rp(a, 2)}${b === 0 ? 'z' : `(${fac([b, 0])})`}`; return {
-  prompt: `A control-room filter has f(z) = g(z) ÷ (${den}), where g(z) = ${g} is not 0 at either pole. So f has a pole of order 2 at z = ${n(a)} and a simple pole at z = ${n(b)}. Enter the residue of f at z = ${n(a)}, then the residue of f at z = ${n(b)}. Both are whole numbers.`,
+  prompt: `A control-room filter has f(z) = g(z) ÷ (${den}), where g(z) = ${g}. Enter the residue of f at z = ${n(a)}, then the residue of f at z = ${n(b)}. Both are whole numbers.`,
   answer: [ra, rb],
   hints: ['Near the double pole a, write f(z) = G(z) ÷ (z − a)² with G(z) = g(z) ÷ (z − b), which is analytic at a. The residue is G′(a), and the quotient rule gives G′(z) = (g′(z)(z − b) − g(z)) ÷ (z − b)².', 'At the simple pole b, remove the factor (z − b) from the bottom and put z = b in what is left: the residue is g(b) ÷ (b − a)².'],
   solution: `Near z = ${n(a)}, f(z) = G(z) ÷ ${rp(a, 2)} with G(z) = g(z) ÷ (${fac([b, 0])}). By the quotient rule G′(z) = (g′(z)(${fac([b, 0])}) − g(z)) ÷ (${fac([b, 0])})². Here g′(z) = ${g1}, so g(${n(a)}) = ${n(ga)} and g′(${n(a)}) = ${n(g1a)}. The top of G′(${n(a)}) is ${n(g1a)} × ${par(d)} − ${par(ga)} = ${n(top)}, and the bottom is ${par(d)}² = ${n(d * d)}, so the residue at ${n(a)} is ${n(ra)}. At z = ${n(b)}, f(z) = (g(z) ÷ ${rp(a, 2)}) ÷ (${fac([b, 0])}), so the residue is g(${n(b)}) ÷ (${n(b)} − ${par(a)})² = ${n(gb)} ÷ ${n(d * d)} = ${n(rb)}.`,
@@ -232,7 +232,7 @@ mk({
   f = `${n(A)} ÷ (${fac(P[0])})${term(B, `(${fac(P[1])})`)} + (${dtop}) ÷ (${fac(P[2])})²`,
   where = i => `${cx(P[i])}, modulus ${n(M[i])}, ${ins[i] ? 'inside' : 'outside'}`,
   insideList = [0, 1, 2].filter(i => ins[i]).map(i => `${n(res[i])} at ${cx(P[i])}`).join(' and '); return {
-  prompt: `A cable follows a loop that goes ${turns(m)} round the circle |z| = ${n(R)}, so it winds ${n(Math.abs(m))} ${Math.abs(m) === 1 ? 'time' : 'times'} round every point inside the circle (the winding number is ${n(m)}, negative for clockwise), and each residue inside counts once for every turn, with its sign. The control room needs ∮ f(z) dz along this loop, where f(z) = ${f}. Enter the sum of the residues of f at the poles inside the circle, then the number k with ∮ f(z) dz = kπi.`,
+  prompt: `A cable follows a loop that goes ${turns(m)} round the circle |z| = ${n(R)}. The control room needs ∮ f(z) dz along this loop, where f(z) = ${f}. Enter the sum of the residues of f at the poles inside the circle, then the number k with ∮ f(z) dz = kπi.`,
   answer: [S, k],
   hints: ['For a loop with winding number m round every pole inside it, ∮ f(z) dz = 2πi × m × (sum of the residues at the poles inside). Poles outside add nothing. A pole is inside |z| = R when its modulus is less than R.', 'A term A ÷ (z − p) has residue A at p. A term (Dz + E) ÷ (z − p)² has residue D at p: write Dz + E = D(z − p) + (Dp + E) and keep the (z − p)⁻¹ part.'],
   solution: `The poles are at ${where(0)}; ${where(1)}; and ${where(2)}. The residues are ${n(A)} at ${cx(P[0])} and ${n(B)} at ${cx(P[1])}. At the double pole ${cx(P[2])}, writing ${dtop} = ${n(D)}(${fac(P[2])}) + a constant, the part with (z − p)⁻¹ has coefficient ${n(D)}, so the residue is ${n(D)}. The residues inside are ${insideList}, with sum ${n(S)}. With winding number ${n(m)}, ∮ f(z) dz = 2πi × ${par(m)} × ${par(S)} = ${kpi(k)}, so k = ${n(k)}.`,
@@ -300,7 +300,7 @@ mk({
  canonical: { a: 2, J1: 3, J2: 2 },
  draw: R => ({ a: R.int(1, 4), J1: R.int(1, 3), J2: R.int(1, 3) }),
  build: ({ a, J1, J2 }) => { const c1 = 2 * a * a * a * J1, c2 = 2 * a * J2, ai = imag(a), im1 = -J1 / 2, im2 = -J2 / 2; return {
-  prompt: `A sharper spectral line has a squared bottom. The control room needs I₁ = ∫ ${n(c1)} dx ÷ (x² + ${n(a * a)})² and I₂ = ∫ ${n(c2)}x² dx ÷ (x² + ${n(a * a)})², both from −∞ to ∞. Both integrands shrink like 1 ÷ |z|² or faster, so the large semicircle in the upper half-plane adds nothing in the limit. Each integral is a whole number times π. Enter k₁ with I₁ = k₁π, then k₂ with I₂ = k₂π.`,
+  prompt: `A sharper spectral line has a squared bottom. The control room needs I₁ = ∫ ${n(c1)} dx ÷ (x² + ${n(a * a)})² and I₂ = ∫ ${n(c2)}x² dx ÷ (x² + ${n(a * a)})², both from −∞ to ∞. Each integral is a whole number times π. Enter k₁ with I₁ = k₁π, then k₂ with I₂ = k₂π.`,
   answer: [J1, J2],
   hints: ['The integral is 2πi times the sum of the residues above the real line. Since x² + a² = (x − ai)(x + ai), the bottom (x² + a²)² has a pole of order 2 at ai, the only pole above the real line.', 'Write the integrand as g(z) ÷ (z − ai)² with g(z) = top ÷ (z + ai)². The residue at the pole of order 2 is g′(ai). Remember 1 ÷ i = −i.'],
   solution: `The only pole above the real line is z = ${ai}, of order 2. For I₁, g(z) = ${n(c1)} ÷ (z + ${ai})² and g′(z) = −${n(2 * c1)} ÷ (z + ${ai})³, so g′(${ai}) = −${n(2 * c1)} ÷ (${n(2 * a)}i)³ = ${n(c1)} ÷ (${n(4 * a * a * a)}i), since i³ = −i. Then I₁ = 2πi × ${n(c1)} ÷ (${n(4 * a * a * a)}i) = ${kp(c1)} ÷ ${n(2 * a * a * a)} = ${kp(J1)}. For I₂, g(z) = ${n(c2)}z² ÷ (z + ${ai})², and g′(${ai}) = −${n(c2)}i ÷ ${n(4 * a)}. Then I₂ = 2πi × (−${n(c2)}i ÷ ${n(4 * a)}) = ${kp(c2)} ÷ ${n(2 * a)} = ${kp(J2)}.`,
@@ -359,8 +359,8 @@ mk({
 
 mk({
  id: 'q39d', parent: 'q39', kind: 'challenge', title: 'Offset sensor, bigger numbers',
- brief: 'A rotor sensor has a much larger offset, so the root inside the unit circle sits very close to the centre.',
- labels: ['√(a² − b²)', 'modulus of the root inside', 'k'], tolerance: 0.005,
+ brief: 'A rotor sensor has a much larger offset, and the lab needs the exact value of its averaging integral.',
+ labels: ['k'], tolerance: 0.005,
  gl: [['√(a² − b²)'], ['modulus of the root inside'], ['k']]
 }, {
  /* a² − b² = s² from BIG, c = ks ÷ 2 whole. Roots of bz² + 2az + b are (−a ± s) ÷ b; the one inside has modulus (a − s) ÷ |b|, given to 2 decimal places.
@@ -371,8 +371,8 @@ mk({
   { t: 4, neg: 0, k: 3 }),
  build: ({ t, neg, k }) => { const [a, b0, s] = BIG[t], b = neg ? -b0 : b0, c = k * s / 2, den = `${n(a)} ${b < 0 ? '−' : '+'} ${n(b0)} cos θ`, quad = poly([[b, 2], [2 * a, 1], [b, 0]]),
   mx = (a - s) / b0, m2 = r2(mx); return {
-  prompt: `A rotor sensor with a large offset gives I = ∫ from 0 to 2π of ${n(c)} dθ ÷ (${den}), with θ in radians. After z = e^(iθ), the bottom of the new integrand is a multiple of ${quad}, whose two roots multiply to 1. Enter √(${n(a)}² − ${n(b0)}²), then the modulus of the root that lies inside the unit circle (to 2 decimal places), then the whole number k with I = kπ.`,
-  answer: [s, m2, k],
+  prompt: `A rotor sensor with a large offset gives I = ∫ from 0 to 2π of ${n(c)} dθ ÷ (${den}), with θ in radians. Enter the whole number k with I = kπ.`,
+  answer: [k],
   hints: ['The roots of bz² + 2az + b are z = (−a ± s) ÷ b with s = √(a² − b²). The one inside the unit circle is the one with the smaller modulus, and its modulus is the smaller of |−a + s| ÷ |b| and |−a − s| ÷ |b|.', 'With z = e^(iθ), cos θ = (z + 1 ÷ z) ÷ 2 and dθ = dz ÷ (iz). The residue at the root inside, times 2πi, gives I; the root itself cancels out of the result.'],
   solution: `Put z = e^(iθ), so ${den} = (${quad}) ÷ (2z) and I = ∮ ${n(2 * c)} dz ÷ (i(${quad})) round |z| = 1. Here s = √(${n(a)}² − ${n(b0)}²) = √${n(s * s)} = ${n(s)}. The roots are z = (−${n(a)} ± ${n(s)}) ÷ ${par(b)}, with moduli ${n(a - s)} ÷ ${n(b0)} and ${n(a + s)} ÷ ${n(b0)}. The first is the smaller, ${n(a - s)} ÷ ${n(b0)} = ${n(m2)} to 2 decimal places, so that root is inside the circle. The derivative of the bottom at it is ${n(2 * s)}i, so the residue is ${n(2 * c)} ÷ (${n(2 * s)}i), and I = 2πi × ${n(2 * c)} ÷ (${n(2 * s)}i) = ${n(2 * c)}π ÷ ${n(s)} = ${kp(k)}.`,
   guidance: [
@@ -459,7 +459,7 @@ mk({
   sq = p => p[0] * p[0] + p[1] * p[1], ins = p => sq(p) < R * R, count = list => list.filter(([p]) => ins(p)).reduce((s, [, k]) => s + k, 0),
   Z = count(Zs), P = count(Ps), W = P - Z,
   say = ([p, k]) => `${cx(p)} (power ${n(k)}, ${n(Math.abs(p[0]))}² + ${n(Math.abs(p[1]))}² = ${n(sq(p))}, ${ins(p) ? 'inside' : 'outside'})`; return {
-  prompt: `A last filter has f(z) = ${Zs.map(([p, k]) => pw(p, k)).join('')} ÷ (${Ps.map(([p, k]) => pw(p, k)).join('')}). It is checked on the circle |z| = ${n(R)}, traced once clockwise. A point x + yi is inside when its modulus √(x² + y²) is less than ${n(R)}. Count each zero and each pole as many times as the power of its factor. Enter the number Z of zeros of f inside the circle, then the number P of poles inside, then the winding number round 0 of the image curve f(z), counting anticlockwise turns as positive.`,
+  prompt: `A last filter has f(z) = ${Zs.map(([p, k]) => pw(p, k)).join('')} ÷ (${Ps.map(([p, k]) => pw(p, k)).join('')}). It is checked on the circle |z| = ${n(R)}, traced once clockwise. Count zeros and poles with their multiplicity. Enter the number Z of zeros of f inside the circle, then the number P of poles inside, then the winding number round 0 of the image curve f(z), counting anticlockwise turns as positive.`,
   answer: [Z, P, W],
   hints: ['A point x + yi is inside |z| = R when x² + y² is less than R², since the modulus is √(x² + y²). A factor raised to the power m counts m times.', 'Traced once anticlockwise, the winding number of f(z) round 0 is Z − P. Traced clockwise, every turn goes the other way, so the winding number changes sign.'],
   solution: `The zeros are at ${say(Zs[0])} and ${say(Zs[1])}, so Z = ${n(Z)}. The poles are at ${say(Ps[0])} and ${say(Ps[1])}, so P = ${n(P)}. Traced anticlockwise the winding number would be Z − P = ${n(Z - P)}; traced clockwise it is the opposite, ${n(W)}${W < 0 ? ', so the image curve goes round 0 clockwise' : ''}.`,

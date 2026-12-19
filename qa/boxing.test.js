@@ -31,6 +31,8 @@ for (const { d, q, r } of [{ d: 6, q: 22, r: 5 }, { d: 3, q: 11, r: 1 }, { d: 9,
     draw(root, n);
     assert.ok(boxes.every((b, i) => b.visibility === (i < n ? 'visible' : 'hidden')));
     assert.equal(batch.visibility, n === q ? 'hidden' : 'visible');
+    assert.equal(loose.visibility, 'hidden', 'the leftover packets stay hidden until the leftover is checked (onramp-6)');
+    draw(root, n, true);
     assert.equal(loose.visibility, n === q ? 'visible' : 'hidden');
   }
 }

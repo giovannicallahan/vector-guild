@@ -53,7 +53,7 @@ Object.assign(window.ORACLE, {
   /* Sample the quotient just left of c; k then comes from matching 3x + k (here m x + k) at x = c. */
   q07d: p => {
     const L = limitAt(x => (x * x + (p.e - p.c) * x - p.c * p.e) / (x - p.c), p.c, -1);
-    return [tidy(L), tidy(L - p.m * p.c)];
+    return [tidy(L - p.m * p.c)];
   },
   /* T(0) by direct evaluation; the long-run level by sampling at enormous t. */
   q08b: p => {

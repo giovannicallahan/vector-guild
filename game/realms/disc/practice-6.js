@@ -74,21 +74,22 @@ mk({
 
 mk({
  id: 'q26c', parent: 'q26', kind: 'applied', title: 'Ration packs for the dome',
- brief: 'Ration packs are packed in growing batches each week, and the stores clerk needs the final batch, the total and the bill.',
- labels: ['packs in the last week', 'total packs', 'total cost'], tolerance: 0.01,
- gl: [['packs in the last week'], ['total packs'], ['total cost']]
+ brief: 'Ration packs are packed in growing batches each week, and the stores clerk needs the final batch, the total and the week the batches outgrow the loading bay.',
+ labels: ['packs in the last week', 'total packs', 'first week over the bay limit'], tolerance: 0.01,
+ gl: [['packs in the last week'], ['total packs'], ['first week over the bay limit']]
 }, {
- canonical: { a: 4, r: 3, m: 6, k: 7 },
- draw: R => ({ a: R.int(2, 5), r: R.pick([2, 3]), m: R.int(5, 7), k: R.int(2, 9) }),
- build: ({ a, r, m, k }) => { const t = geoT(a, r, m), s = geoS(a, r, m), cost = s * k; return {
-  prompt: `The ration store packs ${n(a)} packs in week 1, and every later week it packs ${n(r)} times as many as the week before. Each pack costs ${n(k)} credits. Enter the number of packs made in week ${n(m)}, then the total number of packs made over the first ${n(m)} weeks, then the total cost of all those packs in credits. Type each number without commas.`,
-  answer: [t, s, cost],
-  hints: ['The packs per week form a geometric sequence. Find a₁ and the common ratio, then use aₙ = a₁ × rⁿ⁻¹ for the last week.', 'Use the sum formula for the total number of packs. The cost is the total packs times the cost of one pack.'],
-  solution: `The weekly packs are a geometric sequence with a₁ = ${n(a)} and ratio ${n(r)}. Week ${n(m)}: ${n(a)} × ${n(r)}${sup(m - 1)} = ${n(a)} × ${n(Math.pow(r, m - 1))} = ${n(t)} packs. Total: ${n(a)} × (${n(r)}${sup(m)} − 1) ÷ (${n(r)} − 1) = ${n(a)} × ${n(Math.pow(r, m) - 1)} ÷ ${n(r - 1)} = ${n(s)} packs. Cost: ${n(s)} × ${n(k)} = ${n(cost)} credits.`,
+ /* T is a loading-bay limit; the answer is the first week whose batch alone is more than T (always week 3 to week 12). */
+ canonical: { a: 4, r: 3, m: 6, T: 2000 },
+ draw: R => { let p; do { p = { a: R.int(2, 5), r: R.pick([2, 3]), m: R.int(5, 7), T: R.pick([300, 500, 750, 1000, 1500, 2000, 2500]) }; } while (p.a * p.r * p.r > p.T || p.a * Math.pow(p.r, 11) <= p.T || (p.a === 4 && p.r === 3 && p.m === 6 && p.T === 2000)); return p; },
+ build: ({ a, r, m, T }) => { const t = geoT(a, r, m), s = geoS(a, r, m); let w = 1; while (geoT(a, r, w) <= T) w++; const tw = geoT(a, r, w), tp = geoT(a, r, w - 1); return {
+  prompt: `The ration store packs ${n(a)} packs in week 1, and every later week it packs ${n(r)} times as many as the week before. Enter the number of packs made in week ${n(m)}, then the total number of packs made over the first ${n(m)} weeks. The loading bay holds at most ${n(T)} packs at once: enter the first week whose batch alone is more than ${n(T)} packs. Type each number without commas.`,
+  answer: [t, s, w],
+  hints: ['The packs per week form a geometric sequence. Find a₁ and the common ratio, then use aₙ = a₁ × rⁿ⁻¹ for the last week, and the sum formula for the total.', `For the bay, find the smallest n with a₁ × rⁿ⁻¹ > ${n(T)}: keep multiplying by the ratio until the batch passes the limit.`],
+  solution: `The weekly packs are a geometric sequence with a₁ = ${n(a)} and ratio ${n(r)}. Week ${n(m)}: ${n(a)} × ${n(r)}${sup(m - 1)} = ${n(a)} × ${n(Math.pow(r, m - 1))} = ${n(t)} packs. Total: ${n(a)} × (${n(r)}${sup(m)} − 1) ÷ (${n(r)} − 1) = ${n(a)} × ${n(Math.pow(r, m) - 1)} ÷ ${n(r - 1)} = ${n(s)} packs. Week ${n(w - 1)} makes ${n(a)} × ${n(r)}${sup(w - 2)} = ${n(tp)} packs, not more than ${n(T)}, and week ${n(w)} makes ${n(tw)}, so week ${n(w)} is the first over the limit.`,
   guidance: [
    { prompt: `Find the packs made in week ${n(m)}: a₁ × rⁿ⁻¹ with a₁ = ${n(a)}, r = ${n(r)} and n = ${n(m)}.`, answer: [t], explanation: `${n(r)}${sup(m - 1)} = ${n(Math.pow(r, m - 1))}, so ${n(a)} × ${n(Math.pow(r, m - 1))} = ${n(t)} packs.` },
    { prompt: `Find the total packs over the first ${n(m)} weeks with a₁ × (rⁿ − 1) ÷ (r − 1).`, answer: [s], explanation: `${n(r)}${sup(m)} − 1 = ${n(Math.pow(r, m) - 1)}, and ${n(a)} × ${n(Math.pow(r, m) - 1)} ÷ ${n(r - 1)} = ${n(s)} packs.` },
-   { prompt: `Each pack costs ${n(k)} credits. What is the total cost of ${n(s)} packs?`, answer: [cost], explanation: `${n(s)} × ${n(k)} = ${n(cost)} credits.` }
+   { prompt: `In which week does a₁ × rⁿ⁻¹ first go over ${n(T)}?`, answer: [w], explanation: `Week ${n(w - 1)} gives ${n(tp)} and week ${n(w)} gives ${n(tw)}, so week ${n(w)}.` }
   ] }; }
 });
 
@@ -163,7 +164,7 @@ mk({
  canonical: { a: 3, b: 2, c: 4 },
  draw: R => ({ a: R.int(2, 6), b: R.int(0, 9), c: R.int(1, 9) }),
  build: ({ a, b, c }) => { const co = [c, b, a], seq = seqOf(co, 5), rows = rowsOf(seq, 2), s = rows[1][0], d1 = rows[0][0], d19 = d1 + 18 * s, sum = arS(19, d1, s), t20 = seq[0] + sum; return {
-  prompt: `A crate line shipped ${list(seq)} crates in weeks 1 to 5, and the counts follow a polynomial of degree 2 in the week number. Writing out rows of differences all the way to week 20 would take too long. The first differences themselves form an arithmetic sequence, so use that. Enter the constant second difference, then the gain from week 19 to week 20, then the count for week 20. Type each number without commas.`,
+  prompt: `A crate line shipped ${list(seq)} crates in weeks 1 to 5, and the counts follow a polynomial of degree 2 in the week number. Writing out rows of differences all the way to week 20 would take too long. Enter the constant second difference, then the gain from week 19 to week 20, then the count for week 20. Type each number without commas.`,
   answer: [s, d19, t20],
   hints: ['The second differences are all equal, and that equal number is the common difference of the first differences.', 'The count for week 20 is the week 1 count plus the 19 gains from week to week. Those 19 gains are an arithmetic sequence: add them with number of terms × (first + last) ÷ 2.'],
   solution: `${rowsText(rows)} The second differences are constant at ${n(s)}, so the first differences are an arithmetic sequence starting at ${n(d1)} with common difference ${n(s)}. The gain from week 19 to week 20 is the 19th first difference: ${n(d1)} + 18 × ${n(s)} = ${n(d19)}. The 19 gains add up to 19 × (${n(d1)} + ${n(d19)}) ÷ 2 = ${n(sum)}, so week 20 has ${n(seq[0])} + ${n(sum)} = ${n(t20)}.`,
@@ -198,21 +199,22 @@ mk({
 
 mk({
  id: 'q28c', parent: 'q28', kind: 'applied', title: 'Seedling trays, week by week',
- brief: 'Each week’s seedling trays are set from the two weeks before, and the nursery needs the last count, the running total and the bill.',
- labels: ['a₆', 'total trays', 'total cost'], tolerance: 0.01,
- gl: [['a₂', 'a₃', 'a₄'], ['a₅', 'a₆'], ['total trays', 'total cost']]
+ brief: 'Each week’s seedling trays are set from the two weeks before, and the nursery needs the last count, the running total and the week the beds run out.',
+ labels: ['a₆', 'total trays', 'first week over the bed limit'], tolerance: 0.01,
+ gl: [['a₂', 'a₃', 'a₄'], ['a₅', 'a₆'], ['total trays', 'first week over the bed limit']]
 }, {
- canonical: { c: 1, d: 1, a0: 2, a1: 3, k: 4 },
- draw: R => ({ c: R.int(1, 2), d: R.int(1, 2), a0: R.int(1, 5), a1: R.int(1, 5), k: R.int(2, 9) }),
- build: ({ c, d, a0, a1, k }) => { const s = rec(c, d, a0, a1, 7), tot = s.reduce((x, y) => x + y, 0), cost = tot * k; return {
-  prompt: `The nursery sets out seedling trays by the rule ${ruleTxt(c, d)} for n ≥ 2, where aₙ is the number of trays set out in week n. It set out ${n(a0)} trays in week 0 and ${n(a1)} in week 1. Each tray costs ${n(k)} credits. Enter a₆, then the total number of trays set out over weeks 0 to 6, then the total cost of all those trays in credits. Type each number without commas.`,
-  answer: [s[6], tot, cost],
-  hints: ['Build the terms one at a time from the two starting counts: a₂ comes from a₁ and a₀.', 'The total is every term from a₀ to a₆ added together, which is seven terms. The cost is that total times the cost of one tray.'],
-  solution: `${[2, 3, 4, 5, 6].map(i => recStep(c, d, s, i)).join(', ')}. The seven counts ${list(s)} add up to ${n(tot)} trays, which cost ${n(tot)} × ${n(k)} = ${n(cost)} credits.`,
+ /* B is the bed limit; the answer is the first week n with aₙ > B, always after week 6. */
+ canonical: { c: 1, d: 1, a0: 2, a1: 3, B: 100 },
+ draw: R => { let p; do { p = { c: R.int(1, 2), d: R.int(1, 2), a0: R.int(1, 5), a1: R.int(1, 5), B: R.pick([100, 150, 200, 300, 400, 500]) }; } while (rec(p.c, p.d, p.a0, p.a1, 7)[6] >= p.B || (p.c === 1 && p.d === 1 && p.a0 === 2 && p.a1 === 3 && p.B === 100)); return p; },
+ build: ({ c, d, a0, a1, B }) => { const s = rec(c, d, a0, a1, 40), tot = s.slice(0, 7).reduce((x, y) => x + y, 0); let w = 0; while (s[w] <= B) w++; const more = []; for (let i = 7; i <= w; i++) more.push(recStep(c, d, s, i)); return {
+  prompt: `The nursery sets out seedling trays by the rule ${ruleTxt(c, d)} for n ≥ 2, where aₙ is the number of trays set out in week n. It set out ${n(a0)} trays in week 0 and ${n(a1)} in week 1. Enter a₆, then the total number of trays set out over weeks 0 to 6. The beds hold at most ${n(B)} trays in one week: enter the first week n in which aₙ is more than ${n(B)}. Type each number without commas.`,
+  answer: [s[6], tot, w],
+  hints: ['Build the terms one at a time from the two starting counts: a₂ comes from a₁ and a₀. The total is every term from a₀ to a₆ added together, which is seven terms.', `Keep using the rule past week 6 until a term passes ${n(B)}.`],
+  solution: `${[2, 3, 4, 5, 6].map(i => recStep(c, d, s, i)).join(', ')}. The seven counts ${list(s.slice(0, 7))} add up to ${n(tot)} trays. Going on, ${more.join(', ')}, so week ${n(w)} is the first with more than ${n(B)} trays.`,
   guidance: [
    { prompt: `Use the rule with a₀ = ${n(a0)} and a₁ = ${n(a1)}. What are a₂, a₃ and a₄?`, answer: [s[2], s[3], s[4]], explanation: `${recStep(c, d, s, 2)}, ${recStep(c, d, s, 3)} and ${recStep(c, d, s, 4)}.` },
    { prompt: 'What are a₅ and a₆?', answer: [s[5], s[6]], explanation: `${recStep(c, d, s, 5)} and ${recStep(c, d, s, 6)}.` },
-   { prompt: `Add all seven counts, a₀ to a₆, for the total trays. What does that cost at ${n(k)} credits a tray?`, answer: [tot, cost], explanation: `${list(s)} add up to ${n(tot)}, and ${n(tot)} × ${n(k)} = ${n(cost)} credits.` }
+   { prompt: `Add all seven counts, a₀ to a₆, for the total trays. Then keep going: in which week does aₙ first pass ${n(B)}?`, answer: [tot, w], explanation: `${list(s.slice(0, 7))} add up to ${n(tot)}. Then ${more.join(', ')}: week ${n(w)}.` }
   ] }; }
 });
 

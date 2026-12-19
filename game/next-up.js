@@ -9,6 +9,9 @@
      o.solved     the solved ids, in the order they were solved (the save keeps that order)
      o.available  q -> whether its prerequisites are met
      o.next       the next step on the main path (a learn mission while any is open, else practice), or null
+     o.shaky      optional, id -> whether that concept was solved after two or more misses or with help (app.js). When
+                  one of the last three concepts learned is shaky and has open practice, its first open practice mission
+                  (b) comes first, before the main path: the path adapts to how the solve went (design-3).
    Practice comes first for the concept solved most recently, so it is fresh. A second learn mission is a different
    concept from the first (another branch of the skill tree), when there is one.
    VGNextUp.html(list, o) -> the strip's markup; o.esc escapes text, o.kind(q) names a practice mission's kind. */
@@ -22,6 +25,10 @@
     /* Practice for the concept solved last comes first; ties keep pack order (b, c, d). */
     const practice = open.filter(q => q.parent).map((q, i) => [q, recent.has(q.parent) ? recent.get(q.parent) : -1, i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
     const out = [], add = q => { if (q && !out.includes(q) && out.length < limit) out.push(q); };
+    /* A concept that went badly: its practice first, the most recently learned first. */
+    const shaky = typeof o.shaky === 'function' ? o.shaky : () => false, learnIds = new Set(quests.filter(q => !q.parent).map(q => q.id));
+    const lately = Array.from(o.solved || []).filter(id => learnIds.has(id)).slice(-3).reverse();
+    for (const id of lately) { let bad = false; try { bad = !!shaky(id); } catch (e) { bad = false; } if (bad) { add(open.find(q => q.parent === id)); if (out.length) break; } }
     add(o.next && open.includes(o.next) ? o.next : learn[0] || practice[0]);
     /* At least one of each kind where both are open. */
     if (out[0].parent) add(learn[0]); else add(practice[0]);

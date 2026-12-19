@@ -235,22 +235,22 @@ mk({
 
 mk({
  id: 'q03c', parent: 'q03', kind: 'applied', title: 'The cost of the stopover',
- brief: 'A fuel rover may call at a refuelling post on the way to the far depot, and the crew need the most the stop could cost them.',
- labels: ['shortest direct distance (km)', 'largest extra distance (km)', 'fuel wasted at most (litres)'], tolerance: 0.01,
- gl: [['shortest possible d(X, Z) (km)', 'distance driven via Y (km)', 'largest extra distance (km)']][0]
+ brief: 'A fuel rover may call at a refuelling post on the way to the far depot, and the crew need to know how long the direct road could be and the most the stop could add.',
+ labels: ['shortest direct distance (km)', 'longest direct distance (km)', 'largest extra distance (km)'], tolerance: 0.01,
+ gl: [['shortest possible d(X, Z) (km)', 'longest possible d(X, Z) (km)', 'largest extra distance (km)']][0]
 }, {
  /* a ≠ b so the depots X and Z cannot coincide; never the q03 numbers 7 and 3 or its example 5 and 2. */
- canonical: { a: 8, b: 5, f: 3 },
- draw: R => tryDraw(() => ({ a: R.int(2, 15), b: R.int(2, 15), f: R.int(2, 6) }), p => p.a !== p.b && ![[7, 3], [3, 7], [5, 2], [2, 5]].some(([u, v]) => u === p.a && v === p.b), { a: 8, b: 5, f: 3 }),
- build: ({ a, b, f }) => { const lo = Math.abs(a - b), via = a + b, extra = via - lo, fuel = extra * f; return {
-  prompt: `A fuel rover must get from depot X to depot Z on a flat plain, where d is the usual straight-line distance in kilometres. It may drive straight from X to Z, or call at the refuelling post Y on the way, driving straight from X to Y and then straight from Y to Z. The survey recorded that Y is ${n(a)} km from X and ${n(b)} km from Z, but the straight distance from X to Z was lost. The rover burns ${n(f)} litres of fuel for every kilometre. Enter the shortest possible direct distance from X to Z, then the largest possible extra distance that calling at Y could add (the distance driven via Y minus the direct distance), then the most fuel in litres that extra distance could waste.`,
-  answer: [lo, extra, fuel],
-  hints: ['The direct distance is trapped between the difference and the sum of the two known distances. The distance driven via Y is fixed, so the extra distance is largest when the direct distance is smallest.', 'The fuel is the largest extra distance times the litres burned per kilometre.'],
-  solution: `The triangle inequality, with the longer known distance on the left, gives ${n(Math.max(a, b))} ≤ d(X, Z) + ${n(Math.min(a, b))}, so the direct distance is at least ${n(Math.max(a, b))} − ${n(Math.min(a, b))} = ${n(lo)} km. Via Y the rover drives ${n(a)} + ${n(b)} = ${n(via)} km whatever the layout. The extra distance is largest when the direct distance is smallest: ${n(via)} − ${n(lo)} = ${n(extra)} km. At ${n(f)} litres per kilometre that wastes at most ${n(extra)} × ${n(f)} = ${n(fuel)} litres.`,
+ canonical: { a: 8, b: 5 },
+ draw: R => tryDraw(() => ({ a: R.int(2, 15), b: R.int(2, 15) }), p => p.a !== p.b && ![[7, 3], [3, 7], [5, 2], [2, 5]].some(([u, v]) => u === p.a && v === p.b), { a: 8, b: 5 }),
+ build: ({ a, b }) => { const lo = Math.abs(a - b), via = a + b, hi = via, extra = via - lo; return {
+  prompt: `A fuel rover must get from depot X to depot Z on a flat plain, where d is the usual straight-line distance in kilometres. It may drive straight from X to Z, or call at the refuelling post Y on the way, driving straight from X to Y and then straight from Y to Z. The survey recorded that Y is ${n(a)} km from X and ${n(b)} km from Z, but the straight distance from X to Z was lost. Enter the shortest possible direct distance from X to Z, then the longest possible direct distance, then the largest possible extra distance that calling at Y could add (the distance driven via Y minus the direct distance).`,
+  answer: [lo, hi, extra],
+  hints: ['The direct distance is trapped between the difference and the sum of the two known distances: the triangle inequality bounds it from both sides.', 'The distance driven via Y is fixed, so the extra distance is largest when the direct distance is smallest.'],
+  solution: `The triangle inequality, with the longer known distance on the left, gives ${n(Math.max(a, b))} ≤ d(X, Z) + ${n(Math.min(a, b))}, so the direct distance is at least ${n(Math.max(a, b))} − ${n(Math.min(a, b))} = ${n(lo)} km. Used the other way, d(X, Z) ≤ d(X, Y) + d(Y, Z) = ${n(a)} + ${n(b)} = ${n(hi)} km, which happens when Y lies on the straight road from X to Z. Via Y the rover drives ${n(via)} km whatever the layout, so the extra distance is largest when the direct distance is smallest: ${n(via)} − ${n(lo)} = ${n(extra)} km.`,
   guidance: [
    { prompt: `Use the triangle inequality with the longer known distance on the left. What is the shortest the direct distance from X to Z can be?`, answer: [lo], explanation: `${n(Math.max(a, b))} ≤ d(X, Z) + ${n(Math.min(a, b))} gives d(X, Z) ≥ ${n(Math.max(a, b))} − ${n(Math.min(a, b))} = ${n(lo)}.` },
-   { prompt: `How far does the rover drive when it goes from X to Y and then from Y to Z?`, answer: [via], explanation: `${n(a)} + ${n(b)} = ${n(via)} km, whatever the layout of the depots.` },
-   { prompt: `What is the largest extra distance, the distance via Y minus the shortest direct distance?`, answer: [extra], explanation: `${n(via)} − ${n(lo)} = ${n(extra)} km, which is also 2 × ${n(Math.min(a, b))}, twice the shorter leg.` }
+   { prompt: `Now use it as d(X, Z) ≤ d(X, Y) + d(Y, Z). What is the longest the direct distance can be?`, answer: [hi], explanation: `${n(a)} + ${n(b)} = ${n(hi)} km, reached when Y sits on the straight road from X to Z.` },
+   { prompt: `The rover drives ${n(via)} km via Y. What is the largest extra distance, the distance via Y minus the shortest direct distance?`, answer: [extra], explanation: `${n(via)} − ${n(lo)} = ${n(extra)} km, which is also 2 × ${n(Math.min(a, b))}, twice the shorter leg.` }
   ] }; }
 });
 
@@ -331,7 +331,7 @@ mk({
  draw: R => tryDraw(() => { const w = R.int(6, 14), h = R.int(6, 14); return { w, h, px: R.int(2, w - 2), py: R.int(2, h - 2) }; },
   p => { const r = Math.min(p.px, p.w - p.px, p.py, p.h - p.py); return r >= 2 && r <= 6 && (r >= 3 || R.next() < 0.15); }, { w: 11, h: 9, px: 5, py: 4 }),
  build: ({ w, h, px, py }) => { const ds = [px, w - px, py, h - py], r = Math.min(...ds), k = r - 1, side = 2 * k + 1, mc = side * side, tc = taxiCount(k); return {
-  prompt: `A hangar floor is the open rectangle of points (x, y) with 0 < x < ${n(w)} and 0 < y < ${n(h)}, in metres, and the crane’s post stands at the grid point ${pt(px, py)}, where grid points are points whose two coordinates are whole numbers, negative ones included. The safety zone is the largest ball round the post that lies inside the floor, and its radius is the distance from the post to the nearest side; this is true in the Euclidean, the taxicab and the maximum metrics alike. A ball B(post, r) holds the points at distance less than r, in the metric used. Enter the radius r. Then enter how many grid points lie in that ball when distance is the maximum metric, then how many when it is the taxicab metric. Count the post’s own point in both.`,
+  prompt: `A hangar floor is the open rectangle of points (x, y) with 0 < x < ${n(w)} and 0 < y < ${n(h)}, in metres, and the crane’s post stands at the grid point ${pt(px, py)}, where grid points are points whose two coordinates are whole numbers, negative ones included. The safety zone is the largest ball round the post that lies inside the floor, in any of the Euclidean, taxicab and maximum metrics. A ball B(post, r) holds the points at distance less than r, in the metric used. Enter the radius r. Then enter how many grid points lie in that ball when distance is the maximum metric, then how many when it is the taxicab metric. Count the post’s own point in both.`,
   answer: [r, mc, tc],
   hints: ['The radius is the smallest of the four distances from the post to the sides of the floor. A ball holds the points at distance less than r, and on a grid every distance is a whole number, so the grid points in it are those at distance at most r − 1.', 'Use the counts from the diamond and the square: taxicab 2k² + 2k + 1 and maximum (2k + 1)², with k = r − 1.'],
   solution: `The post is ${n(px)} from x = 0, ${n(w - px)} from x = ${n(w)}, ${n(py)} from y = 0 and ${n(h - py)} from y = ${n(h)}, so r = ${n(r)}. The ball holds the grid points at distance less than ${n(r)}, which is at most ${n(k)}. Maximum metric: each coordinate has 2 × ${n(k)} + 1 = ${n(side)} possible values, so ${n(side)} × ${n(side)} = ${n(mc)} grid points. Taxicab metric: 2 × ${n(k)}² + 2 × ${n(k)} + 1 = ${n(tc)} grid points.`,
@@ -368,19 +368,19 @@ mk({
 
 mk({
  id: 'q05c', parent: 'q05', kind: 'applied', title: 'Flags and beacons on the survey line',
- brief: 'The crew will flag every boundary point of the surveyed stretch and set a beacon on every whole-kilometre mark inside it, and the stores need the bill.',
- labels: ['flags', 'beacons', 'total cost (credits)'], tolerance: 0.01,
+ brief: 'The crew will flag every boundary point of the surveyed stretch and set a beacon on every whole-kilometre mark inside it, and some flags will stand on ground the stretch does not include.',
+ labels: ['flags', 'beacons', 'flags on points not in S'], tolerance: 0.01,
  gl: [['boundary points', 'whole-number marks in S', 'of those marks, boundary points']][0]
 }, {
  /* Two stretches with whole-number ends, touching or apart, and a lone point in about half the draws. At least one beacon is needed. */
- canonical: { pieces: [[2, 5, 1, 0], [5, 9, 0, 1]], pts: [11], pb: 4, pf: 7 },
+ canonical: { pieces: [[2, 5, 1, 0], [5, 9, 0, 1]], pts: [11] },
  draw: R => tryDraw(() => { const m = R.next(), mode = m < 0.15 ? 0 : m < 0.3 ? 1 : 2, pieces = makePieces(R, 2, R.int(0, 3), 0.4, mode), last = pieces[1][1], pts = R.bool() ? [last + R.int(2, 4)] : [];
-   return { pieces, pts, pb: R.int(2, 9), pf: R.int(3, 12) }; }, p => beacons(p) >= 1, { pieces: [[2, 5, 1, 0], [5, 9, 0, 1]], pts: [11], pb: 4, pf: 7 }),
- build: p => { const S = analyse(p), marks = wholeMarks(p), bdIn = S.bd.filter(i => i.at).length, bea = marks - bdIn, cost = bea * p.pb + S.k * p.pf, bdList = joinAnd(S.bd.map(i => n(i.p))), cands = joinAnd(S.cand.map(n)); return {
-  prompt: `Along the survey line, positions are in kilometres from the grid beacon and distance is the usual distance on the line. The surveyed stretch is S = ${setText(p)}. The crew will plant a flag on every boundary point of S, and a beacon on every whole-number kilometre mark that is an interior point of S. A flag costs ${n(p.pf)} credits and a beacon costs ${n(p.pb)} credits. Enter the number of flags, then the number of beacons, then the total cost in credits.`,
-  answer: [S.k, bea, cost],
-  hints: ['Flags go on the boundary points: check the end points of the stretches and any lone point, one at a time. Beacons go on the whole-number marks of S that are not boundary points, because those are the interior ones.', 'Count the whole numbers that lie in S, including any that are boundary points, and take away the ones that are boundary points. The cost is the flags times their price plus the beacons times theirs.'],
-  solution: `Away from ${cands} every point is either well inside S or well outside it, so only these can be boundary points. ${S.info.map(sayPoint).join(' ')} So there are ${plural(S.k, 'flag', 'flags')}, on ${bdList}. The whole-number marks in S number ${n(marks)}, and ${n(bdIn)} of them ${bdIn === 1 ? 'is a boundary point' : 'are boundary points'}, so ${n(marks)} − ${n(bdIn)} = ${n(bea)} marks are interior and get beacons. The cost is ${n(S.k)} × ${n(p.pf)} + ${n(bea)} × ${n(p.pb)} = ${n(S.k * p.pf)} + ${n(bea * p.pb)} = ${n(cost)} credits.`,
+   return { pieces, pts }; }, p => beacons(p) >= 1, { pieces: [[2, 5, 1, 0], [5, 9, 0, 1]], pts: [11] }),
+ build: p => { const S = analyse(p), marks = wholeMarks(p), bdIn = S.bd.filter(i => i.at).length, bea = marks - bdIn, outList = S.bd.filter(i => !i.at).map(i => n(i.p)), bdList = joinAnd(S.bd.map(i => n(i.p))), cands = joinAnd(S.cand.map(n)); return {
+  prompt: `Along the survey line, positions are in kilometres from the grid beacon and distance is the usual distance on the line. The surveyed stretch is S = ${setText(p)}. The crew will plant a flag on every boundary point of S, and a beacon on every whole-number kilometre mark that is an interior point of S. Enter the number of flags, then the number of beacons, then how many of the flags stand on points that are not in S.`,
+  answer: [S.k, bea, S.out],
+  hints: ['Flags go on the boundary points: check the end points of the stretches and any lone point, one at a time. Beacons go on the whole-number marks of S that are not boundary points, because those are the interior ones.', 'Count the whole numbers that lie in S, including any that are boundary points, and take away the ones that are boundary points. A boundary point need not be in S: look at the bracket at each end, and remember that a point where two stretches meet may be covered by either.'],
+  solution: `Away from ${cands} every point is either well inside S or well outside it, so only these can be boundary points. ${S.info.map(sayPoint).join(' ')} So there are ${plural(S.k, 'flag', 'flags')}, on ${bdList}. The whole-number marks in S number ${n(marks)}, and ${n(bdIn)} of them ${bdIn === 1 ? 'is a boundary point' : 'are boundary points'}, so ${n(marks)} − ${n(bdIn)} = ${n(bea)} marks are interior and get beacons. ${S.out === 0 ? 'Every flag stands on a point of S.' : `${plural(S.out, 'flag stands', 'flags stand')} on ${S.out === 1 ? 'a point' : 'points'} not in S: ${joinAnd(outList)}. A boundary point is where S meets the outside, and it may belong to either.`}`,
   guidance: [
    { prompt: `Check the candidates ${cands} one at a time. How many of them are boundary points of S?`, answer: [S.k], explanation: S.info.map(sayPoint).join(' ') },
    { prompt: `How many whole-number kilometre marks lie in S? Count boundary points that belong to S as well.`, answer: [marks], explanation: `The whole numbers in S are ${joinAnd(wholeList(p).map(n))}, which is ${n(marks)} of them.` },

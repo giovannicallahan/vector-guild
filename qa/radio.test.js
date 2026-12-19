@@ -31,9 +31,12 @@ for (const [id, song] of songs.entries()) {
 assert.equal(grooves.size, songs.length);
 assert.equal(tunes.size, songs.length);
 
+const PLAY = {closest: sel => sel.includes('.vgh-cta') ? PLAY : null}, ELSEWHERE = {closest: () => null};
 function player(storage = new Map(), supported = true, session = new Map(), blocked = false) {
   const events = {}, timers = new Set(), instances = [], started = [], views = [];
-  const emit = (type, event = {}) => events[type]?.({type, isTrusted:true, ...event});
+  /* A click lands on the home page's Play button unless the test says otherwise: music starts only on Play, a mission
+     or the radio (4.4), so every other tap is given a target outside them. */
+  const emit = (type, event = {}) => events[type]?.({type, isTrusted:true, ...(type === 'click' ? {target:PLAY} : {}), ...event});
   const on = (type, fn) => { events[type] = fn; };
   const param = () => ({
     value: 1, cancelScheduledValues() {},
@@ -88,6 +91,11 @@ assert.equal(p.api.get().volume, 28);
 p.api.cue('launch');
 p.emit('click', {isTrusted:false});
 p.emit('keydown', {key:'Tab'});
+assert.equal(p.instances.length, 0);
+/* A tap or a key anywhere else does not start the music (4.4); Play does. */
+p.emit('click', {target:ELSEWHERE});
+p.emit('keydown', {key:'Enter'});
+assert.equal(p.api.get().playing, false, 'no music from a tap elsewhere');
 assert.equal(p.instances.length, 0);
 p.emit('click');
 const context = p.instances[0], [music, fx] = context.gains;
@@ -149,7 +157,9 @@ assert.equal(p.timers.size, 0);
 p.emit('click');
 small.querySelector('.mcr-play').onclick();
 assert.equal(p.timers.size, 0);
-assert.equal(wide.querySelector('.mcr-play')['aria-pressed'], 'false');
+assert.equal(wide.querySelector('.mcr-play')['aria-checked'], 'false');
+assert.match(source, /class="mcr-play" role="switch"/, 'the radio panel\'s music button is an on/off switch');
+assert.match(source, /STARTERS = '\[data-music-start\],\.vgh-cta,\.mcr-toggle,\.mcr-play,\[data-quest\]'/);
 p.feel.sound = true;
 p.api.cue('launch');
 assert.ok(fx.value > 0 && !p.api.get().playing);
@@ -185,7 +195,11 @@ function advance(p, seconds) {
     p.timers.forEach(fn => fn());
   }
 }
+/* The position is stored when the music stops or the track changes, not on every bar (4.4: fewer writes). */
+let positionWrites = 0;
+{ const set = saved.set.bind(saved); saved.set = (k, v) => { if (k === 'mathcosmos-radio-bar') positionWrites++; return set(k, v); }; }
 advance(first, 13);
+assert.ok(positionWrites <= 1, 'bars played without a storage write each: ' + positionWrites);
 const point = api => [api.get().track, api.get().bar, api.get().step];
 assert.ok(first.api.get().bar > 0);
 first.emit('pagehide');

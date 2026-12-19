@@ -62,7 +62,7 @@ Object.assign(window.ORACLE, {
   /* q24c: λ is rate × watch length; then the Poisson term at k. */
   q24c: p => { let lam = 0; for (let i = 0; i < p.t; i++) lam += p.r; return [rd(lam, 6), rd(poisAt(lam, p.k), 4)]; },
   /* q24d: k!, the Poisson term at k, and 1 minus the term at 0. */
-  q24d: p => [fact(p.k), rd(poisAt(p.lam, p.k), 4), rd(1 - poisAt(p.lam, 0), 4)],
+  q24d: p => [rd(poisAt(p.lam, p.k), 4), rd(1 - poisAt(p.lam, 0), 4)],
   /* q25b: uniform on [a, b]: height 1 ÷ width, and the overlap of (c, d) with the range times the height. */
   q25b: p => { const h = 1 / (p.b - p.a); return [rd(h, 6), rd(overlap(p.c, p.d, p.a, p.b) * h, 6)]; },
   /* q25c: away window [c, d] inside [a, b]; at the desk is the rest; expected count out of N. */

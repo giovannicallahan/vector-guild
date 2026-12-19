@@ -6,7 +6,11 @@
      opts: realms, save, three (pass null for no 3D), reducedMotion, onEnter(href),
            actions: [{label, onClick | href, place: 'top' | 'foot', className, setup(button)}]  extra buttons
            (Collection, Replay intro, backup). setup is called once with the new button, so the host can draw into
-           it (the collection chip) or keep it to hide later.
+           it (the collection chip) or keep it to hide later. Footer actions are quiet text links; kind 'backup'
+           also shows the backup reminder there (one line and a button, never a pop-up) when it is due.
+   The Practice card (4.4) is one card for everything that revisits solved work: the day's state, two buttons
+   ("Daily review · 3" from daily.js and "Quick run · 5" from run.js, each played inside the card) and the topics to
+   revisit (shell/review.js) as one line that opens a list.
      back() closes the details panel and returns true, or returns false when none is open; isOpen() says which.
    Mission counts come from the registry (part.missions); nothing here knows how many there are.
    The pure helpers touch no DOM and no three.js; qa/home.test.js runs them under Node.
@@ -135,7 +139,51 @@ function continueTarget(realms,getSlice,resume){
   return out('start',list.filter(function(c){return !(c.node.needs&&c.node.needs.length)})[0]||list[0]);
 }
 
-var Logic={nextLesson:nextLesson,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
+/* The Practice card at rest, from VGDaily.state() and VGRun.state() (either may be null when its script did not
+   load or the real save store is missing) and the number of topics to revisit. */
+function practiceView(daily,run,revisit){
+  var d=daily&&daily.status,r=run&&run.status,n=revisit|0,out={show:false,locked:false,line:'',note:'',streak:'',
+    dailyShown:false,dailyLabel:'',dailyName:'',runShown:false,runLabel:'',runName:'',need:0};
+  if(!d&&!r){out.show=n>0;return out}
+  var problems=daily&&daily.problems||3,max=run&&run.max||5;
+  out.locked=(!d||d.state==='locked')&&(!r||r.locked);
+  out.need=Math.max(d&&d.state==='locked'?d.need:0,r&&r.locked?r.need:0);
+  if(d&&(d.streak||d.best))out.streak='Review streak '+d.streak+(d.best>d.streak?' · best '+d.best:'');
+  if(out.locked){out.show=n>0;out.line='Practice opens after 3 solved missions: a short daily review and quick runs.';return out}
+  out.show=true;
+  if(d){
+    if(d.state==='ready'){
+      out.dailyShown=true;
+      out.dailyLabel=d.progress?'Daily review · '+(problems-d.progress)+' left':'Daily review · '+problems;
+      out.dailyName=d.progress?'Continue daily review, '+(problems-d.progress)+' left':'Daily review, '+problems+' problems';
+      out.line=d.progress?'Today’s review: '+d.progress+' of '+problems+' done.':'Today’s review: '+problems+' problems with fresh numbers, '+(daily.per||5)+' stardust for each right answer.';
+      if(d.resting)out.line+=' Yesterday was a rest day; your streak is safe.';
+    }else if(d.state==='done')out.line='Today’s review is done. New problems tomorrow.';
+    else if(d.state==='clock')out.line='The daily review opens again once this device’s date passes your last review.';
+  }
+  if(r&&!r.locked){
+    out.runShown=true;out.runLabel='Quick run · '+max;out.runName='Quick run, '+max+' problems';
+    out.note=(r.bonus?'Quick run: get '+(run.need||Math.ceil(max*3/5))+' of '+max+' right for '+(run.dust||10)+' stardust today.':'Quick run: today’s stardust is yours. Runs are unlimited.')+
+      (r.best?' Best clean run '+clockText(r.best.ms)+'.':'');
+  }
+  return out;
+}
+/* Free play and quick methods are detours from the first missions: shown once the player has solved a few. */
+var DETOURS_AFTER=3;
+function showDetours(solved){return (solved|0)>=DETOURS_AFTER}
+/* The hero's line under the next mission's title: "Lesson 19 · Coordinates in the plane" (no ids like "Q19"). */
+function lessonLine(id,topic){
+  var m=/^q0*([0-9]+)$/.exec(String(id||'')),t=String(topic||'');
+  return m?'Lesson '+m[1]+(t?' · '+t:''):t;
+}
+function clockText(ms){var t=Math.max(0,Math.floor((+ms||0)/1000)),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s}
+/* The footer's backup reminder: due after 15 solves with no backup in the last 7 days (VGSave.backupInfo). */
+function backupLine(info,now){
+  if(!info||!info.due)return '';
+  var t=isFinite(now)?now:Date.now(),days=info.last?Math.floor((t-info.last)/86400000):-1;
+  return 'Back up your progress · last backup: '+(days<0?'never':days===0?'today':days===1?'yesterday':days+' days ago');
+}
+var Logic={showDetours:showDetours,lessonLine:lessonLine,practiceView:practiceView,backupLine:backupLine,clockText:clockText,nextLesson:nextLesson,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,softLock:softLock,hasProgress:hasProgress,
   cardModel:cardModel,isReady:isReady,splitRealms:splitRealms,moreTitle:moreTitle,shortLine:shortLine,nodeProgress:nodeProgress,
   cardStatus:cardStatus,continueTarget:continueTarget};
 if(typeof module==='object'&&module&&module.exports)module.exports=Logic;
@@ -175,7 +223,12 @@ function glyph(node){
 
 var S=null; /* everything one mount owns; null when not mounted */
 
-function getSlice(id){return S&&typeof S.save.realm==='function'?S.save.realm(id):null}
+/* During one refresh each realm's slice is read from the save once (S.memo); outside a refresh, every read is fresh. */
+function getSlice(id){
+  if(!S||typeof S.save.realm!=='function')return null;
+  if(S.memo&&Object.prototype.hasOwnProperty.call(S.memo,id))return S.memo[id];
+  var v=S.save.realm(id);if(S.memo)S.memo[id]=v;return v;
+}
 function totalXp(){try{return typeof S.save.totalXp==='function'?(+S.save.totalXp()||0):0}catch(e){return 0}}
 function on(target,type,fn,opt){target.addEventListener(type,fn,opt);S.off.push(function(){target.removeEventListener(type,fn,opt)})}
 function go(a){
@@ -255,6 +308,8 @@ function updateHero(){
   var meta={};
   try{if(typeof S.save.meta==='function')meta=S.save.meta()||{}}catch(e){/* read-only fallback */}
   var t=continueTarget(S.realms,getSlice,meta.resume),first=t&&t.id==='found'&&!t.solved;
+  if(S.detours){var all=S.realms.reduce(function(n,r){return n+(S.models[r.node]?nodeProgress(S.models[r.node]).solved:0)},0);
+    S.detours.forEach(function(d){d.hidden=!showDetours(all)})}
   S.xp.textContent=String(totalXp());
   S.cta.hidden=S.campaign.hidden=S.kicker.hidden=S.ctaNote.hidden=!t;S.deckArt.hidden=!t;if(!t)S.deckCombo.hidden=true;
   if(!t){S.title.textContent='Welcome to MathCosmos';S.lead.textContent='Learn maths by building an outpost.';return}
@@ -269,7 +324,7 @@ function updateHero(){
   if(!first&&next){
     S.kicker.textContent=t.name+' · '+(t.inProgress?'In progress':'Up next');
     S.title.textContent=next[2];
-    S.lead.textContent=next[1]+' · '+next[0].toUpperCase();
+    S.lead.textContent=lessonLine(next[0],next[1]);
     if(t.id==='found'&&next[0]==='q02')S.lead.textContent='Add the shuttle delivery, then send the survey team its share.';
     if(t.id==='found'&&next[0]==='q03')S.lead.textContent='Stack the shelves and work out how much water the depot can hold.';
     if(t.id==='found'&&next[0]==='q04')S.lead.textContent='Fill boxes for cold storage. What will be left on the belt?';
@@ -278,12 +333,78 @@ function updateHero(){
   S.campaign.href=enterHref(t.id);
   S.campaign.setAttribute('aria-label','View campaign for '+t.name);
   S.ctaNote.textContent=t.kind==='start'?'No maths experience needed.':t.solved?solvedText(t.solved)+' in '+t.name:'';
-  if(t.kind!=='start'&&root.VGDaily&&S.daily.querySelector('[data-state="locked"]')){
-    var solved=S.realms.reduce(function(n,r){return n+nodeProgress(S.models[r.node]).solved},0);
-    var left=root.VGDaily.logic.status(meta.daily,root.VGDaily.today(),solved).need;
-    if(left)S.ctaNote.textContent='Solve '+left+' more mission'+(left===1?'':'s')+' to unlock daily review.';
-  }
+  var pv=S.practiceView;
+  if(t.kind!=='start'&&pv&&pv.locked&&pv.need)S.ctaNote.textContent='Solve '+pv.need+' more mission'+(pv.need===1?'':'s')+' to unlock practice.';
   S.ctaNote.hidden=!S.ctaNote.textContent;
+}
+
+/* ---------- Practice card ---------- */
+function buildPractice(main,extras){
+  var pr=el('section','vgh-practice');pr.setAttribute('aria-labelledby','vgh-practice-title');pr.hidden=true;
+  var rest=el('div','vgh-practice-rest'),head=el('div','vgh-practice-head'),h=el('h2',null,'Practice');h.id='vgh-practice-title';h.tabIndex=-1;
+  S.pTitle=h;S.pStreak=el('span','vgh-practice-streak');head.appendChild(h);head.appendChild(S.pStreak);rest.appendChild(head);
+  S.pWeek=el('div','vgh-practice-week');rest.appendChild(S.pWeek);
+  S.pLine=el('p','vgh-practice-line');rest.appendChild(S.pLine);
+  var acts=el('div','vgh-practice-actions');
+  S.pDaily=el('button','vgh-pbtn is-daily');S.pDaily.type='button';S.pRun=el('button','vgh-pbtn is-run');S.pRun.type='button';
+  acts.appendChild(S.pDaily);acts.appendChild(S.pRun);rest.appendChild(acts);
+  S.pNote=el('p','vgh-practice-note');rest.appendChild(S.pNote);
+  var revisit=el('div','vgh-practice-revisit');rest.appendChild(revisit);
+  pr.appendChild(rest);S.pRest=rest;S.practice=pr;S.playing=null;
+  /* daily.js and run.js play inside the card; at rest they draw nothing and the card above speaks for them. */
+  S.daily=el('div','vgh-daily');S.run=el('div','vgh-run');S.daily.hidden=S.run.hidden=true;pr.appendChild(S.daily);pr.appendChild(S.run);
+  main.appendChild(pr);
+  if(root.VGReviewHome&&root.VG_CATALOG){try{S.review=root.VGReviewHome.mount(revisit,extras)}catch(e){S.review=null}}
+  S.pDaily.addEventListener('click',function(){playPractice('daily')});
+  S.pRun.addEventListener('click',function(){playPractice('run')});
+  if(root.VGDaily&&typeof root.VGDaily.mount==='function'){try{root.VGDaily.mount(S.daily,{scope:'home',heading:'h2',embedded:true,onIdle:function(){practiceIdle('daily')}})}catch(e){}}
+  if(root.VGRun&&typeof root.VGRun.mount==='function'){try{root.VGRun.mount(S.run,{heading:'h2',embedded:true,onIdle:function(){practiceIdle('run')}})}catch(e){}}
+}
+function updatePractice(){
+  if(!S||!S.practice)return;
+  var D=root.VGDaily,R=root.VGRun,ds=null,rs=null,n=0;
+  try{ds=D&&typeof D.state==='function'?D.state():null}catch(e){ds=null}
+  try{rs=R&&typeof R.state==='function'?R.state():null}catch(e){rs=null}
+  try{n=S.review&&typeof S.review.count==='function'?S.review.count():0}catch(e){n=0}
+  var v=S.practiceView=practiceView(ds,rs,n);
+  if(S.playing)return; /* a review or a run is on screen: leave it as it is */
+  S.practice.hidden=!v.show;
+  S.pStreak.textContent=v.streak;S.pStreak.hidden=!v.streak;
+  S.pLine.textContent=v.line;S.pLine.hidden=!v.line;
+  S.pDaily.textContent=v.dailyLabel;S.pDaily.hidden=!v.dailyShown;
+  /* Spoken names without the middle dot: "Daily review, 3 problems". */
+  [[S.pDaily,v.dailyName],[S.pRun,v.runName]].forEach(function(p){
+    try{if(p[1])p[0].setAttribute('aria-label',p[1]);else if(p[0].removeAttribute)p[0].removeAttribute('aria-label')}catch(e){}
+  });
+  S.pRun.textContent=v.runLabel;S.pRun.hidden=!v.runShown;
+  S.pNote.textContent=v.note;S.pNote.hidden=!v.note;
+  S.pWeek.textContent='';
+  if(v.show&&!v.locked&&D&&typeof D.weekRow==='function'){try{var w=D.weekRow();if(w)S.pWeek.appendChild(w)}catch(e){}}
+}
+function playPractice(kind){
+  if(!S||S.playing)return;
+  var api=kind==='daily'?root.VGDaily:root.VGRun;if(!api||typeof api.start!=='function')return;
+  S.playing=kind;S.pRest.hidden=true;
+  api.start();
+  requestDraw();
+}
+/* A review or a run went back to rest (finished, or it could not start): the card shows the day's state again. */
+function practiceIdle(kind){
+  if(!S||!S.practice)return;
+  if(S.playing!==kind){if(!S.playing)updatePractice();return}
+  S.playing=null;S.pRest.hidden=false;
+  /* The review or run is over: the hidden frames that held other realms' problems are let go (daily.js). */
+  try{if(root.VGDaily&&typeof root.VGDaily.release==='function')root.VGDaily.release()}catch(e){}
+  updatePractice();
+  var b=kind==='daily'?S.pDaily:S.pRun;
+  try{(b&&!b.hidden?b:S.pTitle).focus({preventScroll:true})}catch(e){}
+  requestDraw();
+}
+function updateBackup(){
+  if(!S||!S.backupBox)return;
+  var info=null;try{info=typeof S.save.backupInfo==='function'?S.save.backupInfo():null}catch(e){info=null}
+  var line=backupLine(info);
+  S.backupText.textContent=line;S.backupBox.hidden=!line;if(S.backupQuiet)S.backupQuiet.hidden=!!line;
 }
 
 /* ---------- Details panel ---------- */
@@ -450,10 +571,14 @@ function draw(dt){
 }
 /* Slow rotation needs only about 30 frames per second. Scroll and layout events always get the next frame.
    A covered or empty grid and reduced motion all pause until another event requests a draw. */
+/* The collection overlay covers the whole page: no frames while it is open (tech-9). Its close restarts them. */
+function covered(){try{var U=root.VGCollectionUI;return !!(U&&typeof U.isOpen==='function'&&U.isOpen())}catch(e){return false}}
 function frame(now){
   if(!S)return;
   S.raf=0;
   if(!S.renderer||S.lost||document.hidden)return;
+  if(covered()){S.paused=true;return}
+  S.paused=false;
   if(S.last&&now-S.last<32){S.raf=root.requestAnimationFrame(frame);return}
   var dt=S.last?Math.min(0.05,Math.max(0,(now-S.last)/1000)):0;S.last=now;
   if(draw(dt)&&!S.reduced&&!S.open)S.raf=root.requestAnimationFrame(frame);
@@ -490,7 +615,7 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');logo.setAttribute('src','icons/logo.svg');logo.setAttribute('alt','');mark.appendChild(logo);brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(el('span','vgh-version','4.3'));brand.appendChild(xp);root.VGRadio?.mount(brand);
+  brand.appendChild(el('span','vgh-version','4.4'));brand.appendChild(xp);root.VGRadio?.mount(brand);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
@@ -533,19 +658,12 @@ function mount(container,opts){
       var mark=el('b','',item[1]);mark.setAttribute('aria-hidden','true');a.prepend(mark);methods.appendChild(a);
     });
     path.appendChild(methods);
-  }
-  if(root.VGReviewHome&&root.VG_CATALOG){
-    var reviewHost=el('div');main.appendChild(reviewHost);
-    S.review=root.VGReviewHome.mount(reviewHost,extras);
+    /* Detours wait until the player has found their feet: a new player sees one Play button (updateHero shows these
+       after DETOURS_AFTER solved missions). */
+    S.detours=[stations,methods];
   }
 
-  /* One slot for the daily review card (daily.js draws it and keeps it up to date; absent, the slot stays empty). */
-  var tiles=el('div','vgh-tiles');main.appendChild(tiles);
-  S.daily=el('div','vgh-daily');tiles.appendChild(S.daily);
-  if(root.VGDaily&&typeof root.VGDaily.mount==='function'){try{root.VGDaily.mount(S.daily,{scope:'home',heading:'h2'})}catch(e){}}
-  /* The five-minute run (run.js) sits under it, the same way. */
-  S.run=el('div','vgh-run');tiles.appendChild(S.run);
-  if(root.VGRun&&typeof root.VGRun.mount==='function'){try{root.VGRun.mount(S.run,{heading:'h2'})}catch(e){}}
+  buildPractice(main,extras);
 
   var pick=el('section','vgh-pick'),h2=el('h2',null,'Choose a realm');h2.id='vgh-pick-title';pick.setAttribute('aria-labelledby','vgh-pick-title');
   pick.appendChild(h2);
@@ -567,8 +685,24 @@ function mount(container,opts){
     on(more,'toggle',requestDraw);
   }
   page.appendChild(main);
+  /* The footer: quiet text links (Replay intro, Back up or restore save), and the backup reminder when it is due. */
   var footActions=actions.filter(function(a){return a.place!=='top'});
-  if(footActions.length){var foot=el('footer','vgh-foot');footActions.forEach(function(a){foot.appendChild(actionButton(a))});page.appendChild(foot)}
+  if(footActions.length){
+    var foot=el('footer','vgh-foot');
+    footActions.forEach(function(a){
+      if(a.kind!=='backup')return;
+      /* The reminder comes first in the footer, above the quiet links. */
+      S.backupBox=el('div','vgh-backup');S.backupBox.hidden=true;S.backupText=el('p','vgh-backup-text');
+      var now=el('button','vgh-backup-btn','Back up now');now.type='button';if(typeof a.onClick==='function')now.addEventListener('click',a.onClick);
+      S.backupBox.appendChild(S.backupText);S.backupBox.appendChild(now);foot.appendChild(S.backupBox);
+    });
+    footActions.forEach(function(a){
+      var b=actionButton(a);b.className='vgh-quiet vgh-action'+(typeof a.className==='string'&&a.className?' '+a.className:'');
+      if(a.kind==='backup')S.backupQuiet=b;
+      foot.appendChild(b);
+    });
+    page.appendChild(foot);
+  }
   scroll.appendChild(page);rootEl.appendChild(scroll);
 
   S.scrim=el('div','vgh-scrim');S.scrim.hidden=true;
@@ -592,6 +726,10 @@ function mount(container,opts){
   }
   on(scroll,'scroll',requestDraw,{passive:true});
   on(root,'resize',requestDraw);
+  /* After the collection closes (its dialog's close event does not bubble, so it is caught on the way down; a click
+     or key is the fallback where the overlay is not a native dialog), the icons turn again. */
+  var resume=function(){if(S&&S.paused)setTimeout(function(){if(S&&S.paused&&!covered())requestDraw()},0)};
+  on(document,'close',resume,true);on(document,'click',resume,true);on(document,'keyup',resume,true);
   on(document,'visibilitychange',function(){if(document.hidden)stop();else requestDraw()});
   on(root,'pagehide',stop);
   on(root,'pageshow',function(e){if(e.persisted)refresh()});
@@ -605,13 +743,18 @@ function mount(container,opts){
 }
 function refresh(){
   if(!S)return;
+  S.memo={};
+  try{
   buildModels();
   Object.keys(S.cards).forEach(updateCard);
+  if(S.review)S.review.refresh();
   if(root.VGDaily&&typeof root.VGDaily.refresh==='function'){try{root.VGDaily.refresh()}catch(e){}}
   if(root.VGRun&&typeof root.VGRun.refresh==='function'){try{root.VGRun.refresh()}catch(e){}}
+  updatePractice();
   updateHero();
+  updateBackup();
   if(S.finder)S.finder.refresh();
-  if(S.review)S.review.refresh();
+  }finally{if(S)S.memo=null}
   if(S.open){
     var inside=S.sheet.contains(document.activeElement);
     renderPanel();

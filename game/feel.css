@@ -9,8 +9,12 @@
 .feel-badge.is-lost .feel-x{font-size:17px;letter-spacing:0}
 .feel-float{position:fixed;z-index:91;transform:translate(-50%,-50%);font-size:26px;font-weight:800;color:#d4f36a;text-shadow:0 2px 0 #111d20,0 0 14px rgba(17,29,32,.9);pointer-events:none;animation:feel-rise 1.1s cubic-bezier(.16,1,.3,1) forwards}
 .feel-flash{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;animation:feel-flash .6s ease-out;background:radial-gradient(ellipse at center,rgba(212,243,106,0) 45%,rgba(212,243,106,.34) 100%)}
+.feel-flash.is-hurt{animation-duration:.65s;background:radial-gradient(ellipse at center,rgba(255,70,90,0) 40%,rgba(255,70,90,.42) 100%)}
 .feel-shake{animation:feel-shake .42s ease-in-out}
+/* The running combo on answer buttons. It is decoration, not part of the button's name: where the browser knows
+   alternative text for generated content, the alternative is empty, so a screen reader says only "Check answer". */
 #submit-answer:not(:disabled)::after,.feel-check::after{content:var(--combo,none);display:inline-block;margin-left:10px;padding:2px 8px;border-radius:8px;background:#111d20;color:#ffc15c;font-weight:800;font-size:14px}
+@supports (content:"x" / ""){#submit-answer:not(:disabled)::after,.feel-check::after{content:var(--combo,none) / ""}}
 .feel-switch{display:flex;align-items:center;gap:12px;min-height:48px;margin:12px 0;font-size:16px;cursor:pointer}
 .feel-switch input{width:24px;height:24px;accent-color:#d4f36a}
 @keyframes feel-pop{from{opacity:0;transform:translateX(-50%) scale(.5) rotate(6deg)}60%{opacity:1;transform:translateX(-50%) scale(1.12) rotate(-4deg)}}
@@ -33,12 +37,19 @@ html[data-node=num]{--realm:#8fb6ff}
 html[data-node=anal]{--realm:#57e6d2}
 html[data-node=topo]{--realm:#f29bf2}
 html[data-node=phys]{--realm:#ff8f86}
-html[data-node] .outpost{border-color:color-mix(in srgb,var(--realm) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--realm) 20%,#14232a),#14232a 62%)}
+/* Plain colours first; color-mix() only where the browser has it. (A declaration that uses var() is never dropped
+   when it is read, so a second declaration alone would not fall back: hence @supports.) */
+html[data-node] .outpost{border-color:#3c5a5e;background:linear-gradient(180deg,#1f3236,#14232a 62%)}
 html[data-node] .outpost h1 em,html[data-node] .outpost>.eyebrow,html[data-node] .mentor-card .eyebrow{color:var(--realm)}
 html[data-node] .sidebar .nav.active{color:var(--realm);box-shadow:inset 0 2px 0 var(--realm)}
-html[data-node] .next-up-list li:first-child button{background:var(--realm);border-color:var(--realm);color:#111d20;border-radius:14px;box-shadow:0 5px 0 color-mix(in srgb,var(--realm) 55%,#111d20);transition:transform .12s,box-shadow .12s}
+html[data-node] .next-up-list li:first-child button{background:var(--realm);border-color:var(--realm);color:#111d20;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.45);transition:transform .12s,box-shadow .12s}
 html[data-node] .next-up-list li:first-child button *{color:#111d20}
-html[data-node] .next-up-list li:first-child button:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--realm) 55%,#111d20)}
+html[data-node] .next-up-list li:first-child button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+@supports (color:color-mix(in srgb,red 50%,blue)){
+ html[data-node] .outpost{border-color:color-mix(in srgb,var(--realm) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--realm) 20%,#14232a),#14232a 62%)}
+ html[data-node] .next-up-list li:first-child button{box-shadow:0 5px 0 color-mix(in srgb,var(--realm) 55%,#111d20)}
+ html[data-node] .next-up-list li:first-child button:active{box-shadow:0 1px 0 color-mix(in srgb,var(--realm) 55%,#111d20)}
+}
 
 .outpost h1{letter-spacing:-.02em;text-wrap:balance}
 .outpost h1 em::before{content:" "}

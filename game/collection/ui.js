@@ -5,7 +5,10 @@
    Classic script, no modules, no network.
 
    window.VGCollectionUI
-     open(tab?)       opens the overlay. tab: 'summon' (default) | 'figures' | 'achievements'. Safe to call twice.
+     open(tab?, id?)  opens the overlay. tab: 'summon' (default) | 'figures' | 'achievements'. Safe to call twice.
+                      With 'figures' and the id of an owned figure, it opens on that figure's card.
+     stage(host, gift, opts?)  draws a boss's gift figure (VGCollection.giftSummon) into host as a staged card:
+                      charge, burst, flip (the plain card under reduced motion). opts.label: its top line. true if drawn.
      close()          closes it and puts the focus back where it was.
      toast(events)    shows one line for a list of award events (VGCollection.describe); also takes a string.
                       Returns true when something was shown. Also redraws every chip.
@@ -78,13 +81,22 @@
   }
   /* Emblems are inner svg markup from figures.js. Anything that could run code is not drawn. */
   function emblemOk(s) { return typeof s === 'string' && s !== '' && !/<\s*(script|foreignObject|iframe|image|use|a)\b|\son\w+\s*=|javascript:|href\s*=/i.test(s); }
+  /* The realms a figure belongs to, as words: "Number theory", "Number theory and Graph theory", "A, B and C".
+     names: realm id -> name (the registry's names, cut at a colon: "Graph theory: networks" is "Graph theory"). */
+  function realmWords(ids, names) {
+    var list = (Array.isArray(ids) ? ids : []).map(function (id) { var n = names && Object.prototype.hasOwnProperty.call(names, id) ? names[id] : ''; return String(n || '').split(':')[0].trim(); }).filter(Boolean);
+    return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  }
+  /* How long each step of a summon reveal lasts (ms): the charge (longer for rarer figures), when the rarity colour
+     shows (half a second in, so a rarer figure glows longer before the burst), the burst, the flip and the end. */
+  function stageTimes(rarity) { var charge = rarity === 'legendary' ? 1300 : rarity === 'rare' ? 1100 : 950; return { tell: 520, burst: charge, flip: charge + 260, done: charge + 900 }; }
   function chipLabel(label, dust, name) { return (label || 'Collection') + ': ' + dust + ' stardust' + (name ? ', ' + name + ' equipped' : ''); }
   /* Escape and Android Back close the innermost thing. */
   function backStep(s) { s = s || {}; return !s.open ? null : s.detail ? 'detail' : 'overlay'; }
 
   var Pure = { TABS: TABS, pickTab: pickTab, safeUrl: safeUrl, hostOf: hostOf, sourceLabel: sourceLabel, years: years, percent: percent, rarityName: rarityName,
     summonLabel: summonLabel, summonNote: summonNote, guaranteeLines: guaranteeLines, starsText: starsText, pullText: pullText, failText: failText,
-    emblemOk: emblemOk, chipLabel: chipLabel, backStep: backStep, sameOdds: sameOdds, oddsTitle: oddsTitle, usualLine: usualLine };
+    emblemOk: emblemOk, chipLabel: chipLabel, backStep: backStep, sameOdds: sameOdds, oddsTitle: oddsTitle, usualLine: usualLine, realmWords: realmWords, stageTimes: stageTimes };
   if (typeof module === 'object' && module && module.exports) module.exports = Pure;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -111,6 +123,15 @@
   var dlg = null, native = false, isOpen = false, tab = 'summon', detail = null, reveal = null, fresh = false, message = '', returnTo = null;
   var titleEl, dustEl, paneEl, liveEl, tabEls = {}, toastBox = null, chips = [], escAt = 0, quotedCost = 0;
   var lockedOpen = false, earnedOpen = false;
+  /* A summon reveal in progress (charge, burst, flip): its timers and how to finish it at once. */
+  var staging = null;
+  function realmNames() {
+    var out = {};
+    try { (root.VG_REALMS || []).forEach(function (n) { (n && n.parts || []).forEach(function (p) { if (p && p.id && p.name) out[p.id] = p.name; }); }); } catch (e) { /* none */ }
+    try { var packs = root.VG_PACKS || {}; Object.keys(packs).forEach(function (id) { if (!out[id] && packs[id] && packs[id].title) out[id] = packs[id].title; }); } catch (e) { /* none */ }
+    return out;
+  }
+  function belongs(f) { var C = core(), ids = C && C.realmsOf ? safe(function () { return C.realmsOf(f); }, []) : (f && f.realms) || []; return realmWords(ids, realmNames()); }
   function still() { try { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
   /* A closed drop-down with a count in its title. It tells `keep` when it is opened or closed. */
   function dropDown(cls, title, open, keep, body) {
@@ -235,20 +256,23 @@
     var w = function () { if (back()) return true; return typeof prev === 'function' ? !!prev() : false; };
     w.__vgc = true; root.VectorGuildBack = w;
   }
-  function open(t) {
+  /* open(tab, figureId): with a figure id that is owned, the Figures tab opens on that figure's card. */
+  function open(t, figureId) {
     if (!document.body) return;
     build();
-    if (isOpen) { if (t != null) show(pickTab(t)); return; }
+    var C = core(), card = typeof figureId === 'string' && C && safe(function () { return C.figures().some(function (x) { return x.id === figureId && x.owned; }); }, false) ? figureId : null;
+    if (isOpen) { if (t != null) { show(pickTab(t)); if (card && tab === 'figures') { detail = card; render(); } } return; }
     returnTo = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-    isOpen = true; tab = pickTab(t); detail = null; reveal = null; fresh = false; message = '';
+    isOpen = true; tab = pickTab(t); detail = card && tab === 'figures' ? card : null; reveal = null; fresh = false; message = '';
     wrapBack();
     if (native) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.hidden = false;
     document.documentElement.classList.add('vgc-lock');
     if (toastBox && toastBox.childNodes.length) placeToasts();
     render(); paneEl.scrollTop = 0;
-    focusOn(tabEls[tab]);
+    focusOn(detail ? document.getElementById('vgc-card-name') : tabEls[tab]);
   }
   function finishClose() {
+    stopStage();
     isOpen = false; detail = null; reveal = null; message = '';
     document.documentElement.classList.remove('vgc-lock');
     if (toastBox && toastBox.parentNode === dlg) { if (toastBox.childNodes.length) document.body.appendChild(toastBox); else dlg.removeChild(toastBox); }
@@ -285,6 +309,7 @@
   }
   function render() {
     if (!dlg || !isOpen) return;
+    stopStage();
     drawHead();
     paneEl.textContent = '';
     var C = core();
@@ -307,7 +332,7 @@
     var C = core(), go = document.getElementById('vgc-pull'), note = document.getElementById('vgc-pull-note'), old = document.getElementById('vgc-rules');
     if (!C || !go) return;
     var cost = safe(C.cost, quotedCost), dust = safe(C.dust, 0), n = safe(C.counts, null), can = safe(C.canPull, false), had = document.activeElement === go;
-    quotedCost = cost; go.textContent = summonLabel(cost); go.disabled = !can;
+    quotedCost = cost; go.textContent = summonLabel(cost); go.disabled = !can || !!staging;
     if (note && !message) note.textContent = summonNote(cost, dust, n ? n.total : 0);
     if (old && old.parentNode) try { old.parentNode.replaceChild(rulesBlock(C), old); } catch (e) { /* keep what is shown */ }
     if (had && go.disabled) focusOn(tabEls[tab]);
@@ -318,7 +343,7 @@
     var cost = C.cost(), dust = C.dust(), total = C.counts().total, can = C.canPull(), wrap = el('div', 'vgc-summon');
     quotedCost = cost;
     var main = el('section', 'vgc-summon-main');
-    main.appendChild(el('p', 'vgc-lead', 'Call a figure from the history of maths and science. Each one has a short life story and one small perk.'));
+    main.appendChild(el('p', 'vgc-lead', 'Call a figure from the history of maths and science. Each one has a short life story and one small perk. Beat a chapter boss to get a figure from that realm for free.'));
     if (reveal) main.appendChild(revealCard(C));
     var go = button('vgc-primary vgc-pull', summonLabel(cost), doPull); go.id = 'vgc-pull'; go.disabled = !can;
     go.setAttribute('aria-describedby', 'vgc-pull-note');
@@ -342,31 +367,94 @@
     add(rules, el('h3', 'vgc-h', 'Guarantees'), list('vgc-list', guaranteeLines(C.guarantees())), el('h3', 'vgc-h', 'Good to know'),
       list('vgc-list', ['Every common figure is equally likely. The same goes for rare and for legendary.',
         'A figure you already have gains a star, up to ' + R.maxStars + ', and gives stardust back: ' + R.refund.common + ' for common, ' + R.refund.rare + ' for rare, ' + R.refund.legendary + ' for legendary.',
-        'Stardust comes only from playing: missions, chapters, review drills and achievements.']));
+        'Stardust comes only from playing: missions, chapters, review drills, bosses and achievements.',
+        'The first win over each chapter boss gives ' + (C.BOSS ? C.BOSS.dust : 40) + ' stardust and a free figure from that realm. It does not count as a summon.']));
     return rules;
   }
-  function revealCard(C) {
-    var r = reveal, f = r.figure, row = safe(function () { return C.figures().filter(function (x) { return x.id === f.id; })[0]; }, null);
-    var box = el('div', 'vgc-reveal is-' + r.rarity + (fresh ? ' is-fresh' : '')); box.id = 'vgc-reveal'; box.tabIndex = -1;
-    box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Your summon');
-    var text = el('div', 'vgc-reveal-text');
-    add(text, el('span', 'vgc-tag', (r.duplicate ? 'Found again' : 'New') + ' · ' + rarityName(r.rarity)), el('h3', null, f.name), el('p', 'vgc-known', f.knownFor || ''), el('p', 'vgc-reveal-what', pullText(r, maxStars())));
+  /* The front of a summon card: emblem on a halo of its rarity colour, the name, what the summon gave, the realms the
+     figure belongs to and the actions. r: a pull() result or a gift event. opts.label: the small line on top;
+     opts.boss: drawn inside a boss's reward card (one action, which opens the collection on this figure). */
+  function frontCard(C, r, opts) {
+    opts = opts || {};
+    var f = r.figure, row = safe(function () { return C.figures().filter(function (x) { return x.id === f.id; })[0]; }, null);
+    var box = el('div', 'vgc-reveal is-' + r.rarity + (opts.fresh ? ' is-fresh' : '') + (opts.compact ? ' is-compact' : '')); box.tabIndex = -1;
+    if (!opts.boss) box.id = 'vgc-reveal';
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', opts.label || 'Your summon');
+    var text = el('div', 'vgc-reveal-text'), where = belongs(f);
+    add(text, el('span', 'vgc-tag', (opts.label ? opts.label + ' · ' : '') + (r.duplicate ? 'Found again' : 'New') + ' · ' + rarityName(r.rarity)), el('h3', null, f.name), el('p', 'vgc-known', f.knownFor || ''),
+      where ? el('p', 'vgc-realms', 'Belongs to ' + where) : null, el('p', 'vgc-reveal-what', pullText(r, maxStars())));
     (r.events || []).forEach(function (e) { if (e && e.type === 'achievement') text.appendChild(el('p', 'vgc-reveal-ach', 'Achievement: ' + e.name + '. +' + e.dust + ' stardust.')); });
     var acts = el('div', 'vgc-actions');
-    acts.appendChild(button('vgc-secondary', 'See the card', function () { tab = 'figures'; detail = f.id; message = ''; render(); paneEl.scrollTop = 0; focusOn(document.getElementById('vgc-card-name')); }));
-    if (row && row.owned && !row.equipped) acts.appendChild(button('vgc-secondary', 'Equip', function () { doEquip(f.id, 'vgc-reveal'); }));
-    else if (row && row.equipped) acts.appendChild(el('span', 'vgc-pill', 'Equipped'));
+    if (opts.boss) acts.appendChild(button('vgc-secondary', 'See the card', function () { open('figures', f.id); }));
+    else {
+      acts.appendChild(button('vgc-secondary', 'See the card', function () { tab = 'figures'; detail = f.id; message = ''; render(); paneEl.scrollTop = 0; focusOn(document.getElementById('vgc-card-name')); }));
+      if (row && row.owned && !row.equipped) acts.appendChild(button('vgc-secondary', 'Equip', function () { doEquip(f.id, 'vgc-reveal'); }));
+      else if (row && row.equipped) acts.appendChild(el('span', 'vgc-pill', 'Equipped'));
+    }
     text.appendChild(acts);
-    /* The emblem on its halo. A fresh summon also gets sparks: twelve dots that fly out (collection.css). */
     var artBox = el('span', 'vgc-reveal-art'); artBox.setAttribute('aria-hidden', 'true');
     artBox.appendChild(emblem(f, 'vgc-reveal-emblem'));
-    if (fresh) {
-      var burst = el('span', 'vgc-burst'), far = r.rarity === 'legendary' ? 150 : r.rarity === 'rare' ? 120 : 96;
-      for (var i = 0; i < 12; i++) { var dot = el('i'); dot.style.setProperty('--vgc-a', (i * 30 + (i % 2) * 9) + 'deg'); dot.style.setProperty('--vgc-d', (far - (i % 3) * 22) + 'px'); burst.appendChild(dot); }
-      artBox.appendChild(burst);
-    }
-    fresh = false;
     return add(box, artBox, text);
+  }
+  function revealCard(C) {
+    /* A fresh summon on a page that allows motion is staged: charge, burst, then the card flips (stageReveal). */
+    var staged = fresh && !still(), box = frontCard(C, reveal, { fresh: fresh && !staged });
+    var flip = staged ? flipCard(box, reveal.rarity) : null;
+    fresh = false;
+    return flip || box;
+  }
+  /* The staged card: its back is the summoning circle, its front the figure. Sparks and a flash sit on top. */
+  function flipCard(front, rarity) {
+    var wrap = el('div', 'vgc-flip is-' + rarity + ' is-charging'), inner = el('div', 'vgc-flip-in'), back = el('div', 'vgc-flip-back'), face = el('div', 'vgc-flip-front');
+    wrap.tabIndex = -1; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'Summoning. Press to skip.');
+    back.setAttribute('aria-hidden', 'true');
+    var orb = el('span', 'vgc-orb'); for (var k = 0; k < 3; k++) orb.appendChild(el('i'));
+    add(back, orb, art('vgc-flip-mark', SPARK), el('span', 'vgc-flip-hint', 'Summoning'));
+    face.setAttribute('aria-hidden', 'true'); try { face.inert = true; } catch (e) { /* older browsers */ }
+    face.appendChild(front);
+    var burst = el('span', 'vgc-burst'), far = rarity === 'legendary' ? 170 : rarity === 'rare' ? 140 : 110;
+    burst.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 16; i++) { var dot = el('i'); dot.style.setProperty('--vgc-a', (i * 22.5 + (i % 2) * 7) + 'deg'); dot.style.setProperty('--vgc-d', (far - (i % 3) * 26) + 'px'); burst.appendChild(dot); }
+    var flash = el('span', 'vgc-flash'); flash.setAttribute('aria-hidden', 'true');
+    add(inner, back, face); return add(wrap, inner, burst, flash);
+  }
+  function stopTimer(t) { try { root.clearTimeout(t); } catch (e) { /* the step checks for itself that it is over */ } }
+  function stopStage() { if (!staging) return; var s = staging; staging = null; s.stop(); }
+  /* Runs a staged reveal on a flip card: about a second of charge (the colour of the rarity shows near the end), a
+     burst, then the flip. A press on the card, Enter or Space skips to the end. done(front) runs once, at the end. */
+  function stageReveal(wrap, rarity, done) {
+    var times = stageTimes(rarity), level = rarity === 'legendary' ? 2 : rarity === 'rare' ? 1 : 0, F = root.VGFeel, timers = [], over = false;
+    var front = wrap.querySelector('.vgc-flip-front');
+    function finish() {
+      if (over) return; over = true;
+      timers.forEach(stopTimer);
+      ['is-charging', 'is-tell'].forEach(function (c) { wrap.classList.remove(c); }); ['is-burst', 'is-flipped', 'is-done'].forEach(function (c) { wrap.classList.add(c); });
+      if (front) { front.removeAttribute('aria-hidden'); try { front.inert = false; } catch (e) { /* older browsers */ } }
+      wrap.removeAttribute('aria-label'); wrap.removeAttribute('role'); wrap.removeAttribute('tabindex');
+      if (staging && staging.wrap === wrap) staging = null;
+      if (typeof done === 'function') done(front && front.firstChild);
+    }
+    try { F && F.play && F.play('charge', level); } catch (e) { /* silence is fine */ }
+    var at = function (ms, fn) { timers.push(setTimeout(function () { if (!over) fn(); }, ms)); };
+    at(times.tell, function () { wrap.classList.add('is-tell'); });
+    at(times.burst, function () { wrap.classList.remove('is-charging'); wrap.classList.add('is-burst'); try { F && F.play && F.play('reveal', level); F && F.buzz && F.buzz('reveal'); } catch (e) { /* fine */ } });
+    at(times.flip, function () { wrap.classList.add('is-flipped'); });
+    at(times.done, finish);
+    wrap.addEventListener('click', function () { if (!over) finish(); });
+    wrap.addEventListener('keydown', function (e) { if (!over && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); finish(); } });
+    return { wrap: wrap, finish: finish, stop: function () { over = true; timers.forEach(stopTimer); } };
+  }
+  /* A gift from a chapter boss (expedition.js), drawn into host inside the boss's reward card: the same staged card,
+     or the plain card under reduced motion. r: the gift event from VGCollection.giftSummon. True when drawn. */
+  function stage(host, r, opts) {
+    var C = core();
+    if (!C || !host || !r || !r.figure) return false;
+    opts = opts || {};
+    var front = frontCard(C, r, { label: opts.label || 'Gift', boss: true, compact: opts.compact !== false });
+    if (still()) { host.appendChild(front); return true; }
+    var wrap = flipCard(front, r.rarity); wrap.classList.add('is-compact'); host.appendChild(wrap);
+    stageReveal(wrap, r.rarity, function () { say(rarityName(r.rarity) + ' figure: ' + r.figure.name + '. ' + pullText(r, maxStars())); });
+    return true;
   }
   /* Draws the emblem's lines in, one after another, then inks its filled shapes. Lengths are measured here
      because every emblem is different. Nothing is touched under reduced motion, and the inline styles are
@@ -393,8 +481,18 @@
     if (r.ok) { reveal = r; fresh = true; message = ''; } else message = failText(r.reason);
     drawChips(); render();
     if (r.ok) {
-      say(rarityName(r.rarity) + ' figure: ' + r.figure.name + '. ' + pullText(r, maxStars()));
-      var box = document.getElementById('vgc-reveal'); paneEl.scrollTop = 0; drawIn(box); focusOn(box);
+      var told = rarityName(r.rarity) + ' figure: ' + r.figure.name + '. ' + pullText(r, maxStars()), wrap = paneEl.querySelector('.vgc-flip');
+      paneEl.scrollTop = 0;
+      if (wrap) {
+        /* The summon is already stored; only the showing waits. The button rests until the card has turned. */
+        var go2 = document.getElementById('vgc-pull'); if (go2) go2.disabled = true;
+        focusOn(wrap);
+        staging = stageReveal(wrap, r.rarity, function (card) {
+          say(told); syncSummon();
+          drawIn(document.getElementById('vgc-reveal'));
+          focusOn(document.getElementById('vgc-reveal') || card);
+        });
+      } else { say(told); var box = document.getElementById('vgc-reveal'); drawIn(box); focusOn(box); }
     } else { say(message); var go = document.getElementById('vgc-pull'); focusOn(go && !go.disabled ? go : tabEls[tab]); }
   }
   function doEquip(id, focusId) {
@@ -441,14 +539,15 @@
   function part(card, title, text) { if (!text) return; add(card, el('h4', 'vgc-h', title), el('p', 'vgc-text', text)); }
   function drawCard(C) {
     var x = C.figures().filter(function (r) { return r.id === detail; })[0], f = x.figure, max = maxStars(), inApp = !!(root.AndroidSave || root.AndroidSpeech);
-    paneEl.appendChild(button('vgc-back', '← All figures', function () { back(); }));
+    var backBtn = button('vgc-back', '', function () { back(); }), arrow = el('span', null, '← '); arrow.setAttribute('aria-hidden', 'true');
+    paneEl.appendChild(add(backBtn, arrow, document.createTextNode('All figures')));
     var card = el('article', 'vgc-card is-' + x.rarity + (x.owned ? '' : ' is-locked')); card.setAttribute('aria-labelledby', 'vgc-card-name');
     var top = el('div', 'vgc-card-top'), tt = el('div', 'vgc-card-title'), h = el('h3', null, x.owned ? f.name : 'Not found yet'); h.id = 'vgc-card-name'; h.tabIndex = -1;
     add(tt, el('span', 'vgc-tag', rarityName(x.rarity) + (f.field ? ' · ' + f.field : '')), h);
     if (!x.owned) { add(top, art('vgc-card-emblem', UNKNOWN), tt); card.appendChild(top); card.appendChild(el('p', 'vgc-text', 'Summon to find this figure.')); paneEl.appendChild(card); return; }
     add(tt, el('p', 'vgc-known', f.knownFor || ''), starRow(x.stars, max));
     add(top, emblem(f, 'vgc-card-emblem'), tt); card.appendChild(top);
-    var dl = el('dl', 'vgc-facts'); fact(dl, 'Lived', years(f)); fact(dl, 'Place', f.place); fact(dl, 'Field', f.field);
+    var dl = el('dl', 'vgc-facts'); fact(dl, 'Lived', years(f)); fact(dl, 'Place', f.place); fact(dl, 'Field', f.field); fact(dl, 'Realms', belongs(f));
     card.appendChild(dl);
     part(card, 'Life', f.bio); part(card, 'The idea', f.idea);
     if (x.perk) { card.appendChild(el('h4', 'vgc-h', 'Perk when equipped')); var p = el('p', 'vgc-text vgc-perk'); add(p, el('b', null, x.perk.name + '. '), document.createTextNode(x.perk.text)); card.appendChild(p); }
@@ -503,5 +602,5 @@
   root.addEventListener('storage', function (e) { if (!e.key || /^vector-guild-save/.test(e.key)) refresh(); });
   root.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });
 
-  root.VGCollectionUI = { open: open, close: close, toast: toast, chip: chip, refresh: refresh, isOpen: function () { return isOpen; }, back: back, logic: Pure };
+  root.VGCollectionUI = { open: open, close: close, toast: toast, chip: chip, refresh: refresh, stage: stage, isOpen: function () { return isOpen; }, back: back, logic: Pure };
 })(this);

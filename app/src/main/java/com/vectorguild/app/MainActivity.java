@@ -24,7 +24,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int OPEN_FILE = 1, SAVE_FILE = 2;
@@ -33,6 +41,13 @@ public class MainActivity extends Activity {
     private byte[] pendingSave;
     private TextToSpeech speech;
     private boolean speechReady;
+    /* A save picked for import after Android restarted this activity while the file picker was open: the page that
+       asked for it is gone, so the new page gets the file's text once it has loaded (see deliverImport). */
+    private String pendingImport;
+    private boolean pageReady;
+    private static final int MAX_IMPORT_BYTES = 8 * 1024 * 1024;
+    /* The game uses optional chaining (Chrome 80+); an older Android System WebView cannot run it. */
+    private static final int MIN_WEBVIEW = 80;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -57,6 +72,10 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
+        // Pinch zoom for players who need bigger text; no on-screen zoom buttons.
+        settings.setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
         webView.addJavascriptInterface(new SaveBridge(), "AndroidSave");
         speech = new TextToSpeech(this, status -> {
             speechReady = status == TextToSpeech.SUCCESS;
@@ -91,7 +110,10 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) { pageReady = false; }
             @Override public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                deliverImport();
                 // Intercept the game's Blob download and let the system save picker write it.
                 view.evaluateJavascript("(function(){if(window.__vgSaveHook)return;window.__vgSaveHook=true;var old=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download&&this.href.startsWith('blob:')){fetch(this.href).then(r=>r.blob()).then(b=>{var f=new FileReader();f.onload=()=>AndroidSave.exportFile(this.download||'mathcosmos-save.json',f.result.split(',')[1]);f.readAsDataURL(b)});return}return old.call(this)}})()", null);
             }
@@ -100,7 +122,9 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
+                // Any file type: many pickers grey out a .json backup when asked for application/json. The page reads
+                // the file and refuses anything that is not a MathCosmos save.
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 try { startActivityForResult(intent, OPEN_FILE); }
                 catch (Exception e) { fileCallback.onReceiveValue(null); fileCallback = null; return false; }
                 return true;
@@ -113,6 +137,71 @@ public class MainActivity extends Activity {
             }
         });
         webView.loadUrl("file:///android_asset/game/index.html");
+        warnOldWebView();
+    }
+    /* The major Chrome version of the system WebView, from its user agent ("... Chrome/79.0.3945.136 ..."); 0 if unknown. */
+    static int webViewMajor(String userAgent) {
+        if (userAgent == null) return 0;
+        Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(userAgent);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+    private void warnOldWebView() {
+        int major = 0;
+        try { major = webViewMajor(WebSettings.getDefaultUserAgent(this)); } catch (Exception ignored) { }
+        if (major == 0 || major >= MIN_WEBVIEW) return;
+        new AlertDialog.Builder(this)
+            .setTitle("Please update Android System WebView")
+            .setMessage("MathCosmos needs a newer version of Android System WebView to run. Update it in the Play Store, then open the game again.")
+            .setPositiveButton("Open Play Store", (d, w) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); }
+                catch (Exception e) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))); }
+                    catch (Exception ignored) { Toast.makeText(this, "Open the Play Store and update Android System WebView", Toast.LENGTH_LONG).show(); }
+                }
+            })
+            .setNegativeButton("Not now", null)
+            .show();
+    }
+    /* Hands a save picked before a restart to the home page: the same checks and words as the page's own Restore. */
+    private void deliverImport() {
+        if (pendingImport == null || !pageReady || isDestroyed()) return;
+        String text = pendingImport;
+        pendingImport = null;
+        webView.evaluateJavascript("(function(t){var S=window.VGSave;if(!S||typeof S.importAny!=='function')return;"
+            + "var o;try{o=JSON.parse(t)}catch(e){alert('That file is not a MathCosmos save.');return}"
+            + "if(!confirm('Restore this backup? It replaces the progress saved on this device.'))return;"
+            + "var r;try{r=S.importAny(o)||{}}catch(e){r={ok:false,error:String(e&&e.message||e)}}"
+            + "if(r.ok){alert('Save restored.');location.reload()}else alert('Not restored: '+(r.error||'the file was not accepted.'))})("
+            + JSONObject.quote(text) + ")", null);
+    }
+    private String readText(Uri uri) throws Exception {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new Exception("Cannot open file");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n, total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_IMPORT_BYTES) throw new Exception("File too large");
+                out.write(buf, 0, n);
+            }
+            return new String(out.toByteArray(), "UTF-8");
+        }
+    }
+    /* An export waiting for the save picker is also written to the app's cache, so it survives a restart. */
+    private File pendingExportFile() { return new File(getCacheDir(), "pending-export.json"); }
+    private void keepPendingSave(byte[] data) {
+        try (OutputStream out = new FileOutputStream(pendingExportFile())) { out.write(data); } catch (Exception ignored) { }
+    }
+    private byte[] restorePendingSave() {
+        File f = pendingExportFile();
+        if (!f.isFile() || f.length() > MAX_IMPORT_BYTES) return null;
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] data = new byte[(int) f.length()];
+            int off = 0, n;
+            while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+            return off == data.length ? data : null;
+        } catch (Exception e) { return null; }
     }
     /* Mira is a woman with a gentle voice. The engine's default voice is often male or flat, so pick the best
        installed English female voice (works offline), then soften pitch and pace. Names follow Google and Samsung
@@ -174,11 +263,12 @@ public class MainActivity extends Activity {
                 byte[] data = Base64.decode(encoded, Base64.DEFAULT);
                 runOnUiThread(() -> {
                     pendingSave = data;
+                    keepPendingSave(data);
                     String title = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "").trim();
                     if (title.isEmpty() || title.length() > 80 || !title.endsWith(".json")) title = "mathcosmos-save.json";
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, title);
                     try { startActivityForResult(intent, SAVE_FILE); }
-                    catch (Exception e) { pendingSave = null; Toast.makeText(MainActivity.this, "No app available to save the file", Toast.LENGTH_LONG).show(); }
+                    catch (Exception e) { pendingSave = null; pendingExportFile().delete(); Toast.makeText(MainActivity.this, "No app available to save the file", Toast.LENGTH_LONG).show(); }
                 });
             } catch (Exception e) { runOnUiThread(() -> Toast.makeText(MainActivity.this, "Could not export save", Toast.LENGTH_LONG).show()); }
         }
@@ -188,7 +278,14 @@ public class MainActivity extends Activity {
         if (request == OPEN_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(result == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null);
             fileCallback = null;
+        } else if (request == OPEN_FILE) {
+            // Android restarted the activity while the picker was open: the page's file input is gone.
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                try { pendingImport = readText(data.getData()); deliverImport(); }
+                catch (Exception e) { Toast.makeText(this, "Could not read that file", Toast.LENGTH_LONG).show(); }
+            }
         } else if (request == SAVE_FILE) {
+            if (pendingSave == null) pendingSave = restorePendingSave();
             if (result == RESULT_OK && data != null && data.getData() != null && pendingSave != null) {
                 try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
                     if (out == null) throw new Exception("Cannot open destination");
@@ -197,6 +294,7 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { Toast.makeText(this, "Could not export save", Toast.LENGTH_LONG).show(); }
             }
             pendingSave = null;
+            pendingExportFile().delete();
         }
     }
     @Override public void onBackPressed() {

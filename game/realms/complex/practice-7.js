@@ -120,7 +120,7 @@ mk({
  build: ({ k, r, x, y }) => { const B = r * r, m = mod([x, y]), conv = m < r ? 1 : 0, z0 = cx([x, y]),
   modT = x === 0 || y === 0 ? `|${z0}| = ${n(m)}` : `√(${par(x)}² + ${par(y)}²) = √${n(m * m)} = ${n(m)}`,
   ratio = k === 1 ? '(n + 1) ÷ n' : `((n + 1) ÷ n)${sup(k)}`; return {
-  prompt: `An even-power filter in the signal archive stores a signal as the series with terms tₙ = (${nk(k)} × z²ⁿ) ÷ ${n(B)}ⁿ, summed over n = 1, 2, 3, … without end. Only even powers of z appear, so there is no coefficient of every power. Apply the ratio test to the terms themselves: the series converges where |tₙ₊₁| ÷ |tₙ| tends to a limit below 1 and diverges where it tends to a limit above 1. Find the radius of convergence R, the number for which the series converges when |z| < R and diverges when |z| > R, and enter it. Then enter the modulus |z₀| of the test point z₀ = ${z0}, and enter 1 if the series converges at z₀ or 0 if it diverges there.`,
+  prompt: `An even-power filter in the signal archive stores a signal as the series with terms tₙ = (${nk(k)} × z²ⁿ) ÷ ${n(B)}ⁿ, summed over n = 1, 2, 3, … without end. Find the radius of convergence R, the number for which the series converges when |z| < R and diverges when |z| > R, and enter it. Then enter the modulus |z₀| of the test point z₀ = ${z0}, and enter 1 if the series converges at z₀ or 0 if it diverges there.`,
   answer: [r, m, conv],
   hints: ['Write out |tₙ₊₁| ÷ |tₙ|. The powers of z give |z²ⁿ⁺²| ÷ |z²ⁿ| = |z|², not |z|. Let n grow and find where the limit is below 1.',
    'The limit is |z|² divided by the number under the power n. It is below 1 when |z|² is below that number, so R is the square root of that number.'],
@@ -199,7 +199,7 @@ mk({
   { p: 3, q: -1, k: 4, b: -4, m: 3 }),
  build: ({ p, q, k, b, m }) => { const a = p + q, top = Math.pow(a, k), bot = fact(k), g = gcd(top, bot), num = top / g, den = bot / g, bm = Math.pow(b, m), Rr = 1 / Math.abs(b),
   gText = `1 ÷ (1 ${b > 0 ? '−' : '+'} ${n(Math.abs(b))}z)`; return {
-  prompt: `Two stages of a filter in the archive are chained, so their formulas multiply: f(z) = e^(${ex(p)}) × e^(${ex(q)}). For the exponential, e^(pz) × e^(qz) = e^((p + q)z). A third stage is g(z) = ${gText}. Each is written as its Taylor series about z = 0. Enter the Taylor coefficient of z${sup(k)} in f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z${sup(m)} in g, typing numbers without commas. Finally use the ratio test on the series of g to find its radius of convergence R, and enter it as a decimal.`,
+  prompt: `Two stages of a filter in the archive are chained, so their formulas multiply: f(z) = e^(${ex(p)}) × e^(${ex(q)}). A third stage is g(z) = ${gText}. Each is written as its Taylor series about z = 0. Enter the Taylor coefficient of z${sup(k)} in f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z${sup(m)} in g, typing numbers without commas. Finally enter the radius of convergence R of the series of g, as a decimal.`,
   answer: [num, den, bm, Rr],
   hints: ['Add the two numbers multiplying z in the exponents first, so that f is one exponential e^(az). Then the Taylor coefficient of zⁿ is aⁿ ÷ n!.',
    'Write the denominator as 1 − w with w = bz; the coefficient of zⁿ in 1 ÷ (1 − w) = 1 + w + w² + … is bⁿ. For the radius, divide the size of term n + 1 by the size of term n and find where the limit is less than 1.'],
@@ -280,7 +280,7 @@ mk({
   { a: -3, k: 4, b: 2, m: 3 }),
  build: ({ a, k, b, m }) => { const N = k - 1, top = Math.pow(a, N), bot = fact(N), g = gcd(top, bot), num = top / g, den = bot / g, bc = Math.pow(b, m - 1), B = Math.abs(b),
   gText = `${m === 1 ? 'z' : `z${sup(m)}`}(1 ${b > 0 ? '−' : '+'} ${n(B)}z)`; return {
-  prompt: `Two archive signals blow up at z = 0. Signal F is f(z) = e^(${n(a)}z) ÷ z${sup(k)}, for every z ≠ 0. Signal G is g(z) = 1 ÷ (${gText}), on the annulus 0 < |z| < 1 ÷ ${n(B)}. Use the Taylor series of e^(az) about 0, whose coefficient of zⁿ is aⁿ ÷ n!, and the geometric series 1 ÷ (1 − w) = 1 + w + w² + …, then divide by the power of z in front. Enter the coefficient of z⁻¹ in the Laurent series of f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z⁻¹ in the Laurent series of g on that annulus. Type numbers without commas.`,
+  prompt: `Two archive signals blow up at z = 0. Signal F is f(z) = e^(${n(a)}z) ÷ z${sup(k)}, for every z ≠ 0. Signal G is g(z) = 1 ÷ (${gText}), on the annulus 0 < |z| < 1 ÷ ${n(B)}. Enter the coefficient of z⁻¹ in the Laurent series of f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z⁻¹ in the Laurent series of g on that annulus. Type numbers without commas.`,
   answer: [num, den, bc],
   hints: ['Dividing a series by zᵏ lowers every power by k. A term zⁿ in the series becomes zⁿ⁻ᵏ, so find the n for which n − k = −1.',
    'Write 1 − bz as 1 − w with w = bz. The series of 1 ÷ (1 − w) in powers of z has coefficients bⁿ, and the factor in front moves every power down by its exponent.'],
@@ -425,7 +425,7 @@ mk({
  draw: R => { const w = R.int(0, 3), z = w === 1 ? 1 : w === 2 ? 2 : 0; return { d: R.int(1, 4), A0: R.nz(-5, 5), A1: z === 1 ? 0 : R.nz(-5, 5), A2: z === 2 ? 0 : R.nz(-5, 5) }; },
  build: ({ d, A0, A1, A2 }) => { const al = A0 + A1 + A2, be = d * (A1 - A2), ga = -A0 * d * d, top = poly([[al, 2], [be, 1], [ga, 0]]), q = `z³ − ${d === 1 ? '' : n(d * d)}z`,
   p0 = ga, pd = al * d * d + be * d + ga, pnd = al * d * d - be * d + ga; return {
-  prompt: `A feed line has the transfer function f(z) = (${top}) ÷ (${q}). The bottom is z(z − ${n(d)})(z + ${n(d)}), so it is 0 at z = 0, z = ${n(d)} and z = −${n(d)}. At each of these points f has either a simple pole or a removable singularity (where the top is also 0). Enter the residue of f at z = 0, then at z = ${n(d)}, then at z = −${n(d)}. Where the singularity is removable, the residue is 0.`,
+  prompt: `A feed line has the transfer function f(z) = (${top}) ÷ (${q}). Its bottom is 0 at z = 0, z = ${n(d)} and z = −${n(d)}. Enter the residue of f at z = 0, then at z = ${n(d)}, then at z = −${n(d)}.`,
   answer: [A0, A1, A2],
   hints: ['At a simple zero a of the bottom q, the residue is p(a) ÷ q′(a). If p(a) is also 0, the singularity is removable and the residue is 0.',
    'Differentiate the bottom: the derivative of z³ − kz is 3z² − k. Put each of the three points into the top and into q′.'],

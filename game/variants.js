@@ -121,6 +121,7 @@ function accept(target,r){
 }
 const tolerance=(target,r)=>accept(Number(target),r).tolerance;
 const check=(variant,guess)=>Number.isFinite(guess)&&Math.abs(guess-variant.target)<=variant.tolerance;
-const show=n=>Math.abs(n)<1e-10?'0':String(Number(Number(n).toPrecision(5)));
+/* A target with up to three decimal places must be typed exactly (accept), so it is shown in full: 109.225, not 109.22. */
+const show=n=>{if(Math.abs(n)<1e-10)return '0';const t=Math.round(n*1e3)/1e3;return Math.abs(n-t)<1e-7?String(t):String(Number(Number(n).toPrecision(5)))};
 window.Variants={make,check,clean,show,tolerance,accept,has:id=>typeof models[id]==='function'&&!!SETUP[id]};
 })();

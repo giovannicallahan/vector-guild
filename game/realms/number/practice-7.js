@@ -110,7 +110,7 @@ mk({
 mk({
  id: 'q31d', parent: 'q31', kind: 'challenge', uses: 'q30', title: 'The deep stamp register',
  brief: 'The deep register files plots under a larger prime, and Mira wants to know not only whether a stamp is a square but which square it comes from.',
- labels: ['power mod p', 'Legendre symbol (a/p)', 'square root x'], tolerance: 0.01,
+ labels: ['Legendre symbol (a/p)', 'square root x'], tolerance: 0.01,
  gl: [['power mod p', 'symbol (a/p)'], ['square root x']]
 }, {
  /* A prime p from 31 to 61 (exponent 15 to 30, so up to four squarings) and a from 2 to p − 2. The root x is the one from 1 to
@@ -119,8 +119,8 @@ mk({
  draw: R => { const p = R.pick(BIG_PRIMES); return { p, a: R.int(2, p - 2) }; },
  build: ({ p, a }) => { const k = (p - 1) / 2, c = chain(a, k, p), r = c.r, sym = r === 1 ? 1 : -1; let x = 0; if (sym === 1) for (let t = 1; t <= k; t++) if (t * t % p === a) { x = t; break; }
   return {
-  prompt: `The deep register of the Survey Field files plots under remainders on division by the larger prime ${n(p)}. A plot with remainder ${n(a)} is waiting to be filed. Use Euler’s criterion to find ${n(a)}${sup(k)} mod ${n(p)} as a least residue (0 to ${n(p - 1)}), and then the Legendre symbol (${n(a)}/${n(p)}), typed 1 or −1. If ${n(a)} is a quadratic residue, the register also records its square root: the whole number x from 1 to ${n(k)} whose square leaves remainder ${n(a)} on division by ${n(p)}. Enter that x, or 0 if ${n(a)} is not a quadratic residue.`,
-  answer: [r, sym, x],
+  prompt: `The deep register of the Survey Field files plots under remainders on division by the larger prime ${n(p)}. A plot with remainder ${n(a)} is waiting to be filed. Enter the Legendre symbol (${n(a)}/${n(p)}), typed 1 or −1. If ${n(a)} is a quadratic residue, the register also records its square root: the whole number x from 1 to ${n(k)} whose square leaves remainder ${n(a)} on division by ${n(p)}. Enter that x, or 0 if ${n(a)} is not a quadratic residue.`,
+  answer: [sym, x],
   hints: ['Euler’s criterion: raise the stamp to the power (p − 1) ÷ 2 by repeated squaring, reducing mod p after every multiplication. A result of 1 means a quadratic residue and a result of p − 1 means it is not.', 'If the symbol is 1, try x = 1, 2, 3, … in turn and work out x² mod p until one leaves the remainder you are filing. The other root is p minus that x, so the root up to (p − 1) ÷ 2 is the one to enter.'],
   solution: `The exponent is (${n(p)} − 1) ÷ 2 = ${n(k)}. ${c.text} ${sym === 1 ? `The remainder is 1, so (${n(a)}/${n(p)}) = 1: ${n(a)} is a quadratic residue. Trying x = 1, 2, 3, …: ${n(x)}² = ${n(x * x)} = ${n((x * x - a) / p)} × ${n(p)} + ${n(a)}, so x = ${n(x)} (the other root is ${n(p)} − ${n(x)} = ${n(p - x)}).` : `The remainder is ${n(p - 1)}, which is −1 mod ${n(p)}, so (${n(a)}/${n(p)}) = −1: ${n(a)} is not a quadratic residue, and there is no square root to enter: 0.`}`,
   guidance: [
@@ -187,7 +187,7 @@ mk({
 mk({
  id: 'q32d', parent: 'q32', kind: 'challenge', uses: 'q31', title: 'Reciprocity on the wide ring',
  brief: 'On the wide ring both primes are large, so Mira turns the symbol over and then settles the small one with a single power.',
- labels: ['r = q mod p', 'power mod p', 'symbol (q/p)', 'symbol (p/q)'], tolerance: 0.01,
+ labels: ['symbol (q/p)', 'symbol (p/q)'], tolerance: 0.01,
  gl: [['r = q mod p'], ['power mod p', 'symbol (q/p)'], ['symbol (p/q)']]
 }, {
  /* A prime p from 17 to 31 and a prime q from 37 to 97, so q mod p = r is from 2 to p − 1 and the small symbol needs Euler's criterion
@@ -195,8 +195,8 @@ mk({
  canonical: { p: 23, q: 59 },
  draw: R => R.pick(WIDE_PAIRS),
  build: ({ p, q }) => { const k = (p - 1) / 2, t = recParts(p, q), c = chain(t.r, k, p); return {
-  prompt: `The Survey Field’s wide ring is numbered by the odd primes ${n(p)} and ${n(q)}, and Mira needs the Legendre symbol (${n(p)}/${n(q)}). Mod ${n(q)} the list of squares is far too long, so she turns the symbol over with quadratic reciprocity, reduces it, and then settles the small symbol with Euler’s criterion instead of a list. Enter the remainder r of ${n(q)} on division by ${n(p)}, then r${sup(k)} mod ${n(p)} as a least residue, then the symbol (${n(q)}/${n(p)}), then (${n(p)}/${n(q)}), each symbol typed 1 or −1.`,
-  answer: [t.r, c.r, t.rs, t.pq],
+  prompt: `The Survey Field’s wide ring is numbered by the odd primes ${n(p)} and ${n(q)}, and Mira needs the Legendre symbol (${n(p)}/${n(q)}). Mod ${n(q)} the list of squares is far too long to write out. Enter the symbol (${n(q)}/${n(p)}), then (${n(p)}/${n(q)}), each typed 1 or −1.`,
+  answer: [t.rs, t.pq],
   hints: ['The symbol (q/p) depends only on the remainder r of q on division by p. Euler’s criterion for r needs r to the power (p − 1) ÷ 2 mod p, by repeated squaring: a result of 1 gives the symbol 1 and a result of p − 1 gives −1.', 'Quadratic reciprocity: (p/q) and (q/p) are equal unless both primes leave remainder 3 on division by 4; then they are opposite.'],
   solution: `${t.reduce} The exponent is (${n(p)} − 1) ÷ 2 = ${n(k)}. ${c.text} ${c.r === 1 ? 'The remainder is 1' : `The remainder is ${n(p - 1)}, which is −1 mod ${n(p)}`}, so (${n(q)}/${n(p)}) = ${n(t.rs)}. ${t.mods} ${t.turn} So (${n(p)}/${n(q)}) = ${n(t.pq)}.`,
   guidance: [
@@ -422,7 +422,7 @@ mk({
  canonical: { g: 4, a0: 2, a1: 3, a2: 2, a3: 3 },
  draw: R => ({ g: R.int(2, 9), a0: R.int(1, 9), a1: R.int(1, 6), a2: R.int(1, 6), a3: R.int(2, 6) }),
  build: p => { const t = cfParts(p), { g, a0, a1, a2, a3, P, Q, R0, R1 } = t; return {
-  prompt: `Two cables in the Cipher Room are ${n(P)} and ${n(Q)} centimetres long, and Mira compares them as the fraction ${n(P)}/${n(Q)}, which is not in lowest terms. Run Euclid’s algorithm on ${n(P)} and ${n(Q)}. Enter the gcd of the two lengths, then a₀, a₁, a₂ and a₃, where ${n(P)}/${n(Q)} = [a₀; a₁, a₂, a₃] has exactly four partial quotients.`,
+  prompt: `Two cables in the Cipher Room are ${n(P)} and ${n(Q)} centimetres long, and Mira compares them as the fraction ${n(P)}/${n(Q)}, which is not in lowest terms. Enter the gcd of the two lengths, then a₀, a₁, a₂ and a₃, where ${n(P)}/${n(Q)} = [a₀; a₁, a₂, a₃] has exactly four partial quotients.`,
   answer: [g, a0, a1, a2, a3],
   hints: ['Divide with remainder, then divide the old bottom by the remainder, and keep going. The quotients, in order, are the partial quotients.', 'The last remainder that is not 0 is the gcd of the two lengths. The expansion stops at the division whose remainder is 0.'],
   solution: `${n(P)} = ${n(a0)} × ${n(Q)} + ${n(R0)}, ${n(Q)} = ${n(a1)} × ${n(R0)} + ${n(R1)}, ${n(R0)} = ${n(a2)} × ${n(R1)} + ${n(g)} and ${n(R1)} = ${n(a3)} × ${n(g)} + 0. The last remainder that is not 0 is ${n(g)}, so the gcd is ${n(g)}. The quotients are ${n(a0)}, ${n(a1)}, ${n(a2)} and ${n(a3)}, so ${n(P)}/${n(Q)} = [${n(a0)}; ${n(a1)}, ${n(a2)}, ${n(a3)}].`,

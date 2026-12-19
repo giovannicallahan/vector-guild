@@ -30,6 +30,13 @@ const retry = (make, ok, fallback) => { for (let i = 0; i < 1000; i++) { const p
 const places = (x, d) => Math.abs(Math.round(x * Math.pow(10, d)) - x * Math.pow(10, d)) < 1e-9;
 /* A coefficient written only when it is not 1: "3", or "" for 1. */
 const cf = c => c === 1 ? '' : n(c);
+/* q36d's contrast case: the second model's text, whether it converges uniformly (u), and why. */
+const G36 = (g, bg) => [
+ { text: 'gₙ(x) = xⁿ for 0 ≤ x ≤ 1', u: 0, why: 'For the second model, xⁿ → 0 when 0 ≤ x < 1 but 1ⁿ = 1, so the limit g is 0 below 1 and jumps to 1 at x = 1. Every xⁿ is continuous, and a uniform limit of continuous functions is continuous, so the convergence cannot be uniform: just below 1, xⁿ is still close to 1 for every n, so the largest gap stays near 1 and never shrinks to 0. Enter 0.' },
+ { text: `gₙ(x) = xⁿ for 0 ≤ x ≤ ${n(bg)}`, u: 1, why: `For the second model, xⁿ → 0 for every x in the range, and the largest gap is at the right-hand end: ‖gₙ − 0‖_u = ${n(bg)}ⁿ, which shrinks to 0 because ${n(bg)} is below 1. The convergence is uniform: enter 1.` },
+ { text: 'gₙ(x) = xⁿ ÷ n for 0 ≤ x ≤ 1', u: 1, why: 'For the second model, xⁿ ÷ n → 0 for every x in the range, even at x = 1, where it is 1 ÷ n. The largest gap is 1 ÷ n, at x = 1, and it shrinks to 0. The convergence is uniform: enter 1.' },
+ { text: 'gₙ(x) = xⁿ for 0 ≤ x < 1', u: 0, why: 'For the second model, xⁿ → 0 for every x in the range, because x = 1 is left out. But for every n, xⁿ comes as close to 1 as you like when x is close enough to 1, so the largest gap is 1 for every n and never shrinks to 0. The convergence is pointwise, not uniform: enter 0.' }
+][g];
 /* The first whole number N >= 1 with num · u^N · den < e · v^(N−1) · (extra), using whole-number arithmetic;
    here: first N with m·r^N·d < e·b^(N−1), or null when none is found by 3000. */
 const firstN = (m, r, b, e, d) => { for (let N = 1; N <= 3000; N++) if (BigInt(m) * BigInt(r) ** BigInt(N) * BigInt(d) < BigInt(e) * BigInt(b) ** BigInt(N - 1)) return N; return null; };
@@ -101,22 +108,27 @@ mk({
 mk({
  id: 'q36d', parent: 'q36', kind: 'challenge', uses: 'q35', title: 'Certifying a quadratic correction against its limit',
  brief: 'The simulation core predicts a curve whose correction term fades with every pass, and the lab must name its limit curve and certify how fast the gap closes.',
- labels: ['f at the mark', 'uniform norm', 'smallest N'], tolerance: 0.005,
- gl: [['f at the mark'], ['uniform norm'], ['smallest N']]
+ labels: ['f at the mark', 'uniform norm', 'smallest N', 'second model: 1 uniform, 0 not'], tolerance: 0.005,
+ gl: [['f at the mark'], ['uniform norm'], ['smallest N'], ['1 uniform, 0 not']]
 }, {
  /* fₙ(x) = qx + p x² ÷ n on [0, b]; pointwise limit f(x) = qx; fₙ − f = p x² ÷ n rises with x, norm = p b² ÷ n.
     ε = e/10, N = floor(10 p b² ÷ e) + 1. n0 in {2, 4, 5, 10}: at most 2 decimals. */
- canonical: { q: 2.5, p: 3, b: 4, x0: 3, n0: 4, e: 2 },
- draw: R => { const b = R.int(2, 6); return { q: R.pick([0.5, 1.5, 2, 2.5, 3, 4]), p: R.int(1, 6), b, x0: R.int(1, b), n0: R.pick([2, 4, 5, 10]), e: R.pick([1, 2, 4, 5, 8]) }; },
- build: ({ q, p, b, x0, n0, e }) => { const f0 = q * x0, big = p * b * b, norm = big / n0, eps = e / 10, bound = 10 * big / e, N = Math.floor(bound) + 1; return {
-  prompt: `The simulation core’s n-th prediction is fₙ(x) = ${n(q)}x + ${cf(p)}x² ÷ n for 0 ≤ x ≤ ${n(b)}, for n = 1, 2, 3, …, and f(x) is the limit of fₙ(x) as n grows. Enter f(${n(x0)}), then the uniform norm ‖fₙ − f‖_u for n = ${n(n0)}, then the smallest N for which ‖fₙ − f‖_u < ${n(eps)} holds for every n ≥ N (type it without commas).`,
-  answer: [f0, norm, N],
-  hints: ['Find the pointwise limit first: let n grow in every term that contains n, and keep the rest. The gap fₙ(x) − f(x) is what is left over.', 'The gap is a positive multiple of x², which grows with x, so its supremum on the interval is at the right-hand end. Divide by n, then solve “norm < tolerance” strictly for n.'],
-  solution: `As n grows, ${cf(p)}x² ÷ n → 0 for each x, so f(x) = ${n(q)}x and f(${n(x0)}) = ${n(f0)}. Then fₙ(x) − f(x) = ${cf(p)}x² ÷ n, which rises with x on 0 ≤ x ≤ ${n(b)}, so its largest value is at x = ${n(b)}: ‖fₙ − f‖_u = ${n(p)} × ${n(b * b)} ÷ n = ${n(big)} ÷ n. For n = ${n(n0)} that is ${n(norm)}. It is below ${n(eps)} when n > ${n(big)} ÷ ${n(eps)} = ${n(bound)}, and it only shrinks as n grows, so the smallest N is ${n(N)}.`,
+ /* The contrast case (a second model gₙ, answer 1 if it converges uniformly, 0 if not), drawn from G36 by g:
+    0: xⁿ on [0, 1], the classic case that converges pointwise but not uniformly (the limit jumps at 1);
+    1: xⁿ on [0, bg] with bg < 1 (uniform: the norm is bgⁿ); 2: xⁿ ÷ n on [0, 1] (uniform: the norm is 1 ÷ n);
+    3: xⁿ on [0, 1) (not uniform: the limit is 0 everywhere, but the gap comes as close to 1 as you like for every n). */
+ canonical: { q: 2.5, p: 3, b: 4, x0: 3, n0: 4, e: 2, g: 0, bg: 1 },
+ draw: R => { const b = R.int(2, 6), g = R.pick([0, 0, 1, 2, 3]); return { q: R.pick([0.5, 1.5, 2, 2.5, 3, 4]), p: R.int(1, 6), b, x0: R.int(1, b), n0: R.pick([2, 4, 5, 10]), e: R.pick([1, 2, 4, 5, 8]), g, bg: g === 1 ? R.pick([0.5, 0.8, 0.9]) : 1 }; },
+ build: ({ q, p, b, x0, n0, e, g, bg }) => { const f0 = q * x0, big = p * b * b, norm = big / n0, eps = e / 10, bound = 10 * big / e, N = Math.floor(bound) + 1, G = G36(g, bg); return {
+  prompt: `The simulation core’s n-th prediction is fₙ(x) = ${n(q)}x + ${cf(p)}x² ÷ n for 0 ≤ x ≤ ${n(b)}, for n = 1, 2, 3, …, and f(x) is the limit of fₙ(x) as n grows. Enter f(${n(x0)}), then the uniform norm ‖fₙ − f‖_u for n = ${n(n0)}, then the smallest N for which ‖fₙ − f‖_u < ${n(eps)} holds for every n ≥ N (type it without commas). A second model reads ${G.text}. Enter 1 if gₙ converges uniformly there, or 0 if it does not.`,
+  answer: [f0, norm, N, G.u],
+  hints: ['Find the pointwise limit first: let n grow in every term that contains n, and keep the rest. The gap fₙ(x) − f(x) is what is left over.', 'The gap is a positive multiple of x², which grows with x, so its supremum on the interval is at the right-hand end. Divide by n, then solve “norm < tolerance” strictly for n.', 'For the second model, find its pointwise limit first, then ask whether the largest gap over the whole range shrinks to 0. Look hard at the right-hand end of the range.'],
+  solution: `As n grows, ${cf(p)}x² ÷ n → 0 for each x, so f(x) = ${n(q)}x and f(${n(x0)}) = ${n(f0)}. Then fₙ(x) − f(x) = ${cf(p)}x² ÷ n, which rises with x on 0 ≤ x ≤ ${n(b)}, so its largest value is at x = ${n(b)}: ‖fₙ − f‖_u = ${n(p)} × ${n(b * b)} ÷ n = ${n(big)} ÷ n. For n = ${n(n0)} that is ${n(norm)}. It is below ${n(eps)} when n > ${n(big)} ÷ ${n(eps)} = ${n(bound)}, and it only shrinks as n grows, so the smallest N is ${n(N)}. ${G.why}`,
   guidance: [
    { prompt: `Let n grow in fₙ(x) = ${n(q)}x + ${cf(p)}x² ÷ n. What is the limit f(${n(x0)})?`, answer: [f0], explanation: `The term ${cf(p)}x² ÷ n → 0, so f(x) = ${n(q)}x and f(${n(x0)}) = ${n(f0)}.` },
    { prompt: `The gap fₙ(x) − f(x) = ${cf(p)}x² ÷ n is largest at x = ${n(b)}. What is ‖fₙ − f‖_u for n = ${n(n0)}?`, answer: [norm], explanation: `${n(p)} × ${n(b * b)} ÷ ${n(n0)} = ${n(norm)}.` },
-   { prompt: `In general ‖fₙ − f‖_u = ${n(big)} ÷ n. What is the smallest N with this below ${n(eps)} for every n ≥ N?`, answer: [N], explanation: `${n(big)} ÷ n < ${n(eps)} means n > ${n(bound)}. The smallest whole number strictly above it is ${n(N)}.` }
+   { prompt: `In general ‖fₙ − f‖_u = ${n(big)} ÷ n. What is the smallest N with this below ${n(eps)} for every n ≥ N?`, answer: [N], explanation: `${n(big)} ÷ n < ${n(eps)} means n > ${n(bound)}. The smallest whole number strictly above it is ${n(N)}.` },
+   { prompt: `The second model reads ${G.text}. Find its pointwise limit and the largest gap between gₙ and that limit over the range. Enter 1 if the gap shrinks to 0 (uniform convergence), 0 if not.`, answer: [G.u], explanation: G.why }
   ] }; }
 });
 
@@ -180,7 +192,7 @@ mk({
  canonical: { A: 5, c: 6, N0: 3, e: 5 },
  draw: R => ({ A: R.int(1, 9), c: R.int(2, 9), N0: R.pick([3, 4, 9]), e: R.pick([1, 2, 4, 5, 8, 10]) }),
  build: ({ A, c, N0, e }) => { const rest = c / (N0 + 1), eps = e / 100, N = Math.floor(100 * c / e); return {
-  prompt: `The simulation core’s filter output is g(x) = ${n(A)} + the sum, for k = 1, 2, 3, …, of ${n(c)} sin(kx) ÷ (k(k + 1)). Each term is at most Mₖ = ${n(c)} ÷ (k(k + 1)) in size for every x. Use this fact: 1 ÷ (k(k + 1)) = 1 ÷ k − 1 ÷ (k + 1), so the first N of the numbers 1 ÷ (k(k + 1)) add up to 1 − 1 ÷ (N + 1). Enter the sum of all the Mₖ, then the uniform error bound after the first ${n(N0)} terms (the sum of the Mₖ that are left), then the smallest number of terms N for which that error bound is below ${n(eps)} (type it without commas).`,
+  prompt: `The simulation core’s filter output is g(x) = ${n(A)} + the sum, for k = 1, 2, 3, …, of ${n(c)} sin(kx) ÷ (k(k + 1)). Each term is at most Mₖ = ${n(c)} ÷ (k(k + 1)) in size for every x. Enter the sum of all the Mₖ, then the uniform error bound after the first ${n(N0)} terms (the sum of the Mₖ that are left), then the smallest number of terms N for which that error bound is below ${n(eps)} (type it without commas).`,
   answer: [c, rest, N],
   hints: ['The first N of the Mₖ add up to c times (1 − 1 ÷ (N + 1)). Let N grow to get the whole sum.', 'What is left after N terms is the whole sum minus the first N, which has a simple closed form. Solve “that < tolerance” for N; the inequality is strict.'],
   solution: `The first N of the Mₖ add up to ${n(c)} × (1 − 1 ÷ (N + 1)). As N grows this tends to ${n(c)}, so the sum of all the Mₖ is ${n(c)}. After the first ${n(N0)} terms what is left is ${n(c)} − ${n(c)} × (1 − 1 ÷ ${n(N0 + 1)}) = ${n(c)} ÷ ${n(N0 + 1)} = ${n(rest)}, the same for every x. After N terms the leftover bound is ${n(c)} ÷ (N + 1), and it is below ${n(eps)} when N + 1 > ${n(c)} ÷ ${n(eps)} = ${n(c / eps)}. The smallest such whole N is ${n(N)}.`,
@@ -251,7 +263,7 @@ mk({
  draw: R => retry(() => { const b = R.pick([2, 4, 5, 8, 10]), r = R.int(1, b - 1); return { x0: R.int(-3, 3), c: R.int(1, 9), b, r, d: R.int(1, 2 * b + 2), s: R.bool() ? 1 : -1 }; },
   p => places(p.c * p.b * p.b / ((p.b - p.r) * (p.b - p.r)), 2) && p.d !== p.b && !(p.c === 2 && p.b === 3), { x0: 1, c: 3, b: 5, r: 3, d: 7, s: 1 }),
  build: ({ x0, c, b, r, d, s }) => { const x1 = x0 + s * d, code = d < b ? 1 : 0, rho = r / b, S = c * b * b / ((b - r) * (b - r)); return {
-  prompt: `The simulation core adds up ${cf(c)}(k + 1)${cen(x0)}ᵏ ÷ ${n(b)}ᵏ for k = 0, 1, 2, … . The size of the ratio of consecutive terms is (k + 2) ÷ (k + 1) times |${dist(x0)}| ÷ ${n(b)}, which settles to |${dist(x0)}| ÷ ${n(b)} as k grows; the series converges where that limit is below 1 and diverges where it is above 1. Enter its radius of convergence. Then enter 1 if the series converges at x = ${n(x1)}, 0 if not. Then enter the Weierstrass M-test bound (the sum of the Mₖ) on [${n(x0 - r)}, ${n(x0 + r)}]. You may use this fact: for 0 ≤ ρ < 1, the sum of (k + 1)ρᵏ over k = 0, 1, 2, … is 1 ÷ (1 − ρ)².`,
+  prompt: `The simulation core adds up ${cf(c)}(k + 1)${cen(x0)}ᵏ ÷ ${n(b)}ᵏ for k = 0, 1, 2, … . Enter its radius of convergence. Then enter 1 if the series converges at x = ${n(x1)}, 0 if not. Then enter the Weierstrass M-test bound (the sum of the Mₖ) on [${n(x0 - r)}, ${n(x0 + r)}]. You may use this fact: for 0 ≤ ρ < 1, the sum of (k + 1)ρᵏ over k = 0, 1, 2, … is 1 ÷ (1 − ρ)².`,
   answer: [b, code, S],
   hints: ['The ratio limit is below 1 exactly when the distance from the centre is below the radius. Compare the distance of the given point from the centre with the radius.', 'On the interval, |x − x₀| is at most r, so Mₖ = c(k + 1)(r ÷ b)ᵏ. Use the stated fact with ρ = r ÷ b and multiply by c.'],
   solution: `The ratio limit is |${dist(x0)}| ÷ ${n(b)}, below 1 when the distance from ${n(x0)} is below ${n(b)}: the radius is ${n(b)}. The point x = ${n(x1)} is ${n(d)} from ${n(x0)}, which is ${code ? 'below' : 'above'} ${n(b)}, so the series ${code ? 'converges' : 'diverges'} there: enter ${n(code)}. On [${n(x0 - r)}, ${n(x0 + r)}] the distance from ${n(x0)} is at most ${n(r)}, so each term is at most Mₖ = ${n(c)}(k + 1)(${n(r)} ÷ ${n(b)})ᵏ = ${n(c)}(k + 1) × ${n(rho)}ᵏ. By the fact, the sum is ${n(c)} ÷ (1 − ${n(rho)})² = ${n(S)}.`,
@@ -389,7 +401,7 @@ mk({
  draw: R => retry(() => { const b = R.pick([2, 4, 5, 8, 10]); return { b, r: R.int(1, b - 1), m: R.int(1, 6), N0: R.int(2, 4), ei: R.int(0, 4) }; },
   p => { const N = firstN(p.m, p.r, p.b, EPS[p.ei][0], EPS[p.ei][1]); return places(p.m * Math.pow(p.r, p.N0) / Math.pow(p.b, p.N0 - 1), 3) && N !== null && N >= 2 && N <= 80; }, { b: 5, r: 3, m: 4, N0: 3, ei: 1 }),
  build: ({ b, r, m, N0, ei }) => { const [e, d] = EPS[ei], eps = e / d, c = m * (b - r), rho = r / b, norm = Math.round(m * Math.pow(r, N0) / Math.pow(b, N0 - 1) * 1e6) / 1e6, N = firstN(m, r, b, e, d), S = m * b; return {
-  prompt: `The simulation core’s correction adds up ${cf(c)}xᵏ ÷ ${n(b)}ᵏ for k = 0, 1, 2, …, and f(x) is its sum for 0 ≤ x ≤ ${n(r)}. Let S_N(x) be the sum of its first N terms (k = 0 to N − 1). Every term is positive for these x, so f(x) − S_N(x) is the sum of the terms that are left, and it grows as x grows. Enter the radius of convergence, then the uniform norm ‖f − S_N‖_u over 0 ≤ x ≤ ${n(r)} for N = ${n(N0)}, then the smallest N for which ‖f − S_N‖_u < ${n(eps)} (type it without commas).`,
+  prompt: `The simulation core’s correction adds up ${cf(c)}xᵏ ÷ ${n(b)}ᵏ for k = 0, 1, 2, …, and f(x) is its sum for 0 ≤ x ≤ ${n(r)}. Let S_N(x) be the sum of its first N terms (k = 0 to N − 1). Enter the radius of convergence, then the uniform norm ‖f − S_N‖_u over 0 ≤ x ≤ ${n(r)} for N = ${n(N0)}, then the smallest N for which ‖f − S_N‖_u < ${n(eps)} (type it without commas).`,
   answer: [b, norm, N],
   hints: ['The ratio of consecutive terms has size x ÷ b, which tells you where the series converges. The left-over terms form a geometric series starting at k = N.', 'The gap grows with x, so the uniform norm is its value at the right-hand end x = r. A geometric series starting at k = N with ratio ρ = r ÷ b and first term c ρᴺ adds up to c ρᴺ ÷ (1 − ρ).'],
   solution: `The ratio of consecutive terms has size x ÷ ${n(b)}, below 1 when |x| < ${n(b)}: the radius is ${n(b)}. For 0 ≤ x ≤ ${n(r)}, f(x) − S_N(x) = the sum of ${n(c)}(x ÷ ${n(b)})ᵏ from k = N on = ${n(c)}(x ÷ ${n(b)})ᴺ ÷ (1 − x ÷ ${n(b)}), which rises with x, so the uniform norm is its value at x = ${n(r)}: ${n(c)} × ${n(rho)}ᴺ ÷ (1 − ${n(rho)}) = ${n(S)} × ${n(rho)}ᴺ. For N = ${n(N0)} that is ${n(norm)}. The values ${n(S)} × ${n(rho)}ᴺ fall as N grows; trying whole numbers, N = ${n(N - 1)} is not below ${n(eps)} and N = ${n(N)} is, so the smallest N is ${n(N)}.`,

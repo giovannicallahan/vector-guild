@@ -163,7 +163,7 @@ mk({
 mk({
  id: 'q02d', parent: 'q02', kind: 'challenge', title: 'The lost fuel-cell reading',
  brief: 'The test bench kept the mean running time of its fuel cells but lost one cell\'s own reading, and the log has to be completed.',
- labels: ['Σx (hours)', 'missing reading (hours)'], tolerance: 0.01,
+ labels: ['missing reading (hours)'], tolerance: 0.01,
  gl: [['Σx (hours)'], ['total of the readings you have (hours)'], ['missing reading (hours)']]
 }, {
  /* N = 6 to 9 cells, mean m a whole number from 30 to 60, or half a whole number when N is even, so Σx = m × N is a whole number.
@@ -172,8 +172,8 @@ mk({
  draw: R => { let m, x, N, S, miss; do { N = R.int(6, 9); m = R.int(30, 60) + (N % 2 === 0 ? R.pick([0, 0.5]) : 0); S = m * N; x = [];
    for (let i = 0; i < N - 1; i++) x.push(R.int(20, 70)); miss = S - sum(x); } while (miss < 20 || miss > 70); return { m, x }; },
  build: ({ m, x }) => { const N = x.length + 1, S = m * N, have = sum(x), miss = S - have; return {
-  prompt: `A test bench ran ${n(N)} fuel cells until they were flat and found that the cells lasted a mean of ${n(m)} hours each. The Records Office has lost one of the readings. The other ${n(N - 1)}, in hours, are: ${list(x)}. Enter the total Σx of all ${n(N)} readings, then the missing reading.`,
-  answer: [S, miss],
+  prompt: `A test bench ran ${n(N)} fuel cells until they were flat and found that the cells lasted a mean of ${n(m)} hours each. The Records Office has lost one of the readings. The other ${n(N - 1)}, in hours, are: ${list(x)}. Enter the missing reading.`,
+  answer: [miss],
   hints: ['The mean is Σx ÷ n, so the total of all the readings is the mean times n.', 'The missing reading is the total of all the readings minus the total of the readings you still have.'],
   solution: `Since x̄ = Σx ÷ n, the total is Σx = x̄ × n = ${n(m)} × ${n(N)} = ${n(S)} hours. The ${n(N - 1)} known readings add up to ${x.map(n).join(' + ')} = ${n(have)}, so the missing reading is ${n(S)} − ${n(have)} = ${n(miss)} hours.`,
   guidance: [

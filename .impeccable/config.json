@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-19T10:04:41.338Z",
+        "reason": "incumbent brand font: named in the game's CSS before this session and used by the owner's website (giovannicallahan.github.io/fonts); this session only bundled the file so it loads"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-19T10:04:41.349Z",
+        "reason": "incumbent brand pair: the owner's website uses Instrument Sans with Space Grotesk; bundled to replace a never-loaded DM Sans declaration"
+      }
+    ]
+  }
+}

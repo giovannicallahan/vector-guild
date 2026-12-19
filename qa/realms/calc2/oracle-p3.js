@@ -57,7 +57,7 @@ Object.assign(window.ORACLE, {
     return [p.s, simpson(x => 2 * x * h(x), 0, p.s), simpson(x => 2 * (x + p.e) * h(x), 0, p.s)];
   },
   /* q12d: shells of height a ÷ (x² + 1), radius x; u = 1 + x² gives the upper limit 1 + b². Rounded to 2 places. */
-  q12d: p => [1 + p.b * p.b, r2(simpson(x => 2 * x * p.a / (x * x + 1), 0, p.b))],
+  q12d: p => [r2(simpson(x => 2 * x * p.a / (x * x + 1), 0, p.b))],
   /* q13b: y = (2t/3) x^(3/2) from x = p to b. u is read from the slope at each end; the length from chords. */
   q13b: p => {
     const f = x => (2 * p.t / 3) * Math.pow(x, 1.5), u = x => r6(1 + slope(f, x) ** 2);

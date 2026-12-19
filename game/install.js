@@ -36,7 +36,7 @@ try{
   function build(){
     if(installed||standalone())return null;
     if(promptEvent){
-      var b=doc.createElement('button');b.type='button';b.className='vg-ghost vgh-action';b.id='vg-install';
+      var b=doc.createElement('button');b.type='button';b.className='vgh-quiet vgh-action';b.id='vg-install';
       b.textContent='Install MathCosmos';
       b.addEventListener('click',function(){
         var ev=promptEvent;if(!ev)return;

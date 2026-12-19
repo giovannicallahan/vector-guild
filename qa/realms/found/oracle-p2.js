@@ -34,13 +34,14 @@ Object.assign(window.ORACLE, {
     const after = walk(p.b, p.r, -1);
     return [after, stepsUp(after, p.t)];
   },
-  /* Run the winch minute by minute. */
+  /* Keep the scoreboard point by point: add the wrong-answer score once per wrong answer, give back one score per
+     cancelled answer, and count Ben's wrong answers by taking scores away until his total is used up. */
   q06d: p => {
-    let height = p.h;
-    for (let minute = 0; minute < p.t; minute++) height -= p.a;
-    const lowered = height;
-    for (let minute = 0; minute < p.s; minute++) height += p.b;
-    return [lowered, height];
+    const ana = walk(0, p.k * p.w, -1);
+    let after = ana; for (let i = 0; i < p.c; i++) after = walk(after, p.w, +1);
+    let ben = walk(0, p.m * p.w, -1), count = 0;
+    while (ben < 0) { ben = walk(ben, p.w, +1); count++; }
+    return [ana, after, count];
   },
   /* Count the unlit bars; find one bar's hours from the full charge the prompt shows, then add it once per lit bar. */
   q07b: p => {
@@ -73,11 +74,13 @@ Object.assign(window.ORACLE, {
     const laid = (p.p * all) / p.q;
     return [all].concat(lowest(laid, all));
   },
-  q09b: p => addFr(p.a, p.b, p.c, p.d).concat(mulFr(p.e, p.f, p.g, p.h)),
-  q09c: p => {
-    const milk = mulFr(p.e, p.f, p.g, p.h);
-    return milk.concat(addFr(milk[0], milk[1], p.c, p.d));
+  /* q09b adds only: Saturday in pieces of size 1/(d × d), then the weekend in pieces of size 1/(d × f). */
+  q09b: p => {
+    const saturday = addFr(p.a, p.d, p.c, p.d);
+    return saturday.concat(addFr(saturday[0], saturday[1], p.e, p.f));
   },
+  /* q09c multiplies only: each amount top by top and bottom by bottom by repeated addition, reduced by search. */
+  q09c: p => mulFr(p.e, p.f, p.g, p.h).concat(mulFr(p.e, p.f, p.u, p.v)),
   /* Fraction saved, then N of the D equal parts of the price, then count up to the price. */
   q09d: p => {
     const [N, D] = addFr(p.a, p.b, p.c, p.d);

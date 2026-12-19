@@ -74,12 +74,13 @@ Object.assign(window.ORACLE, {
     for (let t = 0; t <= p.a + p.b + 5; t++) if (ok(t)) { if (lo === null) lo = t; hi = t; }
     return [lo, hi, p.c.filter(ok).length];
   },
-  /* a = d(X,Y), b = d(Y,Z), f litres per km: shortest direct from the triangle inequality scan; via Y is a + b. */
+  /* a = d(X,Y), b = d(Y,Z): shortest and longest direct distance from a triangle inequality scan; via Y is a + b. */
   q03c: p => {
     const ok = t => t <= p.a + p.b && p.a <= t + p.b && p.b <= t + p.a;
     let lo = null; for (let t = 0; t <= p.a + p.b + 5 && lo === null; t++) if (ok(t)) lo = t;
     const extra = p.a + p.b - lo;
-    return [lo, extra, extra * p.f];
+    let hi = null; for (let t = p.a + p.b + 5; t >= 0 && hi === null; t--) if (ok(t)) hi = t;
+    return [lo, hi, extra];
   },
   /* Chain of three links a, b, c: the range of d(x, w) built link by link. */
   q03d: p => chain(p.a, [p.b, p.c]),
@@ -109,7 +110,7 @@ Object.assign(window.ORACLE, {
     const cs = cands(p), flags = boundaryOf(p).length;
     let beacons = 0;
     for (let k = cs[0] - 2; k <= cs[cs.length - 1] + 2; k++) if (status(p, k).interior) beacons++;
-    return [flags, beacons, flags * p.pf + beacons * p.pb];
+    return [flags, beacons, boundaryOf(p).filter(x => !inS(p, x)).length];
   },
   /* t is a point of S: widen r in steps of 0.01 and test every sample on a 0.005 grid inside the ball (t - r, t + r); stop at the first one outside S. */
   q05d: p => {

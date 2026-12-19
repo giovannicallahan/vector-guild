@@ -31,11 +31,11 @@ Object.assign(window.ORACLE, {
     const v = slopeAt(s, p.t0), a = bendAt(s, p.t0);
     return [v, a, v * a > 0 ? 1 : 0];
   },
-  /* s(t) = 2kT t - k t^2; the barrier is gap metres beyond the stopping point. Scan for the moment of greatest position. */
+  /* s(t) = 2kT t - k t^2. Scan for the moment of greatest position; the speed at t = 0 by a central difference. */
   q16c: p => {
     const s = t => 2 * p.k * p.T * t - p.k * t * t;
-    const tStop = peakOn(s, 0, 2 * p.T + 5), dist = s(tStop), barrier = p.k * p.T * p.T + p.gap;
-    return [tStop, clean(dist), clean(barrier - dist)];
+    const tStop = peakOn(s, 0, 2 * p.T + 5), dist = s(tStop), h = 1e-5;
+    return [tStop, clean(dist), clean((s(h) - s(-h)) / (2 * h))];
   },
   /* s(t) = p t^3 - (3p(r1+r2)/2) t^2 + 3p r1 r2 t. Scan the numerical velocity for its two sign changes, bisect, average velocity from positions. */
   q16d: p => {
@@ -82,7 +82,7 @@ Object.assign(window.ORACLE, {
   q18d: p => {
     const y = x => (x * x + p.q) * (p.r * x + p.s);
     const m = slopeAt(y, p.x0);
-    return [clean(y(p.x0)), m, clean(y(p.x0) - m * p.x0)];
+    return [m, clean(y(p.x0) - m * p.x0)];
   },
   /* M(x) = (a x + b) / x, evaluated and differentiated numerically. */
   q19b: p => {

@@ -190,21 +190,21 @@ mk({
 const NM_C = ['Ivo', 'Jun', 'Kit'];
 mk({
  id: 'q22c', parent: 'q22', kind: 'applied', title: 'Paying the honest delegates',
- brief: 'The clerk has a purse for the visiting delegates and must work out who is honest before paying anyone.',
- labels: ['knights among the three', 'credits to pay'], tolerance: 0.01,
- gl: [['rows that fit Ivo and Jun'], ['knights among the three'], ['credits to pay']]
+ brief: 'The clerk has a purse for the visiting delegates and pays only the knights, so she must work out who is honest before paying anyone.',
+ labels: ['knights among the three', 'Kit is paid (1 or 0)'], tolerance: 0.01,
+ gl: [['rows that fit Ivo and Jun'], ['knights among the three'], ['Kit is paid (1 or 0)']]
 }, {
- canonical: { st: [{ k: 'N', x: 2 }, { k: 'DIFF', x: 2 }, { k: 'DIFF', x: 1 }], pay: 7 },
- draw: R => { let st; do { st = drawSts(R, 3); } while (!rowsOf(3).find(v => fitsAt(st, v, 3)).some(Boolean)); return { st, pay: R.int(3, 9) }; },
- build: ({ st, pay }) => { const f = kkFacts(st, NM_C), total = f.c * pay; return {
-  prompt: `Three delegates have come to the council from the island where every knight always tells the truth and every knave always lies. ${f.talk} Exactly one way of making each of them a knight or a knave fits all three statements. The clerk pays each knight ${n(pay)} credits for the visit and each knave nothing. Enter the number of knights among the three, then the total number of credits the clerk pays.`,
-  answer: [f.c, total],
-  hints: ['Treat each delegate as a statement letter, true for a knight and false for a knave, and test the eight rows of the truth table one at a time.', 'Once you know who the knights are, the pay is the number of knights times the pay for one knight.'],
-  solution: `The row that fits is ${kindList(f.v, NM_C)}. Check: ${f.check}. Every knight told the truth and every knave lied, so ${peopleOf(f.c, 'knight')}. ${f.others} The clerk pays ${n(f.c)} × ${n(pay)} = ${n(total)} credits.`,
+ canonical: { st: [{ k: 'N', x: 2 }, { k: 'DIFF', x: 2 }, { k: 'DIFF', x: 1 }] },
+ draw: R => { let st; do { st = drawSts(R, 3); } while (!rowsOf(3).find(v => fitsAt(st, v, 3)).some(Boolean)); return { st }; },
+ build: ({ st }) => { const f = kkFacts(st, NM_C), kit = f.v[2] ? 1 : 0; return {
+  prompt: `Three delegates have come to the council from the island where every knight always tells the truth and every knave always lies. ${f.talk} Exactly one way of making each of them a knight or a knave fits all three statements. The clerk pays each knight for the visit and each knave nothing. Enter the number of knights among the three, then 1 if Kit is paid or 0 if Kit is not.`,
+  answer: [f.c, kit],
+  hints: ['Treat each delegate as a statement letter, true for a knight and false for a knave, and test the eight rows of the truth table one at a time.', 'Only one row fits all three statements. Kit is paid exactly when Kit is a knight on that row.'],
+  solution: `The row that fits is ${kindList(f.v, NM_C)}. Check: ${f.check}. Every knight told the truth and every knave lied, so ${peopleOf(f.c, 'knight')}. ${f.others} Kit is a ${kit ? 'knight, so Kit is paid (1)' : 'knave, so Kit is not paid (0)'}.`,
   guidance: [
    { prompt: 'Keep only the rows where Ivo’s statement and Jun’s statement both fit: a knight’s statement is true on the row and a knave’s is false. How many of the 8 rows are left?', answer: [f.c2], explanation: `Ivo’s statement, “${said(st[0], NM_C, 3)}”, fits on ${n(f.c1)} rows, and Jun’s statement, “${said(st[1], NM_C, 3)}”, leaves ${n(f.c2)} of them.` },
    { prompt: 'Test Kit’s statement on the rows that are left. One row survives. How many knights are on it?', answer: [f.c], explanation: `Only ${kindList(f.v, NM_C)} survives Kit’s statement, “${said(st[2], NM_C, 3)}”, so ${peopleOf(f.c, 'knight')}.` },
-   { prompt: `Each knight is paid ${n(pay)} credits. What is the total?`, answer: [total], explanation: `${n(f.c)} × ${n(pay)} = ${n(total)} credits.` }
+   { prompt: 'On that row, is Kit a knight (1, paid) or a knave (0, not paid)?', answer: [kit], explanation: `The row is ${kindList(f.v, NM_C)}, so Kit is a ${kit ? 'knight' : 'knave'}.` }
   ] }; }
 });
 
@@ -218,7 +218,7 @@ mk({
  canonical: { st: [{ k: 'BOTH', x: 1, y: 2 }, { k: 'EXACT', c: 1 }, { k: 'K', x: 3 }, { k: 'ONEKNAVE', x: 0, y: 1 }] },
  draw: R => ({ st: drawSts(R, 4) }),
  build: ({ st }) => { const f = kkFacts(st, NM_D); return {
-  prompt: `Four delegates have come to the council from the island where every knight always tells the truth and every knave always lies. ${f.talk} Four delegates give 16 rows in a truth table. Exactly one of the 16 ways of making each of them a knight or a knave fits all four statements. Enter 1 if Ada is a knight and 0 if Ada is a knave, then the same for Bo, Cal and Dev, then the number of knights among the four.`,
+  prompt: `Four delegates have come to the council from the island where every knight always tells the truth and every knave always lies. ${f.talk} Exactly one of the 16 ways of making each of them a knight or a knave fits all four statements. Enter 1 if Ada is a knight and 0 if Ada is a knave, then the same for Bo, Cal and Dev, then the number of knights among the four.`,
   answer: [...f.v.map(tv), f.c],
   hints: ['Treat each delegate as a statement letter, true for a knight and false for a knave. Four letters give sixteen rows, so cross rows out statement by statement instead of testing all four statements on every row.', 'A row fits when every knight’s statement is true on it and every knave’s statement is false on it. A statement that mentions “us four” needs the count of knights on the row.'],
   solution: `The row that fits is ${kindList(f.v, NM_D)}. Check: ${f.check}. Every knight told the truth and every knave lied, so ${peopleOf(f.c, 'knight')}. ${f.others}`,
@@ -465,7 +465,7 @@ mk({
  canonical: { a: 2, b: 5, c: 3 },
  draw: R => { let a, b, c; do { a = R.int(1, 6); b = R.int(1, 6); c = R.int(1, 6); } while (a === 2 && b === 5 && c === 3); return { a, b, c }; },
  build: ({ a, b, c }) => { const m = 2 * a + 1, nn = 2 * b + 1, p = 2 * c + 1, k = 2 * a * b + a + b, K = 2 * k * c + k + c, prod = m * nn * p; return {
-  prompt: `The theorem “if m and n are odd, then m × n is odd” has the proof m = 2a + 1, n = 2b + 1, so m × n = 2(2ab + a + b) + 1. Using a theorem on facts you already have is modus ponens. Take three odd numbers m = ${n(m)}, n = ${n(nn)} and p = ${n(p)}, so that a = ${n(a)}, b = ${n(b)} and c = ${n(c)}. First use the theorem on m and n: m × n = 2k + 1 with k = 2ab + a + b. Then use it again on the odd numbers m × n and p: (m × n) × p = 2K + 1 with K = 2kc + k + c. Enter k, then K, then the product m × n × p (type it without commas).`,
+  prompt: `The workshop has proved the theorem “if m and n are odd, then m × n is odd”. Take three odd numbers m = ${n(m)}, n = ${n(nn)} and p = ${n(p)}. By the theorem m × n is odd, so m × n = 2k + 1 for a whole number k; by the theorem again (m × n) × p is odd, so it is 2K + 1 for a whole number K. Enter k, then K, then the product m × n × p (type it without commas).`,
   answer: [k, K, prod],
   hints: ['Work out k first with the bracket of the proof, then use that k in place of a, and c in place of b, in the same bracket: 2 × k × c + k + c.', 'The product m × n × p is m × n, which is 2k + 1, times p. It must equal 2K + 1, which is a check on your K.'],
   solution: `k = 2ab + a + b = 2 × ${n(a)} × ${n(b)} + ${n(a)} + ${n(b)} = ${n(k)}, and indeed ${n(m)} × ${n(nn)} = ${n(m * nn)} = 2 × ${n(k)} + 1. The odd number m × n = 2k + 1 plays the part of m, and p = 2c + 1 the part of n, so K = 2kc + k + c = 2 × ${n(k)} × ${n(c)} + ${n(k)} + ${n(c)} = ${n(K)}. The product is ${n(m * nn)} × ${n(p)} = ${n(prod)} = 2 × ${n(K)} + 1, which is odd.`,

@@ -146,6 +146,12 @@
   restore();
   let ctx, noise, music, channel, fx, playing = false, ducked = false;
   let away = false, pageOut = false, unlocked = false, navigating = false;
+  // Music waits for a clear choice (4.4): the home page's Play, opening a mission, or the radio button and its
+  // switch. Any other tap or key only unlocks the sound effects. A page can mark more starters with
+  // data-music-start. Music that was playing carries on into the next page (the handoff below arms it there).
+  const STARTERS = '[data-music-start],.vgh-cta,.mcr-toggle,.mcr-play,[data-quest]';
+  let armed = false;
+  const starts = target => { try { return !!(target && typeof target.closest === 'function' && target.closest(STARTERS)); } catch (e) { return false; } };
   const active = new Map();
   const hidden = () => away || pageOut || D?.hidden;
   const effectsOn = () => W.VGFeel?.get?.().sound !== false;
@@ -300,8 +306,10 @@
           track = (track + 1) % songs.length;
           swapChannel();
           paint();
+          remember();
         }
-        remember();
+        /* The bar within a track is stored when the music stops (pause, page hidden or left), not on every bar:
+           fewer storage writes on a phone (4.4). */
       }
     }
   }
@@ -316,7 +324,7 @@
   function sync() {
     try {
       if (!effectsOn() && fx) { fade(fx, 0, .012); cut(fx, .07); }
-      if (prefs.enabled && prefs.volume && unlocked && !hidden()) {
+      if (prefs.enabled && prefs.volume && unlocked && armed && !hidden()) {
         if (prepare()) {
           fade(music, level(), playing ? .06 : .14);
           if (!playing) {
@@ -353,7 +361,10 @@
     paint();
   }
   function gesture(event) {
-    if (event.isTrusted === false || hidden() || (unlocked && (!ctx || ctx.state === 'running'))) return;
+    if (event.isTrusted === false || hidden()) return;
+    const start = event.type === 'click' && !armed && starts(event.target);
+    if (start) armed = true;
+    if (!start && unlocked && (!ctx || ctx.state === 'running')) return;
     if (event.type === 'keydown' && (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         ['Escape','Shift','Tab','CapsLock'].includes(event.key))) return;
     unlocked = true;
@@ -454,7 +465,7 @@
     if (toggle) toggle.title = 'Lo-fi radio · ' + songs[track].name + ' · ' + status;
     view.querySelector('.mcr-title').textContent = songs[track].name;
     view.querySelector('.mcr-index').textContent = (track + 1) + ' of ' + songs.length;
-    play.setAttribute('aria-pressed', String(prefs.enabled));
+    play.setAttribute('aria-checked', String(prefs.enabled));
     play.title = prefs.enabled ? 'Pause music' : 'Play music';
     slider.value = prefs.volume;
     slider.setAttribute('aria-valuetext', prefs.volume + ' percent');
@@ -477,7 +488,7 @@
           <span class="mcr-record" aria-hidden="true"></span>
           <span class="mcr-info" aria-live="polite" aria-atomic="true"><b class="mcr-title"></b>
             <span class="mcr-detail"><span class="mcr-index"></span> · <span class="mcr-status"></span></span></span>
-          <button type="button" class="mcr-play" data-quiet aria-label="Music" ${Audio ? '' : 'disabled'}>
+          <button type="button" class="mcr-play" role="switch" data-quiet aria-label="Music" ${Audio ? '' : 'disabled'}>
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M7 4 20 12 7 20Z"/><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/>
             </svg>
@@ -553,7 +564,7 @@
       W.sessionStorage.removeItem(CONTINUE);
       if (!playing && !event.persisted && Date.now() < until && prefs.enabled && prefs.volume && !hidden() &&
           D.referrer && new URL(D.referrer).origin === W.location.origin) {
-        unlocked = true;
+        unlocked = true; armed = true;
         if (prepare(true)) sync();
         else unlocked = false;
       }

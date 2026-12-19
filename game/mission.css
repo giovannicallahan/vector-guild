@@ -1,0 +1,169 @@
+/* 4.4 mission dialog (app.js mission()): problem first, one Help button, tap answers, the staged win card and the
+   Tune it bonus, plus the save banners. Loaded by realm.html after life.css, so these rules win over engage.css.
+   Colours come from styles.css (--lime, --cyan, --ivory, --muted, --line, --panel). Every animation stops under
+   prefers-reduced-motion. */
+
+/* ---------- head: title and one line of Mira ---------- */
+#mission-title{margin:12px 0 10px;font-size:clamp(24px,5.4vw,32px);font-weight:800;line-height:1.1;letter-spacing:-.5px;color:#f6f8ea;overflow-wrap:anywhere}
+/* Focus is put on the title (and on new help) by script so a screen reader starts there; it is not a control. */
+#mission-title:focus,#objective-heading:focus,.win-title:focus,#help-area :focus:not(button):not(input){outline:none}
+.mission-mentor{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:0 0 10px;border-radius:12px}
+.mission-mentor .mira-portrait{width:40px;height:40px;flex:none}
+.mission-mentor>.mira-text{display:block;flex:1;min-width:0}
+.mission-mentor #mira-brief.mira-line{grid-column:auto;margin:0;font-size:15px;line-height:1.4;color:#dfe8dc;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.mission-mentor #mira-brief.mira-line.open{display:block;-webkit-line-clamp:unset;overflow:visible}
+.mission-mentor .mira-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px}
+.mission-mentor .mira-actions .brief-more{margin:0;min-height:44px;padding:0 4px;font-size:14px}
+.mission-mentor .mira-actions .brief-more[hidden]{display:none}
+.mission-mentor .mira-actions #narrate{margin:0;min-height:44px;padding:6px 12px;font-size:13px;border-radius:999px}
+.mission-mentor .narration-status{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.mission-mentor .narration-status:empty{display:none}
+
+/* ---------- the lesson, folded just above the problem ---------- */
+#mission-stage.problem-first>.lesson-review{margin:0 0 12px;border:1px solid #3d5a5c;border-radius:12px;background:#142427}
+#mission-stage.problem-first>.lesson-review>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;font-size:15px;font-weight:700;color:var(--cyan);cursor:pointer;list-style:none;border-radius:12px}
+#mission-stage.problem-first>.lesson-review>summary::-webkit-details-marker{display:none}
+#mission-stage.problem-first>.lesson-review>summary::before{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s ease;margin:0 2px 0 2px}
+#mission-stage.problem-first>.lesson-review[open]>summary::before{transform:rotate(45deg)}
+#mission-stage.problem-first>.lesson-review>summary:hover{background:#18302f}
+#mission-stage.problem-first>.lesson-review>summary:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+#mission-stage.problem-first>.lesson-review>.teaching{padding:2px 16px 16px}
+.lesson-review .mission-visual{margin:14px 0 6px}
+.lesson-pref{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0 4px;font-size:14px;color:#c6d4cf;cursor:pointer}
+.lesson-pref input{width:22px;height:22px;margin:0;accent-color:var(--lime);flex:none}
+.lesson-review .lesson-done{margin:10px 0 0;min-height:48px}
+
+/* ---------- the problem card ---------- */
+.modal .mission-panel.problem-card{position:relative;margin:0 0 12px;padding:16px 18px 18px;border:2px solid #4f7a54;border-radius:16px;background:linear-gradient(160deg,#1c3328 0%,#172a2c 55%,#152429 100%);box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.problem-card #objective-heading{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--lime)}
+.problem-card .prompt-part{margin:0 0 8px;font-size:17px;line-height:1.5;color:#f1f4e6}
+.problem-card .practice-uses{margin:0 0 8px;font-size:14px;color:var(--cyan)}
+.problem-picture{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:8px;border-radius:12px;background:rgba(10,24,27,.55);border:1px solid #2e4a49}
+.problem-picture-art{flex:0 0 132px;max-width:42%}
+.problem-picture-art svg{display:block;width:100%;height:auto;max-height:110px}
+.problem-picture figcaption{margin:0;font-size:13px;line-height:1.4;color:#c4d3cd}
+.problem-picture-note{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+.problem-card .answer-grid{gap:4px 12px;margin-top:6px;align-items:end}
+.problem-card .answer-grid label,.problem-card .answer-label{display:block;min-height:0;margin:0 0 5px;font-size:14px;font-weight:600;line-height:1.3;color:#d5e2dc;letter-spacing:0}
+.problem-card .answer-grid input:not([type=hidden]){min-height:50px;font-size:19px;font-weight:700;border-width:2px;border-radius:10px;background:#0f1e22}
+.problem-card .answer-grid input:not([type=hidden]):focus{border-color:var(--lime);outline:2px solid var(--lime);outline-offset:1px}
+.problem-card .entry-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+
+/* Tap answers: a yes/no pair or a short numbered list. The number is typed into the hidden box behind them. */
+.choice-field{grid-column:1/-1;display:flex;flex-direction:column;min-width:0}
+.choice-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.choice-buttons.choice-list{flex-direction:column}
+.choice-btn{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:10px 16px;border:2px solid #4b6b6a;border-radius:12px;background:#132428;color:#eef3e6;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .1s ease}
+.choice-buttons:not(.choice-list) .choice-btn{flex:1 1 120px;justify-content:center}
+.choice-btn:hover{border-color:var(--cyan)}
+.choice-btn:active{transform:scale(.98)}
+.choice-btn:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.choice-btn[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#14231a}
+.choice-btn[aria-pressed=true] .choice-num{background:#14231a;color:var(--lime)}
+.choice-btn:disabled{cursor:default;opacity:.85}
+.choice-num{flex:none;display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:#244043;color:var(--lime);font-size:14px}
+.choice-field .field-status{margin-top:6px}
+.problem-card .field-status{min-height:16px;margin-top:4px;font-size:13px}
+.problem-card .field-status:empty{min-height:8px}
+
+/* Check and Help: two buttons, Check first and widest. */
+.problem-card .mission-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.problem-card .mission-actions #submit-answer{flex:2 1 170px;white-space:nowrap;min-height:52px;font-size:17px;font-weight:800;border-radius:12px;margin:0}
+.problem-card .mission-actions #help-btn{flex:1 1 96px;min-height:52px;font-size:16px;font-weight:700;border-radius:12px;margin:0}
+.problem-card .feedback:empty{display:none}
+.problem-card .feedback{margin-top:12px;font-size:15px;line-height:1.5}
+
+/* Help: hints, guided steps and the solution question appear here, one under the other. */
+.help-area>div:empty{display:none}
+.help-area .hint{border-left:4px solid var(--cyan);border-radius:10px;margin:12px 0 0;padding:12px 14px;line-height:1.55}
+.help-area .hint.worked-solution{border-left-color:var(--lime)}
+.help-area .another-hint{display:inline-flex;align-items:center;min-height:44px;margin-left:4px}
+.help-area .solution-ask p{margin:0 0 8px}
+.help-area .solution-ask .modal-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.help-area .solution-ask .text-link{min-height:44px}
+.help-area .guided-panel{margin-top:12px;border-radius:12px}
+.shown-note{display:block;margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(243,195,123,.12);color:#f3d29b;font-size:14px}
+
+/* ---------- the win card ---------- */
+.build-payoff[data-win]{position:relative;overflow:hidden;isolation:isolate;margin:14px 0 4px;padding:22px 18px 18px;border:2px solid var(--lime);border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,#2f4d24 0%,#1b3327 45%,#14262a 100%);box-shadow:0 0 0 4px rgba(212,243,106,.12),0 16px 40px rgba(0,0,0,.35);text-align:center;animation:win-in .45s cubic-bezier(.2,1.3,.4,1) both}
+.build-payoff[data-win]>*{position:relative;z-index:1}
+.win-burst{position:absolute!important;z-index:0!important;left:50%;top:44px;width:0;height:0;pointer-events:none}
+.win-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:46px;border-radius:3px;background:linear-gradient(var(--lime),rgba(212,243,106,0));transform-origin:3px 3px;opacity:0;animation:win-ray .9s ease-out .1s both}
+.win-burst i:nth-child(3n+2){background:linear-gradient(var(--cyan),rgba(140,221,212,0))}
+.win-burst i:nth-child(3n){background:linear-gradient(#ffd36b,rgba(255,211,107,0))}
+.win-burst i:nth-child(1){--r:0deg}.win-burst i:nth-child(2){--r:30deg}.win-burst i:nth-child(3){--r:60deg}.win-burst i:nth-child(4){--r:90deg}.win-burst i:nth-child(5){--r:120deg}.win-burst i:nth-child(6){--r:150deg}
+.win-burst i:nth-child(7){--r:180deg}.win-burst i:nth-child(8){--r:210deg}.win-burst i:nth-child(9){--r:240deg}.win-burst i:nth-child(10){--r:270deg}.win-burst i:nth-child(11){--r:300deg}.win-burst i:nth-child(12){--r:330deg}
+.build-payoff[data-win] .win-eyebrow{justify-content:center;margin:0;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--cyan)}
+.build-payoff[data-win] .win-eyebrow::before{display:none}
+.build-payoff[data-win] .win-title{margin:6px 0 12px;font-size:clamp(34px,9vw,46px);font-weight:900;line-height:1;letter-spacing:-1px;color:var(--lime);text-shadow:0 0 24px rgba(212,243,106,.45);animation:win-pop .5s cubic-bezier(.2,1.6,.4,1) .15s both}
+.win-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.win-chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 13px;border-radius:999px;font-size:15px;font-weight:800;background:#233b33;color:#f0f6e4;border:1.5px solid #4c6f5c;animation:win-chip .35s ease-out both}
+.win-chip:nth-child(1){animation-delay:.3s}.win-chip:nth-child(2){animation-delay:.38s}.win-chip:nth-child(3){animation-delay:.46s}.win-chip:nth-child(4){animation-delay:.54s}.win-chip:nth-child(5){animation-delay:.62s}.win-chip:nth-child(6){animation-delay:.7s}
+.win-chip.chip-xp{background:var(--lime);border-color:var(--lime);color:#14231a}
+.win-chip.chip-dust{background:#2b2550;border-color:#8f7cf0;color:#e4ddff}
+.win-chip.chip-star{background:#4a3a12;border-color:#ffd36b;color:#ffe7a3}
+.win-chip.chip-combo{background:#4a2a18;border-color:#ff9f5a;color:#ffd5b5}
+.win-chip.chip-level{background:#123f46;border-color:var(--cyan);color:#d9fbf6}
+.win-extra{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:12px;background:rgba(255,211,107,.14);border:1.5px solid rgba(255,211,107,.6);color:#ffe7a3;font-weight:700;animation:win-chip .4s ease-out .8s both}
+.win-mira{margin:0 auto 14px;max-width:46ch;font-size:15px;line-height:1.5;color:#d3e0da}
+.win-tune{margin:0 0 14px}
+.win-tune .tune-start{display:inline-flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:8px 18px;border:2px solid #ffb547;border-radius:999px;background:#3b2a10;color:#ffe2b0;font-weight:800}
+.win-tune .tune-start:hover{background:#4a3412}
+.win-tune .tune-start:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.win-tune .tune-pay{padding:2px 9px;border-radius:999px;background:#ffb547;color:#2a1c05;font-size:13px}
+.win-tune .tune-host{text-align:left}
+.win-tune .tune-result{margin:8px 0 0;font-weight:700;color:var(--lime)}
+.win-tune .tune-result:empty{display:none}
+.win-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.win-actions button{margin:0;min-height:48px;border-radius:12px}
+.win-actions .primary{flex:1 1 100%;font-weight:800;font-size:16px}
+.win-actions .secondary{flex:1 1 140px;font-size:14px;line-height:1.3}
+.win-more{margin:14px 0 0;text-align:left;border-top:1px solid rgba(212,243,106,.25);padding-top:4px}
+.win-more>summary{min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--cyan);font-weight:600;cursor:pointer}
+.win-more svg{max-width:100%;height:auto}
+.win-count{font-size:14px;color:var(--muted)}
+/* Once the card is up, the problem's own buttons have done their job, and the card is the one frame on screen. */
+#mission-stage:has(.build-payoff[data-win])>.problem-card{border-color:#2c4740;box-shadow:none}
+#mission-stage:has(.build-payoff[data-win])>.problem-card>.entry-note{display:none}
+.build-payoff[data-win]{scroll-margin-top:64px}
+#mission-stage:has(.build-payoff[data-win])>.problem-card>.mission-actions{display:none}
+#mission-stage:has(.build-payoff[data-win])>.problem-card>.reward-rules{display:none}
+/* The card's own chips show the combo, so feel.js's floating combo badge would only cover the card's heading. */
+body:has(dialog[open] .build-payoff[data-win]) .feel-badge:not(.is-lost){display:none}
+@keyframes win-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes win-pop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes win-chip{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes win-ray{0%{opacity:0;transform:rotate(var(--r)) translateY(10px) scaleY(.2)}35%{opacity:1}100%{opacity:0;transform:rotate(var(--r)) translateY(70px) scaleY(1)}}
+
+/* ---------- banners: a load that failed, or a save that could not be written ---------- */
+.vg-banner{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0;padding:10px 16px;background:#3a2c12;border-bottom:2px solid #f3c37b;color:#fbe7c4;font-size:15px;line-height:1.4}
+.vg-banner p{margin:0;flex:1 1 240px}
+.vg-banner button{margin:0;min-height:44px}
+dialog>.vg-banner{border-radius:12px 12px 0 0}
+
+/* Read by screen readers, not shown. */
+.vg-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* ---------- phones ---------- */
+@media(max-width:650px){
+ #mission-title{margin:10px 0 8px}
+ .mission-mentor{padding:8px 10px;gap:8px}
+ .mission-mentor .mira-portrait{width:34px;height:34px}
+ .mission-mentor #mira-brief.mira-line:not(.open){font-size:14px;-webkit-line-clamp:1;line-clamp:1}
+ .mission-mentor .mira-actions{margin-top:0}
+ .mission-mentor .mira-actions .brief-more,.mission-mentor .mira-actions #narrate{min-height:40px}
+ .modal .mission-panel.problem-card{padding:13px 13px 15px;border-radius:14px}
+ .problem-card .prompt-part{font-size:16px}
+ .problem-picture{padding:6px;gap:10px}
+ .problem-picture-art{flex-basis:104px}
+ .problem-picture-art svg{max-height:84px}
+ .problem-picture figcaption{font-size:12px}
+ .problem-picture-note{display:none}
+ .build-payoff[data-win]{padding:18px 12px 14px}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .win-burst{display:none}
+ .build-payoff[data-win],.build-payoff[data-win] .win-title,.win-chip,.win-extra{animation:none}
+ #mission-stage.problem-first>.lesson-review>summary::before,.choice-btn{transition:none}
+}

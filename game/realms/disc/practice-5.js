@@ -111,7 +111,7 @@ mk({
  draw: R => { const [N, k] = R.pick([[7, 4], [6, 5], [7, 5], [8, 4], [8, 3], [7, 3], [6, 4], [5, 5], [9, 3]]); return { N, k }; },
  build: ({ N, k }) => { const { ts, miss, total, onto } = ontoInfo(N, k), pair = Math.pow(k - 2, N);
   return {
-  prompt: `Tonight ${n(N)} different shipments arrive, and each is unloaded at exactly one of ${n(k)} docks. Think of the assignment as a function from the shipments to the docks. The dock manager wants every dock to handle at least one shipment, which makes the function onto, as in the one-to-one and onto missions. Enter the number of assignments in which two named docks both handle nothing, then the number in which at least one dock handles nothing, then the number of onto assignments. Type each count without commas.`,
+  prompt: `Tonight ${n(N)} different shipments arrive, and each is unloaded at exactly one of ${n(k)} docks. Think of the assignment as a function from the shipments to the docks. The dock manager wants every dock to handle at least one shipment, which makes the function onto. Enter the number of assignments in which two named docks both handle nothing, then the number in which at least one dock handles nothing, then the number of onto assignments. Type each count without commas.`,
   answer: [pair, miss, onto],
   hints: [`With two named docks out of use, every shipment can go to only ${n(k - 2)} ${k === 3 ? 'dock' : 'docks'}. Raise that number to the number of shipments.`, `Let Aᵢ be the assignments that leave dock i unused. Count the one-dock sets, the two-dock overlaps and every level up to ${n(k - 1)} docks, with plus and minus signs taking turns. Then take the total away from all ${n(k)}${sup(N)} assignments.`],
   solution: `Let Aᵢ be the assignments in which dock i handles nothing. With two named docks unused, each shipment has ${n(k - 2)} ${k === 3 ? 'dock' : 'docks'} left, so there ${pair === 1 ? 'is' : 'are'} ${n(k - 2)}${sup(N)} = ${n(pair)} such ${pair === 1 ? 'assignment' : 'assignments'}. ${ontoLevels(ts, N, k, 'shipment', 'dock', 'docks')} All ${n(k)} docks cannot be unused at once. By inclusion–exclusion, ${signed(ts)} = ${n(miss)} assignments leave some dock unused. All the assignments number ${n(k)}${sup(N)} = ${n(total)}, so ${n(total)} − ${n(miss)} = ${n(onto)} are onto.`,
@@ -172,15 +172,15 @@ mk({
 mk({
  id: 'q22d', parent: 'q22', kind: 'challenge', uses: 'q14', title: 'Exactly two at home',
  brief: 'After a mix-up in the racks the supervisor wants to know how many ways leave exactly two items in their own places.',
- labels: ['ways to pick the two at home', 'ways the rest are all wrong', 'ways with exactly two at home'], tolerance: 0.01,
+ labels: ['ways with exactly two at home'], tolerance: 0.01,
  gl: [['ways to pick the two'], ['ways the rest are all wrong'], ['ways with exactly two at home']]
 }, {
  canonical: { N: 7, w: 0 },
  draw: R => ({ N: R.int(5, 8), w: R.int(0, KIT.length - 1) }),
  build: ({ N, w }) => { const [one, many] = KIT[w], pick = C(N, 2), rest = Dr(N - 2), total = pick * rest, parts = []; for (let j = 1; j <= N - 2; j++) parts.push(fact(N - 2) / fact(j));
   return {
-  prompt: `${n(N)} labelled ${many} stand in ${n(N)} racks with matching labels, and each ${one} has its own rack. After a mix-up the ${many} are put back blind, one to a rack. Count the ways in which exactly two ${many} end up in their own racks, and every other ${one} is in a wrong rack. Enter the number of ways to pick which two ${many} are at home, then the number of ways the other ${n(N - 2)} ${many} can all go to wrong racks, then the number of ways with exactly two at home. Type each count without commas.`,
-  answer: [pick, rest, total],
+  prompt: `${n(N)} labelled ${many} stand in ${n(N)} racks with matching labels, and each ${one} has its own rack. After a mix-up the ${many} are put back blind, one to a rack. Count the ways in which exactly two ${many} end up in their own racks, and every other ${one} is in a wrong rack. Enter the number of such ways (type it without commas).`,
+  answer: [total],
   hints: [`Choosing which two ${many} are at home is a selection with no order, the same as choosing a crew of two.`, `Once the two are at home, the other ${n(N - 2)} ${many} and their racks form a smaller problem of the same kind: no ${one} in its own rack. Use inclusion–exclusion on those ${n(N - 2)}.`],
   solution: `Choose the two ${many} that stay home: C(${n(N)}, 2) = ${n(pick)} ways. The other ${n(N - 2)} ${many} must all be in wrong racks. There are ${n(N - 2)}! = ${n(fact(N - 2))} orders in all, and some ${one} is home in ${alt(parts)} = ${n(fact(N - 2) - rest)} of them, so ${n(fact(N - 2))} − ${n(fact(N - 2) - rest)} = ${n(rest)} orders have no ${one} home. The two choices are made one after the other: ${n(pick)} × ${n(rest)} = ${n(total)}.`,
   guidance: [
@@ -246,7 +246,7 @@ mk({
 mk({
  id: 'q23d', parent: 'q23', kind: 'challenge', uses: 'q14', title: 'Five stores, tight limits',
  brief: 'A larger convoy is going out to five domes with very small stores, and Mira needs to know how many ways the load can be split without an overflow.',
- labels: ['pairs of domes over', 'some dome over', 'every dome within the limit'], tolerance: 0.01,
+ labels: ['some dome over', 'every dome within the limit'], tolerance: 0.01,
  gl: [['one named dome over'], ['pairs of domes', 'two named domes over'], ['some dome over'], ['every dome within the limit']]
 }, {
  canonical: { N: 13, k: 5, L: 3 },
@@ -258,8 +258,8 @@ mk({
    : `${caps(NUM[t.i])} named domes over the limit: give each ${n(L + 1)} first and share the other ${n(t.r)}, C(${n(t.r + k - 1)}, ${n(k - 1)}) = ${n(t.w)} ${ways(t.w)}, for each of the C(${n(k)}, ${n(t.i)}) = ${n(t.c)} choices.`).join(' ');
   const next = ts.length + 1, stop = next <= k ? ` ${caps(NUM[next])} domes cannot ${next === 2 ? 'both' : 'all'} be over the limit, because that needs ${n(next * (L + 1))} crates.` : '';
   return {
-  prompt: `Mira has ${n(N)} identical crates to share among ${n(k)} domes, and a dome may get none. Each dome’s store holds at most ${n(L)} crates, so a dome is over the limit when it gets more than ${n(L)}. First, for each pair of domes, count the ways in which both domes of that pair are over the limit (the other domes may be over too), and enter the total of these counts over all the pairs. Then enter the number of ways in which at least one dome gets more than ${n(L)}, then the number of ways in which every dome gets at most ${n(L)}. Type each count without commas.`,
-  answer: [lvl2, over, ok],
+  prompt: `Mira has ${n(N)} identical crates to share among ${n(k)} domes, and a dome may get none. Each dome’s store holds at most ${n(L)} crates, so a dome is over the limit when it gets more than ${n(L)}. Enter the number of ways in which at least one dome gets more than ${n(L)}, then the number of ways in which every dome gets at most ${n(L)}. Type each count without commas.`,
+  answer: [over, ok],
   hints: [`Choosing which two domes are over is a selection with no order, the same as choosing a crew of two. For one chosen pair, hand each of the two ${n(L + 1)} crates first and share the rest with no limit.`, `The first count is the level-2 term of inclusion–exclusion. For the second, work out every level that fits in ${n(N)} crates, with plus and minus taking turns. For the third, all the free shares are stars and bars with ${n(N)} stars and ${n(k - 1)} bars.`],
   solution: `${levels}${stop} The level with two domes over has ${n(two.c)} pairs, each with ${n(two.w)} ${ways(two.w)}: ${n(two.c)} × ${n(two.w)} = ${n(lvl2)}. By inclusion–exclusion, ${capSigned(ts)} = ${n(over)} ways give some dome more than ${n(L)}. With no limit there are C(${n(N + k - 1)}, ${n(k - 1)}) = ${n(total)} ways, so ${n(total)} − ${n(over)} = ${n(ok)} ways keep every dome at most ${n(L)}.`,
   guidance: [

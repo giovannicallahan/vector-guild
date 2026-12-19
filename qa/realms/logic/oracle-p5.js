@@ -87,8 +87,8 @@ Object.assign(window.ORACLE, {
   },
   /* q22b: solve the three statements; entries are knight = 1 each, then the knaves. */
   q22b: p => { const a = solveKK(p.st); return [...a.map(v => v ? 1 : 0), a.filter(v => !v).length]; },
-  /* q22c: knights, then 'pay' credits for each. */
-  q22c: p => { const a = solveKK(p.st), k = a.filter(v => v).length; let total = 0; for (let i = 0; i < k; i++) total += p.pay; return [k, total]; },
+  /* q22c: knights, then whether the third delegate (Kit) is a knight and so paid. */
+  q22c: p => { const a = solveKK(p.st), k = a.filter(v => v).length; return [k, a[2] ? 1 : 0]; },
   /* q22d: four people, the knight flags, then the knight count. */
   q22d: p => { const a = solveKK(p.st); return [...a.map(v => v ? 1 : 0), a.filter(v => v).length]; },
   /* q23b: validity of three arguments by truth table, then the checks below the limit L. */

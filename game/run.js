@@ -1,20 +1,25 @@
-/* The five-minute run (2.8): a button on the home page for a short mixed set of problems with fresh numbers, from
-   missions the player has already solved in any realm. Unlimited runs; the first run finished on a local calendar
-   day pays a little stardust. Separate from the daily review (daily.js), but built on the same parts: the same
+/* The quick run (2.8, called the five-minute run before 4.4): a short mixed set of problems with fresh numbers, from
+   missions the player has already solved in any realm. Unlimited runs; the first run on a local calendar day with at
+   least 3 of 5 right (RULES.pass) pays a little stardust. An elapsed clock runs while the player works (no limit, no
+   fail on time), and the best time for a clean run (every problem right) is kept in meta.runBest = { ms, n }:
+   a longer clean run beats a shorter one, then the faster time wins. On the home page it is one part of the
+   Practice card (shell/home.js): mounted with opts.embedded it draws nothing at rest and draws the run after start(). Separate from the daily review (daily.js), but built on the same parts: the same
    problem models (Variants.make / Variants.check, loaded per realm by VGDaily.lib), the same choice of concepts
    (VGDaily.logic.pool, weighted to the least recently practised and to notebook misses), the same number reading.
    One try per problem, so a run stays short. The end screen says how many were right and what to revisit.
-   State: meta.run = { paid: <day of the last paid run> | null, runs: <runs finished> } in the v2 save (optional;
-   a save without it simply has had no run). Nothing here changes progress or XP, and nothing is ever taken away.
+   State: meta.run = { paid: <day of the last paid run> | null, runs: <runs finished> } and meta.runBest in the v2
+   save (both optional; a save without them simply has had no run). Nothing here changes progress or XP, and nothing is ever taken away.
    Classic script, no modules, no network. Safe to load where there is no document (qa/run.test.js).
 
    window.VGRun
-     mount(host, opts)  draws the card into host (opts.heading: 'h2' | 'h3').
+     mount(host, opts)  draws the card into host (opts.heading: 'h2' | 'h3'; opts.embedded, opts.onIdle).
      refresh()          redraws the card from the save, unless a run is in progress.
+     start()            begins a run in the card's host.
+     state()            { status, best } for the Practice card, or null when runs cannot load here.
      logic              pure helpers. */
 (function (root) {
   'use strict';
-  var RULES = { min: 3, max: 5, dust: 10, unlock: 3 };
+  var RULES = { min: 3, max: 5, dust: 10, unlock: 3, pass: 3 / 5 };
   function isObject(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function D() { return root.VGDaily && root.VGDaily.logic ? root.VGDaily : null; }
 
@@ -31,22 +36,50 @@
     for (var k = 0, base = out.length; base && out.length < n; k++) out.push(out[k % base]);
     return out;
   }
+  /* Right answers a run of `total` problems needs to pay: 3 of 5 (and 2 of 3, 3 of 4 for shorter runs). */
+  function needRight(total) { return Math.max(1, Math.ceil((total | 0) * RULES.pass - 1e-9)); }
+  /* meta.runBest made safe: { ms, n } or null. */
+  function bestOf(b) { return isObject(b) && Number.isFinite(b.ms) && b.ms > 0 && Number.isInteger(b.n) && b.n > 0 ? { ms: Math.round(b.ms), n: b.n } : null; }
+  /* Whether a clean run of n problems in ms beats the kept best: more problems first, then less time. */
+  function beats(n, ms, best) { return !best || n > best.n || (n === best.n && ms < best.ms); }
   /* The card's state from meta.run: whether today's run bonus is still to be had. */
-  function status(run, day, solved) {
+  function status(run, day, solved, runBest) {
     var r = isObject(run) ? run : {}, paid = Number.isInteger(r.paid) ? r.paid : null;
-    return { locked: (solved | 0) < RULES.unlock, need: Math.max(0, RULES.unlock - (solved | 0)), bonus: paid === null || day > paid, runs: Number.isInteger(r.runs) && r.runs > 0 ? r.runs : 0 };
+    return { locked: (solved | 0) < RULES.unlock, need: Math.max(0, RULES.unlock - (solved | 0)), bonus: paid === null || day > paid, runs: Number.isInteger(r.runs) && r.runs > 0 ? r.runs : 0, best: bestOf(runBest) };
   }
-  /* A finished run, applied to a copy of meta: counts it, and pays RULES.dust when no run was paid on `day` yet
-     (a device clock set back pays nothing). Returns { meta, events }. */
-  function settle(meta, day) {
+  /* A finished run, applied to a copy of meta: counts it, pays RULES.dust when it had enough right answers
+     (needRight) and no run was paid on `day` yet (a device clock set back pays nothing), and keeps the best clean
+     time. result: { right, total, ms } (left out: an old caller, paid as before 4.4). Returns
+     { meta, events, best: { ms, n, isNew, prev } | null, short: true when too few were right to pay }. */
+  function settle(meta, day, result) {
     var m = isObject(meta) ? JSON.parse(JSON.stringify(meta)) : {}, r = isObject(m.run) ? m.run : {}, paid = Number.isInteger(r.paid) ? r.paid : null, events = [];
+    var res = isObject(result) ? result : null, total = res && Number.isInteger(res.total) && res.total > 0 ? res.total : 0, right = res && Number.isInteger(res.right) ? Math.max(0, Math.min(total, res.right)) : 0;
+    var enough = !res || (total > 0 && right >= needRight(total)), bonus = Number.isInteger(day) && day >= 0 && (paid === null || day > paid);
     m.run = { paid: paid, runs: (Number.isInteger(r.runs) && r.runs > 0 ? r.runs : 0) + 1 };
     Object.keys(r).forEach(function (k) { if (k !== 'paid' && k !== 'runs') m.run[k] = r[k]; });
-    if (Number.isInteger(day) && day >= 0 && (paid === null || day > paid)) {
+    if (bonus && enough) {
       m.run.paid = day; m.dust = (Number.isInteger(m.dust) ? m.dust : 0) + RULES.dust; m.earned = (Number.isInteger(m.earned) ? m.earned : 0) + RULES.dust;
       events.push({ type: 'run', day: day, dust: RULES.dust });
     }
-    return { meta: m, events: events };
+    var best = null, prev = bestOf(m.runBest), ms = res && Number.isFinite(res.ms) && res.ms > 0 ? Math.round(res.ms) : 0;
+    if (total && right === total && ms) {
+      var isNew = beats(total, ms, prev);
+      if (isNew) m.runBest = { ms: ms, n: total };
+      best = { ms: isNew ? ms : prev.ms, n: isNew ? total : prev.n, isNew: isNew, prev: prev };
+    }
+    return { meta: m, events: events, best: best, short: !!res && bonus && !enough };
+  }
+  /* m:ss for a time in milliseconds (whole seconds, rounded down; an hour or more shows h:mm:ss). */
+  function clock(ms) {
+    var t = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000)), h = Math.floor(t / 3600), mnt = Math.floor(t / 60) % 60, sec = t % 60;
+    return (h ? h + ':' + (mnt < 10 ? '0' : '') : '') + mnt + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  /* The same time for a screen reader: "1 minute 42 seconds". */
+  function spoken(ms) {
+    var t = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000)), mnt = Math.floor(t / 60), sec = t % 60, out = [];
+    if (mnt) out.push(mnt + (mnt === 1 ? ' minute' : ' minutes'));
+    if (sec || !mnt) out.push(sec + (sec === 1 ? ' second' : ' seconds'));
+    return out.join(' ');
   }
   /* The end screen: how many right, and the concepts to revisit (each once, in the order asked). */
   function summary(results) {
@@ -59,8 +92,8 @@
     if (s.right === s.total) return 'All ' + s.total + ' right. A clean run.';
     return s.right + ' of ' + s.total + ' right.' + (s.right ? ' Good work.' : ' Each one you look at again gets easier.');
   }
-  var Logic = { RULES: RULES, size: size, choose: choose, status: status, settle: settle, summary: summary, endLine: endLine };
-  var API = { logic: Logic, mount: function () {}, refresh: function () {} };
+  var Logic = { RULES: RULES, size: size, choose: choose, status: status, settle: settle, summary: summary, endLine: endLine, needRight: needRight, bestOf: bestOf, beats: beats, clock: clock, spoken: spoken };
+  var API = { logic: Logic, mount: function () {}, refresh: function () {}, start: function () {}, state: function () { return null; } };
   root.VGRun = API;
   if (typeof document === 'undefined' || !document || typeof document.createElement !== 'function') return;
 
@@ -78,27 +111,27 @@
      between, the step starts again from the newer save. day: the local day the run is settled on (today, read at the
      moment the run ends, so a run started before midnight counts for the day it finishes). Returns the events actually
      stored ([] when none). */
-  function settleNow(day) {
-    var S = store(); if (!S) return { ok: false, events: [] };
+  function settleNow(day, result) {
+    var S = store(); if (!S) return { ok: false, events: [], best: null, short: false };
     for (var tries = 0; tries < 4; tries++) {
-      var before = S.meta(), text = JSON.stringify(before), out = settle(before, day);
+      var before = S.meta(), text = JSON.stringify(before), out = settle(before, day, result);
       try { var C = root.VGCollection; if (C && typeof C.markPlayed === 'function') C.markPlayed(out.meta, day); } catch (e) { /* the dots are optional */ }
       if (JSON.stringify(S.meta()) !== text) continue;
       var ok = false; try { ok = S.putMeta(out.meta) === true; } catch (e) { ok = false; }
-      return { ok: ok, events: ok ? out.events : [] };
+      return { ok: ok, events: ok ? out.events : [], best: ok ? out.best : null, short: out.short };
     }
-    return { ok: false, events: [] };
+    return { ok: false, events: [], best: null, short: false };
   }
-  function finishNow(day) { return settleNow(day).events; }
+  function finishNow(day, result) { return settleNow(day, result).events; }
   /* The same, inside the save lock the daily review takes (VGCollection.withLock: the 'mathcosmos-save' Web Lock where
      the browser has one), so a run and a daily review, or two runs, finishing in two tabs at once cannot overwrite each
      other's reward: the read, the check and the write all happen while the lock is held. done(events, stored) is
      called once, after the write; stored is false when nothing could be saved. */
-  function finishRun(done) {
+  function finishRun(result, done) {
     var C = root.VGCollection, step = function () {
-      var r = { ok: false, events: [] };
-      try { r = settleNow(D().today()); } catch (e) { r = { ok: false, events: [] }; }
-      done(r.events, r.ok);
+      var r = { ok: false, events: [], best: null, short: false };
+      try { r = settleNow(D().today(), result); } catch (e) { r = { ok: false, events: [], best: null, short: false }; }
+      done(r.events, r.ok, r);
     };
     if (C && typeof C.withLock === 'function') C.withLock(step); else step();
   }
@@ -109,33 +142,39 @@
   }
 
   /* ---------- the card ---------- */
-  var M = null;   /* { host, heading, session } */
+  var M = null;   /* { host, heading, session, embedded, onIdle, tick } */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function mathInto(node, text) { var V = D(); if (V && typeof V.mathInto === 'function') return V.mathInto(node, text); node.textContent = String(text == null ? '' : text); return node; }
+  /* The elapsed clock: shown, never a limit. One timer, stopped whenever no run is on screen. */
+  function stopTick() { if (M && M.tick) { if (typeof root.clearInterval === 'function') root.clearInterval(M.tick); M.tick = 0; } }
+  function nowMs() { return Date.now(); }
   function button(cls, text, onClick) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; }
   function frame(stateName, idle) {
     if (M.host.setAttribute) M.host.setAttribute('data-idle', idle ? 'yes' : 'no');
-    var card = el('section', 'vgd vgr'), head = el('div', 'vgd-head'), h = el(M.heading, 'vgd-title', 'Five-minute run');
+    var card = el('section', 'vgd vgr'), head = el('div', 'vgd-head'), h = el(M.heading, 'vgd-title', 'Quick run');
     h.id = 'vgr-title'; card.setAttribute('aria-labelledby', 'vgr-title'); card.setAttribute('data-state', stateName);
     head.appendChild(h); card.appendChild(head);
     var body = el('div', 'vgd-body'); card.appendChild(body);
     M.host.textContent = ''; M.host.appendChild(card);
     return { card: card, head: head, body: body };
   }
-  function bonusLine(st) { return st.bonus ? 'Your first run today gives ' + RULES.dust + ' stardust.' : 'Today’s run stardust is already yours. Runs are unlimited, so carry on for practice.'; }
+  function bonusLine(st) { return st.bonus ? 'Get 3 of 5 right in your first good run today for ' + RULES.dust + ' stardust.' : 'Today’s run stardust is already yours. Runs are unlimited, so carry on for practice.'; }
+  function available() { return !!(store() && D() && typeof D().lib === 'function'); }
   function drawIdle() {
     if (!M) return;
-    M.session = null;
-    if (!store() || !D() || typeof D().lib !== 'function') { M.host.textContent = ''; M.host.hidden = true; return; }
+    M.session = null; stopTick();
+    if (!available()) { M.host.textContent = ''; M.host.hidden = true; return; }
+    if (M.embedded) { M.host.textContent = ''; M.host.hidden = true; if (typeof M.onIdle === 'function') { try { M.onIdle(); } catch (e) { /* ignore */ } } return; }
     M.host.hidden = false;
-    var day = D().today(), m = metaNow() || {}, st = status(m.run, day, solvedAll()), f = frame(st.locked ? 'locked' : 'ready', true);
+    var day = D().today(), m = metaNow() || {}, st = status(m.run, day, solvedAll(), m.runBest), f = frame(st.locked ? 'locked' : 'ready', true);
     if (!st.locked) f.body.appendChild(el('p', 'vgd-tile-line', '5 problems' + (st.bonus ? ' · +' + RULES.dust + ' stardust' : '')));
     if (st.locked) {
       f.body.appendChild(el('p', 'vgd-text', 'Up to five quick problems with fresh numbers, mixed from every realm you have played. It opens after three solved missions.'));
       f.body.appendChild(el('p', 'vgd-note', st.need === RULES.unlock ? 'Solve three missions to open it.' : 'Solve ' + D().logic.plural(st.need, 'more mission', 'more missions') + ' to open it.'));
       return;
     }
-    f.body.appendChild(el('p', 'vgd-text', 'Up to five quick problems with fresh numbers, mixed from missions you have solved in any realm. One try each, then the next one.'));
-    f.body.appendChild(el('p', 'vgd-note', bonusLine(st)));
+    f.body.appendChild(el('p', 'vgd-text', 'Up to five quick problems with fresh numbers, mixed from missions you have solved in any realm. One try each, then the next one. A clock shows your time; there is no time limit.'));
+    f.body.appendChild(el('p', 'vgd-note', bonusLine(st) + (st.best ? ' Best clean run: ' + clock(st.best.ms) + '.' : '')));
     var row = el('div', 'vgd-actions');
     row.appendChild(button('vgd-btn vgd-primary', 'Start a run', start));
     f.body.appendChild(row);
@@ -157,7 +196,8 @@
           var row = el('div', 'vgd-actions'); row.appendChild(button('vgd-btn', 'Back', drawIdle)); box.appendChild(row);
           return;
         }
-        M.session = { day: day, items: items, libs: libs, i: 0, results: [] };
+        M.session = { day: day, items: items, libs: libs, i: 0, results: [], t0: nowMs(), ms: 0 };
+        stopTick(); if (typeof root.setInterval === 'function') M.tick = root.setInterval(paintClock, 1000);
         drawProblem(true);
       });
     });
@@ -169,10 +209,12 @@
     var f = frame('problem'), body = f.body, inputId = 'vgr-answer';
     var bar = el('div', 'vgr-progress'); bar.setAttribute('aria-hidden', 'true');
     for (var k = 0; k < s.items.length; k++) { var r = s.results[k]; bar.appendChild(el('span', 'vgr-pip' + (k === s.i ? ' is-now' : r ? (r.ok ? ' is-right' : ' is-miss') : ''))); }
+    /* The clock is for the eyes only (it changes every second); the end screen says the time in words. */
+    var watch = el('span', 'vgr-clock', clock(nowMs() - s.t0)); watch.setAttribute('aria-hidden', 'true'); bar.appendChild(watch);
     f.head.appendChild(bar);
     body.appendChild(el('p', 'vgd-step', 'Problem ' + (s.i + 1) + ' of ' + s.items.length + ' · ' + realmName(item.realm) + (item.topic ? ' · ' + item.topic : '')));
-    if (v.setup) body.appendChild(el('p', 'vgd-text', v.setup));
-    var ask = el('p', 'vgd-text'); ask.appendChild(el('b', null, v.prompt)); ask.appendChild(document.createTextNode(' ' + (v.note || 'Answers within 2% are accepted.'))); body.appendChild(ask);
+    if (v.setup) body.appendChild(mathInto(el('p', 'vgd-text'), v.setup));
+    var ask = el('p', 'vgd-text'); ask.appendChild(mathInto(el('b'), v.prompt)); ask.appendChild(document.createTextNode(' ' + (v.note || 'Answers within 2% are accepted.'))); body.appendChild(ask);
     var field = el('div', 'vgd-field'), label = el('label', 'vgd-label', v.label || 'ANSWER'), input = el('input', 'vgd-input');
     label.htmlFor = inputId; input.id = inputId; input.type = 'text'; input.setAttribute('inputmode', 'decimal'); input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'off'); input.spellcheck = false;
     input.setAttribute('aria-describedby', 'vgr-feedback');
@@ -186,7 +228,7 @@
       check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', ok ? 'yes' : 'no');
       if (root.VGFeel) root.VGFeel[ok ? 'hit' : 'miss'](ok ? row : input);
       s.results[s.i] = { ok: ok, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
-      out.textContent = ok ? 'Correct. ' + (v.formula || '') : 'Not this time: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '');
+      mathInto(out, ok ? 'Correct. ' + (v.formula || '') : 'Not this time: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || ''));
       var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
       row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ }
     });
@@ -195,14 +237,14 @@
       if (root.VGFeel) root.VGFeel.miss(input);
       s.results[s.i] = { ok: false, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
       check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', 'no');
-      out.textContent = (v.label || 'The answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || '');
+      mathInto(out, (v.label || 'The answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || ''));
       var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
       row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ }
     });
     check.classList && check.classList.add('feel-check');
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !check.disabled) { e.preventDefault(); check.click(); } });
     row.appendChild(check); row.appendChild(skip); body.appendChild(row); body.appendChild(out);
-    body.appendChild(el('p', 'vgd-hint', 'Decimals or fractions are accepted, for example 1.5 or 7/6.'));
+    var hint = D().logic.numberHint ? D().logic.numberHint(v) : ''; if (hint) body.appendChild(el('p', 'vgd-hint', hint));
     if (focus && root.VGReading) root.VGReading.start(body.querySelector('.vgd-step'));
   }
   function advance() {
@@ -211,19 +253,36 @@
     if (s.i < s.items.length) { drawProblem(true); return; }
     end();
   }
+  /* Repaints the elapsed time in place (no redraw, so focus and typing are not disturbed). */
+  function paintClock() {
+    var s = M && M.session; if (!s || !s.t0 || s.closing) { stopTick(); return; }
+    var c = M.host.querySelector ? M.host.querySelector('.vgr-clock') : null; if (c) c.textContent = clock(nowMs() - s.t0);
+  }
   function end() {
     var s = M.session; if (!s || s.closing) return; s.closing = true; /* a second press does nothing */
-    finishRun(function (events, stored) { if (M && M.session === s) ended(s, events, stored); });
+    s.ms = s.t0 ? Math.max(1, nowMs() - s.t0) : 0; stopTick();
+    var sum = summary(s.results);
+    finishRun({ right: sum.right, total: sum.total, ms: s.ms }, function (events, stored, out) { if (M && M.session === s) ended(s, events, stored, out || {}); });
   }
-  function ended(s, events, stored) {
+  function ended(s, events, stored, out) {
     var sum = summary(s.results);
     M.session = null;
     /* The daily card's week row on this page shows the day just played (a storage event only reaches other tabs). */
     if (stored) { var DC = root.VGDaily; try { if (DC && typeof DC.refreshWeek === 'function') DC.refreshWeek(); } catch (e) { /* ignore */ } }
-    var f = frame('done'), body = f.body, top = el('p', 'vgd-text', endLine(sum) || 'Run finished.');
+    var f = frame('done'), body = f.body, top = el('p', 'vgd-text', (endLine(sum) || 'Run finished.') + (s.ms ? ' Time: ' + spoken(s.ms) + '.' : ''));
     top.tabIndex = -1; body.appendChild(top);
+    /* A clean run: the time, staged as a big moment when it is a new best. */
+    var best = out && out.best;
+    if (best && s.ms) {
+      var badge = el('div', 'vgr-best' + (best.isNew ? ' is-new' : '')), big = el('span', 'vgr-best-time', clock(s.ms));
+      big.setAttribute('aria-hidden', 'true'); badge.appendChild(big);
+      badge.appendChild(el('span', 'vgr-best-text', best.isNew ? (best.prev ? 'New best! Last best ' + clock(best.prev.ms) + '.' : 'New best! Your first clean run.') : 'Clean run. Your best is ' + clock(best.ms) + '.'));
+      body.appendChild(badge);
+      if (best.isNew && root.VGFeel) { try { if (typeof root.VGFeel.play === 'function') root.VGFeel.play('level'); if (typeof root.VGFeel.buzz === 'function') root.VGFeel.buzz('level'); } catch (e) { /* ignore */ } }
+    }
     var paid = events.filter(function (e) { return e && e.type === 'run'; });
-    if (paid.length) body.appendChild(el('p', 'vgd-note', '+' + paid[0].dust + ' stardust for today’s first run.'));
+    if (paid.length) body.appendChild(el('p', 'vgd-note', '+' + paid[0].dust + ' stardust for today’s first good run.'));
+    else if (out && out.short) body.appendChild(el('p', 'vgd-note', 'Get ' + needRight(sum.total) + ' of ' + sum.total + ' right to earn today’s ' + RULES.dust + ' stardust. Try another run.'));
     if (sum.revisit.length) {
       body.appendChild(el('p', 'vgd-note', 'Worth another look:'));
       var ul = el('ul', 'vgr-list');
@@ -236,17 +295,31 @@
     row.appendChild(button('vgd-btn', 'Done', drawIdle));
     body.appendChild(row);
     try { top.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
-    if (paid.length) { var UI = root.VGCollectionUI; try { if (UI && typeof UI.toast === 'function') UI.toast('+' + paid[0].dust + ' stardust · five-minute run'); } catch (e) { /* ignore */ } }
+    if (paid.length) { var UI = root.VGCollectionUI; try { if (UI && typeof UI.toast === 'function') UI.toast('+' + paid[0].dust + ' stardust · quick run'); } catch (e) { /* ignore */ } }
   }
   function refresh() { if (M && !M.session) drawIdle(); }
   function mount(host, opts) {
     if (!host) return;
     opts = opts || {};
-    M = { host: host, heading: opts.heading === 'h3' ? 'h3' : 'h2', session: null };
+    stopTick();
+    M = { host: host, heading: opts.heading === 'h3' ? 'h3' : 'h2', session: null, embedded: !!opts.embedded, onIdle: opts.onIdle, tick: 0 };
     host.classList.add('vgd-slot');
     drawIdle();
   }
-  API.mount = mount; API.refresh = refresh; API._finish = finishNow;
+  /* Solved concepts over every realm (a practice mission counts for its learn mission's concept). */
+  function conceptsAll() {
+    var L = D().logic, n = 0;
+    scope().forEach(function (p) { var seen = {}; L.solvedIds(p[1]).forEach(function (id) { var c = L.conceptId(id); if (!seen[c]) { seen[c] = 1; n++; } }); });
+    return n;
+  }
+  function state() {
+    if (!M || !available()) return null;
+    var m = metaNow() || {}, st = status(m.run, D().today(), solvedAll(), m.runBest), n = size(conceptsAll());
+    return { status: st, best: st.best, dust: RULES.dust, max: n, need: needRight(n), busy: !!M.session };
+  }
+  function startPublic() { if (M && !M.session) { M.host.hidden = false; start(); } }
+  API.mount = mount; API.refresh = refresh; API._finish = finishNow; API.start = startPublic; API.state = state;
+  API.busy = function () { return !!(M && M.session); };
   if (typeof root.addEventListener === 'function') {
     root.addEventListener('storage', function (e) { if (!e.key || /^vector-guild-save/.test(e.key)) refresh(); });
     root.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });

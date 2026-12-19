@@ -1,8 +1,8 @@
-/* A single collapsed row above the home page's two activity cards. */
+/* One line at the foot of the home page's Practice card ("2 topics to revisit"); it opens the list. */
 .vgrh-host{grid-column:1/-1;min-width:0}
-.vgrh{border:1px solid #3d5e60;border-radius:8px;background:rgba(15,32,37,.9)}
-.vgrh>summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 16px;cursor:pointer;
-  list-style:none;border-radius:8px;font:600 16px/1.35 var(--display);color:var(--ivory)}
+.vgrh{border-top:1px solid rgba(237,240,221,.14);margin-top:4px}
+.vgrh>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 2px;cursor:pointer;
+  list-style:none;border-radius:8px;font:600 15px/1.35 var(--body);color:var(--ivory)}
 .vgrh>summary::-webkit-details-marker{display:none}
 .vgrh>summary:after{content:'';flex:none;width:8px;height:8px;border-right:2px solid var(--cyan);
   border-bottom:2px solid var(--cyan);transform:rotate(-45deg);margin-left:auto;margin-right:3px}

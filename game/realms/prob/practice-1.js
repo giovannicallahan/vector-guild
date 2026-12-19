@@ -263,14 +263,14 @@ mk({
 mk({
  id: 'q04d', parent: 'q04', kind: 'challenge', title: 'At least a small sum', uses: 'q03',
  brief: 'Almost every spin of the two wheels is good enough for the signal test, and Mira wants the exact chance without listing the whole grid.',
- labels: ['cells in the grid', 'numerator', 'denominator'], tolerance: 0.01,
+ labels: ['numerator', 'denominator'], tolerance: 0.01,
  gl: [['cells'], ['cells with a smaller sum'], ['numerator', 'denominator']]
 }, {
  canonical: { a: 6, b: 8, s: 4 },
  draw: R => ({ a: R.int(5, 9), b: R.int(7, 12), s: R.int(3, 5) }),
  build: ({ a, b, s }) => { const t = a * b, small = cells(a, b, (x, y) => x + y < s).length, hit = t - small, [p, q] = red(hit, t); return {
-  prompt: `Two fair spinners are used for the signal test. The first has ${n(a)} equal sections numbered 1 to ${n(a)}, and the second has ${n(b)} equal sections numbered 1 to ${n(b)}. Both are spun once, and one spin does not affect the other. The two numbers are added. Enter the number of cells in the grid of all outcomes, then P(sum is at least ${n(s)}) as a fraction in lowest terms: numerator, then denominator.`,
-  answer: [t, p, q],
+  prompt: `Two fair spinners are used for the signal test. The first has ${n(a)} equal sections numbered 1 to ${n(a)}, and the second has ${n(b)} equal sections numbered 1 to ${n(b)}. Both are spun once, and one spin does not affect the other. The two numbers are added. Enter P(sum is at least ${n(s)}) as a fraction in lowest terms: numerator, then denominator.`,
+  answer: [p, q],
   hints: ['Almost every cell has a sum of at least the target. It is quicker to count the cells that do not, the complement, and take them away from the whole grid.', 'The cells that miss the event are the ones whose sum is smaller than the target. List them, count them, and subtract from the total number of cells before reducing.'],
   solution: `The grid has ${n(a)} × ${n(b)} = ${n(t)} equally likely cells. The event “sum at least ${n(s)}” is the complement of “sum less than ${n(s)}”, and the cells with a sum less than ${n(s)} are ${pairs(cells(a, b, (x, y) => x + y < s))}: ${n(small)} of them. So ${n(t)} − ${n(small)} = ${n(hit)} cells have a sum of at least ${n(s)}, and P = ${fr(hit, t)}${gcd(hit, t) > 1 ? `, which is ${fr(p, q)} in lowest terms` : ', already in lowest terms'}.`,
   guidance: [

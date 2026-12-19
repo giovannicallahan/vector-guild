@@ -1,6 +1,7 @@
 /* A "+/−" key for number answers. Many Android number pads (inputmode="decimal") have no minus key, so a negative
-   answer could not be typed. While such a box has focus, one small button sits over its right end; pressing it adds
-   or removes a leading minus sign and keeps the keyboard open. Classic script, no network, works on every page.
+   answer could not be typed. While such a box has focus, one button sits over its right end; pressing it adds or
+   removes a leading minus sign and keeps the keyboard open. It is 44 px tall (the touch-target floor) and sits right
+   after its box in the page, so a screen reader reaches it next to the field it changes (4.4). Classic script, no network, works on every page.
    window.VGSignKey.flip(text) is the pure part (qa/signkey.test.js). */
 (function(root){
 'use strict';
@@ -17,7 +18,7 @@ function wanted(e){return !!e&&e.tagName==='INPUT'&&!e.disabled&&!e.readOnly&&e.
 function make(){
   var b=doc.createElement('button');b.type='button';b.id='vg-signkey';b.textContent='+/−';
   b.setAttribute('aria-label','Make the number negative or positive');
-  b.style.cssText='position:fixed;z-index:2147483000;min-width:44px;height:36px;padding:0 8px;border-radius:8px;border:1px solid #8cddd4;'+
+  b.style.cssText='position:fixed;z-index:2147483000;min-width:44px;height:44px;padding:0 10px;border-radius:8px;border:1px solid #8cddd4;'+
     'background:#19262a;color:#edf0dd;font:600 15px/1 monospace;touch-action:manipulation;display:none';
   /* Keep focus (and the keyboard) on the answer box. */
   b.addEventListener('pointerdown',function(e){e.preventDefault()});
@@ -33,7 +34,7 @@ function make(){
 function place(){
   if(!btn||!target)return;
   if(!target.isConnected){hide();return}
-  var r=target.getBoundingClientRect(),w=btn.offsetWidth||44,h=36;
+  var r=target.getBoundingClientRect(),w=btn.offsetWidth||44,h=44;
   /* Answer grids reserve space on the right. On other narrow fields keep the key outside. */
   var inside=r.width>=150||(r.width>=108&&target.closest?.('.answer-grid')),top=inside?r.top+(r.height-h)/2:r.top-h-4,left=r.right-w-(inside?4:0);
   if(top<4)top=r.bottom+4;
@@ -43,9 +44,10 @@ root.VGSignKey.place=place;
 function show(input){
   clearTimeout(hideTimer);target=input;
   if(!btn)btn=make();
-  /* A modal dialog is drawn above the page, so the key has to live inside it. */
-  var host=(input.closest&&input.closest('dialog'))||doc.body;
-  if(btn.parentNode!==host)host.appendChild(btn);
+  /* Right after its box: next in reading order, and inside the dialog when the box is in one (a modal dialog is drawn
+     above the page). A box without a parent to hold it falls back to the dialog or the page. */
+  if(input.parentNode&&input.insertAdjacentElement){if(btn.previousSibling!==input)input.insertAdjacentElement('afterend',btn)}
+  else{var host=(input.closest&&input.closest('dialog'))||doc.body;if(btn.parentNode!==host)host.appendChild(btn)}
   btn.style.display='block';place();
 }
 function hide(){if(btn)btn.style.display='none';target=null}

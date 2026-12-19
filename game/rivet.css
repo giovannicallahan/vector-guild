@@ -81,3 +81,6 @@
 @media(prefers-reduced-motion:reduce){
   .mc-rivet .mc-load,.mc-rivet .mc-rope,.mc-rivet .mc-window,.mc-rivet .mc-glow,.mc-rivet .mc-actions button{transition:none}
 }
+/* 4.4: the warm-up box before any total is typed. */
+.mc-rivet.mc-warm .mc-status{color:var(--cyan)}
+.mc-rivet.mc-warm .mc-label{opacity:.7}

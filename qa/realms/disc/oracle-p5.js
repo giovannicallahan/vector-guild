@@ -74,7 +74,7 @@ Object.assign(window.ORACLE, {
   /* q22c: derangements of each bay, multiplied. */
   q22c: p => { const x = derange(p.a), y = derange(p.b); return [x, y, x * y]; },
   /* q22d: choose which 2 are home (the prompt fixes exactly two; p.w is only a wording choice), derange the rest. */
-  q22d: p => { const c = choose(p.N, 2), d = derange(p.N - 2); return [c, d, c * d]; },
+  q22d: p => { const c = choose(p.N, 2), d = derange(p.N - 2); return [c * d]; },
   /* q23b: at most L each among k rovers; "one named over" by trying each amount for that rover. */
   q23b: p => {
     const within = splitCount(p.N, fill(p.k, 0), fill(p.k, p.L)), total = withMin(p.N, p.k, 0, 0);
@@ -90,7 +90,7 @@ Object.assign(window.ORACLE, {
     let pairs = 0;
     for (let i = 0; i < p.k; i++) for (let j = i + 1; j < p.k; j++) pairs += withMin(p.N, p.k, 2, p.L + 1);
     const within = splitCount(p.N, fill(p.k, 0), fill(p.k, p.L)), total = withMin(p.N, p.k, 0, 0);
-    return [pairs, total - within, within];
+    return [total - within, within];
   },
   /* q24b: a0 = s, a_n = c a_(n-1) + d; b_n = p 2^n + q. */
   q24b: p => { let pw = 1; for (let i = 0; i < 6; i++) pw *= 2; return [runRec(p.s, p.c, p.d, 0, 4), p.p * pw + p.q]; },

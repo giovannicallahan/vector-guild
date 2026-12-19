@@ -97,7 +97,7 @@ mk({
  canonical: { m: 7, k: 5, a: 240, b: 180 },
  draw: R => { let p; do { p = { m: R.pick([5, 7]), k: R.pick([5, 7]), a: 10 * R.int(10, 40), b: 10 * R.int(10, 40) }; } while (!gridOk(p)); return p; },
  build: ({ m, k, a, b }) => { const J = (m + 1) * (k + 1), inside = (m - 1) * (k - 1), odd = 2 * (m - 1) + 2 * (k - 1), reps = odd / 2, extra = (m - 1) * a + (k - 1) * b, deg = 4 * inside + 3 * odd + 8, roads = deg / 2; return {
-  prompt: `The Rover Depot is resurfacing a grid district of streets ${n(m)} blocks wide (west to east) and ${n(k)} blocks deep (south to north), so it has ${n(J)} street corners. Every west–east road is ${n(a)} metres long and every south–north road is ${n(b)} metres long. First use the handshake rule: add up the number of roads that meet at every corner, then halve the total. Enter how many roads the district has. Then a sweeper must drive every road at least once and finish where it started: enter the fewest roads it must drive twice, and the extra distance those repeats add, in metres (type it without commas).`,
+  prompt: `The Rover Depot is resurfacing a grid district of streets ${n(m)} blocks wide (west to east) and ${n(k)} blocks deep (south to north), so it has ${n(J)} street corners. Every west–east road is ${n(a)} metres long and every south–north road is ${n(b)} metres long. Enter how many roads the district has. Then a sweeper must drive every road at least once and finish where it started: enter the fewest roads it must drive twice, and the extra distance those repeats add, in metres (type it without commas).`,
   answer: [roads, reps, extra],
   hints: ['Corners inside the grid have degree 4, the four outer corners have degree 2 and the other edge corners have degree 3. Count how many corners there are of each kind, then add up their degrees.', 'The handshake rule says the degrees add up to twice the number of roads. For the sweeper, the odd corners pair up with their neighbours along the sides of the grid, and each repeated road fixes two of them.'],
   solution: `There are ${n(m - 1)} × ${n(k - 1)} = ${n(inside)} corners inside, each of degree 4; ${n(odd)} edge corners of degree 3 (${n(m - 1)} on each of the south and north sides, ${n(k - 1)} on each of the west and east sides); and 4 outer corners of degree 2. The degrees add up to 4 × ${n(inside)} + 3 × ${n(odd)} + 2 × 4 = ${n(deg)}, so by the handshake rule there are ${n(deg)} ÷ 2 = ${n(roads)} roads. The ${n(odd)} odd corners need at least ${n(odd)} ÷ 2 = ${n(reps)} repeats, and pairing neighbours along each side uses ${n(m - 1)} west–east and ${n(k - 1)} south–north roads. The extra distance is ${n(m - 1)} × ${n(a)} + ${n(k - 1)} × ${n(b)} = ${n(extra)} metres.`,
@@ -261,22 +261,23 @@ mk({
 });
 
 mk({
- id: 'q14c', parent: 'q14', kind: 'applied', title: 'Costing the main cable',
- brief: 'The survey team has counted a district’s domes and tunnels but not drawn the map, and the yard must still order cable for it.',
- labels: ['tunnels with cable', 'tunnels with a hatch', 'metres of cable'], tolerance: 0.01,
- gl: [['tunnels with cable'], ['tunnels with a hatch'], ['metres of cable']]
+ id: 'q14c', parent: 'q14', kind: 'applied', title: 'Cabling two districts',
+ brief: 'The survey team has counted two districts’ domes and tunnels but not drawn the maps, and the yard must still plan the cable for both.',
+ labels: ['tunnels with cable', 'tunnels with a hatch', 'tunnels with cable in the east district'], tolerance: 0.01,
+ gl: [['tunnels with cable'], ['tunnels with a hatch'], ['tunnels with cable in the east district']]
 }, {
- canonical: { V: 20, E: 29, L: 250 },
- draw: R => { const V = R.int(8, 40); return { V, E: V + R.int(3, 15), L: R.pick([120, 150, 180, 200, 250, 300]) }; },
- build: ({ V, E, L }) => { const keep = V - 1, out = E - V + 1, m = keep * L; return {
-  prompt: `A survey of a Cable Yard district found ${n(V)} domes and ${n(E)} tunnels, and every dome can reach every other one through the tunnels. Every tunnel is ${n(L)} metres long. The crew will lay cable along a spanning tree of the tunnels, and every other tunnel will be sealed with a hatch. Enter how many tunnels get cable, how many get a hatch, and how many metres of cable are laid (type it without commas).`,
-  answer: [keep, out, m],
-  hints: ['A spanning tree is a tree on all the domes, so it uses one tunnel fewer than there are domes. The tunnels it leaves out are all the others.', 'Cable runs only along the tunnels of the tree, and every tunnel has the same length.'],
-  solution: `A spanning tree on ${n(V)} domes uses ${n(V)} − 1 = ${n(keep)} tunnels, so ${n(E)} − ${n(keep)} = ${n(out)} tunnels get a hatch. Cable runs along the ${n(keep)} tunnels of the tree, ${n(keep)} × ${n(L)} = ${n(m)} metres.`,
+ /* The east district has V2 domes in k separate networks (each connected); a spanning tree of each uses V2 − k tunnels in all. */
+ canonical: { V: 20, E: 29, V2: 17, E2: 24, k: 3 },
+ draw: R => { const V = R.int(8, 40), V2 = R.int(10, 30), k = R.int(2, 4); return { V, E: V + R.int(3, 15), V2, E2: V2 - k + R.int(2, 10), k }; },
+ build: ({ V, E, V2, E2, k }) => { const keep = V - 1, out = E - V + 1, keep2 = V2 - k; return {
+  prompt: `A survey of a Cable Yard district found ${n(V)} domes and ${n(E)} tunnels, and every dome can reach every other one through the tunnels. The crew will lay cable along a spanning tree of the tunnels, and every other tunnel will be sealed with a hatch. Enter how many tunnels get cable, then how many get a hatch. The east district has ${n(V2)} domes and ${n(E2)} tunnels in ${n(k)} separate networks: inside each network every dome can reach every other, but no tunnel joins two networks. The crew lays cable along a spanning tree of each network. Enter how many tunnels get cable in the east district.`,
+  answer: [keep, out, keep2],
+  hints: ['A spanning tree is a tree on all the domes, so it uses one tunnel fewer than there are domes. The tunnels it leaves out are all the others.', 'In the east district each network gets its own tree, and each tree saves one tunnel against its domes: a network with d domes needs d − 1 tunnels of cable.'],
+  solution: `A spanning tree on ${n(V)} domes uses ${n(V)} − 1 = ${n(keep)} tunnels, so ${n(E)} − ${n(keep)} = ${n(out)} tunnels get a hatch. In the east district the ${n(k)} trees together have one tunnel fewer than domes for each network, so ${n(V2)} − ${n(k)} = ${n(keep2)} tunnels get cable, whatever the sizes of the networks.`,
   guidance: [
    { prompt: `A spanning tree is a tree on all ${n(V)} domes. How many tunnels does it use?`, answer: [keep], explanation: `One fewer than the domes: ${n(V)} − 1 = ${n(keep)}.` },
    { prompt: `There are ${n(E)} tunnels in all. How many are left without cable and get a hatch?`, answer: [out], explanation: `${n(E)} − ${n(keep)} = ${n(out)}.` },
-   { prompt: `Each of the ${n(keep)} tunnels with cable is ${n(L)} metres long. How many metres of cable are laid?`, answer: [m], explanation: `${n(keep)} × ${n(L)} = ${n(m)} metres.` }
+   { prompt: `The east district's ${n(V2)} domes form ${n(k)} networks, each with its own spanning tree. How many tunnels get cable there?`, answer: [keep2], explanation: `Each tree has one tunnel fewer than its domes, so ${n(V2)} − ${n(k)} = ${n(keep2)}.` }
   ] }; }
 });
 
@@ -290,7 +291,7 @@ mk({
  canonical: { V: 12, r: 5 },
  draw: R => { let p; do { p = { V: R.int(8, 30), r: R.int(3, 6) }; } while ((p.V * p.r) % 2 !== 0); return p; },
  build: ({ V, r }) => { const deg = V * r, E = deg / 2; return {
-  prompt: `In the Cable Yard’s newest district there are ${n(V)} domes, every dome has exactly ${n(r)} tunnels, and every dome can reach every other one. Use the handshake rule to find how many tunnels the district has, and enter that number. The crew then lays cable along a spanning tree of the tunnels: enter how many tunnels it uses, then how many it leaves without cable.`,
+  prompt: `In the Cable Yard’s newest district there are ${n(V)} domes, every dome has exactly ${n(r)} tunnels, and every dome can reach every other one. Enter how many tunnels the district has. The crew then lays cable along a spanning tree of the tunnels: enter how many tunnels it uses, then how many it leaves without cable.`,
   answer: [E, V - 1, E - V + 1],
   hints: ['Every dome has the same degree, so the degrees add up to the number of domes times that degree. The handshake rule says that total is twice the number of tunnels.', 'A spanning tree keeps one tunnel fewer than there are domes, and leaves out all the rest.'],
   solution: `The degrees add up to ${n(V)} × ${n(r)} = ${n(deg)}, so by the handshake rule the district has ${n(deg)} ÷ 2 = ${n(E)} tunnels. A spanning tree keeps ${n(V)} − 1 = ${n(V - 1)} of them and leaves out ${n(E)} − ${n(V - 1)} = ${n(E - V + 1)}.`,

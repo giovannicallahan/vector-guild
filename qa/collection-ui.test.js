@@ -44,7 +44,8 @@ function makePage(storage = new Map()) {
     get isConnected() { return doc.body.contains(this); }
     walk(out = []) { for (const c of this.children) if (c.nodeType === 1) { out.push(c); c.walk(out); } return out; }
     querySelectorAll(sel) { return sel === '[data-figure]' ? this.walk().filter(n => n.getAttribute('data-figure') !== null) : []; }
-    querySelector() { return null; }
+    /* Enough of querySelector for ui.js: one class name (".vgc-flip"), else nothing. */
+    querySelector(sel) { return /^\.[\w-]+$/.test(sel) ? this.walk().find(n => n.classList.contains(sel.slice(1))) || null : null; }
     matches(sel) { return sel === ':modal' ? this.modal : false; }
     showModal() { this.open = true; this.modal = true; }
     close() { if (!this.open) return; this.open = false; this.modal = false; this.emit('close'); }
@@ -179,13 +180,79 @@ test('the chip: a word, the number, a spoken name and a tooltip', () => {
   assert.match(css, /@media\(max-width:650px\)\{[^@]*\.collection-chip \.vgc-chip-label\{display:none\}/);
 });
 
-test('the realm top bar on a phone: the status words give way, the view name stays, then the stats alone', () => {
+test('the realm top bar keeps the collection chip a 44 px button (the bar itself is the realm page\'s: qa/styles.test.js)', () => {
   const html = read('game/realm.html'), css = read('game/update.css');
-  assert.match(html, /<header class="topbar"><div><span class="online-dot"><\/span> <span class="top-sys">SYSTEM ONLINE<\/span> <span class="slash">\/<\/span> <span id="top-view">CAMPAIGN<\/span><\/div>/);
-  assert.match(css, /@media\(max-width:650px\)\{[^@]*\.topbar \.online-dot,\.topbar \.top-sys,\.topbar \.slash\{display:none\}/, 'under 650px only the view name is left');
-  assert.match(css, /@media\(max-width:420px\)\{[^@]*\.topbar>div:first-child\{display:none\}[^@]*\.topbar\{justify-content:flex-end\}/, 'under 420px the bar is the stats alone');
+  assert.match(html, /<header class="topbar">[\s\S]*<button type="button" id="collection-chip" class="collection-chip"/);
   assert.match(css, /\.collection-chip\{min-height:44px;min-width:44px/, 'the chip stays a 44 px target');
   assert.match(css, /\.help-btn\{width:44px;height:44px/);
+});
+
+test('a summon is staged: charge, the rarity tell, a burst, then the card turns; a press skips; it is stored at once', () => {
+  const p = makePage(); give(p.S, 500); p.UI.open('summon');
+  const pulls = p.S.meta().pulls; p.doc.getElementById('vgc-pull').click();
+  assert.equal(p.S.meta().pulls, pulls + 1, 'the summon is stored before anything is shown');
+  const flip = p.doc.body.walk().find(n => n.classList.contains('vgc-flip')), front = flip.walk().find(n => n.classList.contains('vgc-flip-front'));
+  assert.ok(flip.classList.contains('is-charging')); assert.equal(front.getAttribute('aria-hidden'), 'true', 'the figure stays hidden while it charges');
+  assert.equal(p.doc.getElementById('vgc-pull').disabled, true, 'no second summon while the first is shown');
+  assert.equal(p.doc.activeElement, flip, 'the focus waits on the card');
+  p.runTimers(560); assert.ok(flip.classList.contains('is-tell'), 'the rarity colour shows before the burst');
+  p.runTimers(1400); assert.ok(flip.classList.contains('is-burst'));
+  p.runTimers(); assert.ok(flip.classList.contains('is-flipped') && flip.classList.contains('is-done'));
+  assert.equal(front.getAttribute('aria-hidden'), null); assert.equal(p.doc.activeElement, p.doc.getElementById('vgc-reveal'));
+  assert.equal(p.doc.getElementById('vgc-pull').disabled, false);
+  p.runTimers(); const live = p.doc.body.walk().filter(n => n.getAttribute('role') === 'status' && /figure: Figure/.test(n.textContent));
+  assert.ok(live.length, 'the result is read out');
+  /* A press on the card skips straight to the figure. */
+  p.doc.getElementById('vgc-pull').click();
+  const again = p.doc.body.walk().find(n => n.classList.contains('vgc-flip')); again.emit('click');
+  assert.ok(again.classList.contains('is-done')); assert.equal(p.doc.getElementById('vgc-pull').disabled, false);
+});
+
+test('the stage times: about a second of charge, the rarity colour first, longer for rarer figures', () => {
+  const p = makePage(), T = p.UI.logic.stageTimes;
+  let last = 0;
+  for (const r of ['common', 'rare', 'legendary']) {
+    const t = T(r); assert.ok(t.tell < t.burst && t.burst < t.flip && t.flip < t.done, r);
+    assert.ok(t.burst >= 900 && t.burst <= 1400, r + ': the charge lasts about a second'); assert.ok(t.burst > last, r + ' charges longer'); last = t.burst;
+  }
+});
+
+test('the back button\'s arrow is not read out', () => {
+  const p = makePage(); give(p.S, 500); p.UI.open('summon'); p.doc.getElementById('vgc-pull').click(); p.runTimers(); p.runTimers();
+  const id = Object.keys(p.S.meta().owned)[0]; p.UI.close(); p.UI.open('figures', id);
+  const back = p.doc.body.walk().find(n => n.classList.contains('vgc-back'));
+  assert.equal(back.textContent, '← All figures');
+  assert.equal(back.children.find(n => n.textContent === '← ').getAttribute('aria-hidden'), 'true');
+});
+
+test('reduced motion: the card at once, with no charge', () => {
+  const p = makePage(); p.win.matchMedia = () => ({ matches: true }); give(p.S, 500); p.UI.open('summon');
+  p.doc.getElementById('vgc-pull').click();
+  assert.equal(p.doc.body.walk().find(n => n.classList.contains('vgc-flip')), undefined);
+  assert.equal(p.doc.activeElement, p.doc.getElementById('vgc-reveal'));
+});
+
+test('a figure says which realms it belongs to, and a boss gift is staged and opens on its card', () => {
+  const p = makePage(); p.win.VG_FIGURES = FIGURES.map(f => ({ ...f, realms: ['found', 'graph'] }));
+  give(p.S, 500); p.UI.open('summon'); p.doc.getElementById('vgc-pull').click(); p.runTimers(); p.runTimers();
+  assert.match(p.text('vgc-reveal'), /Belongs to Foundations and Graph theory/);
+  const id = p.S.meta().owned && Object.keys(p.S.meta().owned)[0];
+  p.UI.close(); p.UI.open('figures', id);
+  assert.equal(p.text('vgc-card-name'), FIGURES.find(f => f.id === id).name, 'opens on that figure');
+  assert.match(p.doc.body.walk().find(n => n.classList.contains('vgc-facts')).textContent, /RealmsFoundations and Graph theory/);
+  p.UI.close();
+  /* A gift from a boss, drawn into the boss's reward card. */
+  const gift = p.C.giftSummon('graph', () => 0.5)[0], host = p.doc.createElement('div'); p.doc.body.appendChild(host);
+  assert.equal(p.UI.stage(host, gift, { label: 'A figure for your collection' }), true);
+  const flip = host.walk().find(n => n.classList.contains('vgc-flip')); assert.ok(flip && flip.classList.contains('is-compact'));
+  assert.ok(host.walk().some(n => n.classList.contains('vgc-reveal') && n.classList.contains('is-compact')), 'the gift card itself is the short, side-by-side card');
+  p.runTimers(); assert.ok(flip.classList.contains('is-done'));
+  assert.match(host.textContent, /A figure for your collection · New · /);
+  host.walk().find(n => n.tagName === 'BUTTON' && n.textContent === 'See the card').click();
+  assert.equal(p.UI.isOpen(), true); assert.equal(p.text('vgc-card-name'), gift.figure.name);
+  assert.equal(p.UI.stage(host, null), false);
+  assert.equal(p.UI.logic.realmWords(['found', 'nowhere', 'graph'], { found: 'Foundations', graph: 'Graph theory: networks' }), 'Foundations and Graph theory');
+  assert.equal(p.UI.logic.realmWords([], {}), '');
 });
 
 test('plain wording: rarity is called by its names, and the "equipped" task uses the button\'s word', () => {

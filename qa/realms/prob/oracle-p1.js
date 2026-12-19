@@ -82,7 +82,7 @@ Object.assign(window.ORACLE, {
   q04d: p => {
     let cells = 0, hit = 0;
     for (let x = 1; x <= p.a; x++) for (let y = 1; y <= p.b; y++) { cells++; if (x + y >= p.s) hit++; }
-    return [cells, ...lowest(hit, cells)];
+    return [...lowest(hit, cells)];
   },
   /* q05b: M and S counts include the overlap o; z relays are in neither circle. Build the regions by label. */
   q05b: p => {

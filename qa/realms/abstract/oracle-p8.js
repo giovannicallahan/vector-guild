@@ -32,10 +32,10 @@ Object.assign(window.ORACLE, {
     let x = -1; for (let t = 0; t < p.p; t++) if ((p.a * t + p.b) % p.p === target) x = t;
     return [invSearch(p.a, p.p), x, (p.d * x) % p.p];
   },
-  /* q36d: search the setting x where the two locks read the same; the first answer is the reduced coefficient. */
+  /* q36d: search the setting x where the two locks read the same. */
   q36d: p => {
     let x = -1; for (let t = 0; t < p.p; t++) if ((p.a * t + p.b) % p.p === (p.d * t + p.e) % p.p) x = t;
-    return [mod(p.a - p.d, p.p), x];
+    return [x];
   },
   /* q37b: remainder of f on division by x - a is found by long division; roots counted over all r. cs = coefficients below the leading 1. */
   q37b: p => {

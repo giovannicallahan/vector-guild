@@ -243,7 +243,7 @@ mk({
   while ((() => { const P = tidyP(p.kind, p.n, p.k, p.p); return P < 0.01 || !tieFree(P, 4); })()); return p; },
  build: ({ kind, n: N, k, p }) => { const q = r6(1 - p), C = choose(N, k), bin = kind === 1, f = bin ? N - k : k - 1,
   P = r4(bin ? C * pw(p, k) * pw(q, N - k) : pw(q, k - 1) * p), mean = G.tidy(bin ? N * p : 1 / p),
-  story = bin ? `she puts ${n(N)} tomato cuttings in a row, each taking root with probability ${n(p)}, independently of the others, and wants the chance that exactly ${n(k)} of them take root. The number of orders of ${n(k)} ${k === 1 ? 'rooted cutting' : 'rooted cuttings'} among ${n(N)} is ${n(C)}. She also wants the mean number of cuttings that take root.`
+  story = bin ? `she puts ${n(N)} tomato cuttings in a row, each taking root with probability ${n(p)}, independently of the others, and wants the chance that exactly ${n(k)} of them take root. She also wants the mean number of cuttings that take root.`
    : `she roots tomato cuttings one at a time, each taking root with probability ${n(p)}, independently of the others, and stops at the first that takes root. She wants the chance that it is cutting number ${n(k)}, and the mean number of cuttings she tries.`; return {
   prompt: `Two models are chalked on the greenhouse board: 1, the binomial distribution (a fixed number of trials, counting the successes) and 2, the geometric distribution (trials one at a time until the first success). Today ${story.replace(/^she /, 'Mira ')} Enter the number of the model that fits, then the probability to 4 decimal places, then the mean. Round only at the end, not the powers on the way.`,
   answer: [kind, P, mean],
@@ -304,14 +304,14 @@ mk({
  id: 'q24d', parent: 'q24', kind: 'challenge', title: 'A busy night on the line',
  brief: 'On a busy night the relay line crackles often, and Mira wants both the chance of one exact count and the chance that the line is not silent at all.',
  uses: 'q21',
- labels: ['k!', 'P(exactly k)', 'P(at least one)'], tolerance: 0.00005,
+ labels: ['P(exactly k)', 'P(at least one)'], tolerance: 0.00005,
  gl: [['k!'], ['λ to the power k', 'P(exactly k)'], ['P(none)', 'P(at least one)']]
 }, {
  canonical: { lam: 3.5, k: 4 },
  draw: R => { let p; do { p = { lam: R.pick(LAMS.filter(l => l >= 2)), k: R.int(2, 5) }; } while (!poissonOk(p.lam, p.k) || r4(1 - ex6(p.lam)) !== r4(1 - Math.exp(-p.lam)) || (p.lam === 2 && p.k === 3)); return p; },
  build: ({ lam, k }) => { const kf = fact(k), lk = G.tidy(pw(lam, k)), e = ex6(lam), P = r4(lk * Math.exp(-lam) / kf), some = r4(1 - e), chain = Array.from({ length: k }, (_, i) => k - i).join(' × '); return {
-  prompt: `On a busy night the relay line crackles at random, at an average of ${n(lam)} crackles a minute, independently of one another. Model the number of crackles X in one minute with a Poisson distribution with λ = ${n(lam)}; ${eTo(lam)} = ${n(e)} to 4 decimal places. Enter ${n(k)}!, then the probability of exactly ${n(k)} crackles in a minute, then the probability of at least one crackle in a minute, each to 4 decimal places.`,
-  answer: [kf, P, some],
+  prompt: `On a busy night the relay line crackles at random, at an average of ${n(lam)} crackles a minute, independently of one another. For reference, ${eTo(lam)} = ${n(e)} to 4 decimal places. Enter the probability of exactly ${n(k)} crackles in a minute, then the probability of at least one crackle in a minute, each to 4 decimal places.`,
+  answer: [P, some],
   hints: [`P(X = k) = λᵏ × e^(−λ) ÷ k!. For no crackles, k = 0, and 0! = 1, λ⁰ = 1.`, '“At least one” is the complement of “none”, so its chance is 1 minus the chance of none. The chance of none is the Poisson chance with k = 0, which simplifies to e^(−λ).'],
   solution: `${n(k)}! = ${chain} = ${n(kf)}, and λ${sup(k)} = ${n(lam)}${sup(k)} = ${n(lk)}, so P(X = ${n(k)}) = ${n(lk)} × ${n(e)} ÷ ${n(kf)} ≈ ${n(P)}. For no crackles, P(X = 0) = λ⁰ × e^(−λ) ÷ 0! = 1 × ${n(e)} ÷ 1 = ${n(e)}, so the chance of at least one is 1 − ${n(e)} = ${n(some)}.`,
   guidance: [

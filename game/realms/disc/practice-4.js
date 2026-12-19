@@ -67,27 +67,27 @@ mk({
   ] }; }
 });
 
-/* q16c: coefficient of c^k w^(N−k) in (a c + b w)^N, then its cost at p credits a unit. Cost under 100000. */
+/* q16c: coefficients of two terms, c^k w^(N−k) and c^k2 w^(N−k2), in (a c + b w)^N. Each under 100000. */
 mk({
- id: 'q16c', parent: 'q16', kind: 'applied', title: 'Pricing the stock formula',
- brief: 'The stock formula gives the crates in each term, and the ledger needs one term turned into credits.',
- labels: ['coefficient', 'cost in credits'], tolerance: 0.01,
- gl: [['binomial coefficient'], ['coefficient'], ['cost in credits']]
+ id: 'q16c', parent: 'q16', kind: 'applied', title: 'Reading the stock formula',
+ brief: 'The stock formula gives the crates in each term, and the ledger needs the crates for two of its terms.',
+ labels: ['coefficient of the first term', 'coefficient of the second term'], tolerance: 0.01,
+ gl: [['binomial coefficient'], ['coefficient of the first term'], ['coefficient of the second term']]
 }, {
- canonical: { a: 3, b: 2, N: 5, k: 3, p: 4 },
- draw: R => { let p; do { const N = R.int(4, 7); p = { a: R.int(1, 3), b: R.int(1, 3), N, k: R.int(1, N - 1), p: R.int(2, 6) }; }
-  while ((p.a === 1 && p.b === 1) || choose(p.N, p.k) * Math.pow(p.a, p.k) * Math.pow(p.b, p.N - p.k) * p.p >= 100000); return p; },
- build: ({ a, b, N, k, p }) => { const j = N - k, bc = choose(N, k), ak = Math.pow(a, k), bj = Math.pow(b, j), coef = bc * ak * bj, cost = coef * p,
-  expr = `(${term(a, 'c')} + ${term(b, 'w')})${sup(N)}`, mono = `c${supE(k)}w${supE(j)}`,
-  pows = [[a, k, ak], [b, j, bj]].filter(([c]) => c !== 1), factors = [bc, ...pows.map(x => x[2])].map(n).join(' × '); return {
-  prompt: `The depot stock formula is ${expr}, where c stands for a crate of cable and w for a crate of wire. In the formula’s expansion, the coefficient of the term ${mono} is the number of crates that term stands for, and each of those crates is priced at ${n(p)} credits. Enter that coefficient, then the cost in credits of the crates the term ${mono} stands for (type each without commas if it is 1000 or more).`,
-  answer: [coef, cost],
-  hints: [`The term ${mono} takes c from ${n(k)} of the ${n(N)} brackets. Count the ways to choose those brackets, then multiply by the numbers in front of c and w raised to their powers.`, 'Once you have the coefficient, the cost is the number of crates times the price of one crate.'],
-  solution: `By the binomial theorem the term ${mono} of ${expr} has coefficient ${[`C(${n(N)}, ${n(k)})`, ...pows.map(([c, e]) => `${n(c)}${sup(e)}`)].join(' × ')}, that is ${factors} = ${n(coef)}. At ${n(p)} credits a crate, ${n(coef)} crates cost ${n(coef)} × ${n(p)} = ${n(cost)} credits.`,
+ canonical: { a: 3, b: 2, N: 5, k: 3, k2: 1 },
+ draw: R => { const big = q => choose(q.N, q.k) * Math.pow(q.a, q.k) * Math.pow(q.b, q.N - q.k) >= 100000 || choose(q.N, q.k2) * Math.pow(q.a, q.k2) * Math.pow(q.b, q.N - q.k2) >= 100000; let p; do { const N = R.int(4, 7), k = R.int(1, N - 1); let k2; do { k2 = R.int(0, N); } while (k2 === k); p = { a: R.int(1, 3), b: R.int(1, 3), N, k, k2 }; }
+  while ((p.a === 1 && p.b === 1) || big(p)); return p; },
+ build: ({ a, b, N, k, k2 }) => { const info = kk => { const j = N - kk, bc = choose(N, kk), ak = Math.pow(a, kk), bj = Math.pow(b, j), coef = bc * ak * bj, pows = [[a, kk, ak], [b, j, bj]].filter(([c, e]) => c !== 1 && e > 0);
+   return { j, bc, ak, bj, coef, mono: kk === 0 ? `w${supE(j)}` : j === 0 ? `c${supE(kk)}` : `c${supE(kk)}w${supE(j)}`, pows, factors: [bc, ...pows.map(x => x[2])].map(n).join(' × '), form: [`C(${n(N)}, ${n(kk)})`, ...pows.map(([c, e]) => `${n(c)}${sup(e)}`)].join(' × ') }; };
+  const A = info(k), B = info(k2), expr = `(${term(a, 'c')} + ${term(b, 'w')})${sup(N)}`; return {
+  prompt: `The depot stock formula is ${expr}, where c stands for a crate of cable and w for a crate of wire. In the formula’s expansion, the coefficient of each term is the number of crates that term stands for. Enter the coefficient of the term ${A.mono}, then the coefficient of the term ${B.mono} (type each without commas if it is 1000 or more).`,
+  answer: [A.coef, B.coef],
+  hints: [`The term ${A.mono} takes c from ${n(k)} of the ${n(N)} brackets. Count the ways to choose those brackets, then multiply by the numbers in front of c and w raised to their powers.`, `Do the same for ${B.mono}: it takes c from ${n(k2)} of the brackets and w from the other ${n(N - k2)}.`],
+  solution: `By the binomial theorem the term ${A.mono} of ${expr} has coefficient ${A.form}, that is ${A.factors} = ${n(A.coef)}. The term ${B.mono} has coefficient ${B.form}, that is ${B.factors} = ${n(B.coef)}.`,
   guidance: [
-   { prompt: `The term ${mono} takes c from ${n(k)} of the ${n(N)} brackets. In how many ways can those brackets be chosen? Enter C(${n(N)}, ${n(k)}).`, answer: [bc], explanation: `C(${n(N)}, ${n(k)}) = ${n(bc)}.` },
-   { prompt: `Each c brings a factor ${n(a)} and each w a factor ${n(b)}. Multiply ${n(bc)} by ${n(a)}${sup(k)} and by ${n(b)}${sup(j)}. What is the coefficient?`, answer: [coef], explanation: `${n(a)}${sup(k)} = ${n(ak)} and ${n(b)}${sup(j)} = ${n(bj)}, so the coefficient is ${n(bc)} × ${n(ak)} × ${n(bj)} = ${n(coef)}.` },
-   { prompt: `Each crate costs ${n(p)} credits. What is ${n(coef)} × ${n(p)}?`, answer: [cost], explanation: `${n(coef)} × ${n(p)} = ${n(cost)} credits.` }
+   { prompt: `The term ${A.mono} takes c from ${n(k)} of the ${n(N)} brackets. In how many ways can those brackets be chosen? Enter C(${n(N)}, ${n(k)}).`, answer: [A.bc], explanation: `C(${n(N)}, ${n(k)}) = ${n(A.bc)}.` },
+   { prompt: `Each c brings a factor ${n(a)} and each w a factor ${n(b)}. Multiply ${n(A.bc)} by ${n(a)}${sup(k)} and by ${n(b)}${sup(A.j)}. What is the coefficient of ${A.mono}?`, answer: [A.coef], explanation: `${n(a)}${sup(k)} = ${n(A.ak)} and ${n(b)}${sup(A.j)} = ${n(A.bj)}, so the coefficient is ${n(A.bc)} × ${n(A.ak)} × ${n(A.bj)} = ${n(A.coef)}.` },
+   { prompt: `Now the term ${B.mono}: C(${n(N)}, ${n(k2)}) × ${n(a)}${sup(k2)} × ${n(b)}${sup(N - k2)}. What is its coefficient?`, answer: [B.coef], explanation: `C(${n(N)}, ${n(k2)}) = ${n(B.bc)}, ${n(a)}${sup(k2)} = ${n(B.ak)} and ${n(b)}${sup(N - k2)} = ${n(B.bj)}, so ${n(B.bc)} × ${n(B.ak)} × ${n(B.bj)} = ${n(B.coef)}.` }
   ] }; }
 });
 
@@ -357,25 +357,25 @@ mk({
   ] }; }
 });
 
-/* q20c: bays 1..N that get a sensor (a multiple of a, b or c), and the cost at s credits a sensor. N 150–400, s 3–9. */
+/* q20c: bays 1..N that get a sensor (a multiple of a, b or c), and the bays that qualify under two or more rules. N 150–400. */
 mk({
  id: 'q20c', parent: 'q20', kind: 'applied', title: 'Sensors for the marked bays',
- brief: 'Bays with certain numbers get a sensor fitted, and the ledger needs the bill before the order goes in.',
- labels: ['bays with a sensor', 'cost in credits'], tolerance: 0.01,
- gl: [['single counts total', 'pair counts total'], ['multiples of all three', 'bays with a sensor'], ['cost in credits']]
+ brief: 'Bays with certain numbers get a sensor fitted, and bays that qualify more than once also get a red tag, so the ledger needs both counts.',
+ labels: ['bays with a sensor', 'bays with a red tag'], tolerance: 0.01,
+ gl: [['single counts total', 'pair counts total'], ['multiples of all three', 'bays with a sensor'], ['bays with a red tag']]
 }, {
- canonical: { N: 240, t: 3, s: 7 },
- draw: R => { let p; do { p = { N: R.int(150, 400), t: R.int(0, TRIPLES.length - 1), s: R.int(3, 9) }; } while (TRIPLES[p.t].reduce((x, y) => x * y, 1) > p.N); return p; },
- build: ({ N, t, s }) => { const [a, b, c] = TRIPLES[t], f = d => Math.floor(N / d), ab = a * b, ac = a * c, bc = b * c, abc = a * b * c,
-  na = f(a), nb = f(b), nc = f(c), nab = f(ab), nac = f(ac), nbc = f(bc), nabc = f(abc), S1 = na + nb + nc, S2 = nab + nac + nbc, U = S1 - S2 + nabc, cost = U * s; return {
-  prompt: `The depot has ${n(N)} bays, numbered 1 to ${n(N)}. A sensor is fitted in every bay whose number is a multiple of ${n(a)}, of ${n(b)} or of ${n(c)}, and a bay that qualifies more than once still gets just one sensor. Each sensor costs ${n(s)} credits. Enter the number of bays that get a sensor, then the total cost of the sensors in credits (type each without commas if it is 1000 or more).`,
-  answer: [U, cost],
-  hints: [`Find the multiples of ${n(a)}, of ${n(b)} and of ${n(c)} up to ${n(N)} by dividing and throwing away any decimal part. No two of the three numbers share a factor, so a bay that is a multiple of two of them is a multiple of their product.`, 'Add the three single counts, take away the three pair counts and add back the multiples of all three. The cost is the number of sensors times the price of one.'],
-  solution: `Multiples of ${n(a)}: ${n(na)}; of ${n(b)}: ${n(nb)}; of ${n(c)}: ${n(nc)}; together ${n(S1)}. Multiples of ${n(ab)}: ${n(nab)}; of ${n(ac)}: ${n(nac)}; of ${n(bc)}: ${n(nbc)}; together ${n(S2)}. Multiples of ${n(abc)}: ${n(nabc)}. By inclusion–exclusion ${n(S1)} − ${n(S2)} + ${n(nabc)} = ${n(U)} bays get a sensor. At ${n(s)} credits each the cost is ${n(U)} × ${n(s)} = ${n(cost)} credits.`,
+ canonical: { N: 240, t: 3 },
+ draw: R => { let p; do { p = { N: R.int(150, 400), t: R.int(0, TRIPLES.length - 1) }; } while (TRIPLES[p.t].reduce((x, y) => x * y, 1) > p.N || (p.N === 240 && p.t === 3)); return p; },
+ build: ({ N, t }) => { const [a, b, c] = TRIPLES[t], f = d => Math.floor(N / d), ab = a * b, ac = a * c, bc = b * c, abc = a * b * c,
+  na = f(a), nb = f(b), nc = f(c), nab = f(ab), nac = f(ac), nbc = f(bc), nabc = f(abc), S1 = na + nb + nc, S2 = nab + nac + nbc, U = S1 - S2 + nabc, D = S2 - 2 * nabc; return {
+  prompt: `The depot has ${n(N)} bays, numbered 1 to ${n(N)}. A sensor is fitted in every bay whose number is a multiple of ${n(a)}, of ${n(b)} or of ${n(c)}, and a bay that qualifies more than once still gets just one sensor. A bay that qualifies under two or more of the three rules also gets a red tag. Enter the number of bays that get a sensor, then the number of bays that get a red tag.`,
+  answer: [U, D],
+  hints: [`Find the multiples of ${n(a)}, of ${n(b)} and of ${n(c)} up to ${n(N)} by dividing and throwing away any decimal part. No two of the three numbers share a factor, so a bay that is a multiple of two of them is a multiple of their product.`, `Add the three single counts, take away the three pair counts and add back the multiples of all three. For the red tags, the three pair counts each include the multiples of ${n(abc)}, so those bays are counted three times there: keep them once.`],
+  solution: `Multiples of ${n(a)}: ${n(na)}; of ${n(b)}: ${n(nb)}; of ${n(c)}: ${n(nc)}; together ${n(S1)}. Multiples of ${n(ab)}: ${n(nab)}; of ${n(ac)}: ${n(nac)}; of ${n(bc)}: ${n(nbc)}; together ${n(S2)}. Multiples of ${n(abc)}: ${n(nabc)}. By inclusion–exclusion ${n(S1)} − ${n(S2)} + ${n(nabc)} = ${n(U)} bays get a sensor. A bay qualifies twice or more when it is a multiple of at least one pair; the pair counts add to ${n(S2)} but count each multiple of ${n(abc)} three times, so ${n(S2)} − 2 × ${n(nabc)} = ${n(D)} bays get a red tag.`,
   guidance: [
    { prompt: `Count the multiples of ${n(a)}, of ${n(b)} and of ${n(c)} up to ${n(N)} and add them. Then count the multiples of ${n(ab)}, of ${n(ac)} and of ${n(bc)} and add those. Enter the two totals.`, answer: [S1, S2], explanation: `${n(na)} + ${n(nb)} + ${n(nc)} = ${n(S1)} for the singles, and ${n(nab)} + ${n(nac)} + ${n(nbc)} = ${n(S2)} for the pairs.` },
    { prompt: `How many bays are multiples of ${n(abc)}? Then take the pairs from the singles and add them back: how many bays get a sensor?`, answer: [nabc, U], explanation: `Multiples of ${n(abc)}: ${n(nabc)}. Then ${n(S1)} − ${n(S2)} + ${n(nabc)} = ${n(U)} bays.` },
-   { prompt: `Each sensor costs ${n(s)} credits. What is ${n(U)} × ${n(s)}?`, answer: [cost], explanation: `${n(U)} × ${n(s)} = ${n(cost)} credits.` }
+   { prompt: `The pair counts total ${n(S2)}, and each multiple of ${n(abc)} is in all three of them. How many different bays qualify under two or more rules?`, answer: [D], explanation: `${n(S2)} − 2 × ${n(nabc)} = ${n(D)}: each multiple of ${n(abc)} is kept once instead of three times.` }
   ] }; }
 });
 

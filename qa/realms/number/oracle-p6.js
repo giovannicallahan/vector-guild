@@ -60,7 +60,7 @@ Object.assign(window.ORACLE, {
     return [isPrimRoot(p.g, p.p) ? 1 : 0, seen.size, countPrimRoots(p.p)];
   },
   /* Distinct primes dividing p - 1, then the same root tests as q28b. */
-  q28d: p => [primesDividing(p.p - 1).length, isPrimRoot(p.g, p.p) ? 1 : 0, countPrimRoots(p.p)],
+  q28d: p => [isPrimRoot(p.g, p.p) ? 1 : 0, countPrimRoots(p.p)],
   /* Index = the hour k in 1..p-1 at which the beacon is lit. */
   q29b: p => [firstHit(p.g, p.p, p.b), firstHit(p.g, p.p, p.c)],
   /* Day numbers k in 1..p-1 for each position; the wait is counted day by day from today's position until the later one shows (a full lap if it is the same). */

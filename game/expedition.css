@@ -2,7 +2,7 @@
    the canvas, leaving the next mission near the top of the campaign. */
 .outpost .op3[hidden],.op3-edit [hidden]{display:none}
 .op3-edit{order:2;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;min-width:0;margin:8px 0 0}
-.op3-edit :is(button,select),.xp-choices button{
+.op3-edit :is(button,select){
   min-height:44px;margin:0;padding:6px 10px;min-width:0;border:1px solid #466167;
   background:#132930;color:var(--ivory);font-weight:600;font-family:inherit;font-size:14px;
   line-height:1.2;border-radius:9px;touch-action:manipulation;white-space:normal
@@ -35,62 +35,138 @@
 .op3-tools button{flex:none}
 .op3-edit #op3-blueprint p{font-size:13px;color:#b8ccc9;margin:6px 0;line-height:1.45}
 
-/* The campaign card works at 260 px of content width and at 200% zoom.
-   Native buttons allow touch, keyboard and switch navigation alike. */
-.xp-bosses{margin:14px 0;padding:16px;border:1px solid #39545a;border-radius:14px;background:linear-gradient(120deg,#1c3338,#14232c 65%);overflow-wrap:anywhere}
-.xp-heading{display:flex;align-items:center;gap:2px 10px;flex-wrap:wrap;justify-content:space-between}
-.xp-heading h2{margin:0;color:var(--ivory);font-size:20px;line-height:1.2}
-.xp-heading span{color:#c2d2ce;font-size:13px}
-.xp-choices{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));margin:10px 0 0}
-.xp-choices button{display:flex;align-items:center;justify-content:center;gap:4px;color:#c0cfcf;padding:6px 2px;font-variant-numeric:tabular-nums}
-.xp-choices button b{color:var(--ch)}
-.xp-choices button[aria-pressed=true]{background:var(--ch);color:#112126;border-color:transparent;font-weight:800}
-.xp-choices button[aria-pressed=true] b{color:inherit}
-.xp-drone{display:block;flex-shrink:0;width:clamp(70px,14vw,110px);height:auto;color:var(--ch)}
-.xp-card,.xp-status{display:flex;gap:8px 14px;align-items:center;margin-top:12px}
-.xp-card>div,.xp-status>div{min-width:0;flex:1}
-.xp-card strong,.xp-card span,.xp-status span{display:block}
-.xp-card strong,.xp-status h2,.xp-victory strong{font-size:19px;line-height:1.25;color:var(--ch)}
-.xp-card span,.xp-status span{color:#dae8e5;font-size:14px;line-height:1.45;margin-top:1px}
-.xp-card span:last-child{color:#aec4c2}
-.xp-card .secondary{margin:0;min-height:46px;border-color:var(--ch);color:var(--ch);white-space:normal}
+/* Chapter bosses (expedition.js). Every colour comes from the chapter (--ch, --ch-rgb in life.css) with a plain
+   fallback first. Controls are 44 px or more; motion only plays under prefers-reduced-motion: no-preference. */
+/* A fallback with no weight, so the chapter colours of life.css ([data-ch]) always win. */
+:where(.xp-row,.xp-card,.xp-battle){--ch:#d4f36a;--ch-rgb:212,243,106}
+
+/* The boss row in a chapter of the campaign map, and the one "boss is ready" card. */
+.xp-row{display:flex;align-items:center;gap:10px 12px;margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(var(--ch-rgb),.4);border-radius:12px;background:linear-gradient(100deg,rgba(var(--ch-rgb),.16),rgba(var(--ch-rgb),.03) 70%),#13222a;overflow-wrap:anywhere}
+.xp-row[data-state=locked]{border-style:dashed;border-color:#3b5157;background:#121e24}
+.xp-row-art,.xp-card-art{flex:0 0 auto;width:58px;color:var(--ch)}
+.xp-row-art .xp-drone,.xp-card-art .xp-drone{width:100%;height:auto;display:block}
+.xp-row[data-state=locked] .xp-row-art{color:#6f8582;filter:grayscale(1);opacity:.75}
+.xp-row-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.xp-row-text b{font-size:16px;line-height:1.25;color:var(--ivory,#edf0dd)}
+.xp-row-word{color:var(--ch);font-weight:800}
+.xp-row[data-state=locked] .xp-row-word{color:#b7c6c3}
+.xp-row-text>span{font-size:13px;line-height:1.4;color:#c4d4d0}
+.xp-row .xp-go,.xp-card .xp-go{flex:0 0 auto;margin:0;min-height:44px;min-width:88px;padding:8px 16px;border-radius:10px;font-weight:800;font-size:15px;touch-action:manipulation}
+.xp-row .xp-go.primary,.xp-card .xp-go{background:var(--ch);border:0;color:#10191d;box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 18px -4px rgba(var(--ch-rgb),.8)}
+.xp-row .xp-go.secondary{background:transparent;border:1px solid var(--ch);color:var(--ch)}
+.xp-bosses{margin:14px 0}
+.xp-card{display:flex;align-items:center;gap:10px 14px;padding:14px;border:1px solid rgba(var(--ch-rgb),.55);border-radius:14px;background:radial-gradient(circle at 12% 50%,rgba(var(--ch-rgb),.28),transparent 60%),#14232c;overflow-wrap:anywhere}
+.xp-card-art{width:76px}
+.xp-card>div{min-width:0;flex:1}
+.xp-card strong{display:block;font-size:21px;line-height:1.2;color:var(--ch)}
+.xp-card>div>span:last-child{display:block;font-size:14px;line-height:1.45;color:#d4e3df;margin-top:2px}
+.xp-kicker{display:block;font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#e9f2d4}
+
+/* The fight. */
 .xp-battle{overflow-wrap:anywhere;min-width:0}
-.xp-battle h2{color:var(--ch);font-size:clamp(21px,3vw,28px);margin:0;line-height:1.2}
+.xp-arena{position:relative;display:flex;align-items:center;gap:8px 14px;margin:4px 0 12px;padding:12px;border-radius:16px;overflow:hidden;
+  background:radial-gradient(circle at 18% 50%,rgba(var(--ch-rgb),.32),transparent 58%),linear-gradient(160deg,#18303a,#0d1a21)}
+.xp-foe{flex:0 0 auto;width:clamp(96px,26vw,140px);color:var(--ch)}
+.xp-drone{display:block;width:100%;height:auto;color:var(--ch);overflow:visible}
+.xp-who{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.xp-battle h2{color:var(--ch);font-size:clamp(22px,4vw,30px);font-weight:800;margin:0;line-height:1.15;letter-spacing:-.01em}
+.xp-sub{color:#dae8e5;font-size:14px;line-height:1.4}
+.xp-track{display:flex;gap:5px}
+.xp-track i{display:block;border-radius:8px;height:7px;flex:1;background:var(--ch);box-shadow:0 0 10px -2px rgba(var(--ch-rgb),.9)}
+.xp-track i.broken{background:#3c5156;box-shadow:none}
+.xp-hearts{display:flex;gap:6px;margin-top:2px}
+.xp-heart{width:26px;height:26px;fill:#ff5d73;filter:drop-shadow(0 0 6px rgba(255,93,115,.6))}
+.xp-heart.is-lost{fill:none;stroke:#6d7f84;stroke-width:1.6;filter:none}
+.xp-hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,70,90,0) 35%,rgba(255,70,90,.55) 100%)}
+.xp-guard.is-gone{opacity:0}
+.xp-sparks line{opacity:0}
 .xp-battle .mission-panel p{line-height:1.5;margin:0 0 8px;color:#dae8e5}
 .xp-battle .mission-panel small{display:block;font-size:13px;margin-top:6px;color:#b9cfca}
-.xp-battle .mission-panel p b{font-size:16px;color:var(--ivory)}
-.xp-track{display:flex;gap:5px;margin:8px 0 0}
-.xp-track i{display:block;border-radius:8px;height:6px;flex:1;background:var(--ch)}
-.xp-track i.broken{background:#3c5156}
+.xp-battle .mission-panel p b{font-size:16px;color:var(--ivory,#edf0dd)}
 .xp-battle .modal-actions button{min-height:46px;touch-action:manipulation}
-.xp-battle #xp-result:not(:empty){margin:10px 0 0;color:#ffd494;line-height:1.45}
-.xp-battle #xp-result.xp-hit{color:var(--lime)}
+/* The line under the answer keeps its room, so a message never moves the dialog. */
+.xp-result{min-height:3em;margin:10px 0 0;line-height:1.45;color:#ffd494}
+.xp-result.xp-miss{color:#ff9aa8}
+.xp-result.xp-hit{color:var(--lime,#d4f36a);font-weight:700}
 .xp-battle :is(input,button){margin-bottom:0}
 .xp-battle .mc-method{margin:10px 0}
-.xp-victory{text-align:center;padding:14px 0}
-.xp-victory .modal-actions{justify-content:center}
-.xp-victory .xp-launch{width:100%;max-width:480px;display:block;margin:12px auto;background:#0b1c28;border-radius:12px;color:var(--ch)}
-.xp-battle button:focus-visible,.xp-bosses button:focus-visible,.op3-edit :is(button,select):focus-visible{outline:3px solid #ffdf78;outline-offset:2px}
+.xp-tune{margin:6px 0 4px;min-height:120px}
+.xp-battle button:focus-visible,.xp-bosses button:focus-visible,.xp-row button:focus-visible,.op3-edit :is(button,select):focus-visible{outline:3px solid #ffdf78;outline-offset:2px}
+
+/* The end of a fight: a win with one reward card, or the boss getting away. */
+.xp-victory,.xp-defeat{position:relative;text-align:center;padding:10px 0 4px}
+.xp-victory h2{font-size:clamp(28px,6vw,40px);text-shadow:0 0 24px rgba(var(--ch-rgb),.7)}
+.xp-victory .xp-kicker{margin-bottom:4px;color:var(--ch)}
+.xp-win-burst{position:absolute;left:50%;top:40px;width:360px;height:360px;margin-left:-180px;pointer-events:none;border-radius:50%;opacity:.55;
+  background:repeating-conic-gradient(from 0deg,rgba(var(--ch-rgb),.32) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 68%);mask:radial-gradient(circle,#000 0,transparent 68%)}
+.xp-victory>*:not(.xp-win-burst){position:relative}
+.xp-victory .xp-launch{width:100%;max-width:420px;display:block;margin:10px auto;background:#0b1c28;border-radius:12px;color:var(--ch)}
+.xp-reward{margin:6px auto 0;max-width:520px;padding:14px;border:1px solid rgba(var(--ch-rgb),.55);border-radius:14px;background:linear-gradient(160deg,rgba(var(--ch-rgb),.16),rgba(12,26,33,.9) 70%);text-align:center}
+.xp-reward p{margin:8px 0 0;color:#dae8e5;line-height:1.45}
+.xp-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.xp-chip{display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border-radius:999px;font-weight:800;font-size:15px;background:#20343c;color:#edf0dd;border:1px solid #3d555c}
+.xp-chip.is-badge{background:var(--ch);color:#10191d;border-color:transparent}
+.xp-chip.is-dust{background:#d4f36a;color:#13201a;border-color:transparent}
+.xp-chip.is-ach{background:#2b2350;color:#e3d9ff;border-color:#8f7cff}
+.xp-gift{margin-top:12px}
+.xp-gift-text{font-size:16px}
+.xp-victory .modal-actions,.xp-defeat .modal-actions{justify-content:center;margin-top:14px}
+.xp-defeat .xp-foe{margin:4px auto 6px;width:120px}
+.xp-defeat h2{color:#ffb3bd}
+.xp-defeat p{max-width:440px;margin:6px auto 0;color:#dae8e5;line-height:1.5}
+
 @media(max-width:650px){
-  .xp-bosses{padding:12px}
-  .xp-card{flex-wrap:wrap;gap:8px}
-  .xp-card .secondary,.xp-battle .modal-actions button{flex:1 1 100%;width:100%}
-  .xp-status{gap:8px}
-  .xp-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .xp-choices button{font-size:13px}
-  .op3-edit .op3-upgrades{font-size:12px}
+  .xp-row{flex-wrap:wrap}
+  .xp-row .xp-go{flex:1 1 100%}
+  .xp-card{flex-wrap:wrap}
+  .xp-card .xp-go,.xp-battle .modal-actions button{flex:1 1 100%;width:100%}
+  .xp-arena{padding:10px;gap:10px}
 }
-#dialog.mc-short-entry .xp-status .xp-drone{display:none}
+/* A short phone screen keeps the problem in view: the boss gets small instead of vanishing. */
+#dialog.mc-short-entry .xp-arena .xp-foe{width:64px}
+
 @media(prefers-reduced-motion:no-preference){
+  .xp-arena .xp-foe{animation:xp-bob 2.6s ease-in-out infinite}
+  .xp-arena .xp-eye{animation:xp-blink 3.4s steps(1) infinite}
+  .xp-drone.is-hit{animation:xp-hit .6s ease-out}
+  .xp-drone.is-strike{animation:xp-strike .52s cubic-bezier(.3,1.6,.5,1)}
+  .xp-arena.is-hurt .xp-hurt{animation:xp-hurt .6s ease-out}
+  .xp-arena.is-hurt{animation:xp-shake .45s ease-in-out}
+  .is-breaking>.xp-guard{animation:xp-crack .7s ease-out forwards}
+  .is-breaking>.xp-sparks line{animation:xp-spark .65s ease-out forwards}
+  .xp-heart.is-breaking{animation:xp-heart .52s ease-in forwards}
+  .xp-foe.is-down{animation:xp-down .95s cubic-bezier(.5,0,.8,.4) forwards}
+  .xp-defeat .xp-foe.is-away{animation:xp-away 1.4s cubic-bezier(.4,0,.9,.5) .2s forwards}
+  .xp-victory h2{animation:xp-slam .55s cubic-bezier(.2,1.5,.4,1) both}
+  .xp-win-burst{animation:xp-spin 18s linear infinite,xp-burst-in .7s ease-out both}
+  .xp-reward{animation:xp-rise .5s .35s ease-out both}
+  .xp-chip{animation:xp-pop .42s cubic-bezier(.2,1.6,.4,1) both}
+  .xp-chip:nth-child(2){animation-delay:.55s}.xp-chip:nth-child(3){animation-delay:.7s}.xp-chip:nth-child(1){animation-delay:.45s}
   .xp-victory .xp-ship{animation:xp-liftoff 1.75s cubic-bezier(.42,0,.94,.6) both}
   .xp-victory .xp-smoke{transform-origin:180px 126px;animation:xp-burn 1.8s ease-out both}
-  .xp-battle .xp-hit{animation:xp-flare .35s ease-out}
-  .xp-status .xp-drone{animation:xp-enter .32s ease-out}
+  .xp-result.xp-hit{animation:xp-flare .35s ease-out}
+  .xp-row[data-state=ready] .xp-go,.xp-card .xp-go{animation:xp-ready 2.4s ease-in-out infinite}
 }
+@keyframes xp-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}
+@keyframes xp-blink{0%,92%,100%{opacity:1}95%{opacity:.15}}
+@keyframes xp-hit{0%{filter:brightness(2.6) saturate(.4);transform:translateX(0)}30%{transform:translateX(9px) rotate(7deg)}60%{transform:translateX(-4px) rotate(-3deg)}100%{filter:none;transform:none}}
+@keyframes xp-strike{0%{transform:none}35%{transform:translate(14px,8px) scale(1.28)}100%{transform:none}}
+@keyframes xp-hurt{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@keyframes xp-shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes xp-crack{0%{opacity:1;stroke:#fff;stroke-dasharray:3 4;stroke-width:5}35%{opacity:1;stroke-dasharray:3 9}100%{opacity:0;transform:scale(1.4);stroke-width:1}}
+@keyframes xp-spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-18px)}}
+@keyframes xp-heart{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}100%{transform:scale(.6) rotate(14deg);opacity:.35}}
+@keyframes xp-down{0%{transform:none;filter:none}25%{transform:scale(1.15);filter:brightness(2.4)}100%{transform:scale(.2) rotate(200deg);opacity:0;filter:brightness(3)}}
+@keyframes xp-away{0%{transform:none;opacity:1}100%{transform:translate(130px,-50px) scale(.4) rotate(18deg);opacity:.45}}
+@keyframes xp-slam{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}
+@keyframes xp-spin{to{transform:rotate(360deg)}}
+@keyframes xp-burst-in{0%{opacity:0;scale:.2}100%{opacity:.55;scale:1}}
+@keyframes xp-rise{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+@keyframes xp-pop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
+@keyframes xp-ready{0%,100%{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 12px -4px rgba(var(--ch-rgb),.6)}50%{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px 2px rgba(var(--ch-rgb),.85)}}
 @keyframes xp-liftoff{0%{transform:translateY(30px)}15%{transform:translateY(28px)}100%{transform:translateY(-115px)}}
 @keyframes xp-burn{0%{opacity:0;transform:scale(.45)}36%{opacity:.8}100%{opacity:0;transform:scale(2.2)}}
 @keyframes xp-flare{0%{opacity:.2;transform:translateY(5px)}100%{opacity:1;transform:none}}
-@keyframes xp-enter{0%{opacity:.2;transform:translateX(-8px)}100%{opacity:1;transform:none}}
 @media(max-width:699px){
  .outpost .op3-canvas{scroll-margin-top:6px}
  .op3-edit:has(.op3-design[aria-expanded=true]) .op3-upgrades{display:none}

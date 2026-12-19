@@ -125,7 +125,7 @@ mk({
  draw: R => { const inA = R.next() < 0.6; return retry(() => ({ c: R.nz(-5, 5), r: R.int(2, 6), p: R.int(-7, 7), q: R.nz(-6, 6), m: R.pick([1, 1, 2, 3]) }),
   x => fitsC(x.p, x.q, x.c, x.r, inA), { c: -2, r: 3, p: -1, q: 1, m: 1 }); },
  build: ({ c, r, p, q, m }) => { const A = cx(p, q), d = d2c(p, q, c), r2 = r * r, inA = d < r2, kA = inA ? 2 : 0, kC = m === 1 ? 2 : 0, K = kA + kC, rel = `1 ÷ ${mp(zp(c), m)}`; return {
-  prompt: `A service loop is the circle ${circ(c, r)}, driven once anticlockwise. A beacon at a = ${A} makes the field 1 ÷ ${zp(p, q)}, and a relay at the centre of the loop, the point ${n(c)}, makes the field ${rel}. The integral of a sum is the sum of the integrals of its terms. Enter k in ∮ dz ÷ ${zp(p, q)} = kπi for the beacon alone, then k in ∮ (1 ÷ ${zp(p, q)} + ${rel}) dz = kπi for both fields together.`,
+  prompt: `A service loop is the circle ${circ(c, r)}, driven once anticlockwise. A beacon at a = ${A} makes the field 1 ÷ ${zp(p, q)}, and a relay at the centre of the loop, the point ${n(c)}, makes the field ${rel}. Enter k in ∮ dz ÷ ${zp(p, q)} = kπi for the beacon alone, then k in ∮ (1 ÷ ${zp(p, q)} + ${rel}) dz = kπi for both fields together.`,
   answer: [kA, K],
   hints: ['A point a is inside the circle |z − c| = r when its distance from the centre c is less than r. For a = p + qi that means (p − c)² + q² < r², so compare squares. Be careful: the centre is not the origin here.',
    'Round a circle centred on c, a power (z − c)ⁿ with n a whole number gives the value of ∮ dz ÷ (z − c) when n = −1 and zero for every other whole n. The beacon term follows Cauchy’s theorem: it gives that same value if a is inside the loop and zero if it is outside. Add the pieces.'],
@@ -350,7 +350,7 @@ mk({
  draw: R => { const inside = R.next() < 0.75; return retry(() => ({ al: R.pick([-2, -1, 1, 2]), be: R.int(-4, 4), ga: R.int(-4, 4), de: R.int(-4, 4), a: R.int(-3, 3), c: R.int(-3, 3), r: R.int(2, 5), m: R.pick([-3, -2, 2, 3]) }),
   x => (Math.abs(x.a - x.c) < x.r) === inside && Math.abs(x.a - x.c) !== x.r && x.al * x.a * x.a * x.a + x.be * x.a * x.a + x.ga * x.a + x.de !== 0, { al: 1, be: -2, ga: 1, de: 3, a: 2, c: 1, r: 3, m: -2 }); },
  build: ({ al, be, ga, de, a, c, r, m }) => { const f = poly([al, be, ga, de], 'z'), terms = [al * a * a * a, be * a * a, ga * a, de], fa = terms.reduce((t, v) => t + v, 0), dist = Math.abs(a - c), inside = dist < r, w = inside ? m : 0, k = 2 * w * fa; return {
-  prompt: `A tester drives a truck round the coil road, the circle ${circ(c, r)}, ${turns(m)} without stopping. The field along the road is f(z) ÷ ${zp(a)} with a = ${n(a)} and f(z) = ${f}. For a closed path that winds w times round a (net anticlockwise turns, with clockwise turns counted as negative) and a function f that is analytic everywhere, Cauchy’s integral formula becomes ∮ f(z) ÷ (z − a) dz = 2πi × w × f(a). Enter f(${n(a)}), then the winding number of the path round a, then k in ∮ (${f}) ÷ ${zp(a)} dz = kπi along the whole path.`,
+  prompt: `A tester drives a truck round the coil road, the circle ${circ(c, r)}, ${turns(m)} without stopping. The field along the road is f(z) ÷ ${zp(a)} with a = ${n(a)} and f(z) = ${f}. Enter f(${n(a)}), then the winding number of the path round a (clockwise turns count as negative), then k in ∮ (${f}) ÷ ${zp(a)} dz = kπi along the whole path.`,
   answer: [fa, w, k],
   hints: ['The winding number counts net turns round a: each anticlockwise turn is +1 and each clockwise turn −1. A real point a is inside the circle |z − c| = r when |a − c| < r, and a point outside is never turned round.',
    'Put z = a into the top of the fraction to get f(a). Then use the formula in the problem: the integral is 2πi × w × f(a), so k is 2 × w × f(a).'],
@@ -416,7 +416,7 @@ mk({
 mk({
  id: 'q25d', parent: 'q25', kind: 'challenge', title: 'The big coil with a quartic top',
  brief: 'The biggest coil in the lab has a high power on the bottom, and its reading hides a second or third derivative.',
- labels: ['n', 'derivative at a', 'k'], tolerance: 0.01,
+ labels: ['k'], tolerance: 0.01,
  gl: [['n'], ['derivative at a'], ['k']]
 }, {
  /* Quartic f, n = 2 or 3 (so the bottom is a cube or a fourth power), a loop |z − c| = r with a inside. Not the worked example. */
@@ -426,8 +426,8 @@ mk({
  build: ({ c4, c3, c2, c1, c0, a, n: k, c, r }) => { const f = poly([c4, c3, c2, c1, c0], 'z'), d1 = poly([4 * c4, 3 * c3, 2 * c2, c1], 'z'), d2 = poly([12 * c4, 6 * c3, 2 * c2], 'z'), d3 = poly([24 * c4, 6 * c3], 'z'),
   parts = k === 2 ? [12 * c4 * a * a, 6 * c3 * a, 2 * c2] : [24 * c4 * a, 6 * c3], fn = parts.reduce((t, v) => t + v, 0), K = 2 * fn / fact(k), dist = Math.abs(a - c),
   work = k === 2 ? `f′(z) = ${d1} and f′′(z) = ${d2}, so f′′(${n(a)}) = ${eq(parts, fn)}.` : `f′(z) = ${d1}, f′′(z) = ${d2} and f⁽³⁾(z) = ${d3}, so f⁽³⁾(${n(a)}) = ${eq(parts, fn)}.`; return {
-  prompt: `The biggest coil in the lab follows the circle ${circ(c, r)}, once anticlockwise. Its field is (${f}) ÷ ${zp(a)}${SUP[k + 1]}. Enter n, the order of the derivative that Cauchy’s formula for derivatives needs here, then that derivative of f(z) = ${f} at z = ${n(a)}, then k in ∮ (${f}) ÷ ${zp(a)}${SUP[k + 1]} dz = kπi.`,
-  answer: [k, fn, K],
+  prompt: `The biggest coil in the lab follows the circle ${circ(c, r)}, once anticlockwise. Its field is (${f}) ÷ ${zp(a)}${SUP[k + 1]}. Enter k in ∮ (${f}) ÷ ${zp(a)}${SUP[k + 1]} dz = kπi.`,
+  answer: [K],
   hints: ['Cauchy’s formula for derivatives: ∮ f(z) ÷ (z − a)ⁿ⁺¹ dz = 2πi f⁽ⁿ⁾(a) ÷ n!. The power on the bottom is n + 1, and n! is the product of the whole numbers from 1 up to n.',
    'Differentiate n times with the power rule, one derivative at a time, before you put in z = a. Then check that a is inside the circle |z − c| = r, which means |a − c| < r for a real a.'],
   solution: `The power on the bottom is ${n(k + 1)}, so n = ${n(k)}. ${work} a = ${n(a)} is ${n(dist)} from the centre ${n(c)}, less than the radius ${n(r)}, so it is inside, and f is a polynomial, analytic everywhere. The integral is 2πi × ${par(fn)} ÷ ${n(k)}! = ${kpi(K)}, so k = ${n(K)}.`,

@@ -23,6 +23,8 @@ const PAL = {
   light: '#b4cead', glass: '#82b8b2', water: '#73c6d2', lit: '#d4f36a', warm: '#f3c37b', outline: '#91a99a',
   cyan: '#8cddd4', dark: '#203a3d', text: '#edf0dd', muted: '#91a29f'
 };
+/* Plots not started are drawn as dim silhouettes of the finished building, so the first view shows what is being built (visual-7). */
+const GHOST = {...PAL, body: '#2a4853', body2: '#31525e', trim: '#4d7283', light: '#3c6273', glass: '#36596a', dark: '#1b3036', lit: '#4d7283'};
 const PAINTS = {
   jade: {name:'Jade', price:'', palette:PAL},
   ember: {name:'Ember', price:'', palette:{...PAL, body:'#d57147', body2:'#f59a56', trim:'#ffe5a7', light:'#ffc67d', glass:'#a74442', pad:'#754e42'}},
@@ -72,7 +74,8 @@ function layout(o) {
   o = o || {};
   const sectors = Array.from(o.sectors || []), all = Array.from(o.quests || []), quests = all.filter(q => q && !q.parent);
   const done = new Set(Array.from(o.solved || [])), built = new Set(Array.from(o.built || []).filter(Number.isInteger));
-  const medals = root.VGMastery?.fromQuests?.(all, [...done])?.by || {};
+  /* Gold needs a passed review drill too (mastery.js), so the save's reviews go with the solved ids. */
+  const medals = root.VGMastery?.fromQuests?.(all, [...done], o.reviews)?.by || {};
   const style = cleanStyle(o.expedition?.style, sectors.length);
   const cleared = new Set(Array.isArray(o.expedition?.cleared) ? o.expedition.cleared : []);
   const marks = Array.from(o.landmarks || []), realmId = o.realmId || (root && root.REALM && root.REALM.id) || 'realm';
@@ -91,6 +94,8 @@ function layout(o) {
   const halfW = cols * SPACING / 2, halfD = rows * SPACING / 2, top = 2.9;
   const L = {
     realm: realmId, plots, cols, rows, accent: accentOf(realmId), style,
+    /* The plot of the next mission's sector (it glows), or -1. */
+    focus: Number.isInteger(o.focus) && o.focus >= 0 && o.focus < plots.length ? o.focus : -1,
     gold: plots.reduce((n,p) => n+p.gold,0), badges: plots.filter(p => p.beacon).length,
     online: plots.filter(p => p.online).length, solved: plots.reduce((a, p) => a + p.n, 0), total: plots.reduce((a, p) => a + p.total, 0),
     plate: [halfW, halfD],
@@ -210,11 +215,13 @@ function build(scene, L, opts) {
     const palette = PAINTS[p.paint]?.palette || PAL;
     scene.polygon(pad, { color: p.stage ? palette.pad : PAL.padEmpty, shade: false, bias: -4 });
     const sel = opts.selected === p.index;
-    if (sel || p.online) for (let k = 0; k < 4; k++) scene.line(pad[k], pad[(k + 1) % 4], { color: sel ? PAL.cyan : PAL.lit, width: sel ? 2.5 : 1.2, segments: 3, alpha: sel ? 1 : 0.7 });
+    const next = !sel && L.focus === p.index && !p.online;
+    if (sel || p.online || next) for (let k = 0; k < 4; k++) scene.line(pad[k], pad[(k + 1) % 4], { color: sel ? PAL.cyan : PAL.lit, width: sel ? 2.5 : next ? 2 : 1.2, segments: 3, alpha: sel ? 1 : next ? 0.95 : 0.7, dash: next ? [6, 4] : undefined });
     if (f <= 0.001) {
-      /* Surveyed: a dashed footprint and four stakes. */
+      /* Not started: a dashed footprint and the finished building as a dim silhouette. */
       const q = 0.62, fp = [[x - q, y - q, 0.03], [x + q, y - q, 0.03], [x + q, y + q, 0.03], [x - q, y + q, 0.03]];
-      for (let k = 0; k < 4; k++) { scene.line(fp[k], fp[(k + 1) % 4], { color: PAL.outline, dash: [4, 4], width: 1.2, segments: 2 }); scene.line(fp[k], [fp[k][0], fp[k][1], 0.32], { color: PAL.outline, width: 1.2, segments: 1 }); }
+      for (let k = 0; k < 4; k++) scene.line(fp[k], fp[(k + 1) % 4], { color: PAL.outline, dash: [4, 4], width: 1.2, segments: 2 });
+      if (!opts.fracs) DRAW[p.shape](scene, x, y, 1, false, GHOST);
     } else DRAW[p.shape](scene, x, y, Math.min(1, f), p.online && f >= 0.99, palette);
     upgrades(scene,p);
     /* A bought landmark: a tall spire at the back corner of its plot, in the realm's colour. */
@@ -263,6 +270,34 @@ function panel(L, mode) {
     + `<ul class="op3-list" aria-label="Sectors of the outpost">${L.plots.map(p => `<li><button type="button" class="op3-plot${p.online ? ' online' : p.n ? ' building' : ''}" data-op3-plot="${p.index}" aria-label="${esc(plotLabel(p))}"><b>${p.index + 1}</b><span>${esc(p.name)}</span><small>${p.n}/${p.total}</small></button></li>`).join('')}</ul></div>`;
 }
 const toggle = mode => `<div class="op3-toggle" role="group" aria-label="Outpost view"><button type="button" class="secondary" data-op3-view="3d" aria-pressed="${mode !== 'flat'}">3D view</button><button type="button" class="secondary" data-op3-view="flat" aria-pressed="${mode === 'flat'}">Flat view</button></div>`;
+/* ---------- the realm page in 4.4: the model in the hero, its controls in "Outpost and progress" ----------
+   picture(L, mode, flat)  the canvas (with the customising panel under it, hidden) and the flat picture behind the toggle
+   controls(L, mode)       the toggle, "Customise outpost", the upgrades line, the info line and the sector list
+   Both give '' / the flat picture alone when Scene3D is missing, so the page is then exactly the flat one. */
+const upgradesText = L => `${L.online}/${L.plots.length} online · ${L.gold} gold · ${L.badges} beacon${L.badges===1?'':'s'}`;
+const canvasLabel = L => (L.solved === 0 ? 'A preview of your finished outpost: nothing is built yet, and each lesson you learn builds part of it. ' : `Your outpost in 3D: ${L.online} of ${L.plots.length} sectors online, ${L.solved} of ${L.total} missions. `) + 'Drag sideways or use the arrow keys to turn it; up and down arrows tilt it, plus and minus zoom. The sector list under the chapters gives the same information.';
+function blueprint(L) {
+  return `<div class="op3-edit op3-edit-panel"><div id="op3-blueprint" class="op3-blueprint" hidden>
+      <label>Plot <select data-op3-select>${L.plots.map(p=>`<option value="${p.index}">${p.index+1} · ${esc(p.name)}</option>`).join('')}</select></label>
+      <div role="group" aria-label="Building" class="op3-parts">${SHAPES.map(s=>`<button type="button" data-op3-shape="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>
+      <div role="group" aria-label="Paint" class="op3-paint">${Object.entries(PAINTS).map(([key,p])=>`<button type="button" data-op3-paint="${key}"${availablePaint(key,L)?'':' disabled'}><i aria-hidden="true"></i>${p.name}${availablePaint(key,L)?'':'<small>'+p.price+'</small>'}</button>`).join('')}</div>
+      <div class="op3-tools"><span role="status" data-op3-status></span><button type="button" data-op3-reset>Reset plot</button><button type="button" class="primary" data-op3-done>Done</button></div>
+      <p>Lessons raise each building, gold medals add solar cells and each chapter boss lights a beacon. Changes save by themselves.</p></div></div>`;
+}
+function picture(L, mode, flat) {
+  flat = String(flat == null ? '' : flat);
+  if (!available() || !L || !L.plots || !L.plots.length) return flat;
+  mode = mode || pref();
+  const show = mode !== 'flat';
+  return `<div class="op3 op3-hero" data-op3${show ? '' : ' hidden'}><canvas class="op3-canvas" tabindex="0" role="img" aria-label="${esc(canvasLabel(L))}"></canvas>${L.solved === 0 ? '<p class="op3-caption" aria-hidden="true">Preview · your finished outpost</p>' : ''}${blueprint(L)}</div><div class="op3-flat" data-op3-flat${show ? ' hidden' : ''}>${flat}</div>`;
+}
+function controls(L, mode) {
+  if (!available() || !L || !L.plots || !L.plots.length) return '';
+  mode = mode || pref();
+  return `<div class="op3-controls">${toggle(mode)}<div class="op3-edit"><button class="op3-design" type="button" data-op3-edit aria-controls="op3-blueprint" aria-expanded="false">Customise outpost</button><span class="op3-upgrades">${upgradesText(L)}</span></div>`
+    + `<p class="op3-info" data-op3-info aria-live="polite">Tap a sector, or choose one in the list, to see what it does.</p>`
+    + `<ul class="op3-list" aria-label="Sectors of the outpost">${L.plots.map(p => `<li><button type="button" class="op3-plot${p.online ? ' online' : p.n ? ' building' : ''}" data-op3-plot="${p.index}" aria-label="${esc(plotLabel(p))}"><b>${p.index + 1}</b><span>${esc(p.name)}</span><small>${p.n}/${p.total}</small></button></li>`).join('')}</ul></div>`;
+}
 /* html: Outpost.home(...). The flat picture, its status list and key go into a wrapper that the toggle hides; nothing
    in them changes. Without Scene3D, or a card of another shape, the card is returned as it was. */
 function wrap(html, L, mode) {
@@ -283,16 +318,18 @@ function mount(rootEl, L, opts) {
   if (!rootEl || typeof rootEl.querySelector !== 'function' || !L) return null;
   const host = rootEl.querySelector('[data-op3]'), flat = rootEl.querySelector('[data-op3-flat]');
   if (!host || !flat) return null;
-  const buttons = Array.from(rootEl.querySelectorAll('[data-op3-view]')), info = host.querySelector('[data-op3-info]'), canvas = host.querySelector('canvas');
+  const one = sel => rootEl.querySelector(sel) || host.querySelector(sel), all = sel => { const a = Array.from(rootEl.querySelectorAll ? rootEl.querySelectorAll(sel) || [] : []); return a.length ? a : Array.from(host.querySelectorAll ? host.querySelectorAll(sel) || [] : []); };
+  const buttons = Array.from(rootEl.querySelectorAll('[data-op3-view]')), info = one('[data-op3-info]'), canvas = host.querySelector('canvas');
   const prev = lastStages.get(L.realm), now = stages(L); lastStages.set(L.realm, now);
-  const edit = host.querySelector('[data-op3-edit]'), blueprint = host.querySelector('#op3-blueprint');
-  const select = host.querySelector('[data-op3-select]'), status = host.querySelector('[data-op3-status]');
-  const shapes = host.querySelectorAll('[data-op3-shape]'), paints = host.querySelectorAll('[data-op3-paint]');
-  const reset = host.querySelector('[data-op3-reset]'), originalLabel = canvas?.getAttribute('aria-label');
+  const edit = one('[data-op3-edit]'), blueprint = one('#op3-blueprint'), done = one('[data-op3-done]');
+  const select = one('[data-op3-select]'), status = one('[data-op3-status]');
+  const shapes = all('[data-op3-shape]'), paints = all('[data-op3-paint]');
+  const reset = one('[data-op3-reset]'), originalLabel = canvas?.getAttribute('aria-label');
   let scene = null, selected = -1, stop = null, fracs = null, editing = false, priorCamera;
   const setMode = (mode, remember) => {
     const flatOn = mode === 'flat' || !available();
     host.hidden = flatOn; flat.hidden = !flatOn;
+    if (edit && edit !== null) edit.disabled = flatOn && !editing;
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.op3View === (flatOn ? 'flat' : '3d'))));
     if (remember) setPref(flatOn ? 'flat' : '3d', opts.storage);
     if (!flatOn) draw();
@@ -307,7 +344,8 @@ function mount(rootEl, L, opts) {
   function draw() {
     if (scene) { if (scene.resize) scene.resize(); redraw(); return; }
     try {
-      scene = root.Scene3D.create(canvas, { view: L.view, pitch: [0.18, 1.3], aspect: canvas && canvas.clientWidth >= 560 ? 0.56 : 0.86, label: canvas && canvas.getAttribute('aria-label') });
+      const hero = !!(host.classList && host.classList.contains && host.classList.contains('op3-hero'));
+      scene = root.Scene3D.create(canvas, { view: L.view, pitch: [0.18, 1.3], aspect: canvas && canvas.clientWidth >= 560 ? (hero ? 0.6 : 0.56) : (hero ? 0.72 : 0.86), label: canvas && canvas.getAttribute('aria-label') });
     } catch (e) { scene = null; }
     if (!scene || !scene.ok) { scene = null; setMode('flat', false); buttons.forEach(b => { b.disabled = b.dataset.op3View === '3d'; }); return; }
     /* A stage that went up since the last drawing rises once, briefly; with reduced motion play() runs nothing. */
@@ -326,7 +364,7 @@ function mount(rootEl, L, opts) {
   const pick = i => {
     const p = L.plots[i]; if (!p) return;
     selected = i; if (info) info.textContent = plotText(p);
-    host.querySelectorAll('[data-op3-plot]').forEach(b => {
+    all('[data-op3-plot]').forEach(b => {
       const active = Number(b.dataset.op3Plot) === i;
       b.classList.toggle('selected',active);
       b.setAttribute('aria-pressed',String(active));
@@ -356,6 +394,7 @@ function mount(rootEl, L, opts) {
     opts.onStyle(style);
   }
   if (edit && blueprint && typeof opts.onStyle === 'function') {
+    if (done) done.onclick = () => { if (editing) { edit.onclick(); try { edit.focus({preventScroll:false}); } catch (e) { /* gone */ } } };
     edit.onclick = () => {
       if (!scene) return;
       editing = !editing;
@@ -364,10 +403,11 @@ function mount(rootEl, L, opts) {
       edit.textContent = editing ? 'Done · See outpost' : 'Customise outpost';
       if (editing) {
         // Keep both the preview and the phone controls in reach when expanded.
-        if(root.innerWidth<700)canvas.scrollIntoView?.({block:'start',behavior:'instant'});
+        canvas.scrollIntoView?.({block:'start',behavior:'instant'});
         priorCamera = scene.camera();
         scene.frame({center:[0,0,1.2],radius:2.5}).setCamera({zoom:1,pitch:.42,yaw:.9});
         pick(selected>=0 ? selected : Math.max(0,L.plots.findIndex(p=>p.n>0 && !p.online)));
+        try { select.focus({preventScroll:true}); } catch (e) { /* optional */ }
       } else {
         scene.frame(L.view).setCamera(priorCamera);
         canvas.setAttribute('aria-label',originalLabel);
@@ -380,7 +420,7 @@ function mount(rootEl, L, opts) {
     reset.onclick = () => customise(null);
   } else if (edit) edit.hidden = true;
   buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.op3View, true)));
-  host.querySelectorAll('[data-op3-plot]').forEach(b => { const i = Number(b.dataset.op3Plot); b.addEventListener('click', () => pick(i)); b.addEventListener('focus', () => pick(i)); });
+  all('[data-op3-plot]').forEach(b => { const i = Number(b.dataset.op3Plot); b.addEventListener('click', () => pick(i)); b.addEventListener('focus', () => pick(i)); });
   /* A tap (not a drag) on the canvas picks the plot under it, or the nearest plot centre close by. */
   let down = null;
   const onDown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
@@ -410,7 +450,7 @@ function hit(scene, L, x, y) {
   return bestD < 36 ? best : -1;
 }
 
-const Outpost3D = { layout, build, wrap, panel, mount, unmount, hit, pref, setPref, stageOf, shapeOf, plotText, available, KEY, SHAPES, STAGES, RISE, PAL, PAINTS, cleanStyle, availablePaint };
+const Outpost3D = { layout, build, wrap, panel, picture, controls, mount, unmount, hit, pref, setPref, stageOf, shapeOf, plotText, available, KEY, SHAPES, STAGES, RISE, PAL, PAINTS, cleanStyle, availablePaint };
 if (typeof module !== 'undefined' && module.exports) module.exports = Outpost3D;
 if (root) root.Outpost3D = Outpost3D;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this);

@@ -55,23 +55,23 @@ practice({
 
 practice({
  id: 'q31c', parent: 'q31', kind: 'applied',
- title: 'The cheapest edging for the test plot',
- brief: 'A test plot of fixed size goes against the studio’s glass wall, and the budget needs the layout with the least edging to buy.',
- labels: ['depth x (m)', 'edging (m)', 'cost (credits)'], tolerance: 0.01
-}, [['depth x (m)'], ['side along the wall (m)', 'edging (m)'], ['cost (credits)']], {
+ title: 'The least edging for the test plot',
+ brief: 'A test plot of fixed size goes against the studio’s glass wall, and the studio wants the layout that needs the least edging.',
+ labels: ['depth x (m)', 'side along the wall (m)', 'edging (m)'], tolerance: 0.01
+}, [['depth x (m)'], ['side along the wall (m)'], ['edging (m)']], {
  canonical: { m: 6, P: 5 },
  /* The area is 2m², so the best depth m, the wall side 2m and the edging 4m are whole numbers. m = 10 would give
-    the worked example's depth. */
+    the worked example's depth. P (an old price per metre) is kept in the draw so saved rolls stay valid; it is not asked. */
  draw: R => ({ m: R.except(4, 15, [10]), P: R.int(3, 9) }),
- build: ({ m, P }) => { const Ar = 2 * m * m, w = 2 * m, E = 4 * m, cost = E * P; return {
-  prompt: `The design studio is planning a rectangular test plot of exactly ${n(Ar)} square metres outside its glass wall. The wall side needs no edging; the other three sides get edging that costs ${n(P)} credits per metre. Let x be the depth of the plot, the length of each side that meets the wall. Enter the depth x that needs the least edging, in metres, then that least length of edging in metres, then what it costs in credits.`,
-  answer: [m, E, cost],
+ build: ({ m, P }) => { const Ar = 2 * m * m, w = 2 * m, E = 4 * m; return {
+  prompt: `The design studio is planning a rectangular test plot of exactly ${n(Ar)} square metres outside its glass wall. The wall side needs no edging; the other three sides do. Let x be the depth of the plot, the length of each side that meets the wall. Enter the depth x that needs the least edging, then the length of the side along the wall for that plot, then the least length of edging, all in metres.`,
+  answer: [m, w, E],
   hints: [`The side along the wall is ${n(Ar)} ÷ x, so the edging is E(x) = 2x + ${n(Ar)} ÷ x. Write ${n(Ar)} ÷ x as ${n(Ar)}x⁻¹ to differentiate it with the power rule.`, 'Set E′(x) = 0, solve for x², then take the positive square root.'],
-  solution: `The area is x times the side along the wall, so that side is ${n(Ar)} ÷ x metres and the edging is E(x) = 2x + ${n(Ar)} ÷ x. By the power rule the derivative of ${n(Ar)}x⁻¹ is −${n(Ar)}x⁻², so E′(x) = 2 − ${n(Ar)} ÷ x². Setting it equal to 0 gives x² = ${n(Ar)} ÷ 2 = ${n(m * m)}, so x = ${n(m)} metres. The edging grows without limit when x is close to 0 or very large, so this critical point gives the least edging. The side along the wall is ${n(Ar)} ÷ ${n(m)} = ${n(w)} metres, so the edging is ${n(m)} + ${n(m)} + ${n(w)} = ${n(E)} metres, and it costs ${n(E)} × ${n(P)} = ${n(cost)} credits.`,
+  solution: `The area is x times the side along the wall, so that side is ${n(Ar)} ÷ x metres and the edging is E(x) = 2x + ${n(Ar)} ÷ x. By the power rule the derivative of ${n(Ar)}x⁻¹ is −${n(Ar)}x⁻², so E′(x) = 2 − ${n(Ar)} ÷ x². Setting it equal to 0 gives x² = ${n(Ar)} ÷ 2 = ${n(m * m)}, so x = ${n(m)} metres. The edging grows without limit when x is close to 0 or very large, so this critical point gives the least edging. The side along the wall is ${n(Ar)} ÷ ${n(m)} = ${n(w)} metres, twice the depth, so the edging is ${n(m)} + ${n(m)} + ${n(w)} = ${n(E)} metres.`,
   guidance: [
    { prompt: `The edging is E(x) = 2x + ${n(Ar)} ÷ x, so E′(x) = 2 − ${n(Ar)} ÷ x². At what depth x is E′(x) = 0?`, answer: [m], explanation: `2 − ${n(Ar)} ÷ x² = 0 gives x² = ${n(Ar)} ÷ 2 = ${n(m * m)}, so x = ${n(m)} metres; a depth cannot be negative.` },
-   { prompt: `With a depth of ${n(m)} m, how long is the side along the wall, and how much edging is needed in all?`, answer: [w, E], explanation: `The side along the wall is ${n(Ar)} ÷ ${n(m)} = ${n(w)} metres, and the edging is ${n(m)} + ${n(m)} + ${n(w)} = ${n(E)} metres.` },
-   { prompt: `Edging costs ${n(P)} credits per metre. What does the least edging cost?`, answer: [cost], explanation: `${n(E)} × ${n(P)} = ${n(cost)} credits. Every other depth needs more edging, so this is the cheapest plot.` }
+   { prompt: `With a depth of ${n(m)} m, how long is the side along the wall?`, answer: [w], explanation: `The area is ${n(Ar)} square metres, so the side along the wall is ${n(Ar)} ÷ ${n(m)} = ${n(w)} metres: the best plot is twice as long as it is deep.` },
+   { prompt: `How much edging do the two depths and the far side need in all?`, answer: [E], explanation: `${n(m)} + ${n(m)} + ${n(w)} = ${n(E)} metres. Every other depth needs more edging.` }
   ] }; }
 });
 
@@ -186,43 +186,61 @@ practice({
 practice({
  id: 'q33c', parent: 'q33', kind: 'applied',
  title: 'Starting torque of the spindle',
- brief: 'The spindle’s torque formula breaks down at the very start, and the studio must know whether the starting torque is within the shaft’s rating.',
- labels: ['limit of the fraction', 'starting torque (N·m)', 'margin below the rating (N·m)'], tolerance: 0.005
-}, [['top’s derivative at 0', 'bottom’s derivative at 0'], ['limit of the fraction', 'starting torque (N·m)'], ['margin below the rating (N·m)']], {
+ brief: 'The spindles’ torque formulas break down at the very start, and the studio needs the starting torque of the new spindle and of the old one.',
+ labels: ['limit of the fraction', 'starting torque (N·m)', 'old spindle’s starting torque (N·m)'], tolerance: 0.005
+}, [['top’s derivative at 0', 'bottom’s derivative at 0'], ['limit of the fraction', 'starting torque (N·m)'], ['old spindle’s starting torque (N·m)']], {
  canonical: { a: 9, b: 4, M: 40, F: 120 },
  /* M is a multiple of 20 and b is 2, 4 or 5, so the starting torque M × a ÷ b is a whole number; the rating is 10 to
-    60 above it. */
- draw: R => { const b = R.pick([2, 4, 5]), a = R.except(2, 9, [b]), M = 20 * R.int(1, 5); return { a, b, M, F: M * a / b + 5 * R.int(2, 12) }; },
- build: ({ a, b, M, F }) => { const lim = a / b, T0 = M * lim, margin = F - T0; return {
-  prompt: `The torque sensor on the studio’s new spindle gives T(x) = ${n(M)} × sin(${n(a)}x) ÷ (e^(${n(b)}x) − 1) newton-metres, where x is the angle the spindle has turned since starting, in radians. At the start, x = 0, the formula gives 0 ÷ 0, so the starting torque is the limit as x approaches 0. The shaft is rated for ${n(F)} newton-metres. Enter the limit of sin(${n(a)}x) ÷ (e^(${n(b)}x) − 1) as x approaches 0, then the starting torque, then how many newton-metres it stays below the rating.`,
-  answer: [lim, T0, margin],
-  hints: ['Both the top and the bottom are 0 at x = 0. Differentiate each on its own with the chain rule, then put in x = 0.', `The starting torque is ${n(M)} times the limit of the fraction.`],
-  solution: `At x = 0 the top is sin 0 = 0 and the bottom is e⁰ − 1 = 0, so L’Hôpital’s rule applies. The derivative of the top is ${n(a)}cos(${n(a)}x), which is ${n(a)} at x = 0, and the derivative of the bottom is ${n(b)}e^(${n(b)}x), which is ${n(b)} at x = 0. So the fraction tends to ${n(a)} ÷ ${n(b)} = ${n(lim)}, and the starting torque is ${n(M)} × ${n(lim)} = ${n(T0)} newton-metres. That is ${n(F)} − ${n(T0)} = ${n(margin)} newton-metres below the rating, so the shaft is safe at the start.`,
+    60 above it (F is kept in the draw so saved rolls stay valid; it is no longer asked). The old spindle’s fraction
+    (1 − cos(ax)) ÷ (x sin(bx)) is still 0 ÷ 0 after one round of the rule; two rounds give a² ÷ (2b), and M a² ÷ (2b)
+    ends in at most one decimal; a is never 2, where the two torques would be equal. */
+ draw: R => { const b = R.pick([2, 4, 5]), a = R.except(2, 9, [b, 2]), M = 20 * R.int(1, 5); return { a, b, M, F: M * a / b + 5 * R.int(2, 12) }; },
+ build: ({ a, b, M, F }) => { const lim = a / b, T0 = M * lim, a2 = a * a, b2 = 2 * b, T1 = M * a2 / b2; return {
+  prompt: `The torque sensor on the studio’s new spindle gives T(x) = ${n(M)} × sin(${n(a)}x) ÷ (e^(${n(b)}x) − 1) newton-metres, where x is the angle the spindle has turned since starting, in radians. At the start, x = 0, the formula gives 0 ÷ 0, so the starting torque is the limit as x approaches 0. The old spindle’s sensor gives T(x) = ${n(M)} × (1 − cos(${n(a)}x)) ÷ (x sin(${n(b)}x)) newton-metres. Enter the limit of sin(${n(a)}x) ÷ (e^(${n(b)}x) − 1) as x approaches 0, then the new spindle’s starting torque, then the old spindle’s starting torque (type it without commas).`,
+  answer: [lim, T0, T1],
+  hints: ['Both the top and the bottom are 0 at x = 0. Differentiate each on its own with the chain rule, then put in x = 0.', `The starting torque is ${n(M)} times the limit of the fraction. For the old spindle, one round of the rule gives 0 ÷ 0 again, so differentiate the top and the bottom once more (the bottom needs the product rule).`],
+  solution: `At x = 0 the top is sin 0 = 0 and the bottom is e⁰ − 1 = 0, so L’Hôpital’s rule applies. The derivative of the top is ${n(a)}cos(${n(a)}x), which is ${n(a)} at x = 0, and the derivative of the bottom is ${n(b)}e^(${n(b)}x), which is ${n(b)} at x = 0. So the fraction tends to ${n(a)} ÷ ${n(b)} = ${n(lim)}, and the starting torque is ${n(M)} × ${n(lim)} = ${n(T0)} newton-metres. For the old spindle, 1 − cos(${n(a)}x) and x sin(${n(b)}x) are both 0 at x = 0. Their derivatives, ${n(a)}sin(${n(a)}x) and sin(${n(b)}x) + ${n(b)}x cos(${n(b)}x), are both 0 at x = 0 too, so the rule is used again: the second derivatives are ${n(a2)}cos(${n(a)}x) and ${n(b2)}cos(${n(b)}x) − ${n(b * b)}x sin(${n(b)}x), which are ${n(a2)} and ${n(b2)} at x = 0. The fraction tends to ${n(a2)} ÷ ${n(b2)}, and the old spindle starts at ${n(M)} × ${n(a2)} ÷ ${n(b2)} = ${n(T1)} newton-metres.`,
   guidance: [
    { prompt: `Differentiate the top, sin(${n(a)}x), and the bottom, e^(${n(b)}x) − 1, separately, then put in x = 0. What are the two values?`, answer: [a, b], explanation: `The top’s derivative is ${n(a)}cos(${n(a)}x), which is ${n(a)} at x = 0. The bottom’s derivative is ${n(b)}e^(${n(b)}x), which is ${n(b)} at x = 0.` },
    { prompt: `What is the limit of the fraction, and what is the starting torque, ${n(M)} times that limit?`, answer: [lim, T0], explanation: `By L’Hôpital’s rule the fraction tends to ${n(a)} ÷ ${n(b)} = ${n(lim)}, so the starting torque is ${n(M)} × ${n(lim)} = ${n(T0)} newton-metres.` },
-   { prompt: `The shaft is rated for ${n(F)} newton-metres. How many newton-metres below the rating is the starting torque?`, answer: [margin], explanation: `${n(F)} − ${n(T0)} = ${n(margin)} newton-metres to spare, so the start is safe.` }
+   { prompt: `The old spindle’s fraction (1 − cos(${n(a)}x)) ÷ (x sin(${n(b)}x)) is still 0 ÷ 0 after one round of the rule. Its second derivatives at x = 0 are ${n(a2)} on top and ${n(b2)} below. What is the old spindle’s starting torque, ${n(M)} times their ratio?`, answer: [T1], explanation: `${n(M)} × ${n(a2)} ÷ ${n(b2)} = ${n(T1)} newton-metres.` }
   ] }; }
 });
 
 practice({
  id: 'q33d', parent: 'q33', kind: 'challenge', uses: 'q16',
  title: 'The sag at the reflector’s centre',
- brief: 'The curved reflector’s sag formula gives 0 ÷ 0 at its centre twice over, and the studio still needs the value there.',
- labels: ['top’s second derivative at 0', 'bottom’s second derivative at 0', 'limit'], tolerance: 0.005
+ brief: 'The curved reflector’s sag formula has to be read at its very centre, and the studio needs the value there.',
+ labels: ['limit'], tolerance: 0.005
 }, [['top’s first derivative at 0', 'bottom’s first derivative at 0'], ['top’s second derivative at 0', 'bottom’s second derivative at 0'], ['limit']], {
- canonical: { a: 6, b: 4 },
- /* The limit a² ÷ (2b) ends in at most two decimals; a and b are at least 2. */
- draw: R => { let p; do { p = { a: R.int(2, 9), b: R.int(2, 6) }; } while (Math.abs(p.a * p.a / (2 * p.b) * 100 - Math.round(p.a * p.a / (2 * p.b) * 100)) > 1e-9); return p; },
- build: ({ a, b }) => { const a2 = a * a, b2 = 2 * b, lim = a2 / b2; return {
-  prompt: `The sag of the studio’s curved reflector is described by the ratio (1 − cos(${n(a)}x)) ÷ (${n(b)}x²), with x in radians, and the designers need its value at the centre: the limit as x approaches 0. One use of L’Hôpital’s rule still gives 0 ÷ 0, so use it a second time. Enter the second derivative of the top at x = 0, then the second derivative of the bottom at x = 0, then the limit.`,
-  answer: [a2, b2, lim],
-  hints: ['Differentiate the top and the bottom separately. Both derivatives are 0 again at x = 0, so differentiate each once more: that is its second derivative.', 'The derivative of cos(kx) is −k sin(kx), the derivative of sin(kx) is k cos(kx), and cos 0 = 1.'],
-  solution: `At x = 0 the top is 1 − cos 0 = 0 and the bottom is 0: the form 0 ÷ 0. The first derivatives are ${n(a)}sin(${n(a)}x) and ${n(b2)}x, which are both 0 at x = 0, so the form is still 0 ÷ 0 and the rule is used again. The second derivatives are ${n(a2)}cos(${n(a)}x) and ${n(b2)}, which are ${n(a2)} and ${n(b2)} at x = 0. So the limit is ${n(a2)} ÷ ${n(b2)} = ${n(lim)}.`,
+ canonical: { f: 0, a: 6, b: 4, c: 0, d: 0 },
+ /* Two shapes. f = 0: (1 − cos(ax)) ÷ (bx²), which is 0 ÷ 0 after one round of L’Hôpital’s rule too, limit a² ÷ (2b).
+    f = 1: (c − cos(ax)) ÷ (bx² + d), which is not 0 ÷ 0 at all, so the rule does not apply: the limit is (c − 1) ÷ d,
+    and using the rule anyway would give a² ÷ (2b), a different number. Every limit ends in at most two decimals. */
+ draw: R => {
+  const two = x => Math.abs(x * 100 - Math.round(x * 100)) < 1e-9;
+  if (R.bool()) { let p; do { p = { f: 0, a: R.int(2, 9), b: R.int(2, 6), c: 0, d: 0 }; } while (!two(p.a * p.a / (2 * p.b))); return p; }
+  let p; do { p = { f: 1, a: R.int(2, 9), b: R.int(2, 6), c: R.int(2, 6), d: R.pick([2, 4, 5, 10]) }; } while (Math.abs((p.c - 1) / p.d - p.a * p.a / (2 * p.b)) < 1e-9); return p;
+ },
+ build: ({ f, a, b, c, d }) => { const a2 = a * a, b2 = 2 * b, wrong = a2 / b2;
+  if (f === 1) { const top = c - 1, lim = top / d; return {
+   prompt: `The sag of the studio’s curved reflector is described by the ratio (${n(c)} − cos(${n(a)}x)) ÷ (${n(b)}x² + ${n(d)}), with x in radians, and the designers need its value at the centre: the limit as x approaches 0. Enter the limit.`,
+   answer: [lim],
+   hints: ['Before you reach for a rule, put x = 0 into the top and into the bottom separately and see what form you get.', 'L’Hôpital’s rule is only for the forms 0 ÷ 0 and ∞ ÷ ∞. A ratio whose bottom is not 0 is continuous there, so its limit is its value.'],
+   solution: `At x = 0 the top is ${n(c)} − cos 0 = ${n(c)} − 1 = ${n(top)} and the bottom is ${n(b)} × 0 + ${n(d)} = ${n(d)}. That is not 0 ÷ 0, so L’Hôpital’s rule does not apply: the ratio is continuous at 0 and its limit is its value there, ${n(top)} ÷ ${n(d)} = ${n(lim)}. Differentiating the top and the bottom anyway would give ${n(a)}sin(${n(a)}x) ÷ (${n(b2)}x), which heads to ${n(wrong)}: a wrong answer, because the rule was used where its condition fails.`,
+   guidance: [
+    { prompt: `Put x = 0 into the top, ${n(c)} − cos(${n(a)}x), and into the bottom, ${n(b)}x² + ${n(d)}. What are the two values?`, answer: [top, d], labels: ['top at 0', 'bottom at 0'], explanation: `cos 0 = 1, so the top is ${n(c)} − 1 = ${n(top)}, and the bottom is ${n(d)}. The bottom is not 0, so this is not 0 ÷ 0 and L’Hôpital’s rule does not apply.` },
+    { prompt: `The ratio is continuous at 0, so its limit is its value there, ${n(top)} ÷ ${n(d)}. What is it?`, answer: [lim], labels: ['limit'], explanation: `${n(top)} ÷ ${n(d)} = ${n(lim)}. Using the rule here would have given ${n(wrong)}, which is wrong.` }
+   ] }; }
+  return {
+  prompt: `The sag of the studio’s curved reflector is described by the ratio (1 − cos(${n(a)}x)) ÷ (${n(b)}x²), with x in radians, and the designers need its value at the centre: the limit as x approaches 0. Enter the limit.`,
+  answer: [wrong],
+  hints: ['Put x = 0 into the top and the bottom first. If you get 0 ÷ 0 again after one round of L’Hôpital’s rule, differentiate each part once more.', 'The derivative of cos(kx) is −k sin(kx), the derivative of sin(kx) is k cos(kx), and cos 0 = 1.'],
+  solution: `At x = 0 the top is 1 − cos 0 = 0 and the bottom is 0: the form 0 ÷ 0. The first derivatives are ${n(a)}sin(${n(a)}x) and ${n(b2)}x, which are both 0 at x = 0, so the form is still 0 ÷ 0 and the rule is used again. The second derivatives are ${n(a2)}cos(${n(a)}x) and ${n(b2)}, which are ${n(a2)} and ${n(b2)} at x = 0. So the limit is ${n(a2)} ÷ ${n(b2)} = ${n(wrong)}.`,
   guidance: [
-   { prompt: `Differentiate the top, 1 − cos(${n(a)}x), and the bottom, ${n(b)}x², once, and put in x = 0. What are the two values?`, answer: [0, 0], explanation: `The first derivatives are ${n(a)}sin(${n(a)}x) and ${n(b2)}x. At x = 0 both are 0, so the form is still 0 ÷ 0.` },
+   { prompt: `At x = 0 the top, 1 − cos(${n(a)}x), and the bottom, ${n(b)}x², are both 0. Differentiate each once and put in x = 0. What are the two values?`, answer: [0, 0], explanation: `The first derivatives are ${n(a)}sin(${n(a)}x) and ${n(b2)}x. At x = 0 both are 0, so the form is still 0 ÷ 0.` },
    { prompt: 'Differentiate both once more and put in x = 0. What are the two second derivatives there?', answer: [a2, b2], explanation: `The derivative of ${n(a)}sin(${n(a)}x) is ${n(a2)}cos(${n(a)}x), which is ${n(a2)} at x = 0. The derivative of ${n(b2)}x is ${n(b2)}.` },
-   { prompt: `By L’Hôpital’s rule used twice, the limit is ${n(a2)} ÷ ${n(b2)}. What is it?`, answer: [lim], explanation: `${n(a2)} ÷ ${n(b2)} = ${n(lim)}.` }
+   { prompt: `By L’Hôpital’s rule used twice, the limit is ${n(a2)} ÷ ${n(b2)}. What is it?`, answer: [wrong], explanation: `${n(a2)} ÷ ${n(b2)} = ${n(wrong)}.` }
   ] }; }
 });
 
@@ -280,26 +298,30 @@ practice({
 /* Shade angle, f(x) = x − a·cos(x): x₁ and x₂ to three decimals stay the same whether a player keeps every digit or
    works from f(x₀), f′(x₀) and x₁ rounded to three decimals; f(x₁) is large enough to print. */
 const SHADE = [];
-for (const a of [2, 3, 4, 5, 6, 7, 8]) for (const x0 of [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6]) {
+/* The root of x − a cos(x) between 0 and π/2, by bisection (f(0) < 0 < f(π/2) and f is increasing there). */
+const shadeRoot = a => { let lo = 0, hi = Math.PI / 2; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (m - a * Math.cos(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2; };
+for (const a of [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8]) for (const x0 of [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6]) {
  const f = x => x - a * Math.cos(x), fp = x => 1 + a * Math.sin(x);
  const x1 = x0 - f(x0) / fp(x0), x2 = x1 - f(x1) / fp(x1);
  const x1b = x0 - rd(f(x0), 3) / rd(fp(x0), 3), x2b = rd(x1, 3) - f(rd(x1, 3)) / fp(rd(x1, 3));
- if (edgy(x1, 3) || edgy(x2, 3) || edgy(f(x0), 3) || edgy(fp(x0), 3) || rd(x1b, 3) !== rd(x1, 3) || rd(x2b, 3) !== rd(x2, 3) || Math.abs(f(x1)) < 0.00015) continue;
+ const root = shadeRoot(a);
+ /* The prompt asks only for the angle: two Newton steps from x0 must already give it to 3 decimal places. */
+ if (edgy(x1, 3) || edgy(x2, 3) || edgy(root, 3) || edgy(f(x0), 3) || edgy(fp(x0), 3) || rd(x1b, 3) !== rd(x1, 3) || rd(x2b, 3) !== rd(x2, 3) || rd(x2, 3) !== rd(root, 3) || Math.abs(f(x1)) < 0.00015) continue;
  SHADE.push({ a, x0 });
 }
 practice({
  id: 'q34d', parent: 'q34', kind: 'challenge', uses: 'q21',
  title: 'Tilting the solar shade',
  brief: 'The solar shade’s tilt angle is fixed by an equation mixing an angle with its cosine, which no algebra can solve.',
- labels: ['x₁ (3 decimal places)', 'x₂ (3 decimal places)'], tolerance: 0.0005
+ labels: ['tilt angle (radians, 3 decimal places)'], tolerance: 0.0005
 }, [['f(x₀) (3 decimal places)', 'f′(x₀) (3 decimal places)'], ['x₁ (3 decimal places)'], ['x₂ (3 decimal places)']], {
  canonical: { a: 4, x0: 1.4 },
  draw: R => R.pick(SHADE),
  build: ({ a, x0 }) => { const f = x => x - a * Math.cos(x), fp = x => 1 + a * Math.sin(x), f0 = f(x0), d0 = fp(x0), x1 = x0 - f0 / d0, f1 = f(x1), d1 = fp(x1), x2 = x1 - f1 / d1; return {
-  prompt: `The tilt angle x of the studio’s solar shade, in radians, must satisfy x = ${n(a)}cos(x), so it is the root of f(x) = x − ${n(a)}cos(x). Start Newton’s method from the guess x₀ = ${n(x0)}. Enter the next guess x₁, then the guess after that, x₂, both rounded to 3 decimal places.`,
-  answer: [rd(x1, 3), rd(x2, 3)],
-  hints: [`The derivative of cos(x) is −sin(x), so f′(x) = 1 + ${n(a)}sin(x). Set your calculator to radians.`, 'Keep every digit of x₁ when you take the second step, and round only what you enter.'],
-  solution: `f′(x) = 1 + ${n(a)}sin(x). From x₀ = ${n(x0)}: f(${n(x0)}) = ${n(x0)} − ${n(a)}cos(${n(x0)}) ≈ ${n(rd(f0, 4))} and f′(${n(x0)}) = 1 + ${n(a)}sin(${n(x0)}) ≈ ${n(rd(d0, 4))}, so x₁ = ${n(x0)} − ${par(rd(f0, 4))} ÷ ${n(rd(d0, 4))} ≈ ${n(rd(x1, 4))}, which rounds to ${n(rd(x1, 3))}. From x₁: f(x₁) ≈ ${n(rd(f1, 4))} and f′(x₁) ≈ ${n(rd(d1, 4))}, so x₂ ≈ ${n(rd(x2, 4))}, which rounds to ${n(rd(x2, 3))}. The guesses are settling, so the angle is about ${n(rd(x2, 3))} radians.`,
+  prompt: `The tilt angle x of the studio’s solar shade, in radians, lies between 0 and π/2 and must satisfy x = ${n(a)}cos(x), so it is the root of f(x) = x − ${n(a)}cos(x) there. No algebra gives it exactly. Enter the tilt angle in radians, rounded to 3 decimal places.`,
+  answer: [rd(x2, 3)],
+  hints: [`Pick a method that homes in on a root: Newton’s method with f′(x) = 1 + ${n(a)}sin(x) is fastest, starting from a guess such as ${n(x0)}. Set your calculator to radians.`, 'Keep every digit of each guess when you take the next step, and stop when two guesses agree to 3 decimal places.'],
+  solution: `f′(x) = 1 + ${n(a)}sin(x). From x₀ = ${n(x0)}: f(${n(x0)}) = ${n(x0)} − ${n(a)}cos(${n(x0)}) ≈ ${n(rd(f0, 4))} and f′(${n(x0)}) = 1 + ${n(a)}sin(${n(x0)}) ≈ ${n(rd(d0, 4))}, so x₁ = ${n(x0)} − ${par(rd(f0, 4))} ÷ ${n(rd(d0, 4))} ≈ ${n(rd(x1, 4))}, which rounds to ${n(rd(x1, 3))}. From x₁: f(x₁) ≈ ${n(rd(f1, 4))} and f′(x₁) ≈ ${n(rd(d1, 4))}, so x₂ ≈ ${n(rd(x2, 4))}, which rounds to ${n(rd(x2, 3))}. Another step changes only later decimal places, so the angle is ${n(rd(x2, 3))} radians to 3 decimal places.`,
   guidance: [
    { prompt: `With f(x) = x − ${n(a)}cos(x) and f′(x) = 1 + ${n(a)}sin(x), what are f(${n(x0)}) and f′(${n(x0)}), rounded to 3 decimal places?`, answer: [rd(f0, 3), rd(d0, 3)], explanation: `f(${n(x0)}) = ${n(x0)} − ${n(a)}cos(${n(x0)}) ≈ ${n(rd(f0, 4))} and f′(${n(x0)}) = 1 + ${n(a)}sin(${n(x0)}) ≈ ${n(rd(d0, 4))}, with the calculator in radians.` },
    { prompt: 'What is x₁ = x₀ − f(x₀) ÷ f′(x₀), rounded to 3 decimal places?', answer: [rd(x1, 3)], explanation: `x₁ = ${n(x0)} − ${par(rd(f0, 4))} ÷ ${n(rd(d0, 4))} ≈ ${n(rd(x1, 4))}, which rounds to ${n(rd(x1, 3))}.` },

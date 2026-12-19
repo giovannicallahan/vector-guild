@@ -69,13 +69,13 @@ Object.assign(window.ORACLE, {
   /* q26b: m = sides of the base. Corners = base corners + tip, faces = base + m triangles, edges counted directly. */
   q26b: p => { const m = p.m; return [m + 1, m + m, 1 + m]; },
 
-  /* q26c: p = edges per face, q = faces per corner; a = panel price, b = strut price, j = joint price.
+  /* q26c: p = edges per face, q = faces per corner.
      Find the whole-number V, E, F with pF = 2E, qV = 2E and V − E + F = 2 by search. */
   q26c: p => {
     for (let E = 1; E <= 400; E++){
       if ((2 * E) % p.p || (2 * E) % p.q) continue;
       const F = 2 * E / p.p, V = 2 * E / p.q;
-      if (V - E + F === 2) return [E, F, F * p.a + E * p.b + V * p.j];
+      if (V - E + F === 2) return [E, F, V];
     }
     throw new Error('no solid');
   },
@@ -94,14 +94,17 @@ Object.assign(window.ORACLE, {
   q27b: p => [splits(p.V, e1(p.edges)) ? 1 : 0, p.a * p.b],
 
   /* q27c: m controllers (0..m-1), nn sensors (m..m+nn-1), spare chip last; p = cables from the spare to controllers, q = to sensors
-     (first p controllers and first q sensors; which ones does not matter); c = price of a cable. */
+     (first p controllers and first q sensors; which ones does not matter). */
   q27c: p => {
     const edges = [];
     for (let i = 0; i < p.m; i++) for (let j = 0; j < p.nn; j++) edges.push([i, p.m + j]);
     const before = edges.length, spare = p.m + p.nn;
     for (let i = 0; i < p.p; i++) edges.push([i, spare]);
     for (let j = 0; j < p.q; j++) edges.push([p.m + j, spare]);
-    return [before, splits(spare + 1, edges) ? 1 : 0, edges.length * p.c];
+    /* Fewest spare cables to remove: try taking out the first r controller cables, or the first r sensor cables, for growing r. */
+    const without = (k, r) => edges.filter(([u, v]) => !(v === spare && (k === 0 ? u < r : u >= p.m && u < p.m + r)));
+    let cut = 0; while (!splits(spare + 1, without(0, cut)) && !splits(spare + 1, without(1, cut))) cut++;
+    return [before, splits(spare + 1, edges) ? 1 : 0, cut];
   },
 
   /* q27d: a, b = chips per bank; dA, dB = wire counts per chip. The smudged chip is the last of bank B in the prompt (the sixth count is
@@ -123,10 +126,10 @@ Object.assign(window.ORACLE, {
     return [chromatic(n, edges), chromatic(7, e1(p.edges))];
   },
 
-  /* q28c: clique by testing every subset of solvents, cabinets by colouring search; cost = cabinets × (cabinet + lock). */
+  /* q28c: clique by testing every subset of solvents, cabinets by colouring search. */
   q28c: p => {
     const E = e1(p.edges), k = chromatic(p.V, E);
-    return [cliqueNumber(p.V, E), k, k * (p.cabinet + p.lock)];
+    return [cliqueNumber(p.V, E), k];
   },
 
   /* q28d: complete multipartite board. Links = pairs of parts in different groups, counted group pair by group pair;
@@ -144,10 +147,11 @@ Object.assign(window.ORACLE, {
     return [uniqEdges(g.edges) - g.n + 2, chromatic(g.n, g.edges)];
   },
 
-  /* q29c: h = hours per slot, i = invigilators, pay = credits per invigilator-hour. */
+  /* q29c: fewest slots by colouring search; most exams in one slot = clique number of the complement. */
   q29c: p => {
-    const g = ringGraph(p), k = chromatic(g.n, g.edges);
-    return [k, k * p.h, k * p.h * p.i * p.pay];
+    const g = ringGraph(p), k = chromatic(g.n, g.edges), comp = [];
+    for (let a = 0; a < g.n; a++) for (let b = a + 1; b < g.n; b++) if (!g.edges.some(([u, v]) => (u === a && v === b) || (u === b && v === a))) comp.push([a, b]);
+    return [k, cliqueNumber(g.n, comp)];
   },
 
   /* q29d: most links of a plane network on n ≥ 3 vertices is 3n − 6. */

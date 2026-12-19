@@ -1,12 +1,13 @@
-/* Worked examples use independent numbers so a method never reads a player's answer. */
+/* Worked examples use independent numbers so a method never reads a player's answer. Each example uses only notation
+   taught by its lesson or an earlier one (q05 needs no powers; q06 and q14 use the sign rules q06 teaches). */
 window.VG_METHODS = window.VG_METHODS || {};
 window.VG_METHODS.found = {
   q01: ['Count places from the right', 'Start with ones, tens, hundreds. Multiply the digit by the size of its place. Keep a zero for a missing group.', 'In 5,309 the third digit from the right is 3. It represents 3 × 100 = 300.'],
   q02: ['Round, then undo', 'Move the second number to an easy ten or hundred. Undo the extra amount in the opposite direction.', '63 − 29 = 63 − 30 + 1 = 34. For addition, 63 + 29 = 63 + 30 − 1 = 92.'],
   q03: ['Halve one factor and double the other', 'The product stays the same. Pick an even factor to halve until the other is easy to multiply.', '16 × 25 = 8 × 50 = 4 × 100 = 400.'],
   q04: ['Start with a big batch', 'Take out an easy multiple of the box size. Count more full boxes from the leftovers until fewer than one box remain.', '87 ÷ 6. Ten boxes use 60. Four more use 24. That leaves 3, so 87 = 14 × 6 + 3.'],
-  q05: ['Read equal ranks left to right', 'Do grouped expressions and powers first. Multiplication and division share a rank. Addition and subtraction share the next rank.', '24 ÷ 6 × 2 = 4 × 2 = 8. Putting 6 × 2 in brackets would change the question.'],
-  q06: ['Turn subtraction into addition', 'Subtracting a number means adding its opposite. Pair equal and opposite moves to cancel them.', '−7 − (−4) + 7 = −7 + 4 + 7 = 4.'],
+  q05: ['Read equal ranks left to right', 'Work out brackets first. Multiplication and division share a rank: do them from left to right. Addition and subtraction come last, also from left to right.', '24 ÷ 6 × 2 = 4 × 2 = 8. Putting 6 × 2 in brackets would change the question.'],
+  q06: ['Turn subtraction into addition', 'Subtracting a negative number means adding its opposite. Then move along the number line: right to add, left to subtract.', '2 − (−5) = 2 + 5 = 7. For −3 + 8, move 3 steps right to reach 0, then 5 more: 5.'],
   q07: ['Find one share first', 'Divide the whole by the bottom number to get one share. Multiply by the top number to count the shares you need.', 'Three fifths of 45 is 3 × (45 ÷ 5) = 3 × 9 = 27.'],
   q08: ['Cancel common factors', 'Divide the top and bottom by the same nonzero factor. Several small cancellations work just as well as one large one.', '42/56 = 21/28 after dividing by 2, then 3/4 after dividing by 7.'],
   q09: ['Simplify before multiplying', 'In a product, divide a top and a bottom by the same factor before multiplying. For addition, make equal denominators first.', '(3/8) × (4/9) = (1/2) × (1/3) = 1/6. For a sum, 1/2 + 1/3 = 3/6 + 2/6 = 5/6.'],
@@ -14,7 +15,7 @@ window.VG_METHODS.found = {
   q11: ['Build from 10%, 5% and 1%', 'Divide by 10 for 10%. Halve that for 5%. Divide the original amount by 100 for 1%. Add or subtract the pieces you need.', 'For 19% of 70, take 20% and subtract 1%. That gives 14 − 0.7 = 13.3.'],
   q12: ['Look for a scale factor', 'If one quantity is a simple multiple of another, scale both sides of the ratio by that factor. Otherwise find the rate for one unit.', 'If 4 kits cost $18, then 10 kits cost twice as much plus half as much, or $36 + $9 = $45.'],
   q13: ['Group repeated pieces', 'Treat each identical variable term as one kind of object. Count copies before substituting numbers.', '3x + 4 + 2x − 1 = 5x + 3. At x = 6 that is 33.'],
-  q14: ['Bracket every replacement', 'Put the whole substituted number in parentheses, especially if it is negative. Apply any power after the replacement.', 'For x = −3, x² + 2x = (−3)² + 2(−3) = 9 − 6 = 3.'],
+  q14: ['Bracket every replacement', 'Put the whole substituted number in brackets, especially if it is negative. Then multiply before you add or subtract.', 'For x = −3, 5 + 2x = 5 + 2 × (−3) = 5 + (−6) = −1.'],
   q15: ['Factor out a repeated group', 'Spot matching brackets. Combine their multipliers before expanding, including the sign on each multiplier.', '7(x + 2) − 5(x + 2) = 2(x + 2) = 2x + 4.'],
   q16: ['Undo one operation', 'Use the inverse operation on both sides. Test your answer in the original equation.', 'x/4 = 7 gives x = 7 × 4 = 28. Check 28/4 = 7.'],
   q17: ['Peel off the outside first', 'When one side is a single multiplied group, divide by its nonzero multiplier before expanding.', '5(2x − 3) = 35 gives 2x − 3 = 7, then 2x = 10, so x = 5.'],

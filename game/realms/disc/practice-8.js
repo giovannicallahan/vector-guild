@@ -132,21 +132,21 @@ mk({
 
 mk({
  id: 'q37c', parent: 'q37', kind: 'applied', title: 'Resurfacing the south yard',
- brief: 'The south yard is to be resurfaced, but one junction’s survey sheet is missing and the Road Office needs the bill.',
- labels: ['degree of the last junction', 'total cost in credits'], tolerance: 0.01,
- gl: [['degree total', 'known degrees'], ['missing degree'], ['total cost']]
+ brief: 'The south yard is to be resurfaced, but one junction’s survey sheet is missing, and the crew also needs to know where an inspection walk could start and end.',
+ labels: ['degree of the last junction', 'junctions of odd degree'], tolerance: 0.01,
+ gl: [['degree total', 'known degrees'], ['missing degree'], ['junctions of odd degree']]
 }, {
- canonical: { known: [3, 4, 2, 3, 1], e: 9, c: 25 },
- draw: R => { const g = plan(R, 5, 7, 6, 13, 0.5, d => d[d.length - 1] >= 2); return g ? { known: g.deg.slice(0, -1), e: g.edges.length, c: R.int(12, 45) } : { known: [3, 4, 2, 3, 1], e: 9, c: 30 }; },
- build: ({ known, e, c }) => { const v = known.length + 1, K = known.reduce((s, x) => s + x, 0), x = 2 * e - K, last = L(v - 1), names = and(known.map((_, i) => L(i))); return {
-  prompt: `The Road Office is resurfacing the south yard, a network of ${n(v)} junctions, A to ${last}, with ${n(e)} roads. The degrees of ${names} are ${and(known.map(n))}. Enter the degree of ${last}. Resurfacing costs ${n(c)} credits per road. Enter the total cost of resurfacing every road, in credits.`,
-  answer: [x, e * c],
-  hints: ['The degrees of all the junctions add up to twice the number of roads. The missing degree is whatever the known degrees leave short of that total.', 'Every road is resurfaced once, so the cost is the number of roads times the cost of one road.'],
-  solution: `${n(e)} roads give a degree total of 2 × ${n(e)} = ${n(2 * e)}. The known degrees add up to ${known.map(n).join(' + ')} = ${n(K)}, so ${last} has degree ${n(2 * e)} − ${n(K)} = ${n(x)}. Resurfacing all ${n(e)} roads costs ${n(e)} × ${n(c)} = ${n(e * c)} credits.`,
+ canonical: { known: [3, 4, 2, 3, 1], e: 9 },
+ draw: R => { const g = plan(R, 5, 7, 6, 13, 0.5, d => d[d.length - 1] >= 2); return g ? { known: g.deg.slice(0, -1), e: g.edges.length } : { known: [3, 4, 2, 3, 1], e: 9 }; },
+ build: ({ known, e }) => { const v = known.length + 1, K = known.reduce((s, x) => s + x, 0), x = 2 * e - K, last = L(v - 1), names = and(known.map((_, i) => L(i))), all = known.concat([x]), odd = all.filter(d => d % 2).length, oddNames = all.map((d, i) => d % 2 ? L(i) : '').filter(Boolean); return {
+  prompt: `The Road Office is resurfacing the south yard, a network of ${n(v)} junctions, A to ${last}, with ${n(e)} roads. The degrees of ${names} are ${and(known.map(n))}. Enter the degree of ${last}, then how many of the ${n(v)} junctions have an odd degree.`,
+  answer: [x, odd],
+  hints: ['The degrees of all the junctions add up to twice the number of roads. The missing degree is whatever the known degrees leave short of that total.', 'Once every degree is known, count the odd ones. The degree total is even, so the count of odd degrees is always even too: a good check.'],
+  solution: `${n(e)} roads give a degree total of 2 × ${n(e)} = ${n(2 * e)}. The known degrees add up to ${known.map(n).join(' + ')} = ${n(K)}, so ${last} has degree ${n(2 * e)} − ${n(K)} = ${n(x)}. ${odd ? `The junctions of odd degree are ${and(oddNames)}: ${n(odd)} of them.` : 'No junction has an odd degree.'} Their number is even, as it must be, because odd degrees have to pair up to make the even total ${n(2 * e)}.`,
   guidance: [
    { prompt: `What must all ${n(v)} degrees add up to, and what do the known degrees of ${names} add up to?`, answer: [2 * e, K], explanation: `${n(e)} roads give 2 × ${n(e)} = ${n(2 * e)}. The known degrees give ${known.map(n).join(' + ')} = ${n(K)}.` },
    { prompt: `What is the degree of ${last}?`, answer: [x], explanation: `${n(2 * e)} − ${n(K)} = ${n(x)}.` },
-   { prompt: `What does it cost to resurface all ${n(e)} roads at ${n(c)} credits each?`, answer: [e * c], explanation: `${n(e)} × ${n(c)} = ${n(e * c)} credits.` }
+   { prompt: `The degrees are ${and(all.map(n))}. How many are odd?`, answer: [odd], explanation: odd ? `${and(oddNames)}: ${n(odd)}, an even number, as the handshake rule says it must be.` : 'None of them, and 0 is even, as the handshake rule says it must be.' }
   ] }; }
 });
 
@@ -195,21 +195,21 @@ mk({
 
 mk({
  id: 'q38c', parent: 'q38', kind: 'applied', title: 'Trimming the old loops',
- brief: 'The old quarry network is full of loops that cost money to keep, and the Road Office wants to know what trimming it saves and what is left to maintain.',
- labels: ['roads to close', 'salvage in credits', 'yearly maintenance in credits'], tolerance: 0.01,
- gl: [['roads kept', 'roads to close'], ['salvage in credits'], ['yearly maintenance in credits']]
+ brief: 'Two old networks at the quarry are full of loops that cost money to keep, and the Road Office wants each trimmed to the fewest roads that still do the job.',
+ labels: ['roads to close in the quarry', 'roads to close at the depot'], tolerance: 0.01,
+ gl: [['roads kept', 'roads to close'], ['roads to close at the depot']]
 }, {
- canonical: { V: 14, E: 19, s: 30, u: 12 },
- draw: R => { let x; do { const V = R.int(8, 20); x = { V, E: V + R.int(2, 9), s: R.int(15, 60), u: R.int(8, 25) }; } while (x.V === 14 && x.E === 19); return x; },
- build: ({ V, E, s, u }) => { const keep = V - 1, cut = E - keep; return {
-  prompt: `An old network at the quarry joins ${n(V)} junctions with ${n(E)} roads, and every junction can reach every other. Mira wants it cut down to a tree by closing as few roads as possible. Each road closed is dug up and sold for ${n(s)} credits of salvage, and each road kept costs ${n(u)} credits a year to maintain. Enter the number of roads to close, then the total salvage in credits, then the yearly maintenance bill in credits for the roads kept.`,
-  answer: [cut, cut * s, keep * u],
-  hints: ['A tree on a given number of junctions has one road fewer than that number. The roads beyond that are the ones to close.', 'Salvage is paid on the roads closed, and maintenance on the roads kept. Multiply each number of roads by its credits per road.'],
-  solution: `A tree on ${n(V)} junctions keeps ${n(V)} − 1 = ${n(keep)} roads, so ${n(E)} − ${n(keep)} = ${n(cut)} roads close. Salvage: ${n(cut)} × ${n(s)} = ${n(cut * s)} credits. Maintenance: ${n(keep)} × ${n(u)} = ${n(keep * u)} credits a year.`,
+ /* The depot network has V2 junctions in two separate pieces, each piece connected: a loop-free version keeps V2 − 2 roads. */
+ canonical: { V: 14, E: 19, V2: 11, E2: 15 },
+ draw: R => { let x; do { const V = R.int(8, 20), V2 = R.int(8, 16); x = { V, E: V + R.int(2, 9), V2, E2: V2 - 2 + R.int(2, 7) }; } while (x.V === 14 && x.E === 19); return x; },
+ build: ({ V, E, V2, E2 }) => { const keep = V - 1, cut = E - keep, keep2 = V2 - 2, cut2 = E2 - keep2; return {
+  prompt: `An old network at the quarry joins ${n(V)} junctions with ${n(E)} roads, and every junction can reach every other. Mira wants it cut down to a tree by closing as few roads as possible. The depot has a second network of ${n(V2)} junctions and ${n(E2)} roads in two separate pieces: every junction can reach every other in its own piece, but no road joins the pieces. Mira wants the depot network to have no loops either, with each piece still connected. Enter the number of roads to close at the quarry, then the number to close at the depot.`,
+  answer: [cut, cut2],
+  hints: ['A tree on a given number of junctions has one road fewer than that number. The roads beyond that are the ones to close.', 'At the depot each piece becomes a tree of its own. A tree on k junctions has k − 1 roads, so two trees on V junctions in all have V − 2 roads.'],
+  solution: `A tree on ${n(V)} junctions keeps ${n(V)} − 1 = ${n(keep)} roads, so ${n(E)} − ${n(keep)} = ${n(cut)} roads close at the quarry. At the depot each piece becomes a tree: if the pieces have p and q junctions, they keep (p − 1) + (q − 1) = ${n(V2)} − 2 = ${n(keep2)} roads, so ${n(E2)} − ${n(keep2)} = ${n(cut2)} roads close.`,
   guidance: [
    { prompt: `A tree on ${n(V)} junctions keeps how many roads, and so how many of the ${n(E)} roads are closed?`, answer: [keep, cut], explanation: `${n(V)} − 1 = ${n(keep)} roads are kept, and ${n(E)} − ${n(keep)} = ${n(cut)} are closed.` },
-   { prompt: `What is the salvage from closing ${n(cut)} roads at ${n(s)} credits each?`, answer: [cut * s], explanation: `${n(cut)} × ${n(s)} = ${n(cut * s)} credits.` },
-   { prompt: `What is the yearly maintenance for ${n(keep)} roads at ${n(u)} credits each?`, answer: [keep * u], explanation: `${n(keep)} × ${n(u)} = ${n(keep * u)} credits a year.` }
+   { prompt: `The depot's two pieces each become a tree. Together they keep ${n(V2)} − 2 roads. How many of the ${n(E2)} roads close?`, answer: [cut2], explanation: `${n(V2)} − 2 = ${n(keep2)} kept, so ${n(E2)} − ${n(keep2)} = ${n(cut2)} close.` }
   ] }; }
 });
 
@@ -290,7 +290,7 @@ mk({
  canonical: { t: 5, s: 4 },
  draw: R => { let x; do { x = { t: R.int(3, 12), s: R.int(1, 9) }; } while (x.t === 5 && x.s === 4); return x; },
  build: ({ t, s }) => { const Lf = t + 2, v = t + s + Lf, roads = v - 1, odd = t + Lf, fix = odd / 2; return {
-  prompt: `The ridge road is laid out as a tree: it is connected and has no cycle. It has ${n(t)} junctions of degree 3, ${n(s)} ${s === 1 ? 'bend' : 'bends'} of degree 2, and every other junction has degree 1. Every tree with n junctions has exactly n − 1 roads. The patrol wants to drive along every road once and end where it began. Enter the number of roads in the tree. Then enter the number of junctions of odd degree. Then enter the fewest new roads that would give the ridge an Euler circuit, if each new road joins two junctions of odd degree and may run alongside an existing road.`,
+  prompt: `The ridge road is laid out as a tree: it is connected and has no cycle. It has ${n(t)} junctions of degree 3, ${n(s)} ${s === 1 ? 'bend' : 'bends'} of degree 2, and every other junction has degree 1. The patrol wants to drive along every road once and end where it began. Enter the number of roads in the tree. Then enter the number of junctions of odd degree. Then enter the fewest new roads that would give the ridge an Euler circuit, if each new road joins two junctions of odd degree and may run alongside an existing road.`,
   answer: [roads, odd, fix],
   hints: ['Write L for the number of junctions of degree 1. A tree has one road fewer than it has junctions, and by the handshake lemma its degrees add up to twice the number of roads. Solve for L.', 'Junctions of degree 3 and degree 1 are odd, and bends of degree 2 are even. Each new road joining two odd junctions makes both even.'],
   solution: `Let L be the number of junctions of degree 1. The tree has ${n(t)} + ${n(s)} + L junctions and so ${n(t + s - 1)} + L roads. The degrees add up to ${n(3 * t)} + ${n(2 * s)} + L = ${n(3 * t + 2 * s)} + L, and that is 2 × (${n(t + s - 1)} + L) = ${n(2 * (t + s - 1))} + 2L, so L = ${n(3 * t + 2 * s)} − ${n(2 * (t + s - 1))} = ${n(Lf)}. The tree has ${n(v)} junctions, so ${n(roads)} roads. The odd junctions are the ${n(t)} of degree 3 and the ${n(Lf)} of degree 1: ${n(odd)} in all. Each new road fixes two of them, so it takes ${n(odd)} ÷ 2 = ${n(fix)} new roads.`,

@@ -26,11 +26,11 @@ Object.assign(window.ORACLE, {
     return [n, d, n < d ? 1 : 0, firstN(p.c, N => N + 1 + p.d, p.e)];
   },
   /* q16c: c ÷ (N + 1)² < e by counting N up, then t minutes each. (K is only an index.) */
-  q16c: p => { const N = firstN(p.c, N => (N + 1) * (N + 1), p.e); return [N, N * p.t]; },
+  q16c: p => { const N = firstN(p.c, N => (N + 1) * (N + 1), p.e), N2 = firstN(100 * p.c, N => (N + 1) * (N + 1), p.e); return [N, N2]; },
   /* q16d: ratio test L = p/q (the (n + a) factor tends to 1); series B bound c ÷ ((N + 1)(N + 2)) < e. (K is only an index.) */
   q16d: p => {
     const [n, d] = lowest(p.p, p.q);
-    return [n, d, n < d ? 1 : 0, firstN(p.c, N => (N + 1) * (N + 2), p.e)];
+    return [n < d ? 1 : 0, firstN(p.c, N => (N + 1) * (N + 2), p.e)];
   },
   /* q17b: sizes k ÷ (m n + d) (kind 0, harmonic-like, diverges) or k ÷ (n² + d) (kind 1, converges); error bound is the next size. */
   q17b: p => {

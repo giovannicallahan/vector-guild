@@ -67,14 +67,14 @@ Object.assign(window.ORACLE, {
   q16d: p => { const r = scan(fn(p.f), p.a, p.b); let n = 0; for (let v = r.lo; v <= r.hi; v++) n++; return [r.hi, r.lo, n]; },
   /* Components of S, fewest open beams (L10 / 10 metres) for [a, b], largest g on [a, b]. */
   q17b: p => [comps(p.pieces), beams(p.a, p.b, p.L10), scan(fn(p.f), p.a, p.b).hi],
-  /* Clamps of length L10 / 10, cost each; margin = T - largest strain. */
-  q17c: p => { const k = beams(p.a, p.b, p.L10); return [k, k * p.cost, p.T - scan(fn(p.f), p.a, p.b).hi]; },
+  /* Fewest open beams, then the largest and the smallest strain on the closed run. */
+  q17c: p => { const k = beams(p.a, p.b, p.L10), s = scan(fn(p.f), p.a, p.b); return [k, s.hi, s.lo]; },
   /* Components, boundary points, beams, largest f. */
   q17d: p => [comps(p.pieces), bdry(p.pieces), beams(p.a, p.b, p.L10), scan(fn(p.f), p.a, p.b).hi],
   /* Square word w: distinct corner points and distinct edges (a sewn pair is one edge, an unsewn edge is one edge). */
   q18b: p => { const r = sew(p.w); return [r.V, r.E]; },
-  /* m identical panels: studs = m V; cost = m (c1 per seam + c2 per unsewn edge). */
-  q18c: p => { const r = sew(p.w); return [p.m * r.V, p.m * (r.pairs * p.c1 + r.single * p.c2)]; },
+  /* m identical panels: studs = m V; distinct edges of one panel = seams + unsewn edges. */
+  q18c: p => { const r = sew(p.w); return [p.m * r.V, r.pairs + r.single]; },
   /* n-gon word w. */
   q18d: p => { const r = sew(p.w); return [r.V, r.E]; },
   /* base is an index: 0 sphere, 1 torus, 2 Klein bottle, 3 disc, -1 strip with t half-twists (odd = Moebius strip, even = cylinder).
@@ -87,12 +87,13 @@ Object.assign(window.ORACLE, {
     else { orientable = p.t % 2 === 0; circles = orientable ? 2 : 1; }
     return [circles + p.k, orientable ? 1 : 0];
   },
-  /* d discs, y cylinders, m Moebius strips, t pairs of trousers: tally circles panel by panel. */
+  /* d discs, y cylinders, m Moebius strips, t pairs of trousers: tally circles panel by panel; panels with exactly one circle. */
   q19c: p => {
     const kinds = [[p.d, 1, true], [p.y, 2, true], [p.m, 1, false], [p.t, 3, true]];
     let circles = 0, non = 0;
     for (const [n, b, o] of kinds) for (let i = 0; i < n; i++) { circles += b; if (!o) non++; }
-    return [circles, non, circles * p.c];
+    let one = 0; for (const [n, b] of kinds) if (b === 1) one += n;
+    return [circles, non, one];
   },
   /* s[i] = [left arrow up (1) or down (0), right arrow up/down, holes]. Same direction = cylinder (2 circles), opposite = Moebius (1). */
   q19d: p => {
@@ -138,7 +139,11 @@ Object.assign(window.ORACLE, {
       const V = p.miss === 0 ? x : p.V, E = p.miss === 1 ? x : p.E, F = p.miss === 2 ? x : p.F;
       if (V - E + F === chi) ans = x;
     }
-    return [ans, ans * p.price];
+    /* The second frame is the next surface (sphere -> torus -> disc -> sphere): F2 solves V2 - E2 + F2 = its chi. */
+    const chi2 = [2, 0, 1][(p.surf + 1) % 3];
+    let f2 = null;
+    for (let x = 0; x <= 400 && f2 === null; x++) if (p.V2 - p.E2 + x === chi2) f2 = x;
+    return [ans, f2];
   },
   /* a x b torus tiling with k tiles removed: count faces left, V - E + F, and one boundary circle per removed tile. */
   q20d: p => {

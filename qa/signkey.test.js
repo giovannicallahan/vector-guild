@@ -37,5 +37,21 @@ t(() => {
   focus(input(false));
   assert.equal(button.style.display, 'block', 'the next signed answer restores the key');
 });
+t(() => {
+  /* 4.4: 44 px tall, and inserted right after the focused box, not at the end of the dialog. */
+  const src = fs.readFileSync(path.join(__dirname, '..', 'game', 'signkey.js'), 'utf8');
+  assert.match(src, /min-width:44px;height:44px;/);
+  const listeners = {}, button = { style: {}, setAttribute() {}, addEventListener() {} };
+  const doc = { addEventListener(type, fn) { listeners[type] = fn; }, createElement: () => button, body: { appendChild() { throw Error('not at the end of the page'); } } };
+  const placed = [];
+  const box = { tagName: 'INPUT', isConnected: true, parentNode: {}, getAttribute: name => (name === 'inputmode' ? 'decimal' : null),
+    getBoundingClientRect: () => ({ top: 120, right: 360, width: 180, height: 44, bottom: 164 }),
+    insertAdjacentElement(where, el) { placed.push(where); el.previousSibling = this; } };
+  vm.runInNewContext(src, { window: { document: doc, addEventListener() {} }, clearTimeout });
+  listeners.focusin({ target: box });
+  assert.deepEqual(placed, ['afterend'], 'the key goes right after its box');
+  listeners.focusin({ target: box }); assert.equal(placed.length, 1, 'and is not moved again while it is already there');
+  assert.equal(button.style.display, 'block');
+});
 for (const page of ['index.html', 'realm.html']) t(() => assert.match(fs.readFileSync(path.join(__dirname, '..', 'game', page), 'utf8'), /<script src="signkey\.js"><\/script>/));
 console.log('sign key: ' + n + ' checks passed');

@@ -62,12 +62,12 @@ Object.assign(window.ORACLE, {
   /* Each relay by bit-walking; then add and reduce. */
   q19c: p => { const A = powMod(p.a, p.k, p.n), B = powMod(p.b, p.k, p.n); return [A, (A + B) % p.n]; },
   /* Squarings = largest j with 2^j ≤ k; key by bit-walking; stamp = key × serial mod n. */
-  q19d: p => { let j = 0; while (Math.pow(2, j + 1) <= p.k) j++; const key = powMod(p.a, p.k, p.n); return [j, key, (key * p.s) % p.n]; },
+  q19d: p => { let j = 0; while (Math.pow(2, j + 1) <= p.k) j++; const key = powMod(p.a, p.k, p.n); return [key, (key * p.s) % p.n]; },
   /* k mod (p − 1) by long division of the digits; the code is a^k mod p from the full exponent. */
   q20b: p => { let r = 0; for (const ch of String(p.k)) r = (r * 10 + Number(ch)) % (p.p - 1); return [r, powMod(p.a, p.k, p.p)]; },
   /* Rotor A from the full exponent; the product of the two outputs mod p. */
   q20c: p => { const A = powMod(p.a, p.k, p.p), B = powMod(p.b, p.m, p.p); return [A, (A * B) % p.p]; },
   /* The whole exponent b^c as a big number: its remainder mod p − 1, and a to that full power mod p. */
-  q20d: p => { const e = BigInt(p.b) ** BigInt(p.c); return [Number(e % BigInt(p.p - 1)), powMod(p.a, e, p.p)]; },
+  q20d: p => { const e = BigInt(p.b) ** BigInt(p.c); return [powMod(p.a, e, p.p)]; },
 });
 })();

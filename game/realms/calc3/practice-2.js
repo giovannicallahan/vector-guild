@@ -125,7 +125,7 @@ mk({
  draw: R => { let p, c, vol; do { p = { u: [R.int(-5, 5), R.int(-5, 5), R.int(-5, 5)], v: [R.int(-5, 5), R.int(-5, 5), R.int(-5, 5)], w: [R.int(-5, 5), R.int(-5, 5), R.int(-5, 5)] }; c = cross(p.u, p.v); vol = Math.abs(dot(p.w, c)); }
   while (c.filter(x => x === 0).length > 1 || vol < 5 || vol > 400 || (same(p.u, [2, 1, 2]) && same(p.v, [1, 2, -2])) || (same(p.u, [2, 2, 1]) && same(p.v, [1, -2, 2]))); return p; },
  build: ({ u, v, w }) => { const c = cross(u, v), t = dot(w, c), vol = Math.abs(t), prods = c.map((x, i) => x * w[i]); return {
-  prompt: `A slanted storage crate on the survey deck has three edges leaving one corner along u = ${V(u)}, v = ${V(v)} and w = ${V(w)}, in metres. Its volume is the size, without its sign, of the number w · (u × v). Enter the three components of u × v, x then y then z, then the crate’s volume in cubic metres.`,
+  prompt: `A slanted storage crate on the survey deck has three edges leaving one corner along u = ${V(u)}, v = ${V(v)} and w = ${V(w)}, in metres. Enter the three components of u × v, x then y then z, then the crate’s volume in cubic metres.`,
   answer: [...c, vol],
   hints: ['u × v is the criss-cross recipe: x = u₂v₃ − u₃v₂, y = u₃v₁ − u₁v₃, z = u₁v₂ − u₂v₁. Keep the order u first.', 'Take the dot product of w with u × v: multiply matching components and add. The volume is that number without its sign.'],
   solution: `${crossWork(u, v, c)} So u × v = ${V(c)}. Then w · (u × v) = ${c.map((x, i) => `${par(w[i])} × ${par(x)}`).join(' + ')} = ${prods.map((x, i) => i ? (x < 0 ? `− ${n(-x)}` : `+ ${n(x)}`) : n(x)).join(' ')} = ${n(t)}. Without its sign that is ${n(vol)}, so the crate holds ${n(vol)} cubic metres.`,
@@ -413,7 +413,7 @@ mk({
  draw: R => ({ p: R.int(2, 4), u: R.nz(-5, 5), c: R.int(2, 9), s: R.pick([-2, -1, 1, 2]), T: R.int(1, 3) }),
  build: ({ p, u, c, s, T }) => { const v = [2 * p * T + u, c, 3 * s * T * T], r = [p * T * T + u * T, 0, s * T * T * T], est = r.map((x, i) => x + 0.5 * v[i]),
   X = `${n(p)}t² ${term(u, 't')}`, Z = lead(s, 't³'); return {
-  prompt: `A cargo drone flies along r(t) = ⟨${X}, (${n(c)} ÷ (2π)) sin(2πt), ${Z}⟩ metres, t seconds after release (the sine works in radians). To forecast where it will be half a second after t = ${n(T)}, the controller adds half of the velocity to the current position: forecast = r(${n(T)}) + 0.5 × v(${n(T)}). Enter the x, y and z coordinates of the forecast, in metres.`,
+  prompt: `A cargo drone flies along r(t) = ⟨${X}, (${n(c)} ÷ (2π)) sin(2πt), ${Z}⟩ metres, t seconds after release (the sine works in radians). The controller forecasts where it will be half a second after t = ${n(T)} by letting it carry on in a straight line at its velocity at t = ${n(T)}. Enter the x, y and z coordinates of the forecast, in metres.`,
   answer: est,
   hints: ['Differentiate each component for the velocity. For the middle one, the chain rule gives the derivative of sin(2πt) as 2π cos(2πt), and the 2π cancels the one in front.', 'Put the time into r(t) and into v(t). Then scale v by 0.5 and add it to r, component by component.'],
   solution: `v(t) = r′(t) = ⟨${n(2 * p)}t ${pm(u)}, ${n(c)} cos(2πt), ${lead(3 * s, 't²')}⟩. At t = ${n(T)}: v = ⟨${n(2 * p)} × ${n(T)} ${pm(u)}, ${n(c)} × 1, ${n(3 * s)} × ${n(T * T)}⟩ = ${V(v)}. The position is r(${n(T)}) = ⟨${n(p)} × ${n(T * T)} ${pm(u)} × ${n(T)}, 0, ${n(s)} × ${n(T * T * T)}⟩ = ${V(r)}, because sin(${n(2 * T)}π) = 0. The forecast is ${V(r)} + 0.5 × ${V(v)} = ${V(est)}.`,

@@ -49,8 +49,8 @@ Object.assign(window.ORACLE, {
   },
   /* q12b: fall h from rest by bisection, then the crate travels u × t along the ground. Rounded to 2 places; distance from unrounded t. */
   q12b: p => { const t = fallTime(p.h); return [r2(t), r2(p.u * t)]; },
-  /* q12c: landing distance u t; the second box is that minus the pad's near edge D (negative if short). */
-  q12c: p => { const t = fallTime(p.h), x = p.u * t; return [r2(x), r2(x - p.D)]; },
+  /* q12c: landing distance u t; then the horizontal speed D / t that lands exactly on the pad's near edge. */
+  q12c: p => { const t = fallTime(p.h), x = p.u * t; return [r2(x), r2(p.D / t)]; },
   /* q12d: th is radians north of east; east = u cosθ t, north = u sinθ t. */
   q12d: p => { const t = fallTime(p.h); return [r2(t), r2(p.u * Math.cos(p.th) * t), r2(p.u * Math.sin(p.th) * t)]; },
   /* q13b: time of flight from the height equation by bisection; range = horizontal speed × time. */

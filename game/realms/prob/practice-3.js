@@ -96,7 +96,7 @@ mk({
    if (a < 10 || r - d < 6 || k - d < 6 || d < 6 || (!ind && (exact(d / r, 4) || edge(d / r, 3)))) continue; return { r, k, d }; } },
  build: ({ r, k, d }) => { const T = 200, a = T - r - k + d, b = k - d, c = r - d, x = d / r, or = r + k - d, por = or / T, pr = r / T, pk = k / T, prod = rd(pr * pk, 6), both = d / T, ind = d * T === r * k ? 1 : 0;
   return {
-  prompt: `The shed logged ${n(T)} coolant canisters by dock and seal. Dock East: ${n(a)} sealed, ${n(b)} leaking. Dock West: ${n(c)} sealed, ${n(d)} leaking. One canister is picked at random. Enter P(leaking | Dock West) to 3 decimal places, then P(Dock West or leaking) as a decimal. Last, check whether the dock and the leaking are independent: events are independent when P(Dock West and leaking) = P(Dock West) × P(leaking). Enter 1 if they are independent here, 0 if not.`,
+  prompt: `The shed logged ${n(T)} coolant canisters by dock and seal. Dock East: ${n(a)} sealed, ${n(b)} leaking. Dock West: ${n(c)} sealed, ${n(d)} leaking. One canister is picked at random. Enter P(leaking | Dock West) to 3 decimal places, then P(Dock West or leaking) as a decimal. Last, enter 1 if the dock and the leaking are independent events, 0 if not.`,
   answer: [rd(x, 3), por, ind],
   hints: ['Given Dock West, only its canisters count: divide its leaking canisters by all of its canisters. For “or”, add the groups and take away the canisters in both.', 'Work out P(Dock West and leaking) from the table, then P(Dock West) × P(leaking) from the row total and the leaking total. Independent means the two are equal.'],
   solution: `Dock West has ${n(c)} + ${n(d)} = ${n(r)} canisters, ${n(d)} of them leaking, so P(leaking | Dock West) = ${n(d)} ÷ ${n(r)} = ${exact(x, 3) ? n(x) : `${dig4(x)}, which is ${fx(rd(x, 3), 3)} to 3 decimal places`}. ${n(b)} + ${n(d)} = ${n(k)} canisters leak in all, so P(Dock West or leaking) = (${n(r)} + ${n(k)} − ${n(d)}) ÷ ${n(T)} = ${n(or)} ÷ ${n(T)} = ${n(por)}. For independence: P(Dock West and leaking) = ${n(d)} ÷ ${n(T)} = ${n(rd(both, 6))}, and P(Dock West) × P(leaking) = ${n(pr)} × ${n(pk)} = ${n(prod)}. ${ind ? 'They are equal, so the events are independent: enter 1.' : 'They are not equal, so the events are not independent: enter 0.'}`,
@@ -169,7 +169,7 @@ mk({
    if (!bayesOk(tp / (tp + fp)) || (sA === 40 && rA === 2 && rB === 7 && h === 90 && f === 5 && t > 0)) continue; return { sA, rA, rB, h, f }; }
   return { sA: 40, rA: 2, rB: 7, h: 90, f: 5 }; },
  build: ({ sA, rA, rB, h, f }) => { const sB = 100 - sA, cA = sA * rA, cB = sB * rB, C = cA + cB, base = C / 100, tp = C * h / 100, fp = (10000 - C) * f / 100, pos = tp + fp, x = tp / pos, ans = rd(x, 3); return {
-  prompt: `The crew live on two decks. Deck A holds ${n(sA)}% of the crew, and ${n(rA)}% of them carry a virus. Deck B holds the other ${n(sB)}%, and ${n(rB)}% of them carry it. The medical bay’s screen is positive for ${n(h)}% of carriers, and it gives a false alarm for ${n(f)}% of crew who do not carry the virus. Picture 10000 crew. Enter the percentage of all the crew who carry the virus. Then a crew member tests positive: enter P(carrier | positive) to 3 decimal places.`,
+  prompt: `The crew live on two decks. Deck A holds ${n(sA)}% of the crew, and ${n(rA)}% of them carry a virus. Deck B holds the other ${n(sB)}%, and ${n(rB)}% of them carry it. The medical bay’s screen is positive for ${n(h)}% of carriers, and it gives a false alarm for ${n(f)}% of crew who do not carry the virus. Enter the percentage of all the crew who carry the virus. Then a crew member tests positive: enter P(carrier | positive) to 3 decimal places.`,
   answer: [base, ans],
   hints: ['Out of 10000 crew, find the carriers on each deck separately (the deck’s share of the crew, then its carrier rate), and add them. That is the base rate to use.', 'With the carriers and the non-carriers known, find how many of each test positive. P(carrier | positive) is the carriers’ positives out of all the positives.'],
   solution: `Deck A has ${n(sA * 100)} of the 10000 crew, and ${n(rA)}% of them carry the virus: ${n(cA)}. Deck B has ${n(sB * 100)}, and ${n(rB)}% carry it: ${n(cB)}. In all ${n(cA)} + ${n(cB)} = ${n(C)} carriers out of 10000, which is ${n(base)}%. Of the carriers, ${n(h)}% test positive: ${n(tp)}. The other ${n(10000 - C)} crew get a false alarm ${n(f)}% of the time: ${n(fp)}. So ${n(tp)} + ${n(fp)} = ${n(pos)} test positive, and P(carrier | positive) = ${n(tp)} ÷ ${n(pos)} = ${dig4(x)}, which is ${fx(ans, 3)} to 3 decimal places.`,
@@ -342,23 +342,23 @@ mk({
 });
 
 mk({
- id: 'q15c', parent: 'q15', kind: 'applied', title: 'The spares budget',
- brief: 'Every scanner repair eats into the spares fund, and the quartermaster wants the expected cost for the budget sheet.',
- labels: ['E(X), repairs a day', 'expected cost a day', 'expected cost over the days'], tolerance: 0.005,
- gl: [['E(X)'], ['expected cost a day'], ['expected cost over the days']]
+ id: 'q15c', parent: 'q15', kind: 'applied', title: 'The spares kit',
+ brief: 'The bay starts each day with parts for two scanner repairs, and the quartermaster wants to know how many repairs to expect and how many the kit will not cover.',
+ labels: ['E(X), repairs a day', 'expected repairs beyond the kit'], tolerance: 0.005,
+ gl: [['E(X)'], ['expected repairs beyond the kit']]
 }, {
  canonical: { p: [15, 30, 30, 15, 10], c: 12, D: 20 },
  draw: R => ({ p: table(R, 5, 5, 40), c: R.pick([4, 6, 8, 12, 15, 20]), D: R.pick([10, 20, 25, 30]) }),
- build: ({ p, c, D }) => { const mu = sum(p.map((v, i) => i * v)) / 100, day = rd(mu * c, 2), tot = rd(mu * c * D, 2);
+ build: ({ p, c, D }) => { const mu = sum(p.map((v, i) => i * v)) / 100, over = sum(p.map((v, i) => Math.max(i - 2, 0) * v)) / 100;
+  /* c and D (an old price and day count) stay in the draw so saved rolls keep their numbers; they are no longer asked. */
   const list = p.map((v, i) => `P(X = ${i}) = ${P(v)}`).join(', '), terms = p.map((v, i) => n(rd(i * v / 100, 4))); return {
-  prompt: `Each scanner repair uses spare parts worth ${n(c)} credits. X is the number of repairs the medical bay needs in a day: ${list}. Enter E(X), the mean number of repairs a day. Then enter the expected cost of spares in credits for one day, and last the expected cost over the next ${n(D)} days (type it without commas).`,
-  answer: [mu, day, tot],
-  hints: ['Multiply each value of X by its probability and add the products to get E(X).', 'The expected cost is the expected number of repairs times the cost of one repair. For several days, multiply the cost for one day by the number of days.'],
-  solution: `E(X) = ${p.map((v, i) => `${n(i)} × ${P(v)}`).join(' + ')} = ${terms.join(' + ')} = ${n(mu)} repairs a day. Each repair costs ${n(c)} credits, so the expected cost for a day is ${n(mu)} × ${n(c)} = ${n(day)} credits. Over ${n(D)} days it is ${n(D)} × ${n(day)} = ${n(tot)} credits.`,
+  prompt: `X is the number of scanner repairs the medical bay needs in a day: ${list}. Enter E(X), the mean number of repairs a day. Each morning the bay’s kit holds parts for 2 repairs, and every repair beyond those 2 waits for a parts run. Enter the expected number of repairs a day that the kit does not cover.`,
+  answer: [mu, over],
+  hints: ['Multiply each value of X by its probability and add the products to get E(X).', 'On a day with X repairs, the kit misses X − 2 of them when X is more than 2, and none otherwise. Weigh those missed counts by their probabilities in the same way.'],
+  solution: `E(X) = ${p.map((v, i) => `${n(i)} × ${P(v)}`).join(' + ')} = ${terms.join(' + ')} = ${n(mu)} repairs a day. The kit misses 1 repair on a day with 3 and 2 on a day with 4, and none on other days, so the expected number it does not cover is 1 × ${P(p[3])} + 2 × ${P(p[4])} = ${n(over)} a day. That is not E(X) − 2 = ${n(rd(mu - 2, 2))}: days with fewer than 2 repairs cannot give parts back.`,
   guidance: [
    { prompt: 'Multiply each value of X by its probability and add the products. What is E(X)?', answer: [mu], explanation: `${terms.join(' + ')} = ${n(mu)} repairs a day.` },
-   { prompt: `One repair costs ${n(c)} credits. What is the expected cost of spares for one day?`, answer: [day], explanation: `${n(mu)} × ${n(c)} = ${n(day)} credits.` },
-   { prompt: `What is the expected cost of spares over ${n(D)} days?`, answer: [tot], explanation: `${n(D)} × ${n(day)} = ${n(tot)} credits.` }
+   { prompt: `The kit covers 2 repairs. On a day with 3 repairs it misses 1, with 4 it misses 2, otherwise none. What is the expected number missed, 1 × P(X = 3) + 2 × P(X = 4)?`, answer: [over], explanation: `1 × ${P(p[3])} + 2 × ${P(p[4])} = ${n(over)} repairs a day.` }
   ] }; }
 });
 
@@ -372,7 +372,7 @@ mk({
  draw: R => ({ p: table(R, 6, 3, 35), m: R.int(1, 5), D: R.pick([10, 20, 30, 40, 50]) }),
  build: ({ p, m, D }) => { const known = p.filter((_, i) => i !== m), sk = sum(known), miss = p[m] / 100, terms = p.map((v, i) => rd(i * v / 100, 4)), mu = sum(p.map((v, i) => i * v)) / 100, tot = rd(mu * D, 2);
   const list = p.map((v, i) => `P(X = ${i}) = ${i === m ? '?' : P(v)}`).join(', '); return {
-  prompt: `X is the number of oxygen cartridges the medical bay uses in a night, and X is never more than 5: ${list}. The probabilities of a distribution add up to 1. Enter the missing probability P(X = ${m}). Then enter E(X), the mean number of cartridges a night, using the missing probability too. Last, enter the number of cartridges to expect over the next ${n(D)} nights.`,
+  prompt: `X is the number of oxygen cartridges the medical bay uses in a night, and X is never more than 5: ${list}. Enter the missing probability P(X = ${m}). Then enter E(X), the mean number of cartridges a night. Last, enter the number of cartridges to expect over the next ${n(D)} nights.`,
   answer: [miss, mu, tot],
   hints: ['Take the five probabilities you know away from 1 to fill the gap. Then every value of X has its probability.', 'Multiply each value of X by its probability and add the products, including the filled-in entry. Over many nights the use averages E(X) a night, so multiply it by the number of nights.'],
   solution: `The five known probabilities add up to ${known.map(P).join(' + ')} = ${P(sk)}, so P(X = ${m}) = 1 − ${P(sk)} = ${n(miss)}. Then E(X) = ${p.map((v, i) => `${n(i)} × ${P(v)}`).join(' + ')} = ${terms.map(t => n(t)).join(' + ')} = ${n(mu)} cartridges a night. Over ${n(D)} nights expect ${n(D)} × ${n(mu)} = ${n(tot)} cartridges.`,

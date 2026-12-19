@@ -34,8 +34,8 @@ const graphNums = (n, edges) => {
 Object.assign(window.ORACLE, {
   /* q36b: p.code is the Prüfer code; masts are 1..len+2. Most links at one mast, then the number of leaves. */
   q36b: p => { const t = decode(p.code); const ds = t.d.slice(1); return [Math.max(...ds), ds.filter(x => x === 1).length]; },
-  /* q36c: cables = domes - 1, leaves, cost of the lamps (p.c credits each). */
-  q36c: p => { const t = decode(p.code); const leaves = t.d.slice(1).filter(x => x === 1).length; return [t.edges.length, leaves, leaves * p.c]; },
+  /* q36c: decode the tree; cables, leaves (degree 1) and the largest degree. */
+  q36c: p => { const t = decode(p.code); const leaves = t.d.slice(1).filter(x => x === 1).length; return [t.edges.length, leaves, Math.max(...t.d.slice(1))]; },
   /* q36d: p.v is a dome number (not an index into a list). Degree in the decoded tree, all labelled trees = codes, codes with v absent. */
   q36d: p => {
     const t = decode(p.code), n = t.n, len = n - 2;
@@ -44,7 +44,7 @@ Object.assign(window.ORACLE, {
   },
   /* q37b: p.edges lists the disturbing pairs; masts 1..8 (a mast in no pair still counts). Largest all-linked set, largest no-link set. */
   q37b: p => { const g = graphNums(8, p.edges); return [g.omega, g.alpha]; },
-  /* q37c: ring of p.N servers, p.c credits each: largest set with no two neighbours (found by search), cost, the rest. */
+  /* q37c: ring of p.N servers: largest set with no two neighbours (found by search), and the chromatic number of the ring. */
   q37c: p => {
     let best = 0;
     for (let mask = 0; mask < (1 << p.N); mask++) {
@@ -52,14 +52,15 @@ Object.assign(window.ORACLE, {
       for (let i = 0; i < p.N; i++) if (mask & (1 << i)) { size++; if (mask & (1 << ((i + 1) % p.N))) { ok = false; break; } }
       if (ok && size > best) best = size;
     }
-    return [best, best * p.c, p.N - best];
+    const ring = []; for (let i = 1; i <= p.N; i++) ring.push([i, i % p.N + 1]);
+    return [best, graphNums(p.N, ring).chi];
   },
   /* q37d: p.v servers, p.edges links: clique number, independence number, chromatic number. */
   q37d: p => { const g = graphNums(p.v, p.edges); return [g.omega, g.alpha, g.chi]; },
   /* q38b: triangles of K_N by listing triples; those containing depot p.v. */
   q38b: p => [subsets(p.N, 3), subsets(p.N, 3, s => s.includes(p.v))],
-  /* q38c: triangles and 4-cliques of K_N by listing; total cost a per triangle, b per 4-clique. */
-  q38c: p => { const t = subsets(p.N, 3), q = subsets(p.N, 4); return [t, q, t * p.a + q * p.b]; },
+  /* q38c: triangles, 4-cliques and 5-cliques of K_N by listing. */
+  q38c: p => [subsets(p.N, 3), subsets(p.N, 4), subsets(p.N, 5)],
   /* q38d: K_N minus dome p.v; p.k is the clique size asked for in the third part. Count by listing sets that avoid p.v. */
   q38d: p => {
     const left3 = subsets(p.N, 3, s => !s.includes(p.v));
@@ -96,11 +97,11 @@ Object.assign(window.ORACLE, {
     return [corners.size, sides.size, corners.size - sides.size + faces.size];
   },
   /* q40c: p.m channels one way and p.k the other: crossings m*k, stretches 2 per crossing, beds one per crossing.
-     Cost: p.s per pump, p.c per pipe, p.p per planter. */
+     Then V − E + F. */
   q40c: p => {
     let crossings = 0, stretches = 0, beds = 0;
     for (let i = 0; i < p.m; i++) for (let j = 0; j < p.k; j++) { crossings++; stretches += 2; beds++; }
-    return [stretches, beds, crossings * p.s + stretches * p.c + beds * p.p];
+    return [stretches, beds, crossings - stretches + beds];
   },
   /* q40d: a rows by b columns grid. Flat map: Euler V - E + F = 2 gives F; wrapping adds one stretch per row and per column; torus V - E + F = 0. */
   q40d: p => {

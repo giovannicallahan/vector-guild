@@ -22,11 +22,11 @@ Object.assign(window.ORACLE, {
   /* q31 */
   q31b: p => { const a = p.a % p.p; const e = (p.p - 1) / 2; const r = pw(a, e, p.p); return [e, r, r === 1 ? 1 : -1]; },
   q31c: p => { const sa = leg(p.a, p.p), sb = leg(p.b, p.p); return [sa, sb, (sa === 1 ? 4 : 7) + (sb === 1 ? 4 : 7)]; },
-  q31d: p => { const e = (p.p - 1) / 2; const r = pw(p.a % p.p, e, p.p); const s = leg(p.a, p.p); let x = 0; if (s === 1) for (let k = 1; k <= e; k++) if ((k * k) % p.p === p.a % p.p) { x = k; break; } return [r, s, x]; },
+  q31d: p => { const e = (p.p - 1) / 2; const r = pw(p.a % p.p, e, p.p); const s = leg(p.a, p.p); let x = 0; if (s === 1) for (let k = 1; k <= e; k++) if ((k * k) % p.p === p.a % p.p) { x = k; break; } return [s, x]; },
   /* q32: p, q are the two odd primes (p is the top symbol (p/q)); p1, p2 are the two markers against the ring prime q */
   q32b: p => { const top = leg(p.p, p.q), flip = leg(p.q, p.p); return [p.q % p.p, top * flip, top]; },
   q32c: p => { const s1 = leg(p.p1, p.q), s2 = leg(p.p2, p.q); return [s1, s2, (s1 === 1 ? 1 : 0) + (s2 === 1 ? 1 : 0)]; },
-  q32d: p => { const r = p.q % p.p; return [r, pw(r, (p.p - 1) / 2, p.p), leg(p.q, p.p), leg(p.p, p.q)]; },
+  q32d: p => [leg(p.q, p.p), leg(p.p, p.q)],
   /* q33: x is the area */
   q33b: p => { const L = pairs(p.x); return [L.length ? 1 : 0, L.length]; },
   q33c: p => { const L = pairs(p.x).filter(t => t[0] >= 1); if (!L.length) return [0, 0, 0, 0]; const t = L[L.length - 1]; return [L.length, t[0], t[1], 4 * (t[0] + t[1])]; },

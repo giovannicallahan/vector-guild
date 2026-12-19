@@ -195,10 +195,10 @@ Object.assign(window.ORACLE, {
     const groups = new Set(p.w.split('').map(code)).size;
     return [same, groups];
   },
-  /* cr = cost of a spare-made letter, cu = cost of fresh cable. */
   q14c: p => {
-    const cls = code(p.T), n = p.w.length, same = p.w.split('').filter(ch => code(ch) === cls).length;
-    return [same, n - same, same * p.cr + (n - same) * p.cu];
+    const cls = code(p.T), same = p.w.split('').filter(ch => code(ch) === cls).length;
+    /* Letters of the order homeomorphic to the spare, then the number of homeomorphism classes among the order's letters. */
+    return [same, new Set(p.w.split('').map(code)).size];
   },
   /* e end points, br the strokes at each branch point, h holes. */
   q14d: p => {

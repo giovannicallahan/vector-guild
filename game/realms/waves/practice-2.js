@@ -175,7 +175,7 @@ mk({
  canonical: { m: 2.5, k: 340, v: 15 },
  draw: R => retry(() => ({ m: R.int(1, 20) / 2, k: 10 * R.int(2, 80), v: 5 * R.int(2, 24) }), OK07d, { m: 2.5, k: 340, v: 15 }),
  build: ({ m, k, v }) => { const w = Math.sqrt(k / m), f = w / TAU, lam = v / f; return {
-  prompt: `A shaker at the foot of a mast cable is ${anN(m)} kg mass on a spring with k = ${n(k)} N/m, bolted to the cable so that the cable follows the mass as it swings. The mass swings at its natural angular frequency ω = √(k/m) in rad/s, which is a frequency f = ω ÷ 2π in hertz. Every wave on the cable travels at ${n(v)} m/s. Enter the frequency of the waves the shaker sends up, in hertz to 3 decimal places. Then enter their wavelength in metres to 3 decimal places, working from the unrounded frequency.`,
+  prompt: `A shaker at the foot of a mast cable is ${anN(m)} kg mass on a spring with k = ${n(k)} N/m, bolted to the cable so that the cable follows the mass as it swings. The mass swings at its own natural frequency. Every wave on the cable travels at ${n(v)} m/s. Enter the frequency of the waves the shaker sends up, in hertz to 3 decimal places. Then enter their wavelength in metres to 3 decimal places, working from the unrounded frequency.`,
   answer: [rd(f, 3), rd(lam, 3)],
   hints: ['Find ω = √(k/m) in radians per second first, then divide by 2π to turn it into hertz.', 'The cable carries every wave at the same speed, so the wavelength is the speed divided by the frequency: λ = v ÷ f.'],
   solution: `ω = √(${n(k)} ÷ ${n(m)}) ${eq(w, 3)} ${fx(w, 3)} rad/s, so f = ω ÷ 2π ${eq(f, 3)} ${fx(f, 3)} Hz. Then λ = v ÷ f = ${n(v)} ÷ ${fy(f, 4)} ${eq(lam, 3)} ${fx(lam, 3)} m.`,
@@ -241,14 +241,14 @@ const OK08d = p => { const { k, w, ang, vm, y } = wave08d(p), y2 = p.A * Math.si
 mk({
  id: 'q08d', parent: 'q08', kind: 'challenge', uses: 'q03', title: 'How fast a cable point moves',
  brief: 'A cable that carries a wave also shakes each of its own points, and Mira must know how fast a point moves at its quickest.',
- labels: ['angular frequency (rad/s)', 'greatest sideways speed (mm/s)', 'displacement (mm)'], tolerance: 0.0005,
+ labels: ['greatest sideways speed (mm/s)', 'displacement (mm)'], tolerance: 0.0005,
  gl: [['angular frequency (rad/s)'], ['greatest sideways speed (mm/s)'], ['displacement (mm)']]
 }, {
  canonical: { A: 6, lam: 2.4, v: 10, x: 0.7, t: 0.2 },
  draw: R => retry(() => ({ A: R.int(2, 15), lam: R.int(5, 40) / 10, v: R.int(4, 30), x: R.int(1, 30) / 10, t: R.int(1, 20) / 10 }), OK08d, { A: 6, lam: 2.4, v: 10, x: 0.7, t: 0.2 }),
  build: p => { const { A, lam, v, x, t } = p, { k, w, ang, vm, y } = wave08d(p); return {
-  prompt: `A wave runs up a cable in the +x direction with y(x, t) = A sin(kx − ωt), where k = 2π/λ and ω = 2πf, x is in metres, t in seconds and y in millimetres. The amplitude is A = ${n(A)} mm, the wavelength is ${n(lam)} m and the wave travels at ${n(v)} m/s. First find the frequency from the speed, using v = fλ, and enter the angular frequency ω in rad/s to 3 decimal places. Each point of the cable moves up and down as a sine in time with amplitude A, so, as for any simple harmonic motion with amplitude A and angular frequency ω, its greatest speed is Aω: enter that greatest sideways speed in mm/s to 2 decimal places. Then enter the displacement y of the point x = ${n(x)} m at t = ${n(t)} s, in mm to 2 decimal places.`,
-  answer: [rd(w, 3), rd(vm, 2), rd(y, 2)],
+  prompt: `A wave runs up a cable in the +x direction with y(x, t) = A sin(kx − ωt), where k = 2π/λ and ω = 2πf, x is in metres, t in seconds and y in millimetres. The amplitude is A = ${n(A)} mm, the wavelength is ${n(lam)} m and the wave travels at ${n(v)} m/s. Enter the greatest sideways speed of any point of the cable, in mm/s to 2 decimal places. Then enter the displacement y of the point x = ${n(x)} m at t = ${n(t)} s, in mm to 2 decimal places.`,
+  answer: [rd(vm, 2), rd(y, 2)],
   hints: ['The frequency is f = v ÷ λ, and ω = 2πf. Use ω unrounded in the next steps.', 'The greatest sideways speed of a point is Aω, with A in millimetres so the speed is in mm/s. For y use k = 2π/λ, then take the sine of kx − ωt in radian mode.'],
   solution: `f = v ÷ λ = ${n(v)} ÷ ${n(lam)} Hz, so ω = 2πf = 2π × ${n(v)} ÷ ${n(lam)} ${eq(w, 3)} ${fx(w, 3)} rad/s. The greatest sideways speed is Aω = ${n(A)} × ${fy(w, 4)} ≈ ${fx(vm, 2)} mm/s. With k = 2π ÷ ${n(lam)} ≈ ${fy(k, 4)} rad/m, kx − ωt ≈ ${fy(k, 4)} × ${n(x)} − ${fy(w, 4)} × ${n(t)} ≈ ${fy(ang, 4)} rad, and y = ${n(A)} sin(${fy(ang, 4)}) ≈ ${fx(y, 2)} mm.`,
   guidance: [

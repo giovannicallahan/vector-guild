@@ -208,7 +208,10 @@ test('status: locked under three solves, ready, in progress, done, and the next 
   assert.deepEqual(plain(going.next), { days: 7, dust: 40, left: 2 });
   assert.equal(L.status({ day: DAY0 - 1, streak: 5, best: 9, paid: [3], at: { day: DAY0 - 1, n: 2 } }, DAY0, 12).progress, 0, 'yesterday\'s unfinished review does not count today');
   const done = L.status({ day: DAY0, streak: 30, best: 30, paid: [3, 7, 14, 30] }, DAY0, 1);
-  assert.equal(done.state, 'done', 'done wins over locked'); assert.equal(done.next, null);
+  assert.equal(done.state, 'done', 'done wins over locked');
+  /* 4.4: after the 30-day milestone the streak pays 150 every further 30 days (collection/core.js). */
+  assert.deepEqual(plain(done.next), { days: 60, dust: 150, left: 30, repeat: true });
+  assert.deepEqual(plain(L.status({ day: DAY0, streak: 61, best: 61, paid: [3, 7, 14, 30, 60] }, DAY0, 1).next), { days: 90, dust: 150, left: 29, repeat: true });
 });
 
 test('old saves load unchanged, and export and import carry the daily state without a second payment', () => {
@@ -255,6 +258,42 @@ test('typed numbers are read as in a review drill', () => {
   assert.ok(body(app).includes("/^([-+]?)(?:(\\d+))?(\\d+)?\\/?(\\d+)$/") && body(SRC.daily).includes("/^([-+]?)(?:(\\d+))?(\\d+)?\\/?(\\d+)$/"), 'the fraction pattern is the one app.js uses');
 });
 
+test('the line under the answer box never contradicts the problem (whole numbers, numerators, choices)', () => {
+  const { L } = page();
+  const yes = 'Decimals or fractions are accepted, for example 1.5 or 7/6.';
+  assert.equal(L.numberHint({ prompt: 'How many litres are left?', note: '' }), yes);
+  assert.equal(L.numberHint({ prompt: 'Predict x.', note: 'Type the exact whole number.' }), '');
+  assert.equal(L.numberHint({ prompt: 'Write it in lowest terms.', label: 'Denominator in lowest terms' }), '');
+  assert.equal(L.numberHint({ prompt: 'Enter the number of the choice that fills the gap.' }), '');
+  assert.equal(L.numberHint({ prompt: 'Enter 1 if the series converges, or 0 if not.' }), '');
+  assert.equal(L.numberHint(null), yes);
+  assert.ok(!/'Decimals or fractions are accepted, for example 1\.5 or 7\/6\.'\)\);/.test(read('run.js')), 'the quick run uses the same rule');
+});
+
+test('home page memory: after a review or run, the hidden realm frames are let go; a frame still loading is kept', () => {
+  const removed = [];
+  const node = tag => {
+    const n = { tagName: tag.toUpperCase(), children: [], parentNode: null, setAttribute() {}, classList: { add() {} },
+      appendChild(c) { c.parentNode = n; n.children.push(c); return c; },
+      removeChild(c) { removed.push(c); c.parentNode = null; n.children = n.children.filter(x => x !== c); return c; } };
+    if (tag === 'iframe') n.contentWindow = { document: { open() {}, write() {}, close() {} }, Variants: { make() {}, check() {}, has: () => true }, QUESTS: [] };
+    return n;
+  };
+  let busy = false;
+  const body = node('body'), document = { createElement: node, body, documentElement: body, addEventListener() {} };
+  const window = { document, setTimeout() {}, addEventListener() {}, VGRun: { busy: () => busy } };
+  vm.runInNewContext(SRC.daily, { window, document, setTimeout() {}, Math, JSON, Date });
+  const D = window.VGDaily; let lib = null;
+  D.lib('calc1', l => { lib = l; }); D.lib('found', () => {});
+  assert.equal(body.children.length, 2, 'one hidden frame per realm');
+  D._frame('calc1'); assert.equal(typeof lib.make, 'function');
+  busy = true; assert.equal(D.release(), 0, 'nothing is let go while a run is loading or played'); assert.equal(body.children.length, 2);
+  busy = false; assert.equal(D.release(), 1); assert.equal(body.children.length, 1, 'the frame still loading stays'); assert.equal(removed.length, 1);
+  let again = null; D.lib('calc1', l => { again = l; }); assert.equal(again, null, 'a released realm loads again on the next review');
+  assert.equal(body.children.length, 2);
+  assert.match(read('shell/home.js'), /root\.VGDaily\.release\(\)/, 'the Practice card releases them when it goes back to rest');
+});
+
 test('the pool: one entry per solved concept with a problem model; practice missions count for their concept', () => {
   const { L } = page();
   const quests = { q01: { id: 'q01', title: 'Place value', topic: 'Place value' }, q02: { id: 'q02', title: 'Adding', topic: 'Addition' }, q02b: { id: 'q02b', parent: 'q02', title: 'Adding again' }, q03: { id: 'q03', title: 'No model' } };
@@ -292,6 +331,8 @@ test('the draw: three different concepts, weighted to the least recently practis
 test('the reward line names what was paid', () => {
   const { L } = page();
   assert.equal(L.rewardLine([{ type: 'daily', dust: 15 }]), '+15 stardust · daily review done');
+  assert.equal(L.rewardLine([{ type: 'daily', dust: 5, correct: 1 }]), '+5 stardust · daily review: 1 right');
+  assert.equal(L.payFor(0), 0); assert.equal(L.payFor(2), 10); assert.equal(L.payFor(3), 15);
   assert.equal(L.rewardLine([{ type: 'daily', dust: 15 }, { type: 'streak', days: 7, dust: 40 }]), '+55 stardust · daily review done, 7-day streak');
   assert.equal(L.rewardLine([]), ''); assert.equal(L.rewardLine(null), '');
 });
@@ -331,7 +372,7 @@ test('the pack is wired in: daily.js and daily.css on the home page and on every
   assert.equal(scripts.filter(f => f === 'daily.js').length, 1); assert.equal((index.match(/href="daily\.css"/g) || []).length, 1);
   assert.ok(scripts.indexOf('daily.js') > scripts.indexOf('collection/ui.js') && scripts.indexOf('daily.js') < scripts.indexOf('shell/home.js'), 'home page: after the collection, before home.js');
   const home = read('shell/home.js');
-  assert.match(home, /root\.VGDaily\.mount\(S\.daily,\{scope:'home',heading:'h2'\}\)/); assert.match(home, /root\.VGDaily\.refresh\(\)/);
+  assert.match(home, /root\.VGDaily\.mount\(S\.daily,\{scope:'home',heading:'h2',embedded:true,/); assert.match(home, /root\.VGDaily\.refresh\(\)/);
   assert.ok(!/\bfetch\(|\bimport\s|type="module"|\bexport\s/.test(SRC.daily), 'a classic script: no modules, no network');
   assert.ok(!/localStorage|sessionStorage/.test(SRC.daily), 'all state goes through VGSave');
 });
@@ -345,12 +386,12 @@ test('the card: locked until three missions are solved in this realm', () => {
   assert.equal(byClass(p.host, 'vgd-title')[0].tagName, 'H3');
 });
 
-test('the card: three problems answered in place, 15 stardust once, then done for the day', () => {
+test('the card: three problems answered in place, 5 stardust per right answer once, then done for the day', () => {
   const storage = foundSave(ids(6));
   let nowIs = at(2026, 11, 21, 9);
   const p = realmPage(storage, () => nowIs);
   p.D.mount(p.host, { scope: 'realm', heading: 'h3' });
-  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /Finish all three for 15 stardust\./); assert.doesNotMatch(p.host.textContent, /streak: /, 'no streak is shown before the first review');
+  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /5 stardust for each right answer: 15 for all three\./); assert.doesNotMatch(p.host.textContent, /streak: /, 'no streak is shown before the first review');
   p.C.settle();   /* as app.js does on load: pays the six solves and their achievements, so only the review is counted below */
   const dustBefore = p.C.dust();
   /* Each problem is the realm's own review-drill model: read the wanted value by making the same variant check. */
@@ -372,7 +413,7 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   assert.match(a.feedback.textContent, /^Correct\. /); assert.equal(a.feedback.attrs['data-ok'], 'yes');
   assert.equal(p.C.dust(), dustBefore, 'nothing is paid before all three are done');
   byClass(p.host, 'vgd-btn').find(b => b.textContent === 'Next problem').click();
-  assert.deepEqual(plain(p.S.meta().daily.at), { day: DAY0, n: 1 }, 'progress is kept for a reload');
+  assert.deepEqual(plain(p.S.meta().daily.at), { day: DAY0, n: 1, right: 1 }, 'progress and right answers are kept for a reload');
   /* A reload in the middle: the card offers to continue, from problem 2. */
   const again = realmPage(storage, () => nowIs); again.D.mount(again.host, { scope: 'realm' });
   assert.equal(byClass(again.host, 'vgd-btn')[0].textContent, 'Continue: 1 of 3 done');
@@ -388,8 +429,9 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   a = answer(); a.input.value = String(made[4].target); a.check.click();
   byClass(p.host, 'vgd-btn').find(b => b.textContent === 'Finish').click();
   assert.equal(new Set([made[0].id, made[2].id, made[4].id]).size, 3, 'three different concepts');
-  assert.equal(p.C.dust(), dustBefore + 15); assert.deepEqual(p.toasts, ['+15 stardust · daily review done']);
-  assert.match(p.host.textContent, /All three done\. \+15 stardust\./); assert.match(p.host.textContent, /Review streak: 1\./);
+  /* Two of three right (problem 2 was missed twice): 4.4 pays 5 per right answer, 10, not 15 for finishing. */
+  assert.equal(p.C.dust(), dustBefore + 10); assert.deepEqual(p.toasts, ['+10 stardust · daily review: 2 right']);
+  assert.match(p.host.textContent, /All three done: 2 of 3 right\. \+10 stardust\./); assert.match(p.host.textContent, /Review streak: 1\./);
   const daily = plain(p.S.meta().daily);
   assert.equal(daily.day, DAY0); assert.equal(daily.streak, 1); assert.equal('at' in daily, false);
   assert.deepEqual(Object.keys(daily.seen).sort(), ['found:' + made[0].id, 'found:' + made[4].id].sort(), 'the missed concept is not marked as practised');
@@ -399,7 +441,7 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   nowIs = at(2026, 11, 21, 23, 50); p.D.refresh();
   assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'done'); assert.equal(byClass(p.host, 'vgd-btn').length, 0); assert.match(p.host.textContent, /Done for today\./);
   again.D.refresh(); assert.equal(byClass(again.host, 'vgd')[0].attrs['data-state'], 'done');
-  assert.equal(p.C.dust(), dustBefore + 15);
+  assert.equal(p.C.dust(), dustBefore + 10);
   /* The next morning there is a new review, and the streak is still alive. */
   nowIs = at(2026, 11, 22, 7); p.D.refresh();
   assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'ready'); assert.match(p.host.textContent, /Review streak: 1/); assert.equal(byClass(p.host, 'vgd-btn')[0].textContent, 'Start today’s review');
@@ -420,7 +462,33 @@ test('the card: three problems answered in place, 15 stardust once, then done fo
   assert.match(home.host.textContent, /Days played this week: 2 of 7$|Days played this week: 2 of 7[^.]/);
   /* The clock set back before the last review: no review, no payment. */
   nowIs = at(2026, 11, 19, 7); p.D.refresh();
-  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'clock'); assert.equal(byClass(p.host, 'vgd-btn').length, 0); assert.equal(p.C.dust(), dustBefore + 15);
+  assert.equal(byClass(p.host, 'vgd')[0].attrs['data-state'], 'clock'); assert.equal(byClass(p.host, 'vgd-btn').length, 0); assert.equal(p.C.dust(), dustBefore + 10);
+});
+
+test('honest rewards and the Practice card (4.4): none right pays nothing but keeps the streak; embedded, the card draws only the review', () => {
+  const storage = foundSave(ids(6));
+  const p = realmPage(storage, () => at(2026, 11, 21, 9));
+  let idle = 0;
+  p.D.mount(p.host, { scope: 'home', heading: 'h2', embedded: true, onIdle: () => { idle++; } });
+  assert.equal(p.host.hidden, true, 'at rest it draws nothing: the Practice card speaks for it'); assert.equal(idle, 1);
+  const st = p.D.state(); assert.equal(st.status.state, 'ready'); assert.equal(st.per, 5); assert.equal(st.problems, 3); assert.equal(st.busy, false);
+  p.C.settle(); const dust0 = p.C.dust();
+  const made = []; const realMake = p.V.make; p.V.make = id => { const v = realMake(id); made.push(v); return v; };
+  p.D.start();
+  assert.equal(p.host.hidden, false); assert.match(p.host.textContent, /Problem 1 of 3/); assert.equal(p.D.busy(), true);
+  /* Three problems, each missed twice. */
+  for (let i = 0; i < 3; i++) {
+    for (let k = 0; k < 2; k++) {
+      byClass(p.host, 'vgd-input')[0].value = String(made[made.length - 1].target + 1000); byClass(p.host, 'vgd-btn')[0].click();
+      const again = byClass(p.host, 'vgd-btn').find(b => b.textContent === 'Try new numbers'); if (again) again.click();
+    }
+    byClass(p.host, 'vgd-btn').find(b => b.textContent === (i === 2 ? 'Finish' : 'Next problem')).click();
+  }
+  assert.equal(p.C.dust(), dust0, 'no right answers, no stardust'); assert.equal(p.S.meta().daily.streak, 1, 'the finished review still counts for the streak');
+  assert.match(p.host.textContent, /All three done: 0 of 3 right\. No stardust this time, but your streak counts\./);
+  assert.equal(idle, 1, 'the finished screen stays until Done');
+  byClass(p.host, 'vgd-btn').find(b => b.textContent === 'Done').click();
+  assert.equal(idle, 2); assert.equal(p.host.hidden, true); assert.equal(p.D.state().status.state, 'done');
 });
 
 test('the card: a review finished in another tab first is not paid again here', () => {
@@ -434,7 +502,7 @@ test('the card: a review finished in another tab first is not paid again here', 
     byClass(p.host, 'vgd-input')[0].value = String(made[made.length - 1].target); byClass(p.host, 'vgd-btn')[0].click();
     byClass(p.host, 'vgd-btn').find(b => /Next problem|Finish/.test(b.textContent)).click();
   }
-  assert.equal(p.C.dust(), dust); assert.deepEqual(p.toasts, []); assert.match(p.host.textContent, /Today’s stardust was already paid/);
+  assert.equal(p.C.dust(), dust); assert.deepEqual(p.toasts, []); assert.match(p.host.textContent, /Today’s review was already counted/);
 });
 
 test('the card: the reward is shown only once the save holds it, and a second press on Finish does nothing', () => {
@@ -453,7 +521,7 @@ test('the card: the reward is shown only once the save holds it, and a second pr
   assert.equal(queue.length, 1, 'one request for the save, however often Finish is pressed');
   assert.equal(p.C.dust(), dust); assert.deepEqual(p.toasts, []); assert.ok(!/All three done/.test(p.host.textContent), 'nothing is claimed while the save is not written');
   queue[0]();
-  assert.equal(p.C.dust(), dust + 15); assert.deepEqual(p.toasts, ['+15 stardust · daily review done']); assert.match(p.host.textContent, /All three done\. \+15 stardust\./);
+  assert.equal(p.C.dust(), dust + 15); assert.deepEqual(p.toasts, ['+15 stardust · daily review: 3 right']); assert.match(p.host.textContent, /All three done: 3 of 3 right\. \+15 stardust\./);
   queue[0](); assert.equal(p.C.dust(), dust + 15); assert.equal(p.toasts.length, 1);
 });
 
@@ -480,7 +548,10 @@ test('daily.css: readable text, large controls, no one-sided accent border, redu
   for (const sel of ['.vgd-btn', '.vgd-input']) { const rule = css.match(new RegExp(sel.replace('.', '\\.') + '\\{([^}]*)\\}')); assert.ok(rule, sel); assert.ok(Number(rule[1].match(/min-height:(\d+)px/)[1]) >= 44, sel + ' is at least 44px tall'); }
   assert.ok(!/border-(left|right|top|bottom)(-width)?:/.test(css), 'no one-sided borders'); assert.ok(!/background-clip:text|text-fill-color/.test(css), 'no gradient text');
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\.vgd-btn:active\{transform:none\}\}/);
-  assert.ok(!/animation|transition/.test(css), 'nothing moves by itself');
+  /* One staged moment only (4.4): a quick run's new best time; under reduced motion it is still. Nothing else moves. */
+  const staged = css.replace(/@keyframes vgr-[a-z]+\{(?:[^{}]*\{[^}]*\})*[^{}]*\}/g, '').replace(/\.vgr-best\.is-new[^{]*\{[^}]*\}/g, '').replace(/@media\(prefers-reduced-motion:reduce\)\{\.vgr-best[^@]*?\}\}/, '');
+  assert.ok(!/animation|transition/.test(staged), 'nothing moves by itself');
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\.vgr-best\.is-new \.vgr-best-time,\.vgr-best\.is-new:before\{animation:none\}/);
   assert.ok(!/width:\d{3,}px/.test(css.replace(/max-width:\d+px/g, '')), 'no fixed width that could overflow a 375px screen');
 });
 

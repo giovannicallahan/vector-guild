@@ -16,6 +16,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const { ids: packIds, written } = require('./pack-list.js'), PACK_IDS = packIds();
+/* `--realm <id>` (repeatable, or a comma list) plays only those packs. All 19 in one process take about 3 minutes, so CI
+   runs one pack per job (.github/workflows/checks.yml); with no --realm every pack is played, as before. */
+const ONLY = process.argv.slice(2).flatMap((a, i, all) => (all[i - 1] === '--realm' ? a.split(',').filter(Boolean) : []));
+for (const id of ONLY) assert.ok(PACK_IDS.includes(id), 'unknown realm: ' + id);
+const RUN_IDS = ONLY.length ? PACK_IDS.filter(id => ONLY.includes(id)) : PACK_IDS;
 const KEY = 'vector-guild-save-v2';
 const FIGURES = [
   { id: 'fx-look', name: 'Fixture look', rarity: 'common', field: 'Fixture', perk: 'secondlook' },
@@ -46,7 +51,8 @@ function suite(realm) {
   /* One page load with a stand-in interface that records every toast and chip refresh. */
   function page(storage, { achievements = [], ui = true } = {}) {
     const seen = { toasts: [], chips: 0, opened: 0 };
-    const VGCollectionUI = { toast: events => seen.toasts.push(plain(events)), chip: () => { seen.chips++; }, open: () => { seen.opened++; } };
+    /* 4.4: a mission's pay is shown on its win card, not in a toast; app.js reports it to the interface through shown(). */
+    const VGCollectionUI = { toast: events => seen.toasts.push(plain(events)), shown: events => seen.toasts.push(plain(events)), chip: () => { seen.chips++; }, open: () => { seen.opened++; } };
     const p = H.boot(storage, { VG_FIGURES: FIGURES, VG_ACHIEVEMENTS: achievements, ...(ui ? { VGCollectionUI } : {}) });
     p.seen = seen; p.events = () => seen.toasts.flat(); p.clear = () => { seen.toasts.length = 0; };
     return p;
@@ -68,7 +74,7 @@ function suite(realm) {
     assert.deepEqual(plain(p.events()), [{ type: 'solve', realm: sid, qid: first.id, dust: 10 }, { type: 'star', realm: sid, qid: first.id, dust: 5 }]);
     assert.equal(p.seen.toasts.length, 1, 'one toast for the solve');
     assert.equal(p.collection.dust(), 15); assert.equal(p.collection.earned(), 15);
-    assert.match(p.el('.feedback')._html, /\+1 skill point · \+15 stardust</, 'the pay-off names the stardust');
+    assert.match(p.el('.feedback')._html, /<li class="win-chip chip-dust"><span aria-hidden="true">✧<\/span> \+15 stardust<\/li>/, 'the win card names the stardust');
     assert.equal(p.qa.getState().xp, first.xp, 'XP is the mission\'s XP'); assert.equal(p.qa.getState().points, 1);
     assert.deepEqual(plain(stored(p).meta.paid), { [sid]: { solved: [first.id], clean: [first.id], chapters: [] } });
     const chipsAfterSolve = p.seen.chips; p.clear();
@@ -156,7 +162,7 @@ function suite(realm) {
     p.qa.mission(p0.id); assert.match(right(p), /Mission complete/);
     assert.deepEqual(plain(p.events()), [{ type: 'solve', realm: sid, qid: p0.id, dust: 10 }, { type: 'star', realm: sid, qid: p0.id, dust: 5 }]);
     assert.equal(p.qa.getState().xp, xpOf(upTo) + H.byId[p0.parent].xp, 'a practice mission gives the XP of its concept\'s tier');
-    assert.match(p.el('.feedback')._html, /PRACTICE COMPLETE.*\+1 skill point · \+15 stardust</);
+    assert.match(p.el('.feedback')._html, /Practice complete.*\+15 stardust</);
     /* Chapter one: every learn mission but the last, and no practice at all. The last learn solve finishes the chapter. */
     const last = chapterOne[chapterOne.length - 1], q = page(save({ solved: chapterOne.slice(0, -1), tools: [] })); q.clear();
     open(q, last); right(q);
@@ -192,7 +198,20 @@ function suite(realm) {
     }
   });
 
-  test('a bought landmark is settled and costs only its skill points', () => {
+  /* 4.4 (design-4): outside linear algebra a finished chapter's landmark builds itself and costs nothing. A save from
+     before 4.4 with a finished chapter shows it at once; a load writes nothing, so the landmark is stored (and the Builder
+     achievement paid) with the next solve. */
+  if (!REALM.features.workshop) test('a finished chapter builds its landmark by itself; the achievement is paid with the next save, once', () => {
+    const storage = save({ solved: chapterOne, tools: [] }), before = storage.get(KEY), p = page(storage, { achievements: real });
+    assert.deepEqual(plain(p.qa.getState().landmarks), [0]); assert.equal(p.qa.getState().points, chapterOne.length, 'no points spent');
+    assert.equal(storage.get(KEY).includes('"landmarks"'), before.includes('"landmarks"'), 'loading writes nothing');
+    p.clear(); open(p, second.id); right(p);
+    assert.deepEqual(stored(p).realms[sid].landmarks, [0], 'stored with the next solve');
+    assert.ok(p.events().concat(p.seen.shown || []).some(e => e && e.id === 'landmark-1') || stored(p).meta.ach.includes('landmark-1'), 'the landmark achievement is paid');
+    const again = page(p.storage, { achievements: real });
+    assert.ok(!again.events().some(e => e.id === 'landmark-1'), 'and only once');
+  });
+  if (REALM.features.workshop) test('a bought landmark is settled and costs only its skill points', () => {
     const p = page(save({ solved: chapterOne, tools: [] }), { achievements: real }), button = { dataset: { landmark: '0' } };
     assert.ok(chapterOne.length >= REALM.landmarkCost, 'chapter one pays for its landmark');
     p.clear(); p.el('#content').querySelectorAll = sel => sel === '.build-landmark' ? [button] : [];
@@ -266,7 +285,9 @@ function suite(realm) {
       open(p, first.id); right(p);                       // first try
       open(p, second.id); p.el('#hint-btn').onclick(); right(p); // with a hint
       const s = p.qa.getState();
-      return plain({ solved: s.solved, xp: s.xp, points: s.points, clean: s.clean, slice: stored(p).realms[sid] });
+      /* A first solve schedules its first review at the time of the solve (4.4, Codex 4): the step is compared, not the clock. */
+      const slice = stored(p).realms[sid]; for (const r of Object.values(slice.reviews || {})) delete r.last;
+      return plain({ solved: s.solved, xp: s.xp, points: s.points, clean: s.clean, slice });
     }
     const bare = play({ bare: true, storage: save(null) });
     assert.equal(bare.xp, first.xp + second.xp); assert.deepEqual(bare.clean, [first.id]);
@@ -303,7 +324,7 @@ function suite(realm) {
 /* Every pack in game/realms/packs.js (qa/pack-list.js). A pack whose learn missions are not all written yet is left
    for later with a NOTE: these suites need whole chapters. */
 const covered = [], waiting = [];
-for (const realm of PACK_IDS) { if (suite(realm)) covered.push(realm); else waiting.push(realm); }
+for (const realm of RUN_IDS) { if (suite(realm)) covered.push(realm); else waiting.push(realm); }
 
 /* Wiring that only the files can show. */
 const app = fs.readFileSync(path.resolve(__dirname, '../game/app.js'), 'utf8');
@@ -315,7 +336,8 @@ assert.equal((app.match(/state\.xp\s*[-+]?=/g) || []).length, 1, 'XP is changed 
 assert.match(app, /state\.xp\+=Number\(q\.xp\)\|\|0;/);
 /* Perks are asked for in one place only: the settle that follows a first solve. Load, import, reset and a landmark are plain. */
 assert.equal((app.match(/settleDust\(true\)/g) || []).length, 1, 'one settle with perks');
-assert.match(app, /function award\(\)\{[^\n]*?state\.solved\.push\(q\.id\);[^\n]*?save\(\);const stardust=dustIn\(settleDust\(true\)\);/, 'and it is the one in award(), after the save');
+/* 4.4: award() keeps the save first, then settles; the pay goes on the win card, so the interface hears it through shown(). */
+assert.match(app, /function award\(\)\{[^\n]*?state\.solved\.push\(q\.id\);[\s\S]{0,600}?\bsave\(\);[\s\S]{0,300}?let events=\[\];quietPay=true;try\{events=settleDust\(true\)\}finally\{quietPay=false\}const stardust=dustIn\(events\)/, 'and it is the one in award(), after the save');
 assert.match(app, /settle\(undefined,\{perks:perks===true,played:played===true\}\)/, 'settleDust passes the perk switch, and the played switch, to the core');
 assert.match(app, /save\(\);const stardust=dustIn\(settleDust\(false,true\)\);/, 'a passed chapter check settles at base rates and marks today played');
 assert.equal((app.match(/settleDust\(\)/g) || []).length, 5, 'load, import (two ways out), reset and landmark settle without perks');
@@ -324,7 +346,7 @@ assert.match(app, /dialog\.close\(\);settleDust\(\)\}\}catch\(err\)/, 'import: c
 assert.match(app, /store\.reset\(realmId\);state=fresh\(\);save\(\);render\(\);dialog\.close\(\);settleDust\(\)/, 'reset: close, then settle');
 assert.doesNotMatch(app, /settleDust\(\);dialog\.close\(\)/, 'never settle just before closing the dialog');
 /* The chip carries a visible word on wide screens and a spoken name. */
-assert.match(app, /collUI\(\)\.chip\(el,\{label:'Stardust',name:'Collection'\}\)/, 'the realm chip is labelled');
+assert.match(app, /collUI\(\)\.chip\(el,\{label:'Collection',name:'Collection'\}\)/, 'the realm chip is labelled Collection, as on the home page (visual-2)');
 const css = fs.readFileSync(path.resolve(__dirname, '../game/update.css'), 'utf8');
 assert.match(css, /\.collection-chip\{[^}]*min-height:44px;min-width:44px/, 'the chip is a 44 px target');
 assert.match(css, /\.collection-chip\[hidden\]\{display:none\}/, 'and stays hidden until it is drawn');

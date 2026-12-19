@@ -27,14 +27,14 @@ Object.assign(window.ORACLE, {
   const a = t => p.A * t, vArea = t => simpson(a, 0, t, 20);
   const C1 = p.V1 - vArea(p.t1), v = t => C1 + vArea(t);
   const C2 = p.S2 - simpson(v, 0, p.t2, 20);
-  return [tidy(C1), tidy(C2), tidy(C2 + simpson(v, 0, p.T, 20))];
+  return [tidy(v(p.T)), tidy(C2 + simpson(v, 0, p.T, 20))];
  },
  /* Rectangles of width w from 0 to k w: sample the rate at every endpoint and add up the left and the right heights. */
  q37b: p => { const n = p.k, h = []; for (let i = 0; i <= n; i++) { const t = i * p.w; h.push(p.c - p.a * t * t); } const [L, R] = sums(h, p.w); return [p.w, L, R]; },
  /* Heights are the five readings; four rectangles of width w; the log takes the mean of the two estimates. */
  q37c: p => { const [L, R] = sums([p.h0, p.h1, p.h2, p.h3, p.h4], p.w); return [L, R, (L + R) / 2]; },
  /* Strips half an hour wide from s to s + k/2; sample at every half hour; the gap is the right sum minus the left sum. */
- q37d: p => { const w = 0.5, h = []; for (let i = 0; i <= p.k; i++) { const t = p.s + i * w; h.push(p.a * t * t + p.b * t + p.c); } const [L, R] = sums(h, w); return [w, L, R, R - L]; },
+ q37d: p => { const w = 0.5, h = []; for (let i = 0; i <= p.k; i++) { const t = p.s + i * w; h.push(p.a * t * t + p.b * t + p.c); } const [L, R] = sums(h, w); return [L, R, R - L]; },
  /* Area of the part below the axis and of the part above it over [0, T], by thin strips; integral = above - below. */
  q38b: p => { const r = t => p.b * t - p.B, below = fine(t => Math.max(-r(t), 0), 0, p.T), above = fine(t => Math.max(r(t), 0), 0, p.T); return [tidy(below), tidy(above), tidy(above - below)]; },
  /* The meter counts |r|; the tank gains the signed integral. */
@@ -44,14 +44,14 @@ Object.assign(window.ORACLE, {
   const r = t => p.B - p.b * t; let lo = p.p, hi = p.q;
   for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (r(m) > 0) lo = m; else hi = m; }
   const up = fine(t => Math.max(r(t), 0), p.p, p.q), down = fine(t => Math.max(-r(t), 0), p.p, p.q);
-  return [tidy((lo + hi) / 2), tidy(up), tidy(down), tidy(up - down)];
+  return [tidy(up), tidy(down), tidy(up - down)];
  },
  /* F has no constant term, so F(x) is the area under e from 0 to x; the loss is the area from p to q. */
  q39b: p => { const e = t => p.B * t + p.c; return [tidy(simpson(e, 0, p.p)), tidy(simpson(e, 0, p.q)), tidy(simpson(e, p.p, p.q))]; },
  /* Water added = area under r from p to q; room left = room - added. */
  q39c: p => { const added = simpson(t => p.A * t * t + p.c, p.p, p.q); return [tidy(added), tidy(p.room - added)]; },
  /* Area under k/t by Simpson on a fine grid (the curve is smooth on [p, q], p >= 1); whole = constant part + log part. */
- q39d: p => { const logPart = simpson(t => p.k / t, p.p, p.q, 20000), whole = p.c * (p.q - p.p) + logPart; return [r2(logPart), r2(whole)]; },
+ q39d: p => { const logPart = simpson(t => p.k / t, p.p, p.q, 20000), whole = p.c * (p.q - p.p) + logPart; return [r2(whole)]; },
  /* Scan the volume V(t) = V0 + area so far for its lowest point on [0, T]; net change and final volume from the area. */
  q40b: p => {
   const r = t => p.A * t * t - p.c, step = 0.001, N = Math.round(p.T / step);
@@ -60,12 +60,13 @@ Object.assign(window.ORACLE, {
   const net = simpson(r, 0, p.T, 400);
   return [tidy(bestT), tidy(net), tidy(p.V0 + net)];
  },
- /* Scan the volume for its highest point (the rate is negative for good after it turns); room = spill level - peak. */
+ /* Scan the volume for its highest point (the rate is negative for good after it turns); then integrate on to the end
+    of the window, two hours after the rate reaches zero. */
  q40c: p => {
-  const r = t => p.c - p.A * t * t, step = 0.001, N = 20000;
+  const r = t => p.c - p.A * t * t, step = 0.001, T = Math.sqrt(p.c / p.A) + 2, N = Math.round(T / step);
   let V = p.V0, best = V;
   for (let i = 1; i <= N; i++) { V += simpson(r, (i - 1) * step, i * step, 2); if (V > best) best = V; }
-  return [tidy(best), tidy(p.cap - best)];
+  return [tidy(best), tidy(V)];
  },
  /* Turn time by bisection on the sign of v; final position from the net area; total distance = area of |v| by thin strips. */
  q40d: p => {

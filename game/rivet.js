@@ -1,6 +1,10 @@
 /* Supply Depot, Foundations Q01. The mission uses the generated shipment and the normal
    answer fields. Only app.js checks a submission and awards progress. The Visual Lab
-   uses the same scene with a separate, fixed example. Home can use the artwork alone. */
+   uses the same scene with a separate, fixed example. Home can use the artwork alone.
+   In the mission the crane is playable at once: a warm-up box of 100 to fill before any total is typed. Once a
+   four-digit total is in the box the real shipment appears; sending rivets checks both answers. Nothing on the
+   panel says whether the typed total is right until the player checks (a send is a check). The three send buttons
+   come in an order fixed by the shipment, so the right one is not always in the same place. */
 (function (root) {
   'use strict';
 
@@ -101,7 +105,7 @@
 
   /* A ten-by-ten grid in each box. Both the pattern and its fill scale to fit
      one to nine boxes. Use separate IDs for an open mission over the lab. */
-  function trays(count, id) {
+  function trays(count, id, fill = 'mc-fill') {
     if (!count) return '<div class="mc-count">No boxes</div>';
     const cols = count <= 2 ? count : count <= 4 ? 2 : 3;
     const pattern = (type, colour) => `<pattern id="${id}-${type}" patternUnits="userSpaceOnUse" width="10" height="10">
@@ -110,31 +114,46 @@
       `<svg viewBox="0 0 100 100" focusable="false">
         ${i ? '' : `<defs>${pattern('base', '#79959d')}${pattern('lit', '#ddf484')}</defs>`}
         <rect width="100" height="100" fill="url(#${id}-base)"/>
-        <path class="mc-fill" fill="url(#${id}-lit)"/>
+        <path class="${fill}" fill="url(#${id}-lit)"/>
       </svg>`).join('')}</div>
       <div class="mc-count">${count === 1 ? '1 box of 100' : count + ' boxes · 100 each'}</div>`;
   }
 
+  /* Button order: one of the six orders, picked by a hash of the shipment total (the mission's seeded roll). */
+  const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  function order(m, salt) {
+    let h = 2166136261;
+    for (const ch of `${m.total}|${salt}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return ORDERS[(h >>> 0) % ORDERS.length];
+  }
+  /* warm: the warm-up box (one rivet, one row, a full box); real: the digit, ten times it, its value. The lab keeps
+     the plain order of its fixed example. */
+  function choices(m, demo) {
+    const real = m.boxes ? [m.boxes, 10 * m.boxes, m.hundreds] : [0, 10, 100];
+    if (demo) return { warm: [], real };
+    return { warm: order(m, 'warm').map(k => [1, 10, 100][k]), real: order(m, 'send').map(k => real[k]) };
+  }
+  const WARM = 'Each dot is one rivet. Try sending rivets to the practice box, then type the shipment total above.';
+
   function panel(m, demo) {
-    const id = demo ? 'rv-lab' : 'rv-mission';
-    const choices = m.boxes ? [m.boxes, 10 * m.boxes, m.hundreds] : [0, 10, 100];
-    return `<section class="mc-rivet${demo ? ' mc-demo' : ''}" aria-label="Rivet loading trial">
+    const id = demo ? 'rv-lab' : 'rv-mission', options = choices(m, demo), first = demo ? options.real : options.warm;
+    return `<section class="mc-rivet${demo ? ' mc-demo' : ' mc-warm'}" aria-label="Rivet loading trial">
       ${demo ? '<div class="mc-kicker">Supply depot · Place value · Free play</div>' : ''}
-      <h3 class="mc-question">Count the shipment</h3>
+      <h3 class="mc-question">${demo ? 'Count the shipment' : 'Warm-up: fill one box of 100'}</h3>
       <div class="mc-world">
         <div class="mc-tally">
           <div class="mc-label">Total rivets</div>
-          <div class="mc-counter" role="img" aria-label="Awaiting your total">${'<b>–</b>'.repeat(4)}</div>
-          ${trays(m.boxes, id)}
+          <div class="mc-counter" role="img" aria-label="${demo ? 'Awaiting your total' : 'Enter the shipment total above'}">${'<b>–</b>'.repeat(4)}</div>
+          ${demo ? trays(m.boxes, id) : `<div class="mc-warmbox">${trays(1, id + '-w', 'mc-warm-fill')}</div><div class="mc-realbox" hidden>${trays(m.boxes, id)}</div>`}
         </div>
         ${demo ? scene.replace(/mcp-/g, 'mc-lab-') : scene}
-        <div class="mc-status"><i aria-hidden="true"></i><span>Crane offline</span></div>
+        <div class="mc-status"><i aria-hidden="true"></i><span>${demo ? 'Crane offline' : 'Warm-up'}</span></div>
       </div>
-      <div class="mc-actions" role="group" aria-label="Send the rivets in the hundreds place">
-        ${choices.map(v => `<button type="button" value="${v}" aria-pressed="false">Send ${v}</button>`).join('')}
+      <div class="mc-actions" role="group" aria-label="${demo ? 'Send the rivets in the hundreds place' : 'Send rivets with the crane'}">
+        ${first.map(v => `<button type="button" value="${v}" aria-pressed="false">Send ${v}</button>`).join('')}
       </div>
-      <div class="mc-guide" role="status" aria-atomic="true"><strong>Mira</strong> <span></span></div>
-      ${demo ? '' : '<button type="button" class="primary mc-rewards" hidden>View rewards ↓</button>'}
+      <div class="mc-guide" role="status" aria-atomic="true"><strong>Mira</strong> <span>${demo ? '' : WARM}</span></div>
+      ${demo ? '' : '<button type="button" class="primary mc-rewards" hidden>View rewards <span aria-hidden="true">↓</span></button>'}
     </section>`;
   }
 
@@ -158,6 +177,13 @@
     return 'There are still empty spaces. Each full box holds ten rows of ten rivets.';
   }
 
+  function warmAdvice(load) {
+    if (load === 1) return 'One rivet lights one dot. The box has ten rows of ten dots.';
+    if (load === 10) return 'Ten rivets light one row. Ten rows fill the box.';
+    if (load === 100) return 'A hundred rivets fill the box! Now count the shipment and type the total above.';
+    return WARM;
+  }
+
   function mount(root, q, options) {
     const m = manifest(q);
     if (!m) return null;
@@ -168,46 +194,92 @@
     const counter = el.querySelector('.mc-counter'), title = el.querySelector('.mc-question');
     const status = el.querySelector('.mc-status span'), guide = el.querySelector('.mc-guide span');
     const buttons = el.querySelectorAll('.mc-actions button'), rewards = el.querySelector('.mc-rewards');
+    const warmBox = demo ? null : el.querySelector('.mc-warmbox'), realBox = demo ? null : el.querySelector('.mc-realbox');
+    const warmFill = demo ? null : el.querySelector('.mc-warm-fill');
+    const options3 = choices(m, demo);
     const fits = (x, target) => Number.isFinite(x) && Math.abs(x - target) <= m.tolerance;
-    let finished = false, powered = false;
+    let finished = false, powered = false, mode = demo ? 'real' : '', warmLoad = 0;
 
-    // Never print the shipment total until the learner has supplied it.
+    /* The warm-up box and the real shipment share the three buttons; their values follow the mode. */
+    function setMode(next) {
+      if (demo || mode === next) return;
+      mode = next;
+      el.classList.toggle('mc-warm', next === 'warm');
+      if (warmBox) warmBox.hidden = next !== 'warm';
+      if (realBox) realBox.hidden = next === 'warm';
+      const values = next === 'warm' ? options3.warm : options3.real;
+      buttons.forEach((b, k) => { b.value = String(values[k]); b.textContent = 'Send ' + values[k]; });
+    }
+    const say = message => { if (guide.textContent !== message) guide.textContent = message; };
+
+    function warm() {
+      setMode('warm');
+      digits.forEach(b => { b.textContent = '–'; });
+      counter.setAttribute('aria-label', 'Enter the shipment total above');
+      ['mc-ready', 'mc-online', 'mc-retry'].forEach(k => el.classList.toggle(k, false));
+      title.textContent = 'Warm-up: fill one box of 100';
+      buttons.forEach(b => { b.disabled = false; b.setAttribute('aria-pressed', String(!!warmLoad && Number(b.value) === warmLoad)); });
+      warmFill?.setAttribute('d', fillPath(warmLoad));
+      status.textContent = warmLoad === 100 ? 'Box full' : warmLoad ? `${warmLoad} loaded` : 'Warm-up';
+      say(warmAdvice(warmLoad));
+    }
+
+    // Never print the shipment total until the learner has supplied it, and never judge it before a check.
     function draw(total, sent, checked) {
       if (finished) return;
+      const entered = Number.isInteger(total) && total >= 1000 && total <= 9999;
+      if (!demo && !entered && !checked) return warm();
+      setMode('real');
+      const text = entered ? String(total) : '––––';
+      if (!demo && !checked) {
+        /* A total is typed but not checked: show it as typed, judge nothing, light nothing. */
+        digits.forEach((b, i) => { b.textContent = text[i]; });
+        counter.setAttribute('aria-label', `You typed ${total}. Send rivets to check your answers.`);
+        ['mc-ready', 'mc-online', 'mc-retry'].forEach(k => el.classList.toggle(k, false));
+        powered = false;
+        title.textContent = 'Send the rivets the hundreds digit stands for';
+        buttons.forEach(b => { b.disabled = false; b.setAttribute('aria-pressed', 'false'); });
+        fills.forEach(path => path.setAttribute('d', fillPath(0)));
+        status.textContent = 'Crane offline';
+        say(m.boxes ? 'Each box holds ten rows of ten rivets. Choose how many rivets to send: sending checks both answers.'
+                    : 'No boxes arrived. Choose what to send: sending checks both answers.');
+        return;
+      }
       const ready = fits(total, m.total);
-      const text = ready ? String(m.total) : Number.isInteger(total) && total >= 1000 && total <= 9999 ? String(total) : '––––';
-      const retry = !ready && (checked || text !== '––––');
+      const shown = ready ? String(m.total) : text;
+      const retry = !ready;
       const tested = ready && Number.isFinite(sent);
       const hit = tested && fits(sent, m.hundreds);
       if (hit && !powered) globalThis.VGRadio?.cue('crane');
       powered = hit;
-      digits.forEach((b, i) => { b.textContent = text[i]; });
-      counter.setAttribute('aria-label', ready ? `${m.total} rivets. Hundreds digit ${m.boxes} highlighted.` : 'Enter the shipment total above');
+      digits.forEach((b, i) => { b.textContent = shown[i]; });
+      counter.setAttribute('aria-label', ready ? `${m.total} rivets. Hundreds digit ${m.boxes} highlighted.` : 'Check the total above');
       el.classList.toggle('mc-ready', ready);
       el.classList.toggle('mc-online', hit);
-      el.classList.toggle('mc-retry', retry);
+      el.classList.toggle('mc-retry', retry && !demo);
       title.textContent = ready ? `How many rivets does the highlighted ${m.boxes} stand for?` : 'Count the shipment';
       buttons.forEach(b => {
-        b.disabled = !ready;
+        b.disabled = demo ? !ready : false;
         b.setAttribute('aria-pressed', String(tested && Number(b.value) === (hit ? m.hundreds : sent)));
       });
       const load = hit ? m.hundreds : tested && Number.isInteger(sent) && sent >= 0 && sent <= m.hundreds ? sent : 0;
-      fills.forEach((path, i) => path.setAttribute('d', fillPath(Math.floor(load / m.boxes) + (i < load % m.boxes ? 1 : 0))));
+      fills.forEach((path, i) => path.setAttribute('d', fillPath(Math.floor(load / (m.boxes || 1)) + (i < load % (m.boxes || 1) ? 1 : 0))));
       status.textContent = hit ? 'Crane online' : retry ? 'Check total' : load ? `${load} loaded` : 'Crane offline';
       let message;
       if (tested) message = advice(m, sent, hit);
       else if (ready) message = (demo ? '' : 'Total correct. ') + (m.boxes ? 'Each dot is one rivet. Fill every box to start the crane.' : 'No boxes arrived. What belongs in the hundreds place?');
-      else if (retry && text !== '––––') {
+      else if (entered) {
         const place = ['thousands', 'hundreds', 'tens', 'ones'][m.digits.findIndex((d, i) => d !== Number(text[i]))];
         message = `Check the ${place} place in your total. Count crates, boxes, bags and loose rivets in that order.`;
-      } else message = retry ? 'The total needs four digits. Use a zero for any empty place.' : 'Enter the total above to unlock the crane controls.';
-      if (guide.textContent !== message) guide.textContent = message;
+      } else message = 'The total needs four digits. Use a zero for any empty place.';
+      say(message);
     }
 
     buttons.forEach(b => {
       b.onclick = () => {
         if (finished || b.disabled) return;
         if (demo) return draw(m.total, Number(b.value), true);
+        if (mode === 'warm') { warmLoad = Number(b.value); return warm(); }
         options.inputs[1].value = b.value;
         options.onSend();
       };
@@ -217,14 +289,13 @@
       return;
     }
 
-    const refresh = checked => draw(options.read()[0], null, checked);
+    const refresh = () => draw(options.read()[0], null, false);
     // Both entries count rivets. Leave the whole field available to tap.
     options.inputs.forEach(input => {
       input.setAttribute('data-no-sign', 'true');
-      input.addEventListener('input', () => refresh(false));
+      input.addEventListener('input', refresh);
     });
-    options.inputs[0].addEventListener('blur', () => refresh(!!options.inputs[0].value.trim()));
-    refresh(false);
+    refresh();
     rewards.onclick = () => {
       const payoff = root.querySelector('.build-payoff');
       if (!payoff) return;
@@ -245,6 +316,7 @@
 
   const api = {
     scene, shipment, mount,
+    choices(q) { const m = manifest(q); return m ? choices(m, false) : null; },
     html(q) { const m = manifest(q); return m ? panel(m, false) : ''; },
     demoHTML() { return panel(manifest(example), true); },
     mountDemo(root) { mount(root, example); }

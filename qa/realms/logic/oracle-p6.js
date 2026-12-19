@@ -45,15 +45,18 @@ Object.assign(window.ORACLE, {
     let m = 0; left = a - b; while (left > 0) { left -= p.d; m++; }
     return [boxesA, boxesB, m];
   },
-  /* q26c: the three run lengths in metres, total length, then sections by dividing the whole length. */
+  /* q26c: the three run lengths in metres, total length, then sections by dividing the whole length; longest common section. */
   q26c: p => {
     const total = [p.s, p.t, p.u].reduce((acc, k) => acc + p.d * k, 0);
-    return [total / p.d, (total / p.d) * p.c];
+    /* Longest whole length that divides all three runs: scan down from the shortest run. */
+    const runs = [p.s, p.t, p.u].map(k => p.d * k);
+    let L = Math.min(...runs); while (!runs.every(r => r % L === 0)) L--;
+    return [total / p.d, L];
   },
-  /* q26d: beam lengths, then s and t by division, m from the total, j by halving. */
+  /* q26d: beam lengths, then m from the total, j by halving (s and t are only guided steps now). */
   q26d: p => {
     const a = p.d * p.s, b = p.d * p.t, total = a + b;
-    return [a / p.d, b / p.d, total / p.d, total / 2];
+    return [total / p.d, total / 2];
   },
   /* q27b: the proof shows "if not-conclusion then not-hypothesis": the slot of the statement equivalent to the rule. The tray value is
      read off the rule (f picks 5n+2, 3n, 7n-4, n^2+1) and k is the value halved, rounded down. */

@@ -64,4 +64,23 @@ test('both pages load feel.js and feel.css, and it needs no file or network', ()
   for (const f of ['index.html', 'realm.html']) { const h = read(f); assert.match(h, /src="feel\.js"/); assert.match(h, /href="feel\.css"/); }
   assert.doesNotMatch(read('feel.js'), /fetch\(|XMLHttpRequest|new Audio\(|https?:/); assert.match(read('feel.css'), /prefers-reduced-motion/);
 });
+test('a boss hit: hurt ends the combo like a miss, and the app gets the nearest of its own buzzes', () => {
+  const p = page(); assert.equal(typeof p.F.hurt, 'function');
+  const said = [], document = { createElement() {}, addEventListener() {}, readyState: 'loading', documentElement: { style: {} } };
+  const window = { localStorage: { getItem: () => null, setItem() {} }, AndroidFeel: { buzz: n => said.push(n) } };
+  vm.runInNewContext(read('feel.js'), { window, document, Math, JSON });
+  for (const n of ['hurt', 'shield', 'victory', 'reveal']) { assert.ok(Array.isArray(window.VGFeel.BUZZ[n]), n); window.VGFeel.buzz(n); }
+  assert.deepEqual(said, ['miss', 'right', 'level', 'combo'], 'MainActivity.FeelBridge only knows its five names');
+  assert.match(read('feel.js'), /api\.hurt = function[\s\S]{0,120}combo\('miss'\)/);
+});
+test('the combo is not read as part of the button name, and color-mix() has a plain colour first', () => {
+  const css = read('feel.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /@supports \(content:"x" \/ ""\)\{#submit-answer:not\(:disabled\)::after,\.feel-check::after\{content:var\(--combo,none\) \/ ""\}\}/);
+  /* Every color-mix() sits inside an @supports (color:color-mix(...)) block, after a plain rule for the same selector. */
+  const start = css.indexOf('@supports (color:color-mix('); assert.ok(start > 0);
+  let depth = 0, end = -1; for (let i = css.indexOf('{', start); i < css.length; i++) { if (css[i] === '{') depth++; else if (css[i] === '}' && --depth === 0) { end = i; break; } }
+  const inside = css.slice(start, end), outside = css.slice(0, start) + css.slice(end + 1);
+  assert.doesNotMatch(outside, /color-mix\(/, 'no color-mix() outside the @supports block');
+  for (const sel of inside.match(/[^{}]+(?=\{[^{}]*color-mix)/g).map(x => x.trim())) assert.ok(outside.includes(sel + '{'), 'a plain rule first for ' + sel);
+});
 console.log(`feel: ${count} tests passed`);

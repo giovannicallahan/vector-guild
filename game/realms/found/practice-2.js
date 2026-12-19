@@ -112,31 +112,33 @@ practice({
   ] }; }
 });
 
+/* q06d: the sign rules q06 teaches, on a quiz scoreboard where a wrong answer scores a negative number of points:
+   a negative times a positive (Ana's wrong answers), taking away a negative (cancelled wrong answers) and a negative
+   divided by a negative (Ben's count). Sizes stay within the times tables and q04's division. The prompt never
+   states an answer: the cancelled points differ from what is left (c is not half of k), and Ben's total differs
+   from Ana's total after the cancelling (m is not k − c). */
 practice({
  id: 'q06d', parent: 'q06', kind: 'challenge', uses: 'q03',
- title: 'The camera on the cable',
- brief: 'A survey boat lowers a camera into the sea and winds it part of the way back, and the crew logs its height each time.',
- labels: ['height after lowering (m)', 'height after winding in (m)'], tolerance: 0.001
+ title: 'The quiz night scoreboard',
+ brief: 'At the outpost quiz night a wrong answer costs points, and the scoreboard has to come out right.',
+ labels: ['Ana’s points from wrong answers', 'points after the cancelling', 'Ben’s wrong answers'], tolerance: 0.001
 }, {
- canonical: { h: 3, a: 4, t: 6, b: 2, s: 5 },
- /* The camera goes at least 10 m under water, and the wind-in leaves it at least 2 m under: it never comes back to 0. */
- draw: R => { const h = R.int(2, 6), a = R.int(3, 6), t = R.int(Math.max(4, Math.ceil((h + 10) / a)), 8), under = a * t - h; let b, s, guard = 0;
-  do { b = R.except(2, 4, [a]); s = R.int(3, 6); } while (b * s > under - 2 && guard++ < 100);
-  if (b * s > under - 2) { b = 2; s = 3; }
-  return { h, a, t, b, s }; },
- build: ({ h, a, t, b, s }) => { const down = a * t, under = down - h, low = h - down, up = b * s, end = low + up; return {
-  prompt: `A survey boat lowers a camera on a cable. Heights are measured from the sea surface, which is 0 m; heights below the surface are negative. The camera starts on the deck, ${n(h)} m above the surface. The winch (the motor that winds the cable) lets out ${n(a)} m of cable every minute for ${n(t)} minutes, and the camera goes straight down. Then the winch winds ${n(b)} m of cable back in every minute for ${n(s)} minutes. Enter the height of the camera after it is lowered, then its height after the cable is wound back in, both in metres.`,
-  answer: [low, end],
+ canonical: { w: 3, k: 7, c: 2, m: 6 },
+ /* At least five wrong answers for Ana, two to k − 2 of them cancelled, and Ben's count differs from Ana's. */
+ draw: R => { const w = R.int(2, 5), k = R.int(5, 9), c = R.except(2, k - 2, [k / 2]); return { w, k, c, m: R.except(3, 9, [k, k - c]) }; },
+ build: ({ w, k, c, m }) => { const ana = -k * w, gone = -c * w, after = ana - gone, ben = -m * w; return {
+  prompt: `At the outpost quiz night a right answer scores points and a wrong answer scores ${n(-w)} points. Ana gives ${n(k)} wrong answers. Enter the points they score her: ${n(k)} × (${n(-w)}). The quizmaster then cancels ${n(c)} of Ana's wrong answers, which takes away ${n(c)} scores of ${n(-w)}, ${n(gone)} points in all. Enter Ana's points from wrong answers after that: ${n(ana)} − (${n(gone)}). Ben's wrong answers score ${n(ben)} points in all. Enter how many wrong answers Ben gave: ${n(ben)} ÷ (${n(-w)}).`,
+  answer: [ana, after, m],
   hints: [
-   'First find how far the camera moves: multiply the metres each minute by the number of minutes. Do this for the way down and again for the way up.',
-   `Going down is subtracting. The first ${n(h)} m bring the camera from the deck to the surface, at 0 m; the rest of the way down is below 0. Going up is adding, which moves it back towards 0.`
+   'Work out the size first, then the sign. A negative number times a positive one is negative; a negative number divided by a negative one is positive.',
+   `Taking away a negative number is the same as adding its opposite, so to take away ${n(gone)} you add ${n(-gone)} to Ana's score.`
   ],
-  solution: `Down: ${n(a)} × ${n(t)} = ${n(down)} m of cable. ${n(h)} − ${n(down)}: the first ${n(h)} m reach the surface and the other ${n(under)} m go below it, so the camera is at ${n(low)} m. Up: ${n(b)} × ${n(s)} = ${n(up)} m of cable. ${n(low)} + ${n(up)}: the camera is ${n(under)} m below the surface and rises ${n(up)} m, so it is still ${n(under - up)} m below, at ${n(end)} m.`,
+  solution: `Ana: ${n(k)} × ${n(w)} = ${n(k * w)}, and one of the two numbers is negative, so ${n(k)} × (${n(-w)}) = ${n(ana)}. Cancelling: ${n(ana)} − (${n(gone)}) = ${n(ana)} + ${n(-gone)} = ${n(after)}. Ben: ${n(m * w)} ÷ ${n(w)} = ${n(m)}, and both numbers are negative, so ${n(ben)} ÷ (${n(-w)}) = ${n(m)}. Check: ${n(m)} × (${n(-w)}) = ${n(ben)}.`,
   guidance: [
-   { prompt: `The winch lets out ${n(a)} m every minute for ${n(t)} minutes. How many metres does the camera go down?`, answer: [down], labels: ['metres down'], explanation: `${n(t)} equal groups of ${n(a)} m: ${n(a)} × ${n(t)} = ${n(down)} m.` },
-   { prompt: `The camera starts at ${n(h)} m and goes down ${n(down)} m. What is its height now, in metres?`, answer: [low], labels: ['height after lowering (m)'], explanation: `The first ${n(h)} m reach the surface, at 0 m, and the other ${n(under)} m go below it: ${n(h)} − ${n(down)} = ${n(low)}.` },
-   { prompt: `The winch winds in ${n(b)} m every minute for ${n(s)} minutes. How many metres does the camera rise?`, answer: [up], labels: ['metres up'], explanation: `${n(s)} equal groups of ${n(b)} m: ${n(b)} × ${n(s)} = ${n(up)} m.` },
-   { prompt: `From ${n(low)} m the camera rises ${n(up)} m. What is its height now, in metres?`, answer: [end], labels: ['height after winding in (m)'], explanation: `Rising moves right on the number line, towards 0: ${n(low)} + ${n(up)} = ${n(end)}. The camera is still ${n(under - up)} m below the surface.` }
+   { prompt: `Leave the signs for now. What is ${n(k)} × ${n(w)}?`, answer: [k * w], labels: ['size of the product'], explanation: `${n(k)} groups of ${n(w)}: ${n(k)} × ${n(w)} = ${n(k * w)}.` },
+   { prompt: `In ${n(k)} × (${n(-w)}) exactly one number is negative, so the product is negative. What is ${n(k)} × (${n(-w)})?`, answer: [ana], labels: ['Ana’s points from wrong answers'], explanation: `The size is ${n(k * w)} and one negative number makes the product negative: ${n(k)} × (${n(-w)}) = ${n(ana)}.` },
+   { prompt: `Taking away ${n(gone)} is the same as adding ${n(-gone)}. What is ${n(ana)} + ${n(-gone)}?`, answer: [after], labels: ['points after the cancelling'], explanation: `From ${n(ana)}, move ${n(-gone)} steps right on the number line: ${n(ana)} − (${n(gone)}) = ${n(ana)} + ${n(-gone)} = ${n(after)}.` },
+   { prompt: `In ${n(ben)} ÷ (${n(-w)}) both numbers are negative, so the answer is positive. What is ${n(ben)} ÷ (${n(-w)})?`, answer: [m], labels: ['Ben’s wrong answers'], explanation: `${n(m * w)} ÷ ${n(w)} = ${n(m)}, and two negative numbers make a positive: Ben gave ${n(m)} wrong answers. Check: ${n(m)} × (${n(-w)}) = ${n(ben)}.` }
   ] }; }
 });
 
@@ -302,58 +304,64 @@ practice({
 const sumsBelowOne = (dens, keep) => { const all = fractions(dens), out = [];
  for (const [a, b] of all) for (const [c, d] of all) if (b !== d && a * d + c * b < b * d && (!keep || keep(a, b, c, d))) out.push([a, b, c, d]);
  return out; };
-const FENCE_SUMS = sumsBelowOne([2, 3, 4, 5, 6]);
-/* q09b: a tin of paint holds at least half a litre. */
-const TINS = fractions([2, 3, 4, 5]).filter(([g, h]) => 2 * g >= h);
+/* The q09 lesson adds and multiplies fractions in one problem. Its practice splits the two skills (onramp-2): q09b only
+   adds and q09c only multiplies, and each starts with the gentle case before the full one. q09d is the challenge. */
+/* q09b: adding only. Saturday's two shares have the same denominator and their sum is already in lowest terms (the
+   gentle case: count the pieces). Sunday's share has a different denominator, so the weekend total needs a common
+   denominator, at most 36. Every share is in lowest terms, and the whole stays below one fence. */
+const FENCES = [];
+for (const d of [5, 7, 8, 9]) for (const [a] of fractions([d])) for (const [c] of fractions([d]))
+ if (a + c < d && gcd(a + c, d) === 1) for (const [e, f] of fractions([2, 3, 4, 5, 6]))
+  if (f !== d && lcm(d, f) <= 36 && (a + c) * f + e * d < d * f) FENCES.push({ a, c, d, e, f });
 practice({
  id: 'q09b', parent: 'q09', kind: 'setting',
  title: 'Painting the garden fence',
- brief: 'A fence is being painted over a weekend, and you want to know how much is done and how much paint the gate will take.',
- labels: ['fence numerator', 'fence denominator', 'paint numerator', 'paint denominator'], tolerance: 0.001
+ brief: 'A fence is being painted over a weekend, and you want to know how much of it is done.',
+ labels: ['Saturday numerator', 'Saturday denominator', 'weekend numerator', 'weekend denominator'], tolerance: 0.001
 }, {
- canonical: { a: 1, b: 3, c: 2, d: 5, e: 2, f: 3, g: 3, h: 4 },
- draw: R => { const [a, b, c, d] = R.pick(FENCE_SUMS), [e, f] = R.pick(fractions([2, 3, 4, 5])), [g, h] = R.pick(TINS); return { a, b, c, d, e, f, g, h }; },
- build: ({ a, b, c, d, e, f, g, h }) => { const S = addWork(a, b, c, d), P = mulWork(e, f, g, h); return {
-  prompt: `You are painting a garden fence. On Saturday you paint ${n(a)}/${n(b)} of it and on Sunday another ${n(c)}/${n(d)} of it. Enter the fraction of the fence painted so far, in lowest terms: the numerator, then the denominator. A tin holds ${n(g)}/${n(h)} litre of paint and the gate needs ${n(e)}/${n(f)} of a tin, which is ${n(e)}/${n(f)} × ${n(g)}/${n(h)} litre. Enter the litres for the gate in lowest terms: the numerator, then the denominator.`,
-  answer: [S.sn, S.sd, P.pn, P.pd],
+ canonical: { a: 1, c: 2, d: 5, e: 1, f: 4 },
+ draw: R => ({ ...R.pick(FENCES) }),
+ build: ({ a, c, d, e, f }) => { const s = a + c, S = addWork(s, d, e, f); return {
+  prompt: `You are painting a garden fence. On Saturday morning you paint ${n(a)}/${n(d)} of it and on Saturday afternoon another ${n(c)}/${n(d)}. Enter the fraction of the fence painted on Saturday: the numerator, then the denominator. On Sunday you paint another ${n(e)}/${n(f)} of the fence. Enter the fraction painted over the whole weekend, in lowest terms: the numerator, then the denominator.`,
+  answer: [s, d, S.sn, S.sd],
   hints: [
-   `To add the two days, cut both shares into pieces of the same size: find a number that both ${n(b)} and ${n(d)} divide into exactly, write both fractions with that denominator, then add the numerators.`,
-   `"Of" means multiply. Multiply the tops (${n(e)} × ${n(g)}) and the bottoms (${n(f)} × ${n(h)}), then simplify.`
+   `Saturday's two shares have the same denominator, ${n(d)}, so the pieces are already the same size: add the numerators and keep the denominator.`,
+   `Sunday's share has a different denominator. Find a number that both ${n(d)} and ${n(f)} divide into exactly, write both fractions with that denominator, then add the numerators and simplify.`
   ],
-  solution: `Fence: ${S.text}. Gate, in litres: ${P.text}.`,
+  solution: `Saturday: ${n(a)} + ${n(c)} = ${n(s)} pieces of size 1/${n(d)}, so ${n(a)}/${n(d)} + ${n(c)}/${n(d)} = ${n(s)}/${n(d)}, which is already in lowest terms. Weekend: ${S.text}.`,
   guidance: [
-   { prompt: `Write Saturday's ${n(a)}/${n(b)} and Sunday's ${n(c)}/${n(d)} with the denominator ${n(S.L)}. What do the two numerators add up to?`, answer: [S.s], labels: ['numerator over common denominator'], explanation: `${S.both}. ${n(S.x)} + ${n(S.y)} = ${n(S.s)}, so ${n(S.s)}/${n(S.L)} of the fence is painted.` },
-   { prompt: `Write ${n(S.s)}/${n(S.L)} in lowest terms. Enter the numerator, then the denominator.`, answer: [S.sn, S.sd], labels: ['numerator', 'denominator'], explanation: S.k === 1 ? `No number above 1 divides both ${n(S.s)} and ${n(S.L)}, so it stays ${n(S.s)}/${n(S.L)} of the fence.` : `Divide the top and the bottom by ${n(S.k)}: ${n(S.sn)}/${n(S.sd)} of the fence.` },
-   { prompt: `For the gate, multiply ${n(e)} × ${n(g)} for the top and ${n(f)} × ${n(h)} for the bottom. Enter the result in lowest terms: the numerator, then the denominator.`, answer: [P.pn, P.pd], labels: ['numerator', 'denominator'], explanation: P.j === 1 ? `${n(P.pt)}/${n(P.pb)} litre, already in lowest terms.` : `${n(P.pt)}/${n(P.pb)}; divide the top and the bottom by ${n(P.j)} to get ${n(P.pn)}/${n(P.pd)} litre.` }
+   { prompt: `${n(a)}/${n(d)} and ${n(c)}/${n(d)} both count pieces of size 1/${n(d)}. Add the numerators and keep the denominator. Enter the fraction painted on Saturday: the numerator, then the denominator.`, answer: [s, d], labels: ['Saturday numerator', 'Saturday denominator'], explanation: `${n(a)} + ${n(c)} = ${n(s)} pieces of size 1/${n(d)}: ${n(s)}/${n(d)} of the fence. No number above 1 divides both ${n(s)} and ${n(d)}, so it is in lowest terms.` },
+   { prompt: `Write ${n(s)}/${n(d)} and Sunday's ${n(e)}/${n(f)} with the denominator ${n(S.L)}. What do the two numerators add up to?`, answer: [S.s], labels: ['numerator over common denominator'], explanation: `${S.both}. ${n(S.x)} + ${n(S.y)} = ${n(S.s)}, so ${n(S.s)}/${n(S.L)} of the fence is painted.` },
+   { prompt: `Write ${n(S.s)}/${n(S.L)} in lowest terms. Enter the numerator, then the denominator.`, answer: [S.sn, S.sd], labels: ['weekend numerator', 'weekend denominator'], explanation: S.k === 1 ? `No number above 1 divides both ${n(S.s)} and ${n(S.L)}, so it stays ${n(S.s)}/${n(S.L)} of the fence.` : `Divide the top and the bottom by ${n(S.k)}: ${n(S.sn)}/${n(S.sd)} of the fence.` }
   ] }; }
 });
 
-/* q09c: e/f of a recipe that needs g/h cup of milk, then c/d cup of water. The milk fraction and the water fraction
-   have different denominators, their common denominator is at most 30, and the two together stay below one cup. */
-const PANCAKES = []; for (const [e, f] of fractions([2, 3, 4])) for (const [g, h] of fractions([2, 3, 4, 5, 6])) for (const [c, d] of fractions([2, 3, 4, 5, 6, 8])) {
- const P = mulWork(e, f, g, h);
- if (P.pd !== d && P.pd <= 12 && lcm(P.pd, d) <= 30 && P.pn * d + c * P.pd < P.pd * d) PANCAKES.push({ e, f, g, h, c, d });
-}
+/* q09c: multiplying only. Part of a recipe: the milk product is already in lowest terms (the gentle case: top times
+   top, bottom times bottom); the flour product needs simplifying. The lesson's own product, 3/4 × 2/3, is left out in either order. */
+const lesson = (e, f, g, h) => (e === 3 && f === 4 && g === 2 && h === 3) || (e === 2 && f === 3 && g === 3 && h === 4);
+const PANCAKES = [];
+for (const [e, f] of fractions([2, 3, 4])) for (const [g, h] of fractions([2, 3, 4, 5, 6])) for (const [u, v] of fractions([2, 3, 4, 5, 6]))
+ if (gcd(e * g, f * h) === 1 && gcd(e * u, f * v) > 1 && g * v !== u * h && !lesson(e, f, g, h) && !lesson(e, f, u, v)) PANCAKES.push({ e, f, g, h, u, v });
 practice({
  id: 'q09c', parent: 'q09', kind: 'applied',
  title: 'A smaller batch of pancakes',
- brief: 'You are cooking only part of a pancake recipe, so the milk has to be cut down before the water goes in.',
- labels: ['milk numerator', 'milk denominator', 'total numerator', 'total denominator'], tolerance: 0.001
+ brief: 'You are cooking only part of a pancake recipe, so every amount in it has to be cut down.',
+ labels: ['milk numerator', 'milk denominator', 'flour numerator', 'flour denominator'], tolerance: 0.001
 }, {
- canonical: { e: 2, f: 3, g: 3, h: 4, c: 1, d: 3 },
+ canonical: { e: 1, f: 2, g: 3, h: 4, u: 2, v: 3 },
  draw: R => ({ ...R.pick(PANCAKES) }),
- build: ({ e, f, g, h, c, d }) => { const P = mulWork(e, f, g, h), S = addWork(P.pn, P.pd, c, d); return {
-  prompt: `A pancake recipe needs ${n(g)}/${n(h)} cup of milk. You make only ${n(e)}/${n(f)} of the recipe, so you need ${n(e)}/${n(f)} × ${n(g)}/${n(h)} cup of milk. Enter that amount in lowest terms: the numerator, then the denominator. You then stir in ${n(c)}/${n(d)} cup of water as well. Enter the cups of milk and water together, in lowest terms: the numerator, then the denominator.`,
-  answer: [P.pn, P.pd, S.sn, S.sd],
+ build: ({ e, f, g, h, u, v }) => { const M = mulWork(e, f, g, h), F = mulWork(e, f, u, v); return {
+  prompt: `A pancake recipe needs ${n(g)}/${n(h)} cup of milk and ${n(u)}/${n(v)} cup of flour. You make only ${n(e)}/${n(f)} of the recipe, so each amount is multiplied by ${n(e)}/${n(f)}. Enter the cups of milk you need, ${n(e)}/${n(f)} × ${n(g)}/${n(h)}, in lowest terms: the numerator, then the denominator. Then enter the cups of flour you need, ${n(e)}/${n(f)} × ${n(u)}/${n(v)}, in lowest terms: the numerator, then the denominator.`,
+  answer: [M.pn, M.pd, F.pn, F.pd],
   hints: [
-   `"${n(e)}/${n(f)} of the recipe" means multiply. Multiply the tops (${n(e)} × ${n(g)}) and the bottoms (${n(f)} × ${n(h)}), then simplify.`,
-   `To add the water, the pieces must be the same size: write your milk fraction and ${n(c)}/${n(d)} with a common denominator, then add the numerators.`
+   `"${n(e)}/${n(f)} of the recipe" means multiply. For the milk, multiply the tops (${n(e)} × ${n(g)}) and the bottoms (${n(f)} × ${n(h)}).`,
+   `Do the same for the flour: ${n(e)} × ${n(u)} on top and ${n(f)} × ${n(v)} on the bottom. Then divide the top and the bottom by a number that goes into both, until no number above 1 does.`
   ],
-  solution: `Milk, in cups: ${P.text}. Milk and water, in cups: ${S.text}.`,
+  solution: `Milk, in cups: ${M.text}. Flour, in cups: ${F.text}.`,
   guidance: [
-   { prompt: `Multiply ${n(e)} × ${n(g)} for the top and ${n(f)} × ${n(h)} for the bottom. Enter the cups of milk in lowest terms: the numerator, then the denominator.`, answer: [P.pn, P.pd], labels: ['milk numerator', 'milk denominator'], explanation: P.j === 1 ? `${n(P.pt)}/${n(P.pb)} cup, already in lowest terms.` : `${n(P.pt)}/${n(P.pb)}; divide the top and the bottom by ${n(P.j)} to get ${n(P.pn)}/${n(P.pd)} cup.` },
-   { prompt: `Now add the milk, ${n(P.pn)}/${n(P.pd)} cup, and the water, ${n(c)}/${n(d)} cup. Write both with the denominator ${n(S.L)}. What do the two numerators add up to?`, answer: [S.s], labels: ['numerator over common denominator'], explanation: `${S.both}. ${n(S.x)} + ${n(S.y)} = ${n(S.s)}, so together they make ${n(S.s)}/${n(S.L)} cup.` },
-   { prompt: `Write ${n(S.s)}/${n(S.L)} in lowest terms. Enter the numerator, then the denominator.`, answer: [S.sn, S.sd], labels: ['total numerator', 'total denominator'], explanation: S.k === 1 ? `No number above 1 divides both ${n(S.s)} and ${n(S.L)}, so it stays ${n(S.s)}/${n(S.L)} cup.` : `Divide the top and the bottom by ${n(S.k)}: ${n(S.sn)}/${n(S.sd)} cup.` }
+   { prompt: `Multiply ${n(e)} × ${n(g)} for the top and ${n(f)} × ${n(h)} for the bottom. Enter the cups of milk: the numerator, then the denominator.`, answer: [M.pn, M.pd], labels: ['milk numerator', 'milk denominator'], explanation: `${n(e)} × ${n(g)} = ${n(M.pt)} and ${n(f)} × ${n(h)} = ${n(M.pb)}, so you need ${n(M.pt)}/${n(M.pb)} cup of milk. No number above 1 divides both ${n(M.pt)} and ${n(M.pb)}, so it is already in lowest terms.` },
+   { prompt: `For the flour, multiply ${n(e)} × ${n(u)} for the top and ${n(f)} × ${n(v)} for the bottom. Enter the result before simplifying: the numerator, then the denominator.`, answer: [F.pt, F.pb], labels: ['top before simplifying', 'bottom before simplifying'], explanation: `${n(e)} × ${n(u)} = ${n(F.pt)} and ${n(f)} × ${n(v)} = ${n(F.pb)}, so ${n(e)}/${n(f)} × ${n(u)}/${n(v)} = ${n(F.pt)}/${n(F.pb)}.` },
+   { prompt: `Write ${n(F.pt)}/${n(F.pb)} in lowest terms. Enter the numerator, then the denominator.`, answer: [F.pn, F.pd], labels: ['flour numerator', 'flour denominator'], explanation: `${n(F.pt)} and ${n(F.pb)} can both be divided by ${n(F.j)}: ${n(F.pn)}/${n(F.pd)} cup of flour.` }
   ] }; }
 });
 

@@ -41,8 +41,8 @@ const pick = (table, t) => { if (!table[t]) throw new Error('unknown t ' + t); r
 Object.assign(window.ORACLE, {
   /* q16b: expand (a f + b w)^N and read the w^j coefficient. */
   q16b: p => [expand(p.a, p.b, p.N)[p.j]],
-  /* q16c: coefficient of c^k w^(N-k) in (a c + b w)^N, then the cost at p credits each. */
-  q16c: p => { const c = expand(p.a, p.b, p.N)[p.N - p.k]; return [c, c * p.p]; },
+  /* q16c: coefficients of c^k w^(N-k) and c^k2 w^(N-k2) in (a c + b w)^N, read from the full expansion. */
+  q16c: p => { const e = expand(p.a, p.b, p.N); return [e[p.N - p.k], e[p.N - p.k2]]; },
   /* q16d: coefficients of u^k v^(N-k) and u^(k+1) v^(N-k-1) in (a u + b v)^N. */
   q16d: p => { const e = expand(p.a, p.b, p.N); return [e[p.N - p.k], e[p.N - p.k - 1]]; },
   /* q17b: the prompt fixes the kind; the count is Pascal's triangle (combination) or that times the k! orders (permutation). */
@@ -77,8 +77,8 @@ Object.assign(window.ORACLE, {
   q19d: p => { const w = shares(p.N, p.k), f = shares(p.P, p.k); return [w, f, w * f]; },
   /* q20b: walk the days; a quiet day is a multiple of none of the three numbers. */
   q20b: p => { const d = pick(TRIPLES, p.t), quiet = countIf(p.N, n => d.every(x => n % x !== 0)); return [quiet, p.N - quiet]; },
-  /* q20c: walk the bays; a bay is fitted if it is a multiple of any of the three numbers. */
-  q20c: p => { const d = pick(TRIPLES, p.t), fitted = countIf(p.N, n => d.some(x => n % x === 0)); return [fitted, fitted * p.s]; },
+  /* q20c: walk the bays; a bay is fitted if it is a multiple of any of the three numbers, tagged if of two or more. */
+  q20c: p => { const d = pick(TRIPLES, p.t), fitted = countIf(p.N, n => d.some(x => n % x === 0)), tagged = countIf(p.N, n => d.filter(x => n % x === 0).length >= 2); return [fitted, tagged]; },
   /* q20d: [x, y, z] means multiples of x or y, dropped if also a multiple of z. */
   q20d: p => {
     const [x, y, z] = pick(PAIRS, p.t);

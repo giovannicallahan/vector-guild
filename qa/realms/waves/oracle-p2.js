@@ -28,7 +28,7 @@ Object.assign(window.ORACLE, {
   /* f = v/lam; w = 2 pi f; greatest speed A w; y = A sin(kx - wt). */
   q08d: p => {
     const f = p.v / p.lam, w = TAU * f, k = TAU / p.lam;
-    return [rd(w, 3), rd(p.A * w, 2), rd(p.A * Math.sin(k * p.x - w * p.t), 2)];
+    return [rd(p.A * w, 2), rd(p.A * Math.sin(k * p.x - w * p.t), 2)];
   },
   /* mu = printed wire mass M ÷ length L (kg/m); F = H g; v = sqrt(F/mu); H = mu v2^2 / g. */
   q09b: p => { const mu = p.M / p.L; return [rd(Math.sqrt(p.H * G / mu), 2), rd(mu * p.v2 * p.v2 / G, 2)]; },

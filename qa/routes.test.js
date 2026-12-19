@@ -19,7 +19,7 @@ const open = (query, storage = new Map()) =>
 for (const query of ['mission=q02', 'review=q02']) {
   const page = open(query);
   assert.equal(page.qa.current()?.id, 'q02');
-  assert.match(page.dc._html, /01 \/ LEARN/);
+  assert.match(page.dc._html, /Need the idea first\? Read the lesson/, "a resumed mission opens with its lesson panel");
   assert.match(page.dc._html, /locked-note/);
   assert.doesNotMatch(page.dc._html, /id="(?:ready|submit-answer|review-check)"/);
   assert.equal(page.store.meta().resume, undefined, 'a preview must not create a bookmark');
@@ -44,8 +44,13 @@ for (const query of ['mission=q01', 'review=q01']) {
 // credit stays at the answer, even if the rewards extend far below it.
 {
   const p = open('mission=q01'), dialog = p.el('#dialog');
+  // Closing the lesson brings the problem heading to the top of the dialog.
+  let shown = 0;
+  const heading = p.el('#objective-heading');
+  if (heading) heading.scrollIntoView = () => { shown++; dialog.scrollTop = 0; };
   dialog.scrollTop = 480;
   p.el('#ready').onclick();
+  assert.equal(shown, 1, 'closing the lesson scrolls to the problem');
   assert.equal(dialog.scrollTop, 0);
   dialog.scrollTop = 238;
   p.qa.getMain().forEach((input,i) => { input.value = String(p.qa.current().answer[i]); });
@@ -109,7 +114,7 @@ function check(page, value) {
   assert.equal(page.qa.getState().xp, xp, 'drills award no mission XP');
 }
 const pass = open('review=q02', storage);
-assert.match(pass.dc._html, /REVIEW DRILL \/ Q02/);
+assert.match(pass.dc._html, /REVIEW DRILL · Adding and subtracting/);
 check(pass, pass.qa.variant().target);
 check(pass, pass.qa.variant().target);
 const after = open('', storage);

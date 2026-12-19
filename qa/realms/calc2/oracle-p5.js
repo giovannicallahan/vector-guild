@@ -45,7 +45,7 @@ Object.assign(window.ORACLE, {
   /* q21d: average value = integral ÷ width over the stated interval. */
   q21d: p => {
     const top = topOf(p), [A, B] = cover(top, p.a, p.b);
-    return [r3(A), r3(B), r3(integ(x => top(x) / ((x + p.a) * (x + p.b)), p.p, p.q) / (p.q - p.p))];
+    return [r3(integ(x => top(x) / ((x + p.a) * (x + p.b)), p.p, p.q) / (p.q - p.p))];
   },
   /* q22b: both rules on the table of readings. */
   q22b: p => [r3(trap(p.r, p.h)), r3(simp(p.r, p.h))],
@@ -60,7 +60,7 @@ Object.assign(window.ORACLE, {
   /* q23d: technique 3; A and B by cover-up from the top, the integral numerically from p to q. */
   q23d: p => {
     const top = topOf(p), [A, B] = cover(top, p.a, p.b);
-    return [3, r3(A), r3(B), r3(integ(x => top(x) / ((x + p.a) * (x + p.b)), p.p, p.q))];
+    return [3, r3(integ(x => top(x) / ((x + p.a) * (x + p.b)), p.p, p.q))];
   },
   /* q24b: k ÷ t^p from a: the piece to T, then the whole integral by pushing the top out until it settles. */
   q24b: p => {

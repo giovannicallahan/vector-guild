@@ -71,6 +71,7 @@ const before = JSON.stringify(slices);
 panel.refresh();
 assert.equal(host.hidden, false);
 assert.match(summary.textContent, /^5\s*topics to revisit/);
+assert.equal(panel.count(), 5, 'the Practice card reads the count for its line (4.4)');
 assert.equal(more.textContent, 'Show 1 more');
 details.open = true;
 const links = () => list.children.map(row => row.children[0]);
@@ -79,6 +80,7 @@ assert.deepEqual(links().map(a => a.href), [
   'realm.html?realm=found&mission=q06', 'realm.html?realm=found&review=q02'
 ]);
 assert.match(links()[0].textContent, /Vector addition.*Due now.*Review/);
+assert.doesNotMatch(links()[0].textContent, /Q01/, 'no mission ids in what the player reads');
 assert.match(links()[2].textContent, /Foundations.*Open note.*Try again/);
 assert.equal(list.click(links()[2].children[0]), true);
 assert.equal(list.click(links()[0], true), false);
@@ -93,6 +95,7 @@ assert.equal(JSON.stringify(slices), before);
 slices = {};
 panel.refresh();
 assert.ok(host.hidden && !details.open && !links().length);
+assert.equal(panel.count(), 0);
 panel.destroy();
 panel.refresh();
 assert.equal(host.children.length, 0);

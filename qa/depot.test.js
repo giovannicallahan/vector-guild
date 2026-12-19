@@ -97,9 +97,12 @@ for (const id of ['q02', 'q03']) {
   const q = mission('q04'), f = fixture(q), m = depot.model(q);
   const [ten, five, one] = f.packs;
   assert.ok(f.undo.disabled && f.packed() === 0);
+  const left = n => m.total - n * m.capacity, says = (n, text) => new RegExp(`(^|[^\\d])${left(n)}([^\\d]|$)`).test(text);
+  assert.ok(!says(0, f.caption.textContent.replace(String(m.total), '')), 'the opening line does not print a leftover');
   ten.click(); five.click(); one.click();
   assert.equal(f.packed(), 16);
-  assert.match(f.caption.textContent, /41 left/);
+  assert.match(f.caption.textContent, /16 boxes × \d+ = \d+ packed\. Keep packing\./);
+  assert.ok(!says(16, f.caption.textContent), 'the station never prints what is left (onramp-6)');
   assert.ok(ten.disabled && !five.disabled && !one.disabled);
   ten.onclick(); // Guard against a stale click even if the disabled state was bypassed.
   assert.equal(f.packed(), 16);
@@ -108,10 +111,13 @@ for (const id of ['q02', 'q03']) {
   f.trial.check([false, true]); assert.equal(f.packed(), 10);
   f.trial.check([true, false]); assert.equal(f.packed(), m.count);
   assert.ok(f.packs.every(b => b.disabled));
-  assert.match(f.caption.textContent, /5 left/);
+  assert.match(f.caption.textContent, /Take that away from the \d+ that arrived/, 'a wrong leftover gets the method, not the number');
+  assert.ok(!says(m.count, f.caption.textContent));
   f.undo.click(); assert.equal(f.packed(), 10, 'a suggested fill is reversible');
   ten.click(); one.click(); one.click();
   assert.equal(f.packed(), m.count);
+  assert.match(f.caption.textContent, /The line has stopped\. How many of the \d+ rations are left over\? Type it below\./);
+  assert.ok(!says(m.count, f.caption.textContent));
   f.trial.check([true, true]);
   assert.ok(m.equations.every(line => f.caption.textContent.includes(line)));
   f.finish();

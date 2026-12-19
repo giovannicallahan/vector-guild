@@ -422,7 +422,7 @@ practice({ id: 'q34d', parent: 'q34', kind: 'challenge', title: 'The six-point b
  build: ({ c }) => { const caps = capsOf(NET6X, c), sides = sidesOf(6), last = caps.length - 1, min = Math.min(...caps), at = sides[caps.indexOf(min)], all = allCuts(NET6X, c);
   const outS = arcsFrom(NET6X, 1).map(i => n(c[i])).join(' + '), inK = arcsInto(NET6X, 6).map(i => n(c[i])).join(' + ');
   return {
-  prompt: `The oldest cooling lines send water from the source, point 1, to the sink, point 6. The one-way lines and their capacities in litres per second are ${arcList(NET6X, c)}. Points 2, 3, 4 and 5 can each sit on the source side or the sink side, which makes sixteen cuts. Enter the capacity of the cut with only point 1 on the source side, then the capacity of the cut with only point 6 on the sink side, then the maximum flow from 1 to 6 in litres per second.`,
+  prompt: `The oldest cooling lines send water from the source, point 1, to the sink, point 6. The one-way lines and their capacities in litres per second are ${arcList(NET6X, c)}. Enter the capacity of the cut with only point 1 on the source side, then the capacity of the cut with only point 6 on the sink side, then the maximum flow from 1 to 6 in litres per second.`,
   answer: [caps[0], caps[last], min],
   hints: ['Every flow’s value is at most every cut’s capacity, and the max-flow min-cut theorem says the largest flow equals the smallest cut capacity.',
    'Work through all sixteen cuts one at a time, counting only lines from the source side to the sink side. Keep a note of the smallest capacity so far.'],

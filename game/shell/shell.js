@@ -108,7 +108,13 @@ function placeLabels(items,top,bottom){
   return out;
 }
 
-var Logic={solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,nodeUnfinished:nodeUnfinished,
+/* How far the intro is, 0 to 1, from real elapsed milliseconds (performance.now values): a slow device that draws
+   few frames still finishes in `seconds`. */
+function introProgress(startMs,nowMs,seconds){
+  if(!(seconds>0))return 1;var k=(nowMs-startMs)/1000/seconds;
+  return k>0?Math.min(1,k):0;
+}
+var Logic={introProgress:introProgress,solvedCount:solvedCount,progressText:progressText,enterHref:enterHref,partInfo:partInfo,nodeUnfinished:nodeUnfinished,
   joinNames:joinNames,softLock:softLock,hasProgress:hasProgress,cardModel:cardModel,chooseMode:chooseMode,backAction:backAction,overlayState:overlayState,backupMessage:backupMessage,placeLabels:placeLabels};
 if(typeof module==='object'&&module&&module.exports)module.exports=Logic;
 if(typeof window==='undefined'||typeof document==='undefined')return;
@@ -118,7 +124,13 @@ root.VGShellLogic=Logic;
 var $=function(id){return document.getElementById(id)};
 var REALMS=Array.isArray(root.VG_REALMS)?root.VG_REALMS:[];
 var Save=root.VGSave||{};
-function getSlice(id){return typeof Save.realm==='function'?Save.realm(id):null}
+/* While the card models are built, each realm's slice is read once (memo); at other times every read is fresh. */
+var memo=null;
+function getSlice(id){
+  if(typeof Save.realm!=='function')return null;
+  if(memo&&Object.prototype.hasOwnProperty.call(memo,id))return memo[id];
+  var v=Save.realm(id);if(memo)memo[id]=v;return v;
+}
 function call(name,fallback){try{return typeof Save[name]==='function'?Save[name]():fallback}catch(e){return fallback}}
 var reducedMQ=root.matchMedia?root.matchMedia('(prefers-reduced-motion: reduce)'):null;
 var reduced=!!(reducedMQ&&reducedMQ.matches);
@@ -161,7 +173,7 @@ function renderRealm(m,host,opt){
 }
 
 var models={};
-function buildModels(){REALMS.forEach(function(r){models[r.node]=cardModel(r,REALMS,getSlice)})}
+function buildModels(){memo={};try{REALMS.forEach(function(r){models[r.node]=cardModel(r,REALMS,getSlice)})}finally{memo=null}}
 function showXp(){var xp=+call('totalXp',0)||0;Array.prototype.forEach.call(document.querySelectorAll('[data-xp]'),function(e){e.textContent=String(xp)})}
 
 /* ---------- Collection (collection/core.js and collection/ui.js; docs/COLLECTION.md) ----------
@@ -200,7 +212,14 @@ function setListTabbable(on){
 /* ---------- Save backup (VGSave.exportAll / importAny) ---------- */
 var dlg=$('vg-backup'),canBackup=typeof Save.exportAll==='function'&&typeof Save.importAny==='function'&&dlg&&typeof dlg.showModal==='function';
 function backupMsg(text,bad){var m=$('vg-backup-msg');m.textContent=text;m.classList.toggle('is-error',!!bad)}
-function openBackup(){backupMsg('');dlg.showModal()}
+/* The dialog says when the last backup was made (VGSave.backupInfo), so the reminder's question is answered there too. */
+function lastBackupText(){
+  var info=null;try{info=typeof Save.backupInfo==='function'?Save.backupInfo():null}catch(e){info=null}
+  if(!info)return '';
+  var days=info.last?Math.floor((Date.now()-info.last)/86400000):-1;
+  return 'Last backup made here: '+(days<0?'never':days===0?'today':days===1?'yesterday':days+' days ago')+'.';
+}
+function openBackup(){backupMsg('');var l=$('vg-backup-last');if(l){l.textContent=lastBackupText();l.hidden=!l.textContent}dlg.showModal()}
 if(canBackup){
   Array.prototype.forEach.call(document.querySelectorAll('[data-backup]'),function(b){b.hidden=false;b.addEventListener('click',openBackup)});
   dlg.querySelector('[data-close]').addEventListener('click',function(){dlg.close()});
@@ -211,6 +230,9 @@ if(canBackup){
       a.download=BACKUP_NAME;document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href)},60000);
       backupMsg(backupMessage(!!root.AndroidSave));
+      /* The backup reminder counts solves from here (VGSave.backupInfo); the home footer drops it at once. */
+      try{if(typeof Save.markBackup==='function')Save.markBackup()}catch(err){}
+      if(homeOn)try{root.VGHome.refresh()}catch(err){}
     }catch(e){backupMsg('Could not make the backup file.',true)}
   });
   $('vg-import').addEventListener('click',function(){$('vg-file').click()});
@@ -274,7 +296,7 @@ function showHome(arrive){
   if(hasColl)actions.push({label:'Collection',place:'top',className:'vg-coll',setup:function(b){CollUI.chip(b,{label:'Collection'})}});
   if(renderer)actions.push({label:'3D star map',place:'top',onClick:openMap,setup:function(b){mapBtn=b;syncReplay()}});
   if(renderer)actions.push({label:'Replay intro',onClick:replayIntro,setup:function(b){replayBtn=b;syncReplay()}});
-  if(canBackup)actions.push({label:'Back up or restore save',onClick:openBackup});
+  if(canBackup)actions.push({label:'Back up or restore save',kind:'backup',onClick:openBackup});
   try{root.VGHome.mount(homeHost,{realms:REALMS,save:Save,three:forceFlat?null:THREE,actions:actions})}
   catch(e){try{root.VGHome.unmount()}catch(err){}replayBtn=null;return false}
   homeOn=true;list.hidden=true;
@@ -404,17 +426,25 @@ function glowTexture(){
 }
 var core=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),color:C.lime,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
 tunnel.add(core);
-var EQ=['e^{iπ} + 1 = 0','∫ f′(x) dx = f(x) + C','det(A − λI) = 0','∇ · F = ρ / ε₀','P(A|B) = P(B|A)P(A) / P(B)','a² + b² = c²','Σ 1/n² = π²/6',
-  '∂u/∂t = α∇²u','lim sin x / x = 1','V − E + F = 2','F = ma','dy/dx = ky','ℤ / nℤ','p ⇒ q','x = (−b ± √(b² − 4ac)) / 2a','σ² = E[(X − μ)²]',
-  'Av = λv','‖u + v‖ ≤ ‖u‖ + ‖v‖','y = mx + b','3/4 + 1/4 = 1'];
+/* Friendly symbols for a player who may be new to maths: numbers, +, ×, π, √, fractions and two little graphs. */
+var EQ=['1 + 2 = 3','3 × 4 = 12','π','√16 = 4','½ + ½ = 1','7','10 ÷ 2 = 5','¾','2, 4, 6, 8','+','GRAPH:line','×','42','x + 3 = 5',
+  '9','π ≈ 3.14','5 − 2 = 3','GRAPH:bars','⅓ + ⅔ = 1','100'];
 var sprites=[];
 EQ.forEach(function(txt,i){
-  var cv=document.createElement('canvas'),cx=cv.getContext('2d'),font='500 44px monospace';cx.font=font;
-  var w=Math.ceil(cx.measureText(txt).width)+24;cv.width=w;cv.height=64;cx=cv.getContext('2d');
-  cx.font=font;cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(txt,12,34);
+  var cv=document.createElement('canvas'),cx=cv.getContext('2d'),font='700 46px "Space Grotesk", system-ui, sans-serif',w;
+  if(txt.indexOf('GRAPH:')===0){
+    /* A simple graph: axes and a rising line, or three bars. */
+    w=112;cv.width=w;cv.height=64;cx=cv.getContext('2d');cx.strokeStyle='#fff';cx.fillStyle='#fff';cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';
+    cx.beginPath();cx.moveTo(10,6);cx.lineTo(10,56);cx.lineTo(104,56);cx.stroke();
+    if(txt==='GRAPH:line'){cx.beginPath();cx.moveTo(14,50);cx.lineTo(40,38);cx.lineTo(62,42);cx.lineTo(98,10);cx.stroke()}
+    else{[[22,30],[48,18],[74,40]].forEach(function(b){cx.fillRect(b[0],56-b[1],18,b[1])})}
+  }else{
+    cx.font=font;w=Math.ceil(cx.measureText(txt).width)+24;cv.width=w;cv.height=64;cx=cv.getContext('2d');
+    cx.font=font;cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(txt,12,34);
+  }
   var tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
   var s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:[C.amber,C.cyan,C.violet,C.lime][i%4],transparent:true,opacity:0.95,depthWrite:false}));
-  s.scale.set(w/64*0.9,0.9,1);s.userData={z0:-(i+0.5)*(DEPTH/EQ.length),a:i*2.399,r:0.62+(i%3)*0.07};tunnel.add(s);sprites.push(s);
+  s.scale.set(w/64*1.05,1.05,1);s.userData={z0:-(i+0.5)*(DEPTH/EQ.length),a:i*2.399,r:0.62+(i%3)*0.07};tunnel.add(s);sprites.push(s);
 });
 /* Same bend and twist as the vertex shader, for objects placed from JavaScript. */
 function bendX(z,t){return Math.sin(z*0.021+t*0.6)*(-z*0.034)}
@@ -573,20 +603,22 @@ var phase='tunnel';
 root.addEventListener('resize',resize);root.addEventListener('orientationchange',resize);resize();
 
 /* ---------- Phases ---------- */
-var clock=0,t0=0,mapT=0,mapFlash=false,travel=0,INTRO=4.4,v3=new THREE.Vector3();
+/* The intro lasts INTRO seconds of real time, however slow the device draws (the frame clock below is capped per frame). */
+var clock=0,t0=0,t0Wall=0,wallNow=0,mapT=0,mapFlash=false,travel=0,INTRO=3,v3=new THREE.Vector3();
 var narrow=root.matchMedia?root.matchMedia('(max-width: 650px)'):null;
 function ease(x){return x*x*(3-2*x)}
 function startTunnel(){
   window.VGRadio?.cue('warp',1.6);
-  phase='tunnel';t0=clock;travel=0;tunnel.visible=true;map.visible=false;stars.visible=false;scene.fog.density=0.008;
+  phase='tunnel';t0=clock;t0Wall=0;travel=0;tunnel.visible=true;document.body.classList.add('vg-intro');map.visible=false;stars.visible=false;scene.fog.density=0.008;
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);camera.fov=58;camera.updateProjectionMatrix();
-  hint.textContent='Entering the wormhole';$('vg-skip').hidden=false;$('vg-replay').hidden=true;$('vg-homebtn').hidden=true;listBtn.hidden=true;closeCard();
+  hint.textContent='';$('vg-skip').hidden=false;$('vg-replay').hidden=true;$('vg-homebtn').hidden=true;listBtn.hidden=true;closeCard();
   REALMS.forEach(function(r){nodes[r.node].btn.hidden=true});
   layoutMap();
   call('setIntroSeen');
 }
 /* flashIn: the tunnel ran to its end, so the map fades in from the flash; a skip or a direct start does not flash. */
 function startMap(flashIn){
+  document.body.classList.remove('vg-intro');
   $('vg-homebtn').hidden=!mapMode;
   if(!mapMode&&showHome(flashIn)){
     /* Hiding the stage drops focus from any of its buttons, and when the tunnel ends by itself nothing may be focused:
@@ -614,7 +646,8 @@ if(reducedMQ){var onMQ=function(e){reduced=e.matches;syncReplay();if(phase==='ma
   if(reducedMQ.addEventListener)reducedMQ.addEventListener('change',onMQ);else if(reducedMQ.addListener)reducedMQ.addListener(onMQ)}
 
 function tunnelFrame(dt){
-  var t=clock,k=Math.min(1,(t-t0)/INTRO),e=ease(k),speed=28+230*e*e;
+  if(!t0Wall)t0Wall=wallNow;
+  var t=clock,k=introProgress(t0Wall,wallNow,INTRO),e=ease(k),speed=28+230*e*e;
   travel=(travel+speed*dt)%DEPTH;
   tunnelU.uTravel.value=travel;tunnelU.uTime.value=t;tunnelU.uStretch.value=0.6+speed*0.05;tunnelU.uGain.value=0.7+0.7*e;
   sprites.forEach(function(s){
@@ -668,13 +701,20 @@ function mapFrame(dt){
 var raf=0,last=0,running=false;
 function frame(now){
   raf=0;if(!running)return;
-  if(collOpen()){last=now;raf=requestAnimationFrame(frame);return} /* the collection covers the map: draw nothing until it closes */
-  var dt=last?Math.min(0.05,Math.max(0,(now-last)/1000)):0;last=now;clock+=dt;
+  if(collOpen()){stop();collPaused=true;return} /* the collection covers the map: no frames at all until it closes */
+  var dt=last?Math.min(0.05,Math.max(0,(now-last)/1000)):0;last=now;clock+=dt;wallNow=now;
   if(phase==='tunnel')tunnelFrame(dt);else mapFrame(dt);
   renderer.render(scene,camera);
   raf=requestAnimationFrame(frame);
 }
-function start(){if(running||contextLost||listOverlay||homeOn||document.hidden)return;running=true;last=0;raf=requestAnimationFrame(frame)}
+function start(){if(running||contextLost||listOverlay||homeOn||document.hidden)return;if(collOpen()){collPaused=true;return}collPaused=false;running=true;last=0;raf=requestAnimationFrame(frame)}
+/* The collection overlay is a <dialog>: its close event (caught on the way down, as it does not bubble) restarts the
+   map. Clicks and keys are a fallback for browsers that draw the overlay without a native dialog. */
+var collPaused=false;
+function resumeAfterColl(){if(collPaused&&!collOpen())start()}
+document.addEventListener('close',function(){setTimeout(resumeAfterColl,0)},true);
+document.addEventListener('click',function(){setTimeout(resumeAfterColl,0)},true);
+document.addEventListener('keyup',function(){setTimeout(resumeAfterColl,0)},true);
 function stop(){running=false;if(raf){cancelAnimationFrame(raf);raf=0}}
 document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else start()});
 canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();contextLost=true;stop();syncReplay();if(!homeOn&&phase==='tunnel')startMap(false);if(homeOn)return;

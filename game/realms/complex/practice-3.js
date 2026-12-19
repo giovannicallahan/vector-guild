@@ -131,7 +131,7 @@ mk({
   p => { const C = q11d(p); return !isLearn11(p.a, p.b) && C.W < 60 && safe(C.A.val, 0.1) && safe(C.W, 0.1) && safe(C.Re, 0.1) && safe(C.LW, 0.1); },
   { a: -6, b: 8, p: 1.5 }),
  build: ({ a, b, p }) => { const C = q11d({ a, b, p }), { m, A, W, ang, cs, Re, LW } = C, z = [a, b]; return {
-  prompt: `The Rotor Hall controller raises a rotor position z = ${cz(z)} to the real power ${n(p)} and stores the principal value w = z^${n(p)}, which is |z|^${n(p)} e^(i × ${n(p)} × Arg z). Angles are in radians. Enter Arg z, then the real part of w, then the real part of Log w, each to 2 decimal places.`,
+  prompt: `The Rotor Hall controller raises a rotor position z = ${cz(z)} to the real power ${n(p)} and stores the principal value w = z^${n(p)}. Angles are in radians. Enter Arg z, then the real part of w, then the real part of Log w, each to 2 decimal places.`,
   answer: [r2(A.val), r2(Re), r2(LW)],
   hints: ['Arg z needs the quadrant of z first: Arg z lies in (−π, π], and arctan on its own only gives angles between −π ÷ 2 and π ÷ 2.', 'The principal value w = z^p has modulus |z|^p and angle p × Arg z, so its real part is |w| cos(p Arg z). The real part of Log w is ln |w|.'],
   solution: `|z| = √(${n(a * a)} + ${n(b * b)}) = ${n(m)}. z lies in ${quad(a, b)}. arctan(${n(Math.abs(b))} ÷ ${n(Math.abs(a))}) ≈ ${n(A.f4)}, so ${A.how}, which is ${f2(A.val)} to 2 decimal places. The modulus of w is |z|^${n(p)} = ${n(m)}^${n(p)} ≈ ${n(r4(W))}, and its angle is ${n(p)} × Arg z ≈ ${n(r4(ang))}, whose cosine is ≈ ${n(r4(cs))}. So Re w = |w| cos(${n(p)} Arg z) ${to2(Re)}. Finally Re Log w = ln |w| = ${n(p)} ln ${n(m)} ${to2(LW)}.`,
@@ -202,7 +202,7 @@ mk({
  canonical: { a: -2, b: 3, c: -4, p: -1, q: 2 },
  draw: R => bounded(R, R => ({ a: R.nz(-4, 4), b: R.nz(-6, 6), c: R.nz(-9, 9), p: R.int(-2, 2), q: R.nz(-2, 2) }), p => !isLearn12(p.p, p.q), { a: -2, b: 3, c: -4, p: -1, q: 2 }),
  build: ({ a, b, c, p, q }) => { const z = [p, q], s = mul(z, z), t = mul(s, z), u = mul(s, s), F = add2(add2(scl(4, t), scl(3 * a, s)), [b, 0]), Rf = u[0] + a * t[0] + b * p + c; return {
-  prompt: `A sharper flow model for the hull is f(z) = z⁴ ${trm(a, 'z³')} ${trm(b, 'z')} ${cst(c)}. Its output at a position z₀ = ${cz(z)} is the complex number f(z₀), found by putting z₀ in for z. Enter the real part of the derivative f′(z₀), then its imaginary part, then the real part of the output f(z₀).`,
+  prompt: `A sharper flow model for the hull is f(z) = z⁴ ${trm(a, 'z³')} ${trm(b, 'z')} ${cst(c)}. Its output at a position z₀ = ${cz(z)} is the complex number f(z₀). Enter the real part of the derivative f′(z₀), then its imaginary part, then the real part of the output f(z₀).`,
   answer: [F[0], F[1], Rf],
   hints: ['By the power rule, a term azⁿ has derivative a × n zⁿ⁻¹ and a term bz has derivative b. For the output, put z₀ into f itself, not into f′.', 'Work out z₀², z₀³ and z₀⁴ one step at a time, using i² = −1, then collect the real parts and the imaginary parts separately.'],
   solution: `By the power rule, f′(z) = 4z³ ${trm(3 * a, 'z²')} ${cst(b)}. z₀² = ${cz(s)}, z₀³ = ${cz(t)} and z₀⁴ = ${cz(u)}. So f′(z₀) = 4 × ${pz(t)} + ${par(3 * a)} × ${pz(s)} + ${par(b)} = ${cz(F)}. For the output, the real part of f(z₀) = z₀⁴ ${trm(a, 'z₀³')} ${trm(b, 'z₀')} ${cst(c)} is ${n(u[0])} + ${par(a)} × ${par(t[0])} + ${par(b)} × ${par(p)} + ${par(c)} = ${n(Rf)}.`,
@@ -268,7 +268,7 @@ mk({
  canonical: { a: 2, c: -3, p: 2, q: -1 },
  draw: R => ({ a: R.nz(-3, 3), c: R.nz(-5, 5), p: R.nz(-3, 3), q: R.nz(-3, 3) }),
  build: ({ a, c, p, q }) => { const m = 3 * a, k = -m, nn = -a, z = [p, q], F = add2(scl(3 * a, mul(z, z)), [c, 0]); return {
-  prompt: `A cubic flow model for the tank is f = u + iv, where u(x, y) = ${lead(a, 'x³')} + kxy² ${trm(c, 'x')} and v(x, y) = ${lead(m, 'x²y')} + ny³ ${trm(c, 'y')}, with k and n constants. The model must be analytic, so u and v must satisfy both Cauchy–Riemann equations at every point. Enter k, then n, then the real part and the imaginary part of the complex derivative f′(z₀) at z₀ = ${cz(z)}. (For an analytic function, f′ = ∂u/∂x + i ∂v/∂x.)`,
+  prompt: `A cubic flow model for the tank is f = u + iv, where u(x, y) = ${lead(a, 'x³')} + kxy² ${trm(c, 'x')} and v(x, y) = ${lead(m, 'x²y')} + ny³ ${trm(c, 'y')}, with k and n constants. The model must be analytic. Enter k, then n, then the real part and the imaginary part of the complex derivative f′(z₀) at z₀ = ${cz(z)}.`,
   answer: [k, nn, F[0], F[1]],
   hints: ['∂/∂x treats y as a fixed number and ∂/∂y treats x as fixed. Both Cauchy–Riemann equations, ∂u/∂x = ∂v/∂y and ∂u/∂y = −∂v/∂x, must hold at every point: match the coefficient of each kind of term.', 'The second equation involves only k, so solve it first. Then the y² terms of the first equation give n. For f′, differentiate u and v in x and put in x and y, or note that f is built from powers of z and use the power rule.'],
   solution: `∂u/∂y = 2kxy and −∂v/∂x = ${lead(-2 * m, 'xy')}, so the second equation gives k = ${n(k)}. ∂u/∂x = ${lead(3 * a, 'x²')} + ky² ${cst(c)} and ∂v/∂y = ${lead(m, 'x²')} + 3ny² ${cst(c)}. The x² terms already agree, and the y² terms need k = 3n, so n = ${n(k)} ÷ 3 = ${n(nn)}. With these constants, u + iv works out to be ${lead(a, 'z³')} ${trm(c, 'z')}, so by the power rule f′(z) = ${lead(3 * a, 'z²')} ${cst(c)}. At z₀ = ${cz(z)}: z₀² = ${cz(mul(z, z))}, so f′(z₀) = ${n(3 * a)} × ${pz(mul(z, z))} ${cst(c)} = ${cz(F)}.`,
@@ -433,7 +433,7 @@ mk({
  draw: R => bounded(R, R => ({ xi: R.pick(XNC), y: R.pick([1, 1.5, 2, 2.5, 3, 3.5]) * (R.bool() ? 1 : -1) }),
   p => { const C = q15d(p); return safe(C.E, 0.1) && safe(C.Ab, 0.1) && safe(C.Re, 0.1); }, { xi: 2, y: -2 }),
  build: ({ xi, y }) => { const C = q15d({ xi, y }), X = XS[xi]; return {
-  prompt: `The flow tank’s wave amplifier acts on z = x + iy with x = ${X.t} and y = ${n(y)}. Angles are in radians. Its response is cos z = cos x cosh y − i sin x sinh y, so |cos z|² = cos²x + sinh²y. Enter the modulus |e^(iz)|, then the modulus |cos z|, then the real part of cos z, each to 2 decimal places.`,
+  prompt: `The flow tank’s wave amplifier acts on z = x + iy with x = ${X.t} and y = ${n(y)}. Angles are in radians. Its response is cos z. Enter the modulus |e^(iz)|, then the modulus |cos z|, then the real part of cos z, each to 2 decimal places.`,
   answer: [r2(C.E), r2(C.Ab), r2(C.Re)],
   hints: ['Multiply out iz = i(x + iy) = −y + ix. The modulus of e^(a + bi) is e^a, which depends only on the real part a of the exponent.', 'For |cos z|, add cos²x and sinh²y and take the square root, where sinh y = (e^y − e^(−y)) ÷ 2. The real part of cos z is cos x cosh y, with cosh y = (e^y + e^(−y)) ÷ 2.'],
   solution: `iz = i(x + iy) = ${n(-y)} + ix, so |e^(iz)| = ${ex(-y)} ${to2(C.E)}. For x = ${X.t}: cos x = ${X.ct} ≈ ${n(r4(X.c))}, so cos²x = ${n(r4(X.c * X.c))}. sinh ${n(y)} ≈ ${n(r4(C.sh))}, so |cos z| = √(${n(r4(X.c * X.c))} + ${n(r4(C.sh * C.sh))}) ${to2(C.Ab)}. cosh ${n(y)} ≈ ${n(r4(C.ch))}, so Re cos z = cos x cosh y = ${par(r4(X.c))} × ${n(r4(C.ch))} ${to2(C.Re)}.`,

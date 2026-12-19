@@ -74,7 +74,7 @@ Object.assign(window.ORACLE, {
   /* q04d: r(t) = 2s(m + 1) t (t² + c)^m from a to a + len; average = total ÷ length. */
   q04d: p => {
     const u = t => t * t + p.c, end = p.a + p.len, tot = area(t => 2 * p.s * (p.m + 1) * t * u(t) ** p.m, p.a, end);
-    return [r6(u(p.a)), r6(u(end)), r6(tot), r6(tot / p.len)];
+    return [r6(tot), r6(tot / p.len)];
   },
   /* q05b: area under k ÷ x from p to q, and under m eˣ from 0 to T. */
   q05b: p => [r3(area(x => p.k / x, p.p, p.q)), r3(area(x => p.m * Math.exp(x), 0, p.T))],
@@ -84,7 +84,6 @@ Object.assign(window.ORACLE, {
     return [r3(inn), r3(out), r3(p.S + inn - out)];
   },
   /* q05d: valve A passes 2w t ÷ (t² + c) from a to b (u = t² + c); valve B passes 2w t e^(−t²) from 0 to T. */
-  q05d: p => [p.a * p.a + p.c, p.b * p.b + p.c,
-    r3(area(t => 2 * p.w * t / (t * t + p.c), p.a, p.b)), r3(area(t => 2 * p.w * t * Math.exp(-t * t), 0, p.T))],
+  q05d: p => [r3(area(t => 2 * p.w * t / (t * t + p.c), p.a, p.b)), r3(area(t => 2 * p.w * t * Math.exp(-t * t), 0, p.T))],
 });
 })();

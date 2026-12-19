@@ -35,10 +35,10 @@ Object.assign(window.ORACLE, {
     const F = t => p.F0 - p.a * t * t;
     return [r6((F(p.c + 1) - F(p.c)) / 1), r6((F(p.c + 0.1) - F(p.c)) / 0.1), slope(F, p.c)];
   },
-  /* q02c: d(t) = a t² + b t, secant ending at c, symmetric difference at c, margin under L. */
+  /* q02c: d(t) = a t² + b t, secant ending at c, symmetric difference at c, the average over [0, c]. */
   q02c: p => {
     const d = t => p.a * t * t + p.b * t, v = slope(d, p.c);
-    return [r6((d(p.c) - d(p.c - 0.1)) / 0.1), v, r6(p.L - v)];
+    return [r6((d(p.c) - d(p.c - 0.1)) / 0.1), v, r6((d(p.c) - d(0)) / p.c)];
   },
   /* q02d: d(t) = t³ + b t at c. */
   q02d: p => {
@@ -70,27 +70,25 @@ Object.assign(window.ORACLE, {
     const rate = lim(x => (x * x + p.p) / (x - p.q), p.c);
     return [rate, r6(p.D / rate)];
   },
-  /* q04d: S(x) = (a x² + b x + p) ÷ (x² + q) as x approaches c (negative). */
-  q04d: p => [lim(x => x * x, p.c), lim(x => p.a * x * x + p.b * x + p.p, p.c),
-    lim(x => (p.a * x * x + p.b * x + p.p) / (x * x + p.q), p.c)],
+  /* q04d: S(x) = (a x² + b x + p) ÷ (x² + q) as x approaches c (negative): only the limit is asked. */
+  q04d: p => [lim(x => (p.a * x * x + p.b * x + p.p) / (x * x + p.q), p.c)],
   /* q05b: x² + (r + m) x + r m over x + r: find m by search so the top has the factor (x + m), limit at -r. */
   q05b: p => {
     const B = p.r + p.m, C = p.r * p.m;
     let m = null; for (let k = -60; k <= 60; k++) if (k + p.r === B && k * p.r === C) m = k;
     return [m, lim(x => (x * x + B * x + C) / (x + p.r), -p.r)];
   },
-  /* q05c: d(t) = t² + b t, A(t) = (t² + b t - (c² + b c)) ÷ (t - c): find k by search, speed = slope of d at c. */
+  /* q05c: d(t) = t² + b t, A(t) = (t² + b t - (c² + b c)) ÷ (t - c): find k by search, speeds = slope of d at c and c + 2. */
   q05c: p => {
     const top = t => t * t + p.b * t - (p.c * p.c + p.b * p.c);
     let k = null; for (let j = -60; j <= 60; j++) if ([-3, 0.5, 7, 11].every(t => Math.abs(top(t) - (t - p.c) * (t + j)) < 1e-9)) k = j;
-    const v = slope(t => t * t + p.b * t, p.c);
-    return [k, v, r6(p.V - v)];
+    const v = slope(t => t * t + p.b * t, p.c), v2 = slope(t => t * t + p.b * t, p.c + 2);
+    return [k, v, v2];
   },
-  /* q05d: N(x) = (x² + (e - r) x - r e) ÷ (x² - r²) at x = r: find e by search, limit taken close to r. */
+  /* q05d: N(x) = (x² + (e - r) x - r e) ÷ (x² - r²) at x = r: the limit taken close to r. */
   q05d: p => {
     const top = x => x * x + (p.e - p.r) * x - p.r * p.e;
-    let e = null; for (let j = -60; j <= 60; j++) if ([-3, 0.5, 7, 11].every(x => Math.abs(top(x) - (x - p.r) * (x + j)) < 1e-9)) e = j;
-    return [e, lim(x => top(x) / (x * x - p.r * p.r), p.r)];
+    return [lim(x => top(x) / (x * x - p.r * p.r), p.r)];
   },
 });
 })();

@@ -342,7 +342,7 @@ function create(canvas, opts) {
       }
     }
     ctx.setLineDash(NO_DASH); ctx.textBaseline = 'middle';
-    const measure = (text, size) => { ctx.font = `600 ${size}px "DM Sans", sans-serif`; return ctx.measureText(text).width; };
+    const measure = (text, size) => { ctx.font = `600 ${size}px "Instrument Sans", sans-serif`; return ctx.measureText(text).width; };
     const spots = placeLabels(labelInputs(), measure, view.width, view.height);
     for (let i = 0; i < labels.length; i++) {
       const L = labels[i], at = spots[i]; if (!at) continue; // no room: a lower-priority label gives way
@@ -350,7 +350,7 @@ function create(canvas, opts) {
       ctx.fillStyle = BACKING; ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(b[0], b[1], b[2], b[3], 4); else ctx.rect(b[0], b[1], b[2], b[3]);
       ctx.fill(); // a dark backing keeps the text readable over a surface
-      ctx.font = `600 ${L.size}px "DM Sans", sans-serif`; ctx.fillStyle = L.color; ctx.fillText(L.text, at.x, at.y);
+      ctx.font = `600 ${L.size}px "Instrument Sans", sans-serif`; ctx.fillStyle = L.color; ctx.fillText(L.text, at.x, at.y);
     }
     if (!wasVisible) { wasVisible = true; if (visibleOnce) { const f = visibleOnce; visibleOnce = null; f(); } }
   }

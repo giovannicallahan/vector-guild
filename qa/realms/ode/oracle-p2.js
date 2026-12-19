@@ -43,7 +43,7 @@ Object.assign(window.ORACLE, {
   /* q06c: y' = k y, y(0) = y0; cells after T, and time to multiply by m is ln(m)/k. */
   q06c: p => [r2(p.y0 * Math.exp(p.k * p.T)), r2(Math.log(p.m) / p.k)],
   /* q06d: y' = (a + b t) y; ln(y/y0) = aT + bT²/2. */
-  q06d: p => { const e = p.a * p.T + p.b * p.T * p.T / 2; return [r6(e), r3(p.y0 * Math.exp(e))]; },
+  q06d: p => { const e = p.a * p.T + p.b * p.T * p.T / 2; return [r3(p.y0 * Math.exp(e))]; },
   /* q07b: y' = k(S - y), i.e. y' + k y = kS, so r = k; solved by stepping the equation. */
   q07b: p => [r6(p.k), r3(rk4((t, y) => p.k * (p.S - y), p.y0, p.T))],
   /* q07c: heating = p K per minute (the prompt prints p K), loss p y; settles where heating = loss; y(T) and the time to reach L by stepping. */
@@ -103,7 +103,7 @@ Object.assign(window.ORACLE, {
   /* q10d: P(0) = g K (printed above K); A = (K - P0) / P0; level = K + f (P0 - K) (f is a fraction of the excess, as printed). */
   q10d: p => {
     const P0 = p.g * p.K, level = p.K + p.f * (P0 - p.K), h = (t, P) => p.k * P * (1 - P / p.K);
-    return [r6((p.K - P0) / P0), r2(hit(h, P0, level)), r2(rk4(h, P0, p.T))];
+    return [r2(hit(h, P0, level)), r2(rk4(h, P0, p.T))];
   },
 });
 })();

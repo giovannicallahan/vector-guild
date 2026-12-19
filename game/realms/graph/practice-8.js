@@ -92,20 +92,22 @@ practice({ id: 'q36b', parent: 'q36', kind: 'setting', title: 'The relay mast co
 /* q36c: a cable plan for 6–12 domes with a random code; a beacon lamp on every leaf dome at c credits. Asked: the
    cables, the leaf domes and the lamp bill. */
 practice({ id: 'q36c', parent: 'q36', kind: 'applied', title: 'Lamps on the leaf domes',
- brief: 'The repair crew fits a beacon lamp at every dead-end dome of a filed cable plan, and the stores need the bill before they release the lamps.',
- labels: ['cables', 'leaf domes', 'cost of the lamps (credits)'], tolerance: 0.01 },
- [['cables'], ['leaf domes'], ['cost of the lamps (credits)']], {
- draw: R => { const N = R.int(6, 12); return { code: codeFor(R, N), c: R.pick([15, 20, 25, 30, 40, 50]) }; },
- build: ({ code, c }) => { const L = code.length, N = L + 2, missing = missingFrom(code, N), leaves = missing.length, cost = leaves * c; return {
-  prompt: `A cable plan for the outpost’s domes, numbered from 1 upwards (the code’s length tells you how many domes there are), is filed as the Prüfer code (${code.join(', ')}). The cables form a tree. A beacon lamp is fitted at every leaf dome, a dome with exactly one cable, and each lamp costs ${n(c)} credits. Enter the number of cables in the plan, then the number of leaf domes, then the cost of all the lamps in credits.`,
-  answer: [N - 1, leaves, cost],
+ brief: 'The repair crew fits a beacon lamp at every dead-end dome of a filed cable plan, and wants to know which dome is the busiest junction before it starts.',
+ labels: ['cables', 'leaf domes', 'most cables at one dome'], tolerance: 0.01 },
+ [['cables'], ['leaf domes'], ['most cables at one dome']], {
+ draw: R => { const N = R.int(6, 12); return { code: codeFor(R, N) }; },
+ build: ({ code }) => { const L = code.length, N = L + 2, missing = missingFrom(code, N), leaves = missing.length, times = {};
+  for (const x of code) times[x] = (times[x] || 0) + 1;
+  const most = Math.max(...Object.values(times)), hubs = Object.keys(times).map(Number).filter(x => times[x] === most).sort((x, y) => x - y), top = most + 1; return {
+  prompt: `A cable plan for the outpost’s domes, numbered from 1 upwards (the code’s length tells you how many domes there are), is filed as the Prüfer code (${code.join(', ')}). The cables form a tree. A beacon lamp is fitted at every leaf dome, a dome with exactly one cable. Enter the number of cables in the plan, then the number of leaf domes, then the largest number of cables that meet at any one dome.`,
+  answer: [N - 1, leaves, top],
   hints: ['A code for a tree on n vertices has n − 2 numbers, and a tree on n vertices has n − 1 edges.',
-   'A leaf is never written in the code, so the leaves are the numbers from 1 to n that are missing from it. The cost of the lamps is the number of leaves times the price of one lamp.'],
-  solution: `The code has ${n(L)} numbers, so the plan has ${n(L)} + 2 = ${n(N)} domes and ${n(N)} − 1 = ${n(N - 1)} cables. The numbers from 1 to ${n(N)} that never appear are ${and(missing)}, so there ${leaves > 1 ? 'are' : 'is'} ${n(leaves)} leaf ${leaves > 1 ? 'domes' : 'dome'}. The lamps cost ${n(leaves)} × ${n(c)} = ${n(cost)} credits.`,
+   'A leaf is never written in the code, so the leaves are the numbers from 1 to n that are missing from it. A dome that appears k times in the code has degree k + 1.'],
+  solution: `The code has ${n(L)} numbers, so the plan has ${n(L)} + 2 = ${n(N)} domes and ${n(N)} − 1 = ${n(N - 1)} cables. The numbers from 1 to ${n(N)} that never appear are ${and(missing)}, so there ${leaves > 1 ? 'are' : 'is'} ${n(leaves)} leaf ${leaves > 1 ? 'domes' : 'dome'}. ${hubs.length > 1 ? `Domes ${and(hubs)} each appear` : `Dome ${n(hubs[0])} appears`} ${most === 1 ? 'once' : n(most) + ' times'} in the code, more than any other, so the busiest dome has ${n(most)} + 1 = ${n(top)} cables.`,
   guidance: [
    { prompt: `The code has ${n(L)} numbers, so the plan has ${n(L)} + 2 domes. A tree has one cable fewer than it has domes. How many cables are there?`, answer: [N - 1], explanation: `${n(L)} + 2 = ${n(N)} domes, and ${n(N)} − 1 = ${n(N - 1)} cables.` },
    { prompt: `The leaves are the numbers from 1 to ${n(N)} that never appear in the code. How many leaf domes are there?`, answer: [leaves], explanation: `${Cap(and(missing.map(String)))} never ${leaves > 1 ? 'appear' : 'appears'}, so there ${leaves > 1 ? 'are' : 'is'} ${n(leaves)}.` },
-   { prompt: `Each lamp costs ${n(c)} credits. What do the lamps for ${n(leaves)} leaf ${leaves > 1 ? 'domes' : 'dome'} cost in all?`, answer: [cost], explanation: `${n(leaves)} × ${n(c)} = ${n(cost)} credits.` }
+   { prompt: 'A dome that appears k times in the code has k + 1 cables. Which dome appears most often, and how many cables meet there?', answer: [top], explanation: `${hubs.length > 1 ? `Domes ${and(hubs)} each appear` : `Dome ${n(hubs[0])} appears`} ${most === 1 ? 'once' : n(most) + ' times'}, so ${n(top)} cables meet there.` }
   ] }; }
 });
 
@@ -155,20 +157,19 @@ practice({ id: 'q37b', parent: 'q37', kind: 'setting', title: 'Interfering radio
 /* q37c: a ring of 7–16 servers (not 6, the parent's example), c credits to service one. Asked: the most serviceable in
    a night (⌊N ÷ 2⌋), the cost of that night and the servers still waiting. */
 practice({ id: 'q37c', parent: 'q37', kind: 'applied', title: 'Night service on the ring',
- brief: 'The archive’s servers are serviced a few at a time overnight, and the stores office needs the cost of the biggest safe night and what is left over.',
- labels: ['servers serviced', 'cost of the night (credits)', 'servers still waiting'], tolerance: 0.01 },
- [['servers serviced'], ['cost of the night (credits)'], ['servers still waiting']], {
- draw: R => ({ N: R.int(7, 16), c: R.pick([40, 50, 60, 75, 80, 120]) }),
- build: ({ N, c }) => { const al = Math.floor(N / 2), cost = al * c, left = N - al, take = []; for (let i = 1; i <= N - 1 && take.length < al; i += 2) take.push(i); return {
-  prompt: `${n(N)} archive servers, numbered 1 to ${n(N)}, are linked in a ring: each server is linked to the next, and server ${n(N)} is linked back to server 1. While a server is being serviced it is switched off, so two linked servers must never be serviced on the same night. Servicing one server costs ${n(c)} credits. Enter the most servers that can be serviced in one night, then the cost of such a night in credits, then how many servers are still waiting after it.`,
-  answer: [al, cost, left],
+ brief: 'The archive’s servers are serviced a few at a time overnight, and the office wants the biggest safe night and the fewest nights for the whole ring.',
+ labels: ['servers serviced', 'fewest nights for all'], tolerance: 0.01 },
+ [['servers serviced'], ['fewest nights for all']], {
+ draw: R => ({ N: R.int(7, 16) }),
+ build: ({ N }) => { const al = Math.floor(N / 2), nights = N % 2 ? 3 : 2, take = []; for (let i = 1; i <= N - 1 && take.length < al; i += 2) take.push(i); return {
+  prompt: `${n(N)} archive servers, numbered 1 to ${n(N)}, are linked in a ring: each server is linked to the next, and server ${n(N)} is linked back to server 1. While a server is being serviced it is switched off, so two linked servers must never be serviced on the same night. Enter the most servers that can be serviced in one night, then the fewest nights in which every server can be serviced once.`,
+  answer: [al, nights],
   hints: ['The servers serviced in one night must have no link between any two of them. Taking every second server round the ring works, but the last one taken must not sit beside the first.',
-   'The cost of the night is the number of servers serviced times the price of one. The servers still waiting are all the others.'],
-  solution: `Every server is linked to the two beside it, so the servers serviced together cannot sit side by side. Taking every second server, ${and(take)}, gives ${n(al)} servers, and ${n(al + 1)} servers of the ring would have to include two neighbours, so ${n(al)} is the most. The night costs ${n(al)} × ${n(c)} = ${n(cost)} credits, and ${n(N)} − ${n(al)} = ${n(left)} servers still wait.`,
+   'Each night is a colour, and linked servers need different colours. Going round the ring, the colours of neighbours must alternate; ask whether that works all the way back to server 1.'],
+  solution: `Every server is linked to the two beside it, so the servers serviced together cannot sit side by side. Taking every second server, ${and(take)}, gives ${n(al)} servers, and ${n(al + 1)} servers of the ring would have to include two neighbours, so ${n(al)} is the most. ${N % 2 ? `With ${n(N)} servers, an odd number, two nights cannot do: alternating nights round the ring would put servers ${n(N)} and 1, which are linked, on the same night. Three nights work (the odd servers but the last, the even servers, then server ${n(N)}), so the fewest is 3.` : `With ${n(N)} servers, an even number, the odd-numbered servers one night and the even-numbered the next never puts two linked servers together, so the fewest is 2.`}`,
   guidance: [
    { prompt: 'Take every second server round the ring. How many servers with no link between any two of them can you get, at most?', answer: [al], explanation: `${Cap(and(take.map(String)))} have no link between them: ${n(al)} servers. Any ${n(al + 1)} servers of the ring include two that sit side by side.` },
-   { prompt: `Servicing one server costs ${n(c)} credits. What does a night with ${n(al)} servers cost?`, answer: [cost], explanation: `${n(al)} × ${n(c)} = ${n(cost)} credits.` },
-   { prompt: `${n(N)} servers need servicing and ${n(al)} are done. How many are still waiting?`, answer: [left], explanation: `${n(N)} − ${n(al)} = ${n(left)}.` }
+   { prompt: `Give each night a colour, with linked servers on different nights. With ${n(N)} servers round the ring, what is the fewest nights?`, answer: [nights], explanation: N % 2 ? `Two alternating nights fail at the join between servers ${n(N)} and 1, since ${n(N)} is odd; three nights work.` : `${n(N)} is even, so odd servers one night and even servers the next works: 2 nights.` }
   ] }; }
 });
 
@@ -218,20 +219,20 @@ practice({ id: 'q38b', parent: 'q38', kind: 'setting', title: 'Roads between rov
 /* q38c: a full mesh of 8–14 relay domes; every triangle gets a signal test (a credits) and every 4-clique a power test
    (b credits). Asked: the tests of each kind and the bill. The largest bill is 57330. */
 practice({ id: 'q38c', parent: 'q38', kind: 'applied', title: 'Testing the full mesh',
- brief: 'Before the relay domes go live, the crew must test every fully linked group in the mesh, and the stores office wants the bill in advance.',
- labels: ['signal tests', 'power tests', 'total cost (credits)'], tolerance: 0.01 },
- [['signal tests'], ['power tests'], ['total cost (credits)']], {
- draw: R => ({ N: R.int(8, 14), a: R.pick([5, 8, 10, 12, 15, 20]), b: R.pick([20, 25, 30, 40, 50]) }),
- build: ({ N, a, b }) => { const T = C(N, 3), Q = C(N, 4), ca = T * a, cb = Q * b, total = ca + cb; return {
-  prompt: `${n(N)} relay domes have a tunnel between every pair: the complete graph K${sub(N)}. Before it goes live the crew tests every fully linked group once. Every triangle, three domes all joined to each other, gets a signal test costing ${n(a)} credits. Every 4-clique, four domes all joined to each other, gets a power test costing ${n(b)} credits. Enter the number of signal tests, then the number of power tests, then the total cost in credits. Type numbers without commas.`,
-  answer: [T, Q, total],
-  hints: ['In a complete graph every choice of k vertices is a k-clique, so the number of triangles is C(n, 3) and the number of 4-cliques is C(n, 4).',
-   'Each kind of test costs its number of tests times its price. Add the two costs.'],
-  solution: `Signal tests: C(${n(N)}, 3) = (${fall(N, 3)}) ÷ (3 × 2 × 1) = ${n(T)}. Power tests: C(${n(N)}, 4) = (${fall(N, 4)}) ÷ (${fact(4)}) = ${n(Q)}. The signal tests cost ${n(T)} × ${n(a)} = ${n(ca)} credits and the power tests ${n(Q)} × ${n(b)} = ${n(cb)} credits, so the total is ${n(ca)} + ${n(cb)} = ${n(total)} credits.`,
+ brief: 'Before the relay domes go live, the crew must test every fully linked group of three, four and five domes in the mesh, and the office wants the counts in advance.',
+ labels: ['signal tests', 'power tests', 'load tests'], tolerance: 0.01 },
+ [['signal tests'], ['power tests'], ['load tests']], {
+ draw: R => ({ N: R.int(7, 16) }),
+ build: ({ N }) => { const T = C(N, 3), Q = C(N, 4), P = C(N, 5); return {
+  prompt: `${n(N)} relay domes have a tunnel between every pair: the complete graph K${sub(N)}. Before it goes live the crew tests every fully linked group once. Every triangle, three domes all joined to each other, gets a signal test. Every 4-clique, four domes all joined to each other, gets a power test. Every 5-clique gets a load test. Enter the number of signal tests, then the number of power tests, then the number of load tests. Type numbers without commas.`,
+  answer: [T, Q, P],
+  hints: ['In a complete graph every choice of k vertices is a k-clique, so the number of triangles is C(n, 3), the number of 4-cliques is C(n, 4), and so on.',
+   'C(n, k) is n × (n − 1) × … with k factors, divided by k × (k − 1) × … × 1.'],
+  solution: `Signal tests: C(${n(N)}, 3) = (${fall(N, 3)}) ÷ (3 × 2 × 1) = ${n(T)}. Power tests: C(${n(N)}, 4) = (${fall(N, 4)}) ÷ (${fact(4)}) = ${n(Q)}. Load tests: C(${n(N)}, 5) = (${fall(N, 5)}) ÷ (${fact(5)}) = ${n(P)}.`,
   guidance: [
    { prompt: `How many triangles are there, that is, how many ways to choose 3 of the ${n(N)} domes?`, answer: [T], explanation: `C(${n(N)}, 3) = (${fall(N, 3)}) ÷ (3 × 2 × 1) = ${n(T)}.` },
    { prompt: `How many 4-cliques are there, that is, how many ways to choose 4 of the ${n(N)} domes?`, answer: [Q], explanation: `C(${n(N)}, 4) = (${fall(N, 4)}) ÷ (${fact(4)}) = ${n(Q)}.` },
-   { prompt: `${n(T)} signal tests cost ${n(a)} credits each and ${n(Q)} power tests cost ${n(b)} credits each. What is the total cost in credits?`, answer: [total], explanation: `${n(T)} × ${n(a)} = ${n(ca)} and ${n(Q)} × ${n(b)} = ${n(cb)}, and ${n(ca)} + ${n(cb)} = ${n(total)} credits.` }
+   { prompt: `How many 5-cliques are there, that is, how many ways to choose 5 of the ${n(N)} domes?`, answer: [P], explanation: `C(${n(N)}, 5) = (${fall(N, 5)}) ÷ (${fact(5)}) = ${n(P)}.` }
   ] }; }
 });
 
@@ -345,20 +346,20 @@ practice({ id: 'q40b', parent: 'q40', kind: 'setting', title: 'The solar ring fa
    along the stretches (c) and a planter in every bed (p). Asked: the stretches, the beds and the bill. The largest bill is
    100 × 50 + 200 × 25 + 100 × 100 = 20000. */
 practice({ id: 'q40c', parent: 'q40', kind: 'applied', title: 'Irrigating the ring',
- brief: 'The ring habitat’s gardens are to be watered by a wrap-around grid of channels, and the stores need the bill for pumps, pipes and planters.',
- labels: ['stretches of channel E', 'beds F', 'total cost (credits)'], tolerance: 0.01 },
- [['crossings V'], ['stretches of channel E', 'beds F'], ['total cost (credits)']], {
- draw: R => ({ m: R.int(3, 10), k: R.int(3, 10), s: R.pick([20, 30, 40, 50]), c: R.pick([10, 15, 25]), p: R.pick([60, 80, 100]) }),
- build: ({ m, k, s, c, p }) => { const V = m * k, E = 2 * V, F = V, cs = V * s, cc = E * c, cp = F * p, total = cs + cc + cp; return {
-  prompt: `The gardens of the ring habitat, a torus, are watered by a grid of channels that wraps all the way round: ${n(m)} channels circle the tube, ${n(k)} channels circle the ring, and each channel of one kind crosses each channel of the other kind exactly once. A pump is fitted at every crossing and costs ${n(s)} credits. Every stretch of channel between two neighbouring crossings gets a pipe costing ${n(c)} credits. Every bed enclosed by four stretches gets a planter costing ${n(p)} credits. Enter the number of stretches, then the number of beds, then the total cost in credits. Type numbers without commas.`,
-  answer: [E, F, total],
+ brief: 'The ring habitat’s gardens are to be watered by a wrap-around grid of channels, and the planners want to check their counts against Euler’s formula.',
+ labels: ['stretches of channel E', 'beds F', 'V − E + F'], tolerance: 0.01 },
+ [['crossings V'], ['stretches of channel E', 'beds F'], ['V − E + F']], {
+ draw: R => ({ m: R.int(3, 10), k: R.int(3, 10) }),
+ build: ({ m, k }) => { const V = m * k, E = 2 * V, F = V, chi = V - E + F; return {
+  prompt: `The gardens of the ring habitat, a torus, are watered by a grid of channels that wraps all the way round: ${n(m)} channels circle the tube, ${n(k)} channels circle the ring, and each channel of one kind crosses each channel of the other kind exactly once. The crossings are the vertices V, the stretches of channel between neighbouring crossings are the edges E, and the beds enclosed by four stretches are the faces F. Enter the number of stretches, then the number of beds, then V − E + F.`,
+  answer: [E, F, chi],
   hints: ['The crossings are the product of the two numbers of channels. Four stretches meet at every crossing and each stretch has two ends.',
-   'Every bed has four sides and every stretch borders two beds. The total cost is the cost of the pumps, the pipes and the planters added together.'],
-  solution: `There are ${n(m)} × ${n(k)} = ${n(V)} crossings. Four stretches meet at each and each stretch has two ends, so there are 4 × ${n(V)} ÷ 2 = ${n(E)} stretches. Each bed has four sides and each stretch borders two beds, so there are 2 × ${n(E)} ÷ 4 = ${n(F)} beds. The pumps cost ${n(V)} × ${n(s)} = ${n(cs)}, the pipes ${n(E)} × ${n(c)} = ${n(cc)} and the planters ${n(F)} × ${n(p)} = ${n(cp)}, so the total is ${n(total)} credits.`,
+   'Every bed has four sides and every stretch borders two beds. On a sphere V − E + F would be 2; a torus has its own value.'],
+  solution: `There are ${n(m)} × ${n(k)} = ${n(V)} crossings. Four stretches meet at each and each stretch has two ends, so there are 4 × ${n(V)} ÷ 2 = ${n(E)} stretches. Each bed has four sides and each stretch borders two beds, so there are 2 × ${n(E)} ÷ 4 = ${n(F)} beds. V − E + F = ${n(V)} − ${n(E)} + ${n(F)} = 0, the Euler characteristic of the torus, whatever the grid.`,
   guidance: [
    { prompt: `${n(m)} channels round the tube each cross ${n(k)} channels round the ring once. How many crossings are there?`, answer: [V], explanation: `${n(m)} × ${n(k)} = ${n(V)} crossings.` },
    { prompt: `Four stretches meet at each of the ${n(V)} crossings and each stretch has two ends. Each bed has four sides and each stretch borders two beds. Enter the number of stretches, then the number of beds.`, answer: [E, F], explanation: `Stretches: 4 × ${n(V)} ÷ 2 = ${n(E)}. Beds: 2 × ${n(E)} ÷ 4 = ${n(F)}.` },
-   { prompt: `${n(V)} pumps cost ${n(s)} credits each, ${n(E)} pipes ${n(c)} each and ${n(F)} planters ${n(p)} each. What is the total cost in credits?`, answer: [total], explanation: `${n(V)} × ${n(s)} = ${n(cs)}, ${n(E)} × ${n(c)} = ${n(cc)} and ${n(F)} × ${n(p)} = ${n(cp)}, which add up to ${n(total)}.` }
+   { prompt: `What is V − E + F for ${n(V)} crossings, ${n(E)} stretches and ${n(F)} beds?`, answer: [chi], explanation: `${n(V)} − ${n(E)} + ${n(F)} = 0: a torus has Euler characteristic 0.` }
   ] }; }
 });
 

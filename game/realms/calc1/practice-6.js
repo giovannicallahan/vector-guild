@@ -93,14 +93,14 @@ const CABLES = [];
 [[15, 20, 25], [20, 15, 25], [7, 24, 25], [24, 7, 25]].forEach(([x, h, c]) => { for (let k = 1; k <= 2; k++) CABLES.push([x * k, h * k, c * k]); });
 practice({ id: 'q26d', parent: 'q26', kind: 'challenge', uses: 'q20', title: 'Moving the guy-cable anchor',
  brief: 'A guy cable on the gantry tower needs its anchor moved, and the riggers want the new cable length before they cut it.',
- labels: ['present length (m)', 'slope L′(a)', 'estimated new length (m)'], tolerance: 0.005 },
+ labels: ['estimated new length (m)'], tolerance: 0.005 },
  [['present length (m)'], ['slope L′(a)'], ['estimated new length (m)']], {
  canonical: { x: 8, h: 6, dx: 1.5 },
  draw: R => { const [x, h] = R.pick(CABLES); return { x, h, dx: R.pick([0.5, 1, 1.5, 2]) * (R.bool() ? 1 : -1) }; },
  build: ({ x, h, dx }) => { const H = h * h, L = Math.sqrt(x * x + H), s = x / L, dL = s * dx, est = L + dL, out = dx > 0;
   return {
-  prompt: `A guy cable runs from a point ${n(h)} m up the gantry tower down to a ground anchor x metres from the foot of the tower, so its length is L(x) = √(x² + ${n(H)}) metres. The anchor is now at x = ${n(x)}, and the riggers will move it ${n(Math.abs(dx))} m ${out ? 'further out' : 'closer in'}. Use the chain rule to find L′(x), then estimate the new length with the linear approximation at x = ${n(x)}. Enter the present length L(${n(x)}), then the slope L′(${n(x)}), then the estimated new length in metres.`,
-  answer: [L, s, est],
+  prompt: `A guy cable runs from a point ${n(h)} m up the gantry tower down to a ground anchor x metres from the foot of the tower, so its length is L(x) = √(x² + ${n(H)}) metres. The anchor is now at x = ${n(x)}, and the riggers will move it ${n(Math.abs(dx))} m ${out ? 'further out' : 'closer in'}. Before they cut the cable, they estimate its new length by linear approximation from x = ${n(x)}. Enter that estimate in metres.`,
+  answer: [est],
   hints: ['L is the square root of a bracket. By the chain rule, L′(x) is 1 ÷ (2√(bracket)) times the derivative of the bracket, and the bracket x² + (a number) has derivative 2x.',
    'The estimated change is dL = L′(a) × dx, where dx is negative when the anchor moves in. Add it to the present length.'],
   solution: `The present length is L(${n(x)}) = √(${n(x * x)} + ${n(H)}) = √${n(L * L)} = ${n(L)} m. By the chain rule, L′(x) = 2x ÷ (2√(x² + ${n(H)})) = x ÷ √(x² + ${n(H)}), so L′(${n(x)}) = ${n(x)} ÷ ${n(L)} = ${n(s)}. The anchor moves by dx = ${n(dx)} m, so dL = ${n(s)} × ${par(dx)} = ${n(dL)} m, and the new length is about ${sgn(L, dL)} = ${n(est)} m.`,
@@ -170,7 +170,7 @@ practice({ id: 'q27d', parent: 'q27', kind: 'challenge', uses: 'q18', title: 'Pe
  draw: R => ({ c: R.int(2, 6), a: 3 * R.int(2, 4) }),
  build: ({ c, a }) => { const k = a / 3, peak = c * k * (a - k) ** 2, q0 = c * a * a;
   return {
-  prompt: `At launch, a nozzle floods the pad with sound-suppression water. Its flow is Q(t) = ${n(c)}t(${n(a)} − t)² litres per second, t seconds after its valve opens, until the valve closes at t = ${n(a)}. Use the product rule to find Q′(t). Enter the time at which the flow peaks, then the peak flow in litres per second, then how fast the flow is growing at the moment the valve opens, Q′(0) (type the numbers without commas).`,
+  prompt: `At launch, a nozzle floods the pad with sound-suppression water. Its flow is Q(t) = ${n(c)}t(${n(a)} − t)² litres per second, t seconds after its valve opens, until the valve closes at t = ${n(a)}. Enter the time at which the flow peaks, then the peak flow in litres per second, then how fast the flow is growing at the moment the valve opens, Q′(0) (type the numbers without commas).`,
   answer: [k, peak, q0],
   hints: [`Q is a product of two factors, ${n(c)}t and (${n(a)} − t)². Expand the second as a quadratic to differentiate it.`,
    'After the product rule, take out the common bracket and set Q′(t) = 0. The flow rises where Q′ > 0 and falls where Q′ < 0.'],
@@ -242,7 +242,7 @@ practice({ id: 'q28d', parent: 'q28', kind: 'challenge', uses: 'q16', title: 'Th
   return { r1, r2, c: -0.5 * r1 * r1 * (r1 - 3 * r2) + R.int(5, 25) }; },
  build: ({ r1, r2, c }) => { const m = (r1 + r2) / 2, P = r1 * r2, d = r2 - r1, top = -(r2 ** 3) + 3 * m * r2 * r2 - 3 * P * r2 + c, vmax = -3 * (m - r1) * (m - r2);
   return {
-  prompt: `A service lift on the gantry tower has height s(t) = ${poly('t', [-1, 3 * m, -3 * P, c])} metres, t minutes after the operator starts it, for the first ${n(r2 + 1)} minutes: it first sinks, then climbs, then starts to sink again. Find its critical points and use the second derivative test to find when it reaches the top of its climb. Enter the lift’s acceleration at that moment in metres per minute per minute, then its height there, then the greatest upward velocity it reaches during the climb, in metres per minute.`,
+  prompt: `A service lift on the gantry tower has height s(t) = ${poly('t', [-1, 3 * m, -3 * P, c])} metres, t minutes after the operator starts it, for the first ${n(r2 + 1)} minutes: it first sinks, then climbs, then starts to sink again. Enter the lift’s acceleration at the top of its climb in metres per minute per minute, then its height there, then the greatest upward velocity it reaches during the climb, in metres per minute.`,
   answer: [-3 * d, top, vmax],
   hints: ['The velocity is s′(t) and the acceleration is s″(t). The critical points are where the velocity is 0; take out −3 and factor.',
    'The top of the climb is the critical point where s″ < 0. The upward velocity is greatest where it stops increasing, which is where the acceleration s″ is 0.'],
@@ -319,7 +319,7 @@ practice({ id: 'q29d', parent: 'q29', kind: 'challenge', title: 'Reading the bla
  build: ({ p, q, r, c }) => { const cs = quarticPQR(p, q, r), f = x => cs[0] * x ** 4 + cs[1] * x ** 3 + cs[2] * x * x + cs[3] * x + c, d = [4, 3 * cs[1], 2 * cs[2], cs[3]];
   const fp = f(p), fq = f(q), fr = f(r), low = Math.min(fp, fr);
   return {
-  prompt: `The top edge of the blast wall beside the flame trench is cut to the profile f(x) = ${poly('x', [...cs, c])} centimetres above the wall’s base line, x metres along the wall from its middle (negative to the west). Its three critical points are whole numbers. Describe it from its derivatives: enter the x of its local maximum, then the height there, then the height of the edge’s lowest point.`,
+  prompt: `The top edge of the blast wall beside the flame trench is cut to the profile f(x) = ${poly('x', [...cs, c])} centimetres above the wall’s base line, x metres along the wall from its middle (negative to the west). Enter the x of its local maximum, then the height there, then the height of the edge’s lowest point.`,
   answer: [q, fq, low],
   hints: ['f′(x) is a cubic. Put small whole numbers into it: each one that gives 0 is a critical point.',
    'The x⁴ term is positive, so the edge rises on both far sides: the outer two critical points are valleys and the middle one is the hill. Compare the two valleys to find the lowest point.'],
@@ -355,29 +355,29 @@ practice({ id: 'q30b', parent: 'q30', kind: 'setting', title: 'Tuning the fan bl
 });
 
 practice({ id: 'q30c', parent: 'q30', kind: 'applied', title: 'Hottest setting on the heater dial',
- brief: 'A battery heater is being tuned in the design studio, and the cells must never pass their temperature limit at any dial setting.',
- labels: ['hottest temperature (°C)', 'margin below the limit (°C)'], tolerance: 0.01 },
- [['smaller critical point', 'larger critical point'], ['T at 0', 'T at the smaller critical point', 'T at the larger critical point', 'T at the right end'], ['margin below the limit (°C)']], {
+ brief: 'A battery heater is being tuned in the design studio, and the tuner needs the whole range of temperatures the dial can give the cells.',
+ labels: ['hottest temperature (°C)', 'coolest temperature (°C)'], tolerance: 0.01 },
+ [['smaller critical point', 'larger critical point'], ['T at 0', 'T at the smaller critical point', 'T at the larger critical point', 'T at the right end'], ['hottest (°C)', 'coolest (°C)']], {
  canonical: { r1: 1, r2: 3, e: 5, c: 25, lim: 60 },
  /* T(x) = 2x³ − 3(r1 + r2)x² + 6·r1·r2·x + c on [0, e], with both critical points inside: the hottest value is at r1 or
     at the right end, depending on the draw. Settings whose hottest value would pass 85 °C are not drawn; the coolest is
-    at least 4 °C. The limit is at least 2 °C above T(0) and the margin is never 0. */
+    at least 4 °C. The coolest value is the second use of the same candidates (lim is kept in the draw, no longer asked). */
  draw: R => { let r1, r2, e; do { r1 = R.int(1, 2); r2 = r1 + R.int(1, 3); e = r2 + R.int(1, 2); } while (r1 === 2 && e - r2 === 2 && r2 > 3);
   const c = R.int(20, 30);
   const T = x => 2 * x ** 3 - 3 * (r1 + r2) * x * x + 6 * r1 * r2 * x + c, mx = Math.max(c, T(r1), T(r2), T(e));
   return { r1, r2, e, c, lim: mx + R.except(Math.max(-8, c + 2 - mx), 25, [0]) }; },
  build: ({ r1, r2, e, c, lim }) => { const S = r1 + r2, P = r1 * r2, T = x => 2 * x ** 3 - 3 * S * x * x + 6 * P * x + c;
-  const t1 = T(r1), t2 = T(r2), te = T(e), mx = Math.max(c, t1, t2, te), mg = lim - mx;
+  const t1 = T(r1), t2 = T(r2), te = T(e), mx = Math.max(c, t1, t2, te), mn = Math.min(c, t1, t2, te), at = v => [[0, c], [r1, t1], [r2, t2], [e, te]].filter(p => p[1] === v).map(p => 'x = ' + n(p[0])).join(' and ');
   return {
-  prompt: `In the design studio a battery heater is being tuned. With its dial at setting x, anywhere from 0 to ${n(e)}, the cells settle at T(x) = ${poly('x', [2, -3 * S, 6 * P, c])} °C. The cells must never go above ${n(lim)} °C. Enter the hottest temperature any setting on the dial can give, then the margin: ${n(lim)} minus that temperature (negative if some setting breaks the limit).`,
-  answer: [mx, mg],
+  prompt: `In the design studio a battery heater is being tuned. With its dial at setting x, anywhere from 0 to ${n(e)}, the cells settle at T(x) = ${poly('x', [2, -3 * S, 6 * P, c])} °C. Enter the hottest temperature any setting on the dial can give, then the coolest.`,
+  answer: [mx, mn],
   hints: ['The hottest value on the dial is at a critical point inside the range or at one of the two ends. Find the critical points from T′(x) = 0.',
-   'Compare T at all four candidates; the largest is the hottest the cells can get. Then subtract it from the limit.'],
-  solution: `T′(x) = ${poly('x', [6, -6 * S, 6 * P])} = 6(x − ${n(r1)})(x − ${n(r2)}), which is 0 at x = ${n(r1)} and x = ${n(r2)}, both on the dial. The candidates: T(0) = ${n(c)}, T(${n(r1)}) = ${n(t1)}, T(${n(r2)}) = ${n(t2)} and T(${n(e)}) = ${n(te)}. The hottest is ${n(mx)} °C, at ${t1 === te ? `both x = ${n(r1)} and the end of the dial, x = ${n(e)}` : mx === te ? `the end of the dial, x = ${n(e)}` : `the critical point x = ${n(r1)}`}. The margin is ${n(lim)} − ${n(mx)} = ${n(mg)} °C, so ${mg > 0 ? 'every setting is safe' : 'some settings break the limit and the dial must be restricted'}.`,
+   'Compare T at all four candidates: the largest is the hottest the cells can get and the smallest is the coolest. A low point inside the range can tie with an end.'],
+  solution: `T′(x) = ${poly('x', [6, -6 * S, 6 * P])} = 6(x − ${n(r1)})(x − ${n(r2)}), which is 0 at x = ${n(r1)} and x = ${n(r2)}, both on the dial. The candidates: T(0) = ${n(c)}, T(${n(r1)}) = ${n(t1)}, T(${n(r2)}) = ${n(t2)} and T(${n(e)}) = ${n(te)}. The hottest is ${n(mx)} °C, at ${at(mx)}, and the coolest is ${n(mn)} °C, at ${at(mn)}. A turning point is not always the extreme on a closed range: the ends must be checked too.`,
   guidance: [
    { prompt: `T′(x) = ${poly('x', [6, -6 * S, 6 * P])} = 6(${poly('x', [1, -S, P])}). Which two settings make it zero? Enter the smaller, then the larger.`, answer: [r1, r2], explanation: `${poly('x', [1, -S, P])} = (x − ${n(r1)})(x − ${n(r2)}), so x = ${n(r1)} and x = ${n(r2)}, both between 0 and ${n(e)}.` },
    { prompt: `Evaluate T at the four candidates: T(0), T(${n(r1)}), T(${n(r2)}), T(${n(e)}).`, answer: [c, t1, t2, te], explanation: `T(0) = ${n(c)}, T(${n(r1)}) = ${n(t1)}, T(${n(r2)}) = ${n(t2)} and T(${n(e)}) = ${n(te)}. The largest is ${n(mx)} °C.` },
-   { prompt: `The hottest the cells get is ${n(mx)} °C. What is the margin, ${n(lim)} − ${n(mx)}?`, answer: [mg], explanation: `${n(lim)} − ${n(mx)} = ${n(mg)} °C: ${mg > 0 ? 'the limit holds at every setting' : 'the limit is broken, so part of the dial must be blocked off'}.` }
+   { prompt: `Compare ${n(c)}, ${n(t1)}, ${n(t2)} and ${n(te)}. Enter the hottest, then the coolest.`, answer: [mx, mn], explanation: `The hottest is ${n(mx)} °C, at ${at(mx)}; the coolest is ${n(mn)} °C, at ${at(mn)}.` }
   ] }; }
 });
 
@@ -396,7 +396,7 @@ practice({ id: 'q30d', parent: 'q30', kind: 'challenge', uses: 'q19', title: 'Ti
  draw: R => { const [k, L, Rr] = R.pick(PANELS); return { A: 2 * k * R.int(2, 9), k, L, R: Rr }; },
  build: ({ A, k, L, R }) => { const K = k * k, H = x => A * x / (x * x + K), hL = H(L), hk = H(k), hR = H(R), mn = Math.min(hL, hR);
   return {
-  prompt: `In the design studio a radiant panel warms a test sample. With the panel at tilt setting x, anywhere from ${n(L)} to ${n(R)}, the heat reaching the sample is H(x) = ${n(A)}x ÷ (x² + ${n(K)}) watts. Use the quotient rule to find the critical point. Enter the tilt setting that gives the most heat, then the most heat, then the least heat over the range (give decimals, not fractions).`,
+  prompt: `In the design studio a radiant panel warms a test sample. With the panel at tilt setting x, anywhere from ${n(L)} to ${n(R)}, the heat reaching the sample is H(x) = ${n(A)}x ÷ (x² + ${n(K)}) watts. Enter the tilt setting that gives the most heat, then the most heat, then the least heat over the range (give decimals, not fractions).`,
   answer: [k, hk, mn],
   hints: [`By the quotient rule, H′(x) = (${n(A)}(x² + ${n(K)}) − ${n(A)}x × 2x) ÷ (x² + ${n(K)})². The bottom is never 0, so set the top equal to 0.`,
    'Compare H at the critical point inside the range and at both ends.'],

@@ -41,11 +41,11 @@ Object.assign(window.ORACLE, {
     const A = p.pick.slice(0, p.s + p.a), B = p.pick.slice(0, p.s).concat(p.pick.slice(p.s + p.a, p.s + p.a + p.b));
     return [inter(A, B).length, union(A, B).length];
   },
-  /* q03c: each bay inspected at all earns p credits, a bay inspected twice earns q more. */
+  /* q03c: intersection, union, then the bays on exactly one list (in one set and not the other). */
   q03c: p => {
-    const both = inter(p.A, p.B), any = union(p.A, p.B); let credits = 0;
-    for (const x of any) credits += p.p + (has(both, x) ? p.q : 0);
-    return [both.length, any.length, credits];
+    const both = inter(p.A, p.B), any = union(p.A, p.B); let one = 0;
+    for (const x of any) if (has(p.A, x) !== has(p.B, x)) one++;
+    return [both.length, any.length, one];
   },
   /* q03d: P = multiples of k in [a, b]; Q = the log with repeats removed. */
   q03d: p => { const P = multiples(p.k, p.a, p.b, true), Q = uniq(p.Q); return [inter(P, Q).length, union(P, Q).length]; },

@@ -105,7 +105,7 @@ Object.assign(window.ORACLE, {
   /* q25d: quartic f over (z − a)^(n+1) (n is the derivative order, one less than the power on the bottom). */
   q25d: p => {
     const cs = [p.c0, p.c1, p.c2, p.c3, p.c4];
-    return [p.n, deriv(cs, p.a, p.n), loopK(z => cmul(poly(cs)(z), cpow(csub(z, [p.a, 0]), -(p.n + 1))), p.c, p.r)];
+    return [loopK(z => cmul(poly(cs)(z), cpow(csub(z, [p.a, 0]), -(p.n + 1))), p.c, p.r)];
   },
 });
 })();

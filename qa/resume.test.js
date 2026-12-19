@@ -17,7 +17,7 @@ const boot = (storage = new Map(), search = '?realm=found&resume=1') =>
 const storage = new Map();
 const p = boot(storage);
 assert.equal(p.qa.current()?.id, 'q01');
-assert.match(p.stage._html, /RIVET SHIPMENT/);
+assert.match(p.stage._html, /class="mc-shipment"/, 'the crane mission opens on its shipment');
 assert.equal(p.qa.getMain().length, 2);
 assert.equal(p.store.meta().resume.mission, 'q01');
 assert.equal(p.store.meta().tryFirst, undefined, 'starting the crane leaves the teaching preference alone');
@@ -49,9 +49,10 @@ for (const [realm, id] of [['found', 'q40'], ['found', 'q999'], ['la', 'q03']]) 
   assert.equal(open.store.meta().resume.mission, 'q01', 'previewing a locked lesson keeps the previous target');
 }
 TF.set(store, 'learn');
-assert.match(boot(fresh).stage._html, /start-choice/, 'an explicit learn-first choice is respected');
+assert.match(boot(fresh).stage._html, /<details class="lesson-review" open>/, 'an explicit learn-first choice opens the lesson panel on arrival');
 TF.set(store, 'try');
-assert.match(boot(fresh).stage._html, /RIVET SHIPMENT/);
+assert.match(boot(fresh).stage._html, /class="mc-shipment"/);
+assert.doesNotMatch(boot(fresh).stage._html, /<details class="lesson-review" open>/, 'try-first: the lesson waits closed');
 put('found', 'q01');
 store.reset('found');
 assert.equal(store.meta().resume, undefined);

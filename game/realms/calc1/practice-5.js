@@ -60,37 +60,38 @@ add({
  tolerance: 0.005
 }, g21b);
 
-/* q21c: shaper table x(t) = a cos t + b sin t; velocity at π/3 is −a√3/2 + b/2 (negative, since b < a); margin L − speed. */
+/* q21c: shaper table x(t) = a cos t + b sin t; velocity at π/3 is −a√3/2 + b/2 (negative, since b < a); acceleration
+   x″(π/3) = −a/2 − b√3/2, a second use of the same two derivatives (L is kept in the draw but no longer asked). */
 const g21c = {
  canonical: { a: 8, b: 3, L: 8 },
  /* b below a keeps the velocity negative; the limit L is a whole number 1 to 4 above the rounded-up speed, so the margin is positive. */
  draw: R => { const a = R.int(3, 12), b = R.int(2, a - 1), speed = -r2(-a * R3 / 2 + b / 2); return { a, b, L: Math.ceil(speed) + R.int(1, 4) }; },
- build: ({ a, b, L }) => { const half = a * R3 / 2, v = r2(-half + b / 2), speed = -v, margin = G.tidy(L - speed); return {
-  prompt: `The shaper in the machine shop drives its work table back and forth. The table’s position is x(t) = ${n(a)} cos t + ${n(b)} sin t centimetres, where t is in seconds and the angle t is in radians. A safety interlock stops the machine whenever the table moves faster than ${n(L)} cm/s. The operator checks the moment t = π/3. Enter the table’s velocity at that moment, in cm/s, then how far its speed is below the interlock limit, in cm/s (round both to 2 decimal places).`,
-  answer: [v, margin],
-  hints: ['Differentiate first: cos t becomes −sin t and sin t becomes cos t. Only then put in t = π/3.', 'A negative velocity means the table is moving backwards; its speed is the size of the velocity, without the sign. Compare that speed with the limit.'],
-  solution: `x′(t) = −${n(a)} sin t + ${n(b)} cos t. At t = π/3: −${n(a)} × (√3 ÷ 2) + ${n(b)} × 0.5 ≈ −${n(half)} + ${n(b / 2)} ≈ ${f2(v)} cm/s, so the table is moving backwards at about ${f2(speed)} cm/s. That is ${n(L)} − ${f2(speed)} = ${f2(margin)} cm/s below the limit, so the interlock does not trip.`,
+ build: ({ a, b, L }) => { const half = a * R3 / 2, v = r2(-half + b / 2), speed = -v, bh = b * R3 / 2, acc = r2(-a / 2 - bh); return {
+  prompt: `The shaper in the machine shop drives its work table back and forth. The table’s position is x(t) = ${n(a)} cos t + ${n(b)} sin t centimetres, where t is in seconds and the angle t is in radians. The operator checks the moment t = π/3 to see how hard the drive is pushing the table. Enter the table’s velocity at that moment, in cm/s, then its acceleration, in cm/s² (round both to 2 decimal places).`,
+  answer: [v, acc],
+  hints: ['Differentiate first: cos t becomes −sin t and sin t becomes cos t. Only then put in t = π/3.', 'The acceleration is the derivative of the velocity: differentiate x′(t) once more with the same two rules, then put in t = π/3.'],
+  solution: `x′(t) = −${n(a)} sin t + ${n(b)} cos t. At t = π/3: −${n(a)} × (√3 ÷ 2) + ${n(b)} × 0.5 ≈ −${n(half)} + ${n(b / 2)} ≈ ${f2(v)} cm/s, so the table is moving backwards at about ${f2(speed)} cm/s. Differentiating again, x″(t) = −${n(a)} cos t − ${n(b)} sin t. At t = π/3: −${n(a)} × 0.5 − ${n(b)} × (√3 ÷ 2) ≈ −${n(a / 2)} − ${n(bh)} ≈ ${f2(acc)} cm/s². Velocity and acceleration have the same sign, so the table is speeding up as it moves backwards.`,
   guidance: [
    { prompt: `Differentiate x(t) = ${n(a)} cos t + ${n(b)} sin t. The result has the form x′(t) = A sin t + B cos t. Enter A, then B.`, answer: [-a, b], explanation: `${n(a)} cos t becomes −${n(a)} sin t, and ${n(b)} sin t becomes ${n(b)} cos t.` },
    { prompt: `At t = π/3, sin(π/3) = √3 ÷ 2 ≈ 0.866 and cos(π/3) = 0.5. What is x′(π/3), to 2 decimal places?`, answer: [v], explanation: `−${n(a)} × (√3 ÷ 2) ≈ −${n(half)} and ${n(b)} × 0.5 = ${n(b / 2)}, so x′(π/3) ≈ ${f2(v)} cm/s.` },
-   { prompt: `The speed is the size of the velocity, ${f2(speed)} cm/s. How far is it below the limit of ${n(L)} cm/s?`, answer: [margin], explanation: `${n(L)} − ${f2(speed)} = ${f2(margin)} cm/s to spare.` }
+   { prompt: `Differentiate x′(t) = −${n(a)} sin t + ${n(b)} cos t again and put in t = π/3. What is the acceleration x″(π/3), to 2 decimal places?`, answer: [acc], explanation: `x″(t) = −${n(a)} cos t − ${n(b)} sin t, so x″(π/3) = −${n(a)} × 0.5 − ${n(b)} × (√3 ÷ 2) ≈ ${f2(acc)} cm/s².` }
   ] }; }
 };
 add({
  id: 'q21c', parent: 'q21', kind: 'applied',
  title: 'The shaper table interlock',
- brief: 'The shaper’s table must stay under its speed limit, and the operator wants to know how much room there is at one moment of the stroke.',
- prompt: 'The shaper in the machine shop drives its work table back and forth. The table’s position is x(t) = 8 cos t + 3 sin t centimetres, where t is in seconds and the angle t is in radians. A safety interlock stops the machine whenever the table moves faster than 8 cm/s. The operator checks the moment t = π/3. Enter the table’s velocity at that moment, in cm/s, then how far its speed is below the interlock limit, in cm/s (round both to 2 decimal places).',
- answer: [-5.43, 2.57], labels: ['velocity at t = π/3 (cm/s)', 'margin below the limit (cm/s)'],
+ brief: 'The shaper’s table runs back and forth, and the operator wants to know how fast it moves and how hard the drive pushes it at one moment of the stroke.',
+ prompt: 'The shaper in the machine shop drives its work table back and forth. The table’s position is x(t) = 8 cos t + 3 sin t centimetres, where t is in seconds and the angle t is in radians. The operator checks the moment t = π/3 to see how hard the drive is pushing the table. Enter the table’s velocity at that moment, in cm/s, then its acceleration, in cm/s² (round both to 2 decimal places).',
+ answer: [-5.43, -6.6], labels: ['velocity at t = π/3 (cm/s)', 'acceleration at t = π/3 (cm/s²)'],
  hints: [
   'Differentiate first: cos t becomes −sin t and sin t becomes cos t. Only then put in t = π/3.',
-  'A negative velocity means the table is moving backwards; its speed is the size of the velocity, without the sign. Compare that speed with the limit.'
+  'The acceleration is the derivative of the velocity: differentiate x′(t) once more with the same two rules, then put in t = π/3.'
  ],
- solution: 'x′(t) = −8 sin t + 3 cos t. At t = π/3: −8 × (√3 ÷ 2) + 3 × 0.5 ≈ −6.9282 + 1.5 ≈ −5.43 cm/s, so the table is moving backwards at about 5.43 cm/s. That is 8 − 5.43 = 2.57 cm/s below the limit, so the interlock does not trip.',
+ solution: 'x′(t) = −8 sin t + 3 cos t. At t = π/3: −8 × (√3 ÷ 2) + 3 × 0.5 ≈ −6.9282 + 1.5 ≈ −5.43 cm/s, so the table is moving backwards at about 5.43 cm/s. Differentiating again, x″(t) = −8 cos t − 3 sin t. At t = π/3: −8 × 0.5 − 3 × (√3 ÷ 2) ≈ −4 − 2.5981 ≈ −6.60 cm/s². Velocity and acceleration have the same sign, so the table is speeding up as it moves backwards.',
  guidance: [
   { prompt: 'Differentiate x(t) = 8 cos t + 3 sin t. The result has the form x′(t) = A sin t + B cos t. Enter A, then B.', answer: [-8, 3], labels: ['A (number before sin t)', 'B (number before cos t)'], explanation: '8 cos t becomes −8 sin t, and 3 sin t becomes 3 cos t.' },
   { prompt: 'At t = π/3, sin(π/3) = √3 ÷ 2 ≈ 0.866 and cos(π/3) = 0.5. What is x′(π/3), to 2 decimal places?', answer: [-5.43], labels: ['x′(π/3) (cm/s)'], explanation: '−8 × (√3 ÷ 2) ≈ −6.9282 and 3 × 0.5 = 1.5, so x′(π/3) ≈ −5.43 cm/s.' },
-  { prompt: 'The speed is the size of the velocity, 5.43 cm/s. How far is it below the limit of 8 cm/s?', answer: [2.57], labels: ['margin (cm/s)'], explanation: '8 − 5.43 = 2.57 cm/s to spare.' }
+  { prompt: 'Differentiate x′(t) = −8 sin t + 3 cos t again and put in t = π/3. What is the acceleration x″(π/3), to 2 decimal places?', answer: [-6.6], labels: ['x″(π/3) (cm/s²)'], explanation: 'x″(t) = −8 cos t − 3 sin t, so x″(π/3) = −8 × 0.5 − 3 × (√3 ÷ 2) ≈ −6.60 cm/s².' }
  ],
  tolerance: 0.005
 }, g21c);
@@ -322,7 +323,7 @@ const g23d = {
  build: ({ c, m, s, a, b, q }) => { const I = m * c + s, T2 = 3 * c * I * I * m, df = I * I * I + T2, J = a * c + b, P = 2 * J * a, B = c + q, X = P * B, Y = J * J, dg = G.tidy((X - Y) / (B * B));
   const ftext = `x(${n(m)}x ${sg(s)})³`, gtext = `(${n(a)}x ${sg(b)})² ÷ (x + ${n(q)})`;
   return {
-  prompt: `Two cam profiles on the machine-shop bench are each built in two layers: f(x) = ${ftext} and g(x) = ${gtext}. Enter the slopes f′(${n(c)}), then g′(${n(c)}) (give decimals, not fractions).`,
+  prompt: `Two cam profiles on the machine-shop bench follow f(x) = ${ftext} and g(x) = ${gtext}. Enter the slopes f′(${n(c)}), then g′(${n(c)}) (give decimals, not fractions).`,
   answer: [df, dg],
   hints: ['f is a product whose second factor is a power of a bracket: use the product rule, and the chain rule to differentiate that factor.', 'g is a quotient whose top is a power of a bracket: use the quotient rule, and the chain rule to differentiate the top.'],
   solution: `f′(x) = 1 × (${n(m)}x ${sg(s)})³ + x × 3(${n(m)}x ${sg(s)})² × ${n(m)}. At x = ${n(c)} the bracket is ${n(I)}, so f′(${n(c)}) = ${n(I * I * I)} + 3 × ${n(c)} × ${n(I * I)} × ${n(m)} = ${n(I * I * I)} + ${n(T2)} = ${n(df)}. For g, the top (${n(a)}x ${sg(b)})² has derivative 2(${n(a)}x ${sg(b)}) × ${n(a)}, and the bottom x + ${n(q)} has derivative 1. At x = ${n(c)} the bracket is ${n(J)}, so the top is ${n(Y)}, its derivative is 2 × ${par(J)} × ${n(a)} = ${n(P)}, and the bottom is ${n(B)}. So g′(${n(c)}) = (${n(P)} × ${n(B)} − ${n(Y)} × 1) ÷ ${n(B)}² = (${n(X)} − ${n(Y)}) ÷ ${n(B * B)} = ${n(dg)}.`,
@@ -336,7 +337,7 @@ add({
  id: 'q23d', parent: 'q23', kind: 'challenge',
  title: 'Cam profiles in two layers',
  brief: 'Two cam profiles each nest one rule inside another, and the bench needs both slopes before the cams are cut.',
- prompt: 'Two cam profiles on the machine-shop bench are each built in two layers: f(x) = x(2x − 1)³ and g(x) = (3x − 4)² ÷ (x + 2). Enter the slopes f′(2), then g′(2) (give decimals, not fractions).',
+ prompt: 'Two cam profiles on the machine-shop bench follow f(x) = x(2x − 1)³ and g(x) = (3x − 4)² ÷ (x + 2). Enter the slopes f′(2), then g′(2) (give decimals, not fractions).',
  answer: [135, 2.75], labels: ['slope of f', 'slope of g'],
  hints: [
   'f is a product whose second factor is a power of a bracket: use the product rule, and the chain rule to differentiate that factor.',

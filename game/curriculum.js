@@ -32,23 +32,26 @@ window.QUESTS = [
       "description": "A coordinate frame for navigating the guild."
     },
     "teaching": {
-      "intuition": "A vector is an ordered list of signed changes along named axes. Combining impulses means adding the change along each axis independently. N·s means newton-seconds, the unit of impulse.",
+      "intuition": "A vector is a list of numbers in a fixed order, one number for each direction. In space we use three directions: x (say east), y (north) and z (up). The vector (3, −1, 2) means 3 units along x, 1 unit backwards along y (a minus sign means the opposite way) and 2 units up along z. Picture each vector as an arrow. Adding two vectors means doing one push and then the other: put the tail of the second arrow at the tip of the first, and the sum is the arrow from the very start to the final tip. Because the three directions are independent, that arrow is found by adding the x numbers together, the y numbers together and the z numbers together; nothing ever moves from one slot to another. Thruster impulses are measured in newton-seconds (N·s), and every slot carries that same unit. This is the first move of linear algebra: almost everything later is built from adding vectors and scaling them.",
       "steps": [
-        "Match x with x, y with y, and z with z.",
-        "Add signed numbers in each position.",
-        "Keep the coordinate order and units in your final vector."
+        "Write the two vectors one above the other so that the x, y and z slots line up.",
+        "Add the numbers in each slot separately, keeping their signs: adding a negative number takes away.",
+        "Write the three sums back in the same order, (x, y, z), with the unit.",
+        "Check with the picture: the sum should point roughly the way the two pushes together would push."
       ],
       "example": {
-        "prompt": "Combine impulses (2,1,−3) and (4,−2,1) N·s.",
+        "prompt": "Combine the impulses (2, 1, −3) and (4, −2, 1) N·s.",
         "steps": [
-          "x: 2+4=6.",
-          "y: 1−2=−1; z: −3+1=−2."
+          "x slot: 2 + 4 = 6.",
+          "y slot: 1 + (−2) = −1.",
+          "z slot: −3 + 1 = −2."
         ],
-        "answer": "(6,−1,−2) N·s."
+        "answer": "(6, −1, −2) N·s."
       },
       "pitfalls": [
-        "Do not add all coordinates into one scalar.",
-        "A negative component describes direction, not an invalid impulse."
+        "Adding all six numbers into one total. A vector keeps one number per direction, so the answer is still a list of three.",
+        "Dropping a minus sign: adding −2 is the same as taking away 2, so 5 + (−2) = 3, not 7.",
+        "Mixing up slots, for example adding the x of one vector to the y of the other. Line them up first."
       ]
     },
     "guidance": [
@@ -106,23 +109,26 @@ window.QUESTS = [
       "q01"
     ],
     "teaching": {
-      "intuition": "Length ignores direction: squaring coordinates prevents positive and negative components from canceling. A unit vector retains direction but has length one.",
+      "intuition": "The norm of a vector is its length: how long the arrow is, whatever way it points. It is written with double bars, ‖v‖. In the plane, the arrow (6, 8) is the long side of a right-angled triangle whose other sides are 6 and 8, so Pythagoras' rule gives its length: √(6² + 8²) = √100 = 10. In space we add one more square: ‖(x, y, z)‖ = √(x² + y² + z²). Squaring matters because it makes every part count as positive: a step of −4 is as long as a step of 4, so negative parts cannot cancel positive ones. A unit vector is an arrow of length exactly 1. To get the unit vector that points the same way as v, divide every component of v by its length. The result keeps the direction and throws away the size, which is how we describe a pure direction such as a cable, a heading or a line of sight. Its components have no units, because metres divided by metres cancel.",
       "steps": [
-        "Square each coordinate and add the results.",
-        "Take the nonnegative square root to obtain the length.",
-        "Divide each coordinate by that length; unit-vector components have no units."
+        "Square each component; squares are never negative.",
+        "Add the squares and take the positive square root: that is the length ‖v‖.",
+        "Divide each component by the length to get the unit vector.",
+        "Check: the squares of the unit vector's components add up to 1."
       ],
       "example": {
-        "prompt": "Find the length and unit direction of (0,6,8) m.",
+        "prompt": "Find the length of (2, 1, −2) m and the unit vector that points the same way.",
         "steps": [
-          "The squared length is 0+36+64=100 m².",
-          "The length is 10 m; divide each component by 10."
+          "Squares: 2² + 1² + (−2)² = 4 + 1 + 4 = 9 m².",
+          "Length: √9 = 3 m.",
+          "Divide each component by 3: (2/3, 1/3, −2/3). Check: 4/9 + 1/9 + 4/9 = 1."
         ],
-        "answer": "Length 10 m; unit vector (0,0.6,0.8)."
+        "answer": "Length 3 m; unit vector (2/3, 1/3, −2/3), about (0.67, 0.33, −0.67)."
       },
       "pitfalls": [
-        "Do not divide by the squared length.",
-        "The zero vector has no unit direction because division by zero is undefined."
+        "Adding the components instead of their squares: 2 + 1 − 2 = 1 is not the length of (2, 1, −2).",
+        "Forgetting the square root, or dividing by the squared length (9 here) instead of the length (3).",
+        "Trying to make a unit vector from the zero vector. Its length is 0 and dividing by 0 is impossible, so it has no direction."
       ]
     },
     "guidance": [
@@ -176,23 +182,25 @@ window.QUESTS = [
       "q01"
     ],
     "teaching": {
-      "intuition": "A dot product measures how much two vectors point along one another. For force and displacement it counts only the force that contributes to the motion, producing work in joules.",
+      "intuition": "The dot product turns two vectors into one ordinary number. Multiply the components that sit in the same slot and add the results: (a, b, c)·(p, q, r) = ap + bq + cr. It measures how much two arrows point the same way. If they point the same way the dot product is large and positive; if they are at right angles it is exactly 0; if they point against each other it is negative. Work is the classic example. When a constant force F pushes a panel through a displacement d, only the part of the force along the motion does work. A sideways push does nothing, and a push against the motion takes energy away. The dot product F·d does this bookkeeping slot by slot. Force in newtons (N) times distance in metres (m) gives newton-metres, which are joules (J), the unit of work and energy. The answer is a scalar, a single number with no direction.",
       "steps": [
-        "Multiply coordinates in matching positions.",
-        "Add the three signed products.",
-        "Use N·m=J for force dotted with displacement."
+        "Line up the two vectors slot by slot.",
+        "Multiply the matching components, keeping their signs.",
+        "Add the products: the result is one number, a scalar.",
+        "Read the sign: positive means the force helps the motion, 0 means it pushes sideways, negative means it works against it."
       ],
       "example": {
-        "prompt": "Find work for F=(2,1,−1) N and d=(1,3,2) m.",
+        "prompt": "A force F = (2, 1, −1) N moves a crate through d = (1, 3, 2) m. Find the work.",
         "steps": [
-          "Coordinate products are 2,3,−2 N·m.",
-          "Their sum is 2+3−2=3."
+          "Products: 2 × 1 = 2, 1 × 3 = 3 and (−1) × 2 = −2 N·m.",
+          "Sum: 2 + 3 − 2 = 3 N·m. The z part of the force pushes against the motion and takes 2 J away."
         ],
-        "answer": "3 J."
+        "answer": "The work is 3 J."
       },
       "pitfalls": [
-        "The dot product is a scalar, not a vector.",
-        "Keep negative products: a force opposing displacement removes work."
+        "Writing the answer as a vector such as (2, 3, −2). The dot product adds those products into a single number.",
+        "Dropping a negative product. A component that pushes against the motion takes work away and must be subtracted.",
+        "Thinking a dot product of 0 means one of the vectors is zero. It also happens when two nonzero vectors are at right angles."
       ]
     },
     "guidance": [
@@ -253,23 +261,27 @@ window.QUESTS = [
       "q03"
     ],
     "teaching": {
-      "intuition": "Torque records the tendency to rotate about an origin. Its direction is perpendicular to the lever arm r and force F, and its sign follows the right-hand rule.",
+      "intuition": "Push on a spanner and it turns a bolt. How hard it turns depends on how far from the bolt you push (the lever arm r) and how hard you push (the force F), and only the part of the push across the spanner helps. The cross product r × F captures this as a vector, the torque τ (the Greek letter tau). Its length is the turning strength and its direction is the axis of the turn, at right angles to both r and F. To find which way it points, use the right-hand rule: curl the fingers of your right hand from r towards F, and your thumb points along r × F. Order matters: F × r is the same arrow pointing the opposite way. In components, (r_x, r_y, r_z) × (F_x, F_y, F_z) = (r_yF_z − r_zF_y, r_zF_x − r_xF_z, r_xF_y − r_yF_x), where r_x means the x component of r. Each slot uses the two other axes, never its own. The unit is the newton-metre, N·m.",
       "steps": [
-        "Write torque as r×F in this order.",
-        "Compute each component using the cross-product formula in the lesson.",
-        "Check that torque is perpendicular to both vectors and has units N·m."
+        "Write the lever arm r first and the force F second: the order sets the sign.",
+        "For the x slot, ignore the x components and work out r_yF_z − r_zF_y.",
+        "Do the same for the y slot (r_zF_x − r_xF_z) and the z slot (r_xF_y − r_yF_x).",
+        "Check: τ·r and τ·F should both be 0, because the torque is at right angles to both."
       ],
       "example": {
-        "prompt": "Find torque for r=(0,2,0) m and F=(0,0,4) N.",
+        "prompt": "Find the torque for r = (0, 3, 1) m and F = (2, 0, 0) N.",
         "steps": [
-          "τx=2·4−0·0=8.",
-          "τy=0·0−0·4=0 and τz=0·0−2·0=0."
+          "x slot: r_yF_z − r_zF_y = 3 × 0 − 1 × 0 = 0.",
+          "y slot: r_zF_x − r_xF_z = 1 × 2 − 0 × 0 = 2.",
+          "z slot: r_xF_y − r_yF_x = 0 × 0 − 3 × 2 = −6.",
+          "Check: (0, 2, −6)·(0, 3, 1) = 6 − 6 = 0 and (0, 2, −6)·(2, 0, 0) = 0."
         ],
-        "answer": "(8,0,0) N·m."
+        "answer": "τ = (0, 2, −6) N·m."
       },
       "pitfalls": [
-        "F×r has the opposite sign to r×F.",
-        "Cross product gives a vector; do not substitute a dot product."
+        "Swapping the order: F × r = −(r × F), so every sign flips.",
+        "Using the dot product. A torque has a direction, so the answer is a vector of three numbers.",
+        "Mixing up the pattern inside a slot. In the x slot no x component appears; the same holds for y and z."
       ]
     },
     "guidance": [
@@ -328,23 +340,26 @@ window.QUESTS = [
       "q03"
     ],
     "teaching": {
-      "intuition": "Dividing the dot product by both lengths removes the effect of vector magnitude. The remaining cosine describes direction alone; inverse cosine converts it to an angle.",
+      "intuition": "The dot product mixes two things: how long the arrows are and how much they point the same way. Dividing by both lengths removes the lengths and leaves only the direction. The number left is the cosine of the angle θ (the Greek letter theta) between them: cos θ = (u·v) ÷ (‖u‖‖v‖). The cosine runs from 1 (same direction, θ = 0°) through 0 (a right angle, θ = 90°) to −1 (opposite directions, θ = 180°). To turn the cosine back into an angle, use the inverse cosine, written cos⁻¹, which answers the question 'which angle has this cosine?'. Because the lengths are divided out, making a vector twice as long does not change the angle; only reversing it does. That is why the cosine is used as a similarity score: two sensors, two documents or two tastes in music are compared by their direction, not their size. It is called cosine similarity.",
       "steps": [
-        "Calculate the dot product.",
-        "Calculate each nonzero vector length.",
-        "Divide by the product of lengths, then take inverse cosine in the requested angle unit."
+        "Compute the dot product u·v.",
+        "Compute each length, ‖u‖ and ‖v‖; neither may be 0.",
+        "Divide: cos θ = u·v ÷ (‖u‖‖v‖), a number between −1 and 1.",
+        "Take the inverse cosine, in degrees if the question asks for degrees."
       ],
       "example": {
-        "prompt": "Find the angle between u=(2,0) and v=(1,1).",
+        "prompt": "Find the angle between u = (2, 0) and v = (1, 1).",
         "steps": [
-          "u·v=2; lengths are 2 and √2.",
-          "cos θ=2/(2√2)=1/√2; inverse cosine gives 45°."
+          "u·v = 2 × 1 + 0 × 1 = 2.",
+          "‖u‖ = 2 and ‖v‖ = √(1 + 1) = √2.",
+          "cos θ = 2 ÷ (2√2) = 1/√2 ≈ 0.7071, and cos⁻¹(0.7071) = 45°."
         ],
-        "answer": "Cosine ≈0.7071; angle 45°."
+        "answer": "cos θ ≈ 0.7071 and θ = 45°."
       },
       "pitfalls": [
-        "A calculator in radians will not directly return degrees.",
-        "Cosine similarity is undefined if either vector is zero."
+        "A calculator set to radians: cos⁻¹(0.7071) then shows 0.785, which is 45° measured in radians. Switch it to degrees.",
+        "Dividing by only one of the lengths. Both lengths go in the bottom.",
+        "Using a zero vector. It has no direction, so its angle with anything is undefined."
       ]
     },
     "guidance": [
@@ -400,23 +415,26 @@ window.QUESTS = [
       "q03"
     ],
     "teaching": {
-      "intuition": "A matrix is a collection of output recipes. Each row lists how much of each input channel contributes to one output. A 2×3 matrix therefore consumes three values and returns two.",
+      "intuition": "A matrix is a grid of numbers that turns an input vector into an output vector. Read it row by row: each row is a recipe for one output, saying how much of each input to mix in. Multiplying A by x means taking the dot product of each row with x. A matrix with 2 rows and 3 columns, a 2 × 3 matrix, takes 3 inputs and gives 2 outputs, so the number of columns must match the length of the input. Think of a sound mixer with three microphones and two speakers: each speaker's row says how loud each microphone is in that speaker. A 0 means that input is left out of that output; a negative number means it is subtracted. Read by columns instead, Ax is a mix of the columns of A, weighted by the inputs: x₁ lots of column 1, plus x₂ lots of column 2, and so on. Both views give the same answer, and both come back again and again.",
       "steps": [
-        "Check that the number of input coordinates equals the number of columns.",
-        "Take the dot product of the first row with the input.",
-        "Repeat for every remaining row, preserving row order."
+        "Check the sizes: the number of columns of A must equal the length of x.",
+        "Dot row 1 of A with x: that is output 1.",
+        "Repeat for every row, keeping the outputs in row order.",
+        "Check that the output has one number per row of A."
       ],
       "example": {
-        "prompt": "A has rows (2,0,1) and (1,−1,0); x=(3,2,4). Find Ax.",
+        "prompt": "A has rows (3, 1, 0) and (−2, 0, 5), and x = (1, 4, 2). Find Ax.",
         "steps": [
-          "First output: 2·3+0·2+1·4=10.",
-          "Second output: 1·3−1·2+0·4=1."
+          "Output 1: 3 × 1 + 1 × 4 + 0 × 2 = 7.",
+          "Output 2: (−2) × 1 + 0 × 4 + 5 × 2 = 8.",
+          "By columns: 1 × (3, −2) + 4 × (1, 0) + 2 × (0, 5) = (7, 8), the same."
         ],
-        "answer": "Ax=(10,1)."
+        "answer": "Ax = (7, 8)."
       },
       "pitfalls": [
-        "Rows produce outputs; columns describe input effects.",
-        "A zero coefficient contributes zero, but its position still matters."
+        "Dotting the columns of A with x. Each output uses a whole row of A.",
+        "Expecting as many outputs as inputs. A 2 × 3 matrix gives 2 outputs from 3 inputs.",
+        "Skipping a 0 entry and shifting the other numbers into the wrong place: a 0 still holds its position."
       ]
     },
     "guidance": [
@@ -472,23 +490,26 @@ window.QUESTS = [
       "q06"
     ],
     "teaching": {
-      "intuition": "A planar rotation moves a point around the origin while preserving its length. Counterclockwise 90° sends the positive x axis to the positive y axis.",
+      "intuition": "A rotation turns every point around the origin, the point (0, 0), by the same angle without stretching anything: lengths and angles stay the same. Counterclockwise is the positive direction, the way from the positive x axis towards the positive y axis. The matrix [[cos θ, −sin θ], [sin θ, cos θ]] rotates by the angle θ. Its first column (cos θ, sin θ) is where the point (1, 0) lands, and its second column (−sin θ, cos θ) is where (0, 1) lands; every other point follows, because a rotation is a linear map. For a quarter turn, θ = 90°, so cos θ = 0 and sin θ = 1. The matrix is then [[0, −1], [1, 0]] and the rule is simply (x, y) → (−y, x). Picture the point (1, 0) on the east side: a quarter turn counterclockwise takes it to (0, 1) on the north side, and (0, 1) goes on to (−1, 0) on the west side.",
       "steps": [
-        "Choose the rotation matrix for the stated direction and angle.",
-        "For 90° counterclockwise use (x,y)→(−y,x).",
-        "Substitute coordinates with their signs and preserve x,y output order."
+        "Pick the matrix for the angle and the direction: counterclockwise uses [[cos θ, −sin θ], [sin θ, cos θ]].",
+        "For 90° counterclockwise this is [[0, −1], [1, 0]], the rule (x, y) → (−y, x).",
+        "Put in the coordinates with their signs: the new x is minus the old y, and the new y is the old x.",
+        "Check that the length √(x² + y²) has not changed."
       ],
       "example": {
-        "prompt": "Rotate (−4,1) counterclockwise by 90°.",
+        "prompt": "Rotate the point (−4, 1) counterclockwise by 90°.",
         "steps": [
-          "Negate the old y coordinate: new x=−1.",
-          "Copy the old x coordinate: new y=−4."
+          "New x = −(old y) = −1.",
+          "New y = old x = −4.",
+          "Check: both points have length √(16 + 1) = √17."
         ],
-        "answer": "(−1,−4)."
+        "answer": "The point moves to (−1, −4)."
       },
       "pitfalls": [
-        "Clockwise uses a different sign pattern.",
-        "The formula assumes rotation about the origin."
+        "Using the clockwise rule (x, y) → (y, −x) for a counterclockwise turn. They differ by signs.",
+        "Losing a sign: minus a negative y gives a positive x.",
+        "Using this matrix to turn about a point other than the origin. It always turns about (0, 0)."
       ]
     },
     "guidance": [
@@ -549,23 +570,26 @@ window.QUESTS = [
       "q07"
     ],
     "teaching": {
-      "intuition": "Matrix products compose operations. The rightmost matrix acts on a column vector first, so AB means first B, then A.",
+      "intuition": "A matrix is a move: a stretch, a shear, a turn. Doing one move after another is again a move, and its matrix is the product. If B acts first and A second, the combined move is AB. Read it right to left, because the matrix nearest the vector acts first: ABx = A(Bx). To build AB, each entry is a row of A dotted with a column of B: the entry in row i and column j uses row i of A and column j of B. Order matters. Stretching and then shearing usually gives a different result from shearing and then stretching, so AB and BA are usually different matrices. This is new: with ordinary numbers 2 × 3 = 3 × 2, but with matrices the order is part of the meaning. A quick check: the first column of AB is A times the first column of B, because the first column of B is where (1, 0) lands after B acts.",
       "steps": [
-        "Write the transformation order from right to left.",
-        "For each entry of AB, dot a row of A with a column of B.",
-        "Enter entries row by row, rather than column by column."
+        "Write the moves from right to left: first B, then A, is AB.",
+        "For the entry in row i and column j, dot row i of A with column j of B.",
+        "Fill in all four entries and write the matrix row by row.",
+        "Check one column: column 1 of AB should equal A times column 1 of B."
       ],
       "example": {
-        "prompt": "B=diag(3,2), A=[[1,2],[0,1]]. Find AB.",
+        "prompt": "First apply B = [[0, 1], [2, 1]], then A = [[1, 1], [0, 3]]. Find AB.",
         "steps": [
-          "First row against the columns of B gives 3 and 4.",
-          "Second row gives 0 and 2."
+          "Row 1 of A is (1, 1). With column 1 of B, (0, 2), it gives 2; with column 2, (1, 1), it gives 2.",
+          "Row 2 of A is (0, 3). With column 1 it gives 6; with column 2 it gives 3.",
+          "In the other order, BA = [[0, 3], [2, 5]], a different matrix."
         ],
-        "answer": "AB=[[3,4],[0,2]]."
+        "answer": "AB = [[2, 2], [6, 3]]."
       },
       "pitfalls": [
-        "AB and BA generally differ.",
-        "Do not multiply only matching entries; matrix multiplication uses row-column sums."
+        "Multiplying matching entries only. Each entry of AB is a row times a column, a sum of products.",
+        "Writing BA when B acts first. The first move goes on the right.",
+        "Entering the entries column by column. The answer boxes go row by row: 11, 12, 21, 22."
       ]
     },
     "guidance": [
@@ -623,23 +647,26 @@ window.QUESTS = [
       "q08"
     ],
     "teaching": {
-      "intuition": "A determinant measures signed area scaling in two dimensions. A negative sign indicates orientation reversal; a zero determinant indicates collapse onto a lower-dimensional set.",
+      "intuition": "Every 2 × 2 matrix reshapes the plane, and its determinant says by how much it changes areas. Picture the unit square with corners (0, 0), (1, 0), (0, 1) and (1, 1). The matrix sends it to a parallelogram whose sides are the two columns of the matrix. For A = [[a, b], [c, d]] that parallelogram has area |ad − bc|, and the number ad − bc is the determinant, det A. The bars |…| mean the size of the number without its sign. Every shape's area is multiplied by the same factor, |det A|. The sign carries extra news: a negative determinant means the plane has been flipped over, like a mirror image, so clockwise becomes counterclockwise. A determinant of 0 means the square has been squashed flat onto a line or a point: some direction is crushed to nothing, and the move cannot be undone. The determinant returns in every later chapter, from inverses to eigenvalues.",
       "steps": [
-        "For [[a,b],[c,d]], form ad and bc.",
-        "Subtract bc from ad to get the signed determinant.",
-        "Take the absolute value to get physical area scaling."
+        "Name the entries: a top left, b top right, c bottom left, d bottom right.",
+        "Multiply along the main diagonal, a × d, and along the other diagonal, b × c.",
+        "Subtract: det A = ad − bc, keeping the sign.",
+        "For the area scale take the size |det A|; a negative sign means the plane is flipped."
       ],
       "example": {
-        "prompt": "Find determinant and area scale for [[1,4],[2,3]].",
+        "prompt": "Find the determinant and the area scale of [[1, 4], [2, 3]].",
         "steps": [
-          "ad=3 and bc=8.",
-          "det=3−8=−5; its magnitude is 5."
+          "ad = 1 × 3 = 3 and bc = 4 × 2 = 8.",
+          "det = 3 − 8 = −5. It is negative, so the plane is flipped.",
+          "Area scale |−5| = 5: every area becomes 5 times as large."
         ],
         "answer": "Determinant −5; area scale 5."
       },
       "pitfalls": [
-        "Area scale is nonnegative even when determinant is negative.",
-        "For a 2×2 matrix use ad−bc, not ad+bc."
+        "Adding instead of subtracting: the determinant is ad − bc, not ad + bc.",
+        "Giving a negative area scale. Areas are multiplied by |det A|, which is never negative.",
+        "Reading det A = 0 as 'nothing happens'. It means the plane is squashed flat."
       ]
     },
     "guidance": [
@@ -703,23 +730,26 @@ window.QUESTS = [
       "description": "A machined two-channel calibration key. Its paired channels undo mixing and restore the original instrument readings."
     },
     "teaching": {
-      "intuition": "An inverse undoes a square linear transformation. It exists only if no nonzero input is collapsed to zero; for 2×2 matrices this is equivalent to a nonzero determinant.",
+      "intuition": "The inverse of a matrix A, written A⁻¹, is the move that undoes A: if A sends x to y, then A⁻¹ sends y back to x. Doing one and then the other changes nothing, so AA⁻¹ = A⁻¹A = I, where I is the identity matrix [[1, 0], [0, 1]] that leaves every vector alone. Not every move can be undone. If A squashes the plane flat (det A = 0), two different points land on the same spot, and no move can tell them apart again. For a 2 × 2 matrix [[a, b], [c, d]] whose determinant ad − bc is not 0 there is a short recipe: swap a and d, change the signs of b and c, and divide every entry by the determinant. The middle matrix [[d, −b], [−c, a]] is called the adjugate. Dividing by the determinant makes sense: if A makes areas twice as large, its inverse must halve them.",
       "steps": [
-        "Compute det A=ad−bc and check that it is nonzero.",
-        "Form the adjugate [[d,−b],[−c,a]].",
-        "Divide every adjugate entry by det A and check AA⁻¹=I."
+        "Compute det A = ad − bc. If it is 0, stop: there is no inverse.",
+        "Form the adjugate [[d, −b], [−c, a]]: swap the diagonal entries and change the signs of the other two.",
+        "Divide every entry of the adjugate by det A.",
+        "Check by multiplying: A times your answer must give [[1, 0], [0, 1]]."
       ],
       "example": {
-        "prompt": "Invert A=[[3,1],[2,1]].",
+        "prompt": "Invert A = [[3, 1], [2, 2]].",
         "steps": [
-          "det A=3−2=1.",
-          "Swap 3 and 1, negate 1 and 2, then divide by 1."
+          "det A = 3 × 2 − 1 × 2 = 4, which is not 0.",
+          "Adjugate: swap 3 and 2 on the diagonal and change the signs of 1 and 2, giving [[2, −1], [−2, 3]].",
+          "Divide every entry by 4: [[0.5, −0.25], [−0.5, 0.75]]. Check row 1 of A against both columns: 3 × 0.5 + 1 × (−0.5) = 1 and 3 × (−0.25) + 1 × 0.75 = 0."
         ],
-        "answer": "A⁻¹=[[1,−1],[−2,3]]."
+        "answer": "A⁻¹ = [[0.5, −0.25], [−0.5, 0.75]]."
       },
       "pitfalls": [
-        "Negate only the off-diagonal entries when forming the adjugate.",
-        "A matrix with determinant zero has no ordinary inverse."
+        "Changing the signs of the diagonal entries instead of the two entries off the diagonal.",
+        "Forgetting to divide by the determinant. It only looks unnecessary when the determinant is 1.",
+        "Inverting each entry, 1/a and so on. That is not the inverse of the matrix."
       ]
     },
     "guidance": [
@@ -775,23 +805,26 @@ window.QUESTS = [
       "q06"
     ],
     "teaching": {
-      "intuition": "Each equation is a constraint; the solution must obey both at once. Elimination adds a multiple of one equation to another to remove a variable while preserving the common solution.",
+      "intuition": "A linear system is a set of equations that must all hold at once, such as 3x + 2y = 12 and x − y = −1. Each equation on its own has many solutions: in the plane, all the points of one straight line. The solution of the system is the point that lies on every line at once, where the lines cross. In matrix form the system is Ax = b: A holds the numbers in front of the unknowns, x the unknowns and b the right-hand sides, and the question is which input x gives the output b. Elimination finds it. Adding the same amount to both sides of an equation keeps it true, so you may add one equation, or a multiple of it, to another. Choose the multiple so that one unknown cancels, solve the single equation that is left, then put that value back into an original equation to find the other unknown. Two parallel lines never cross, so some systems have no solution at all.",
       "steps": [
-        "Find coefficients that cancel one variable.",
-        "Add or subtract the equations and solve the remaining one-variable equation.",
-        "Substitute into either original equation, then check both."
+        "Choose an unknown to remove and, if needed, multiply one equation so that the numbers in front of that unknown are opposites.",
+        "Add the equations, left side to left side and right side to right side; that unknown cancels.",
+        "Solve the one-unknown equation that is left.",
+        "Put the value back into an original equation to find the other unknown, then check both equations."
       ],
       "example": {
-        "prompt": "Solve x+y=8 and x−y=4.",
+        "prompt": "Solve 3x + 2y = 12 and x − y = −1.",
         "steps": [
-          "Add the equations: 2x=12, so x=6.",
-          "Substitute into x+y=8 to get y=2."
+          "Multiply the second equation by 2: 2x − 2y = −2.",
+          "Add it to the first: 5x = 10, so x = 2.",
+          "Then 2 − y = −1, so y = 3. Check: 3 × 2 + 2 × 3 = 12 and 2 − 3 = −1."
         ],
-        "answer": "x=6, y=2."
+        "answer": "x = 2 and y = 3."
       },
       "pitfalls": [
-        "Adding equations requires adding both left and right sides.",
-        "Check the solution in the original equations to catch sign errors."
+        "Adding only the left sides. Whatever is done to one side of an equation must be done to the other.",
+        "Multiplying only part of an equation: every term, including the right side, gets the same factor.",
+        "Not checking in both original equations, which is what catches sign slips."
       ]
     },
     "guidance": [
@@ -849,23 +882,26 @@ window.QUESTS = [
       "q11"
     ],
     "teaching": {
-      "intuition": "An upper triangular system is a chain: the last equation determines the last unknown, which then unlocks the equation above it. This is back-substitution.",
+      "intuition": "Gaussian elimination solves a system of equations by turning it into a staircase. Using the move from the last lesson (add a multiple of one equation to another), it clears the first unknown out of every equation below the first, then the second unknown out of every equation below the second, and so on. What is left is an upper triangular system: the last equation has one unknown, the one above it has two, and the top one has them all. A triangular system is easy, because it is a chain. The bottom equation gives the last unknown straight away. Put that value into the equation above, and it has only one unknown left. Keep climbing until the top. This climb is called back-substitution. Computers solve huge systems this way, with millions of unknowns, because each step is simple and nothing has to be guessed.",
       "steps": [
-        "Solve the last equation for z.",
-        "Substitute z into the second equation to solve for y.",
-        "Substitute both known values into the first equation to solve for x."
+        "Start with the bottom equation, which has one unknown, and solve it.",
+        "Put that value into the equation above, move the known part to the right side and solve for the next unknown.",
+        "Repeat up to the top equation.",
+        "Check the values in every original equation."
       ],
       "example": {
-        "prompt": "Solve x+y−z=4, 3y+z=8, and 2z=4.",
+        "prompt": "Solve x − y + 2z = 5, y + 3z = 7 and 4z = 8.",
         "steps": [
-          "2z=4 gives z=2.",
-          "3y+2=8 gives y=2; x+2−2=4 gives x=4."
+          "Bottom: 4z = 8, so z = 2.",
+          "Middle: y + 3 × 2 = 7, so y = 1.",
+          "Top: x − 1 + 2 × 2 = 5, so x = 2."
         ],
-        "answer": "(x,y,z)=(4,2,2)."
+        "answer": "(x, y, z) = (2, 1, 2)."
       },
       "pitfalls": [
-        "Start at the bottom, not by guessing all variables.",
-        "A minus sign before z stays negative when substituting."
+        "Starting at the top, where all three unknowns are still mixed together.",
+        "Dropping a sign when substituting: in x − y + 2z, putting in y = 1 subtracts 1.",
+        "Forgetting to divide by the number in front: 4z = 8 gives z = 2, not 8."
       ]
     },
     "guidance": [
@@ -919,23 +955,26 @@ window.QUESTS = [
       "q12"
     ],
     "teaching": {
-      "intuition": "Rank counts genuinely independent measurements, not the number of rows written down. Nullity counts input directions that remain invisible. Their sum equals the number of input columns.",
+      "intuition": "Rank measures how much real information a matrix carries. Each row of a matrix can be read as one measurement, a recipe that mixes the inputs. If one row is just a multiple of another, or a sum of others, it repeats what you already know: a sensor that always reads exactly twice what another sensor reads adds nothing new. Rank counts the rows that are truly independent, rows that cannot be built from the others. Counting independent columns always gives the same number. Nullity counts the opposite: how many independent input directions the matrix cannot see at all, because it sends them to zero. Between them they share out the inputs: rank + nullity = the number of columns. This is the rank–nullity theorem. Elimination finds the rank reliably: subtract multiples of rows to clear the entries below each leading number, and the rows that are not all zeros at the end are the independent ones.",
       "steps": [
-        "Identify proportional or otherwise dependent rows.",
-        "Count the independent rows, using elimination if needed.",
-        "Subtract rank from the number of columns to obtain nullity."
+        "Look for rows that are multiples or sums of other rows; elimination turns them into rows of zeros.",
+        "Count the rows that are left nonzero: that is the rank.",
+        "Count the columns of the matrix, the number of inputs.",
+        "Nullity = number of columns − rank."
       ],
       "example": {
-        "prompt": "A has rows (1,0,2), (2,0,4), (0,0,0). Find rank and nullity.",
+        "prompt": "A has rows (1, 2, 0, 1), (2, 4, 0, 2) and (0, 0, 1, 3). Find its rank and nullity.",
         "steps": [
-          "Only the first row provides an independent equation, so rank=1.",
-          "There are three columns, so nullity=3−1=2."
+          "Row 2 is 2 × row 1, so subtracting 2 × row 1 leaves a row of zeros.",
+          "Rows 1 and 3 are independent (only row 3 has anything in column 3), so the rank is 2.",
+          "There are 4 columns, so the nullity is 4 − 2 = 2."
         ],
-        "answer": "Rank 1; nullity 2."
+        "answer": "Rank 2; nullity 2."
       },
       "pitfalls": [
-        "A nonzero row can still be dependent on another row.",
-        "Rank plus nullity equals columns, not necessarily rows."
+        "Counting the nonzero rows without checking whether one row is built from others.",
+        "Subtracting the rank from the number of rows. Nullity uses the number of columns.",
+        "Expecting the rank to exceed the number of rows or of columns. It is at most the smaller of the two."
       ]
     },
     "guidance": [
@@ -991,23 +1030,26 @@ window.QUESTS = [
       "q13"
     ],
     "teaching": {
-      "intuition": "A null vector is an actuator combination that produces zero measured output. All its scalar multiples are also invisible, so a prescribed component chooses one representative.",
+      "intuition": "The nullspace of a matrix A is the set of all inputs x that A sends to zero: Ax = 0. A nonzero vector in it is an invisible direction. Push the inputs that way and every output stays exactly the same, like turning two linked dials so that their effects cancel. The nullspace always contains the zero vector, and it is a whole subspace: if x is invisible, so are 2x and −5x, and so is the sum of two invisible vectors. That means a null vector is only fixed up to a scale, so a question has to pin one down, for example by fixing one of its components. To find one, write Ax = 0 as equations, one per row of A, each set equal to 0. When the matrix is already a staircase, fix the chosen component, solve the bottom equation, then climb up as in back-substitution. The number of independent null vectors is the nullity from the last lesson.",
       "steps": [
-        "Set every row-dot-vector output equal to zero.",
-        "Use the prescribed component to solve the simpler equation first.",
-        "Substitute into the other equation and verify all outputs vanish."
+        "Write one equation per row of A, each equal to 0.",
+        "Put in the component that the question fixes.",
+        "Solve the simplest equation first, then substitute upwards.",
+        "Check: A times your vector must give 0 in every row."
       ],
       "example": {
-        "prompt": "A has rows (1,1,1),(0,1,2). Find a null vector with z=2.",
+        "prompt": "A has rows (1, −1, 2) and (0, 2, −1). Find the null vector with z = 4.",
         "steps": [
-          "The second row gives y+4=0, so y=−4.",
-          "The first gives x−4+2=0, so x=2."
+          "Row 2: 2y − 4 = 0, so y = 2.",
+          "Row 1: x − 2 + 2 × 4 = 0, so x = −6.",
+          "Check: −6 − 2 + 8 = 0 and 4 − 4 = 0."
         ],
-        "answer": "(2,−4,2)."
+        "answer": "(−6, 2, 4)."
       },
       "pitfalls": [
-        "The zero vector always belongs to the nullspace but may not meet the normalization.",
-        "A null vector is an input; its length equals the number of columns."
+        "Giving the zero vector. It is always in the nullspace, but it does not have the fixed component.",
+        "Writing a vector with as many entries as A has rows. The input has one entry per column.",
+        "Checking only one row. Every output must be 0."
       ]
     },
     "guidance": [
@@ -1062,23 +1104,26 @@ window.QUESTS = [
       "q13"
     ],
     "teaching": {
-      "intuition": "Coordinates depend on the chosen basis. In an oblique frame, the coordinate numbers say how much of each basis vector to combine; they need not equal the point’s Cartesian coordinates.",
+      "intuition": "A basis is a set of building-block vectors from which every vector can be made in exactly one way. In the plane you need two blocks that do not lie along the same line. They must be independent (neither is a multiple of the other) and they must span the plane (together they reach every point). The usual blocks are (1, 0) and (0, 1), and then the coordinates of (5, 4) are simply 5 and 4. But any two independent arrows will do. With blocks b₁ and b₂, the coordinates of a vector v are the two numbers c₁ and c₂ with v = c₁b₁ + c₂b₂: how many of each block you need. Picture a slanted grid drawn along b₁ and b₂; the coordinates count steps along that grid. The same point has different coordinates in different bases, just as one place has different grid references on different maps. Finding them means solving a small linear system.",
       "steps": [
-        "Write the target as c₁b₁+c₂b₂.",
-        "Match Cartesian components to obtain a linear system.",
-        "Solve for coefficients and reconstruct the target as a check."
+        "Write v = c₁b₁ + c₂b₂ with unknown c₁ and c₂.",
+        "Match the x entries and the y entries: that gives two equations.",
+        "Solve them by elimination.",
+        "Rebuild c₁b₁ + c₂b₂ and check that it gives v."
       ],
       "example": {
-        "prompt": "For b₁=(1,1), b₂=(1,−1), express (6,2).",
+        "prompt": "With b₁ = (2, 1) and b₂ = (1, 1), write v = (5, 4) as c₁b₁ + c₂b₂.",
         "steps": [
-          "Matching coordinates gives c₁+c₂=6 and c₁−c₂=2.",
-          "Add to obtain 2c₁=8, then c₂=2."
+          "x entries: 2c₁ + c₂ = 5. y entries: c₁ + c₂ = 4.",
+          "Subtract the second equation from the first: c₁ = 1, so c₂ = 3.",
+          "Check: 1 × (2, 1) + 3 × (1, 1) = (5, 4)."
         ],
-        "answer": "Basis coordinates (4,2)."
+        "answer": "c₁ = 1 and c₂ = 3."
       },
       "pitfalls": [
-        "Do not report the original Cartesian coordinates as basis coefficients.",
-        "A basis must be linearly independent and span the space."
+        "Giving the ordinary x and y of the point. In another basis the coordinates are usually different numbers.",
+        "Using two blocks on one line, such as (1, 2) and (2, 4). They are not independent, so they are not a basis.",
+        "Mixing up the order: c₁ always goes with b₁."
       ]
     },
     "guidance": [
@@ -1139,23 +1184,26 @@ window.QUESTS = [
       "q15"
     ],
     "teaching": {
-      "intuition": "A homogeneous constraint passes through the origin, so its solutions form a subspace. Intersecting independent planes through the origin in three dimensions usually leaves a line.",
+      "intuition": "A subspace is a flat collection of vectors through the origin that is closed: add two of its vectors, or scale one, and you stay inside. Lines and planes through (0, 0, 0) are subspaces; a plane that misses the origin is not. An equation like x + 2y − z = 0, with 0 on the right, is called homogeneous, and its solutions always form a subspace, here a plane through the origin. Asking for vectors that satisfy two such equations means intersecting two planes, and two different planes through the origin meet in a line. The dimension counts the free choices that are left. Three-dimensional space, R³, starts with 3, and each independent equation removes one, so two independent equations leave 3 − 2 = 1: a line. Fixing one coordinate, such as z = 5, then picks out a single point of that line, but the subspace itself is the whole line.",
       "steps": [
-        "Use one equation to express a variable in terms of another.",
-        "Substitute into the other constraint and use the prescribed coordinate.",
-        "Count free parameters, or subtract independent constraints from ambient dimension."
+        "Use the simpler equation to write one unknown in terms of another.",
+        "Substitute into the other equation, then put in the fixed coordinate.",
+        "Solve for the rest and check both equations.",
+        "For the dimension: number of unknowns − number of independent equations."
       ],
       "example": {
-        "prompt": "Find vectors satisfying x+y+z=0, x−y=0, with z=−4.",
+        "prompt": "Find the vector with z = 1 that satisfies x + 2y − z = 0 and y + z = 0, and the dimension of all such vectors.",
         "steps": [
-          "x=y, so 2x−4=0 and x=y=2.",
-          "Two independent constraints in R³ leave one free parameter."
+          "y + z = 0 gives y = −z = −1.",
+          "Then x + 2 × (−1) − 1 = 0, so x = 3.",
+          "Two independent equations in three unknowns leave 3 − 2 = 1 free choice."
         ],
-        "answer": "(2,2,−4); intersection dimension 1."
+        "answer": "(3, −1, 1); all the solutions form a line, of dimension 1."
       },
       "pitfalls": [
-        "A selected point with fixed z is not itself the entire subspace.",
-        "Subtract the number of independent constraints, not just the number written."
+        "Giving the dimension of the single chosen point (0) instead of the whole solution set.",
+        "Counting equations that repeat each other. Only independent equations remove a dimension.",
+        "Calling a plane that misses the origin a subspace. A subspace must contain the zero vector."
       ]
     },
     "guidance": [
@@ -1214,23 +1262,26 @@ window.QUESTS = [
       "q15"
     ],
     "teaching": {
-      "intuition": "A linear map respects addition and scaling. Knowing its action on each standard basis vector tells you its action on every vector, because every vector is a combination of those basis vectors.",
+      "intuition": "A linear map is a rule T that turns vectors into vectors and respects the two basic operations: T(u + v) = T(u) + T(v) and T(cv) = cT(v). Stretches, turns, shears and projections are all linear; adding a fixed shift is not, because it moves the origin. The striking consequence is that you only need to know where T sends the basis vectors. In the plane these are e₁ = (1, 0) and e₂ = (0, 1). Any vector (x, y) is x lots of e₁ plus y lots of e₂, so T(x, y) = xT(e₁) + yT(e₂). Two probe measurements tell you everything about the map. This is also why every linear map has a matrix: put T(e₁) in the first column and T(e₂) in the second, and multiplying by that matrix is the map. Matrices and linear maps are two views of the same thing.",
       "steps": [
-        "Write the input as a weighted sum of basis vectors.",
-        "Scale each known basis image by the corresponding input coordinate.",
-        "Add the scaled output vectors."
+        "Write the input as x e₁ + y e₂.",
+        "Scale the known image T(e₁) by x and T(e₂) by y.",
+        "Add the two scaled vectors.",
+        "Check with the matrix whose columns are T(e₁) and T(e₂)."
       ],
       "example": {
-        "prompt": "If T(e₁)=(1,2), T(e₂)=(3,−1), find T(2,1).",
+        "prompt": "T(e₁) = (1, 2) and T(e₂) = (3, −1). Find T(2, 1).",
         "steps": [
-          "T(2,1)=2T(e₁)+T(e₂).",
-          "Combine (2,4)+(3,−1)."
+          "(2, 1) = 2e₁ + e₂, so T(2, 1) = 2T(e₁) + T(e₂).",
+          "2 × (1, 2) = (2, 4); adding (3, −1) gives (5, 3).",
+          "Matrix check: [[1, 3], [2, −1]] times (2, 1) is (2 + 3, 4 − 1) = (5, 3)."
         ],
-        "answer": "T(2,1)=(5,3)."
+        "answer": "T(2, 1) = (5, 3)."
       },
       "pitfalls": [
-        "Images of standard basis vectors form matrix columns, not rows.",
-        "This method assumes T is linear; a separate translation would violate it."
+        "Putting T(e₁) and T(e₂) in the rows of the matrix. They are its columns.",
+        "Using the method on a map with a shift, such as T(v) = v + (1, 0). That map is not linear.",
+        "Adding T(e₁) and T(e₂) without scaling them by the input's coordinates."
       ]
     },
     "guidance": [
@@ -1289,23 +1340,26 @@ window.QUESTS = [
       "q15"
     ],
     "teaching": {
-      "intuition": "An orthogonal projection is the closest point on a line to a vector. The leftover residual points sideways to that line and has zero dot product with its direction.",
+      "intuition": "Shine a light straight down onto a line, and a vector v casts a shadow on it. That shadow is the orthogonal projection of v onto the line: the point of the line closest to the tip of v. The leftover piece, the residual (v minus the shadow), sticks out at a right angle to the line; orthogonal means at right angles. If the line runs along a nonzero vector u, the shadow is some multiple αu, where α is the Greek letter alpha. The right multiple is α = (u·v) ÷ (u·u). The dot product u·v measures how far v reaches along u, and dividing by u·u corrects for the length of u, so the formula works whatever the length of u. The projection is projᵤv = ((u·v) ÷ (u·u)) u. Projections split any vector into a part along a direction and a part across it, the idea behind least squares, which finds the best fit to data by projecting.",
       "steps": [
         "Compute u·v and u·u.",
-        "Divide to get the coefficient α=(u·v)/(u·u).",
-        "Multiply u by α; check the residual v−αu is perpendicular to u."
+        "Divide: α = (u·v) ÷ (u·u).",
+        "Multiply u by α: that vector is the projection.",
+        "Check: the residual v − αu has dot product 0 with u."
       ],
       "example": {
-        "prompt": "Project v=(5,1) onto u=(2,0).",
+        "prompt": "Project v = (1, 7) onto the line along u = (1, 2).",
         "steps": [
-          "u·v=10 and u·u=4, giving α=2.5.",
-          "αu=(5,0); residual (0,1) is perpendicular to u."
+          "u·v = 1 + 14 = 15 and u·u = 1 + 4 = 5.",
+          "α = 15 ÷ 5 = 3, so the projection is 3u = (3, 6).",
+          "Residual: (1, 7) − (3, 6) = (−2, 1), and (−2, 1)·(1, 2) = 0."
         ],
-        "answer": "Projection (5,0)."
+        "answer": "The projection is (3, 6)."
       },
       "pitfalls": [
-        "Divide by u·u, not by ‖u‖, unless using a unit vector formulation.",
-        "The spanning direction u must be nonzero."
+        "Dividing by the length ‖u‖ instead of u·u, which is the length squared (they agree only when u has length 1).",
+        "Giving the number α as the answer. The projection is the vector αu.",
+        "Projecting onto the zero vector, which does not define a line."
       ]
     },
     "guidance": [
@@ -1366,23 +1420,26 @@ window.QUESTS = [
       "q02"
     ],
     "teaching": {
-      "intuition": "Gram–Schmidt turns independent directions into perpendicular unit directions without changing their span. Subtracting a projection removes the part already explained by earlier axes.",
+      "intuition": "Perpendicular unit axes make every calculation easy: lengths, projections and coordinates all become plain dot products. Vectors that are perpendicular to each other and each of length 1 are called orthonormal. Gram–Schmidt is a recipe that turns any independent vectors a₁, a₂, … into orthonormal ones q₁, q₂, … that span the same space. First, q₁ is a₁ divided by its length. Next, a₂ usually leans partly along q₁, so remove that part, the projection (q₁·a₂)q₁. What is left, the residual, is perpendicular to q₁ by construction. Divide it by its length to get q₂; dividing by the length is called normalizing. With more vectors, keep going: from each new vector subtract its projections onto every q found so far, then normalize. Picture straightening a leaning post until it stands at right angles to the floor, then cutting it to length 1.",
       "steps": [
-        "Normalize the first vector to obtain q₁.",
-        "Subtract (q₁·a₂)q₁ from a₂.",
-        "Normalize the nonzero residual to obtain q₂."
+        "Normalize the first vector: q₁ = a₁ ÷ ‖a₁‖.",
+        "Find how far a₂ reaches along q₁: the number q₁·a₂.",
+        "Subtract the projection: r = a₂ − (q₁·a₂)q₁, which is perpendicular to q₁.",
+        "Normalize what is left: q₂ = r ÷ ‖r‖."
       ],
       "example": {
-        "prompt": "Apply Gram–Schmidt to a₁=(0,2,0), a₂=(3,1,0).",
+        "prompt": "Apply Gram–Schmidt to a₁ = (3, 0, 4) and a₂ = (3, 0, −1).",
         "steps": [
-          "q₁=(0,1,0); projection of a₂ onto q₁ is (0,1,0).",
-          "Residual is (3,0,0), with length 3."
+          "‖a₁‖ = 5, so q₁ = (0.6, 0, 0.8).",
+          "q₁·a₂ = 1.8 + 0 − 0.8 = 1, so the projection is 1 × q₁ = (0.6, 0, 0.8).",
+          "Residual: a₂ − (0.6, 0, 0.8) = (2.4, 0, −1.8), with length √(5.76 + 3.24) = 3."
         ],
-        "answer": "q₂=(1,0,0)."
+        "answer": "q₁ = (0.6, 0, 0.8) and q₂ = (0.8, 0, −0.6)."
       },
       "pitfalls": [
-        "Normalize after subtracting the projection.",
-        "A zero residual means dependence; it cannot be normalized into a new direction."
+        "Normalizing a₂ before subtracting the projection. Subtract first, then divide by the new length.",
+        "Subtracting the number q₁·a₂ instead of the vector (q₁·a₂)q₁.",
+        "Trying to normalize a zero residual. It means a₂ lay on the same line as a₁, so the vectors were not independent."
       ]
     },
     "guidance": [
@@ -1442,23 +1499,25 @@ window.QUESTS = [
       "q18"
     ],
     "teaching": {
-      "intuition": "When repeated measurements disagree, least squares chooses the constant that balances their signed residuals. With equal weights this balancing point is the ordinary mean.",
+      "intuition": "Measure the same voltage three times and you get three different readings, because every measurement has some noise. Which single value c should you report? Each reading y misses c by a residual, y − c. Least squares picks the c that makes the sum of the squared residuals as small as possible. Squaring does two jobs: misses above and below both count as positive, and big misses count much more than small ones. For a constant the winner is the ordinary average, the mean: add the readings and divide by how many there are. At the mean the residuals balance out to zero, and moving c either way makes the squared total grow. The sum of squared residuals that is left says how scattered the data are around the fit. With equal weights every reading counts the same. This is the simplest case of the method used to fit lines and curves to data in the next lessons.",
       "steps": [
-        "Add all measurements and divide by their count.",
-        "Subtract the fitted constant from every measurement.",
-        "Square those residuals and sum them to quantify fit error."
+        "Add the readings and divide by how many there are: that is the best constant c.",
+        "Subtract c from each reading to get the residuals; they add up to 0.",
+        "Square each residual and add the squares."
       ],
       "example": {
-        "prompt": "Fit a constant to 1,3,8 V.",
+        "prompt": "Fit a constant to the readings 2, 3 and 7 V.",
         "steps": [
-          "The mean is 12/3=4 V.",
-          "Residuals are −3,−1,4 V, whose squares sum to 9+1+16."
+          "Mean: (2 + 3 + 7) ÷ 3 = 4 V.",
+          "Residuals: −2, −1 and 3 V, which add up to 0.",
+          "Squares: 4 + 1 + 9 = 14 V². Trying c = 5 instead gives 9 + 4 + 4 = 17, which is worse."
         ],
-        "answer": "Fitted value 4 V; squared error 26 V²."
+        "answer": "c = 4 V, with a sum of squared residuals of 14 V²."
       },
       "pitfalls": [
-        "Sum of squared residuals differs from mean squared error, which divides by the count.",
-        "Residual signs disappear only after squaring."
+        "Adding the residuals instead of their squares: at the mean they always add up to 0, which says nothing about the fit.",
+        "Dividing the sum of squares by the number of readings when the question asks for the sum itself; that would be the mean squared error.",
+        "Using the middle reading, the median, instead of the mean. The median makes a different total smallest."
       ]
     },
     "guidance": [
@@ -1517,23 +1576,27 @@ window.QUESTS = [
       "q12"
     ],
     "teaching": {
-      "intuition": "A fitted line chooses an intercept a and slope b to reconcile all points together. The normal equations force the residual to be perpendicular to the constant column and the time column. Here Aᵀ means the transpose: swap rows and columns. The column of ones encodes the intercept; the time column encodes the slope.",
+      "intuition": "Three or more points rarely lie on one straight line, so no line y = a + bt passes through them all. Least squares picks the intercept a (the height at t = 0) and the slope b (the rise per unit of t) that make the sum of squared vertical misses smallest. In matrix form, each point gives a row (1, t) of a design matrix A, the unknowns are x = (a, b), and we would like Ax = y, which has no exact solution. The best fit solves the normal equations AᵀAx = Aᵀy instead. Here Aᵀ is the transpose of A, its rows and columns swapped, so its first row is all ones and its second row lists the times. The normal equations say that the leftover misses are perpendicular to both columns of A. Written out they are na + (Σt)b = Σy and (Σt)a + (Σt²)b = Σty, where Σ (sigma) means 'add up over all the points' and n is the number of points.",
       "steps": [
-        "Build design rows (1,t) and parameter vector (a,b).",
-        "Form AᵀA and Aᵀy, then solve their 2×2 system.",
-        "Report intercept first, then slope; slope has output units per time unit."
+        "Work out the sums n, Σt, Σt², Σy and Σty.",
+        "Write the normal equations na + (Σt)b = Σy and (Σt)a + (Σt²)b = Σty.",
+        "Solve the 2 × 2 system by elimination.",
+        "Check: the residuals y − (a + bt) add up to 0."
       ],
       "example": {
-        "prompt": "Fit y=a+bt to (0,2),(1,2),(2,5).",
+        "prompt": "Fit y = a + bt to the points (0, 2), (1, 2) and (2, 5).",
         "steps": [
-          "Normal equations: 3a+3b=9 and 3a+5b=12.",
-          "Subtract to get 2b=3; then a=1.5."
+          "n = 3, Σt = 3, Σt² = 5, Σy = 9 and Σty = 0 + 2 + 10 = 12.",
+          "Normal equations: 3a + 3b = 9 and 3a + 5b = 12.",
+          "Subtract: 2b = 3, so b = 1.5 and then a = 1.5. The residuals 0.5, −1 and 0.5 add up to 0."
         ],
-        "answer": "a=1.5, b=1.5."
+        "answer": "a = 1.5 and b = 1.5."
       },
       "pitfalls": [
-        "Normal equations need full column rank for a unique parameter solution.",
-        "The fitted line need not pass through every noisy observation."
+        "Forcing the line through two of the points. The best line usually passes through none of them.",
+        "Mixing up Σt² (add the squares) with (Σt)² (square the sum).",
+        "Expecting a unique line when every t is the same. The columns of A must be independent (full column rank).",
+        "Swapping the answers: the intercept a comes first, then the slope b."
       ]
     },
     "guidance": [
@@ -1600,23 +1663,26 @@ window.QUESTS = [
       "description": "A sensor-bay prism whose perpendicular faces represent the Q directions, with etched R coefficients preserving the original calibration."
     },
     "teaching": {
-      "intuition": "QR separates direction from scale and overlap. Q contains perpendicular unit directions; R stores how the original columns combine those directions. Thin QR retains only the needed columns of Q. The notation QᵀQ=I says the columns of Q have unit length and zero pairwise dot products; I is the identity map.",
+      "intuition": "QR factorization splits a matrix A into two simpler pieces, A = QR. Q has orthonormal columns: perpendicular directions of length 1, written compactly as QᵀQ = I, where Qᵀ is the transpose and I is the identity. R is upper triangular, with zeros below its diagonal. Q holds clean directions and R holds the recipe for rebuilding each original column from them. Each entry of R is a dot product, rᵢⱼ = qᵢ·aⱼ: how far column j reaches along direction i. The directions come from Gram–Schmidt on the columns of A, so r₁₁ is the length of a₁, r₁₂ is how far a₂ reaches along q₁, and r₂₂ is the length of what is left of a₂. R is triangular because a₁ uses only q₁, while a₂ uses q₁ and q₂. Thin QR keeps only as many directions as A has columns. Solving Rx = Qᵀb by back-substitution is how computers do least squares reliably.",
       "steps": [
-        "Use Gram–Schmidt to obtain orthonormal columns q₁,q₂.",
-        "Compute r₁₁=q₁·a₁ and r₁₂=q₁·a₂.",
-        "Compute r₂₂=q₂·a₂ and choose positive diagonal entries for this convention."
+        "Run Gram–Schmidt on the columns a₁ and a₂ to get q₁ and q₂.",
+        "r₁₁ = q₁·a₁, which is the length of a₁.",
+        "r₁₂ = q₁·a₂, how far a₂ reaches along q₁.",
+        "r₂₂ = q₂·a₂, the length of the residual of a₂. With the usual sign choice the diagonal of R is positive, and the entry below it is 0."
       ],
       "example": {
-        "prompt": "Find thin QR for columns a₁=(2,0,0), a₂=(3,4,0).",
+        "prompt": "A has columns a₁ = (0, 3, 4) and a₂ = (5, 3, 4). Find R.",
         "steps": [
-          "q₁=(1,0,0), q₂=(0,1,0).",
-          "Dot products give r₁₁=2, r₁₂=3, r₂₂=4."
+          "r₁₁ = ‖a₁‖ = 5 and q₁ = (0, 0.6, 0.8).",
+          "r₁₂ = q₁·a₂ = 1.8 + 3.2 = 5.",
+          "Residual: a₂ − 5q₁ = (5, 0, 0), so r₂₂ = 5 and q₂ = (1, 0, 0)."
         ],
-        "answer": "R=[[2,3],[0,4]] and Q has columns e₁,e₂."
+        "answer": "R = [[5, 5], [0, 5]], and Q has columns (0, 0.6, 0.8) and (1, 0, 0)."
       },
       "pitfalls": [
-        "R is triangular; its lower-left entry is zero.",
-        "Positive diagonal fixes sign choices here, assuming independent columns."
+        "Putting a number below the diagonal of R. R is upper triangular, so its bottom-left entry is 0.",
+        "Taking r₁₂ as a₁·a₂ instead of q₁·a₂. Use the unit direction, not the original column.",
+        "Choosing a negative diagonal entry. Flipping a column of Q and a row of R is allowed, but the usual convention, and the answer, uses a positive diagonal."
       ]
     },
     "guidance": [
@@ -1673,23 +1739,29 @@ window.QUESTS = [
       "q17"
     ],
     "teaching": {
-      "intuition": "Most directions change direction under a matrix, but eigenvector directions only scale. Eigenvalues are the possible scale factors; triangular matrices expose them on their diagonal.",
+      "intuition": "Most vectors change direction when a matrix acts on them. A few special ones do not: the matrix only stretches, shrinks or flips them along their own line. These are eigenvectors, and the stretch factor is the eigenvalue, written λ (the Greek letter lambda): Av = λv. They are the matrix's natural modes, the directions in which growth or vibration is simple. To find λ without knowing v, rewrite Av = λv as (A − λI)v = 0, where I is the identity. A nonzero v can be sent to 0 only if A − λI squashes the plane flat, so det(A − λI) = 0. For A = [[a, b], [c, d]] this works out to λ² − (a + d)λ + (ad − bc) = 0. Here a + d, the sum of the diagonal, is the trace, and ad − bc is the determinant, so the characteristic equation is λ² − (trace)λ + det = 0. Its two roots add up to the trace and multiply to the determinant. Shortcut: if b or c is 0, the matrix is triangular and the roots are just a and d.",
       "steps": [
-        "Form A−λI by subtracting λ from each diagonal entry.",
-        "Set its determinant equal to zero.",
-        "For triangular matrices, solve the product of diagonal factors and sort as requested."
+        "Find the trace, a + d, and the determinant, ad − bc.",
+        "Write the characteristic equation λ² − (trace)λ + det = 0.",
+        "Solve it: look for two numbers that add up to the trace and multiply to the determinant, or use the quadratic formula.",
+        "Shortcut for a triangular matrix (a 0 above or below the diagonal): the eigenvalues are the diagonal entries.",
+        "Check: the two eigenvalues add up to the trace and multiply to the determinant."
       ],
       "example": {
-        "prompt": "Find the eigenvalues of [[4,2],[0,−1]].",
+        "prompt": "Find the eigenvalues of A = [[1, 2], [3, 2]].",
         "steps": [
-          "The characteristic equation is (4−λ)(−1−λ)=0.",
-          "Each factor can vanish independently."
+          "Trace: 1 + 2 = 3. Determinant: 1 × 2 − 2 × 3 = −4.",
+          "Characteristic equation: λ² − 3λ − 4 = 0.",
+          "Two numbers that add up to 3 and multiply to −4 are −1 and 4, so (λ + 1)(λ − 4) = 0.",
+          "Check λ = 4 with v = (2, 3): Av = (2 + 6, 6 + 6) = (8, 12) = 4v."
         ],
-        "answer": "Eigenvalues in ascending order: −1,4."
+        "answer": "The eigenvalues are −1 and 4, in ascending order."
       },
       "pitfalls": [
-        "The off-diagonal entry does not change eigenvalues of a triangular matrix.",
-        "Eigenvalues may be negative or complex for general matrices."
+        "Reading the eigenvalues off the diagonal of a matrix that is not triangular. The diagonal of [[1, 2], [3, 2]] says 1 and 2, but its eigenvalues are −1 and 4.",
+        "Sign slips in the characteristic equation: it is λ² minus the trace times λ, plus the determinant.",
+        "Thinking the entries off the diagonal never matter. They do not change the eigenvalues of a triangular matrix, but in a full matrix they change the determinant, and so the eigenvalues.",
+        "Expecting whole numbers every time. Some matrices have irrational eigenvalues, and a rotation has complex ones."
       ]
     },
     "guidance": [
@@ -1746,23 +1818,26 @@ window.QUESTS = [
       "q14"
     ],
     "teaching": {
-      "intuition": "An eigenvector for λ is a nonzero vector that becomes zero under A−λI. Its scale is arbitrary, so the specified y coordinate selects a unique representative here.",
+      "intuition": "Once you know an eigenvalue λ, its eigenvectors are the vectors v that the matrix only scales by λ: Av = λv, or (A − λI)v = 0. Subtract λ from each diagonal entry of A, then look for the nonzero vectors that the new matrix sends to 0, exactly as for a nullspace. Because det(A − λI) = 0, the two rows of A − λI are multiples of each other (one may be all zeros), so together they give only one real equation, such as 3x − 2y = 0. That equation fixes the direction, not the size: (2, 3), (4, 6) and (−2, −3) all satisfy it, since any nonzero multiple of an eigenvector is again an eigenvector for the same λ. So a question pins the scale, for example by asking for the eigenvector with a given y. Picture a sheet of rubber being stretched: an eigenvector is a line drawn on the sheet that stays on its own line, only longer or shorter.",
       "steps": [
-        "Subtract λ from A’s diagonal.",
-        "Solve the resulting homogeneous equations.",
-        "Apply the given coordinate normalization and check Av=λv."
+        "Subtract λ from both diagonal entries of A to get A − λI.",
+        "Take a row that is not all zeros: it gives one equation in x and y, equal to 0.",
+        "Put in the coordinate that the question fixes and solve for the other.",
+        "Check that Av equals λv."
       ],
       "example": {
-        "prompt": "For A=[[4,2],[0,2]] and λ=2, find an eigenvector with y=3.",
+        "prompt": "For A = [[1, 2], [3, 2]] and λ = 4, find the eigenvector with y = 3.",
         "steps": [
-          "A−2I=[[2,2],[0,0]], so x+y=0.",
-          "Set y=3, giving x=−3."
+          "A − 4I = [[−3, 2], [3, −2]]; the second row is minus the first.",
+          "Row 1: −3x + 2y = 0. With y = 3: −3x + 6 = 0, so x = 2.",
+          "Check: A(2, 3) = (2 + 6, 6 + 6) = (8, 12) = 4 × (2, 3)."
         ],
-        "answer": "v=(−3,3); Av=(−6,6)=2v."
+        "answer": "v = (2, 3)."
       },
       "pitfalls": [
-        "The zero vector is never an eigenvector.",
-        "Normalize only after deriving the relation between coordinates."
+        "Giving the zero vector. It satisfies (A − λI)v = 0, but it is never an eigenvector.",
+        "Subtracting λ from every entry of A. Only the diagonal changes, because λI has λ only on its diagonal.",
+        "Expecting two different equations. When λ is a true eigenvalue the rows of A − λI repeat each other, so one equation is all you get, and the scale must come from the question."
       ]
     },
     "guidance": [
@@ -1819,23 +1894,26 @@ window.QUESTS = [
       "q10"
     ],
     "teaching": {
-      "intuition": "In an eigenbasis, repeated updates act independently on each mode. You raise each mode’s eigenvalue to the step count, then combine the modes back in the original frame. An eigenvector v obeys Av=λv: the number λ is its scale factor. P contains a basis of those vectors, and D has their scale factors on its diagonal.",
+      "intuition": "Applying the same matrix again and again, x₁ = Ax₀, x₂ = Ax₁ and so on, is how many systems evolve: a population year by year, a signal bouncing around, a game state turn by turn. Multiplying out Aⁿ (A used n times) is slow, but eigenvectors make it easy. Along an eigenvector the matrix just multiplies by its eigenvalue λ, so after n steps that part has been multiplied by λⁿ. So split the start into eigenvector parts, x₀ = c₁v₁ + c₂v₂; then xₙ = c₁λ₁ⁿv₁ + c₂λ₂ⁿv₂. Each mode grows or shrinks on its own, and the one with the largest |λ| soon takes over. In matrix language this is diagonalization, A = PDP⁻¹: P has the eigenvectors as its columns, D is a diagonal matrix of the eigenvalues, and P⁻¹ is the inverse of P. Then Aⁿ = PDⁿP⁻¹, and Dⁿ just raises each diagonal entry to the power n. This needs two independent eigenvectors, which not every matrix has.",
       "steps": [
-        "Write the initial state as a combination of eigenvectors, or advance it directly for a small exponent.",
-        "Raise each eigenvalue to the number of updates.",
-        "Recombine the scaled modes and check against a direct update."
+        "Find the eigenvalues and an eigenvector for each.",
+        "Split the start: solve x₀ = c₁v₁ + c₂v₂ for the amounts c₁ and c₂.",
+        "Multiply each amount by its eigenvalue raised to the number of steps.",
+        "Recombine: xₙ = c₁λ₁ⁿv₁ + c₂λ₂ⁿv₂. For a few steps, check by multiplying directly."
       ],
       "example": {
-        "prompt": "For A=diag(2,3) and x₀=(1,2), find x₂.",
+        "prompt": "A = [[1, 2], [3, 2]] has the eigenvalue −1 with v₁ = (1, −1) and the eigenvalue 4 with v₂ = (2, 3). Find x₂ = A²x₀ for x₀ = (3, 2).",
         "steps": [
-          "The axes are eigenvectors with eigenvalues 2 and 3.",
-          "After two steps the coordinates are 2²·1 and 3²·2."
+          "Split: c₁(1, −1) + c₂(2, 3) = (3, 2) gives c₁ + 2c₂ = 3 and −c₁ + 3c₂ = 2, so c₂ = 1 and c₁ = 1.",
+          "After 2 steps the amounts are 1 × (−1)² = 1 and 1 × 4² = 16.",
+          "Recombine: 1 × (1, −1) + 16 × (2, 3) = (33, 47). Direct check: Ax₀ = (7, 13) and A(7, 13) = (33, 47)."
         ],
-        "answer": "x₂=(4,18)."
+        "answer": "x₂ = (33, 47)."
       },
       "pitfalls": [
-        "Aⁿ is a matrix product, not an entrywise power.",
-        "Diagonalization requires a full basis of eigenvectors; not every matrix has one."
+        "Raising each entry of A to the power n. Aⁿ means multiplying the whole matrix by itself n times.",
+        "Multiplying by λ × n instead of λⁿ: three steps with λ = 2 multiply by 8, not 6.",
+        "Assuming every matrix can be diagonalized. A shear such as [[1, 1], [0, 1]] has only one eigenvector direction."
       ]
     },
     "guidance": [
@@ -1894,23 +1972,26 @@ window.QUESTS = [
       "q19"
     ],
     "teaching": {
-      "intuition": "Symmetry guarantees a particularly clean modal description: real eigenvalues and mutually perpendicular eigenvectors. Normalizing those vectors produces an orthogonal coordinate change. Orthonormal means mutually perpendicular and unit length. Aᵀ=A defines a real symmetric matrix, where transpose Aᵀ swaps its rows and columns.",
+      "intuition": "A matrix is symmetric when it equals its own transpose, Aᵀ = A: the entry in row i, column j matches the entry in row j, column i, so the matrix mirrors across its diagonal. Symmetric matrices appear whenever a relation goes both ways equally: stiffness, energy, covariance, distances. The spectral theorem says that every real symmetric matrix has real eigenvalues and eigenvectors that are perpendicular to each other. Divide each eigenvector by its length and you get an orthonormal eigenbasis: perpendicular unit directions along which the matrix is a pure stretch. The spectrum is the list of eigenvalues. Picture a circle: a symmetric matrix stretches it into an ellipse whose two axes are at right angles, and the eigenvalues are the stretches along the axes (a negative one also flips that axis). Two checks help: the eigenvalues add up to the trace, and once one eigenvector is known, the other is simply the perpendicular direction.",
       "steps": [
-        "Apply the matrix to the stated candidate mode.",
-        "Find the common scale factor to identify its eigenvalue.",
-        "Use a perpendicular mode or trace to find the remaining eigenvalue."
+        "Check that the matrix is symmetric: the two entries off the diagonal are equal.",
+        "Apply the matrix to the given direction and read off the scale factor: that is its eigenvalue.",
+        "Find the other eigenvalue from the trace (the two add up to it) or by testing the perpendicular direction.",
+        "Normalize if asked: dividing by the length changes an eigenvector's length but never its eigenvalue."
       ],
       "example": {
-        "prompt": "For S=[[5,2],[2,5]], find eigenvalues along (1,1) and (1,−1).",
+        "prompt": "S = [[5, 3], [3, −3]] is symmetric, and u = (3, 1)/√10 is one of its unit eigenvectors. Find its eigenvalue, the other eigenvalue and the other unit eigenvector.",
         "steps": [
-          "S(1,1)=(7,7), so the equal-coordinate mode has eigenvalue 7.",
-          "S(1,−1)=(3,−3), so the opposite-coordinate mode has eigenvalue 3."
+          "S(3, 1) = (15 + 3, 9 − 3) = (18, 6) = 6 × (3, 1). Dividing by √10 does not change the factor, so u has the eigenvalue 6.",
+          "The trace is 5 + (−3) = 2, so the other eigenvalue is 2 − 6 = −4. Check with the determinant: 6 × (−4) = −24 = 5 × (−3) − 3 × 3.",
+          "The other eigenvector is perpendicular to (3, 1), so it points along (1, −3): S(1, −3) = (5 − 9, 3 + 9) = (−4, 12) = −4 × (1, −3). Its length is √10 too, so the unit vector is (1, −3)/√10."
         ],
-        "answer": "Eigenvalues 7 and 3, with orthonormal modes after division by √2."
+        "answer": "Eigenvalues 6 and −4, with perpendicular unit eigenvectors (3, 1)/√10 and (1, −3)/√10."
       },
       "pitfalls": [
-        "The spectral theorem here assumes a real symmetric matrix.",
-        "Dividing an eigenvector by its norm changes its length, not its eigenvalue."
+        "Using the theorem on a matrix that is not symmetric. [[1, 1], [0, 2]] has the eigenvectors (1, 0) and (1, 1), which are not perpendicular.",
+        "Thinking that dividing by √2 or √10 changes the eigenvalue. It only changes the length of the eigenvector.",
+        "Expecting the eigenvalues to be positive. Symmetry guarantees real eigenvalues, not positive ones; that needs positive definiteness."
       ]
     },
     "guidance": [
@@ -1971,23 +2052,26 @@ window.QUESTS = [
       "description": "An adjustable survey lens engraved with principal stretch factors. It reveals which input directions amplify signal and which conceal it."
     },
     "teaching": {
-      "intuition": "SVD finds perpendicular input directions and their output stretches, even when the matrix is rectangular. Singular values describe lengths, so they are always nonnegative. Here Aᵀ is the transpose, obtained by swapping rows and columns. An eigenvalue μ of AᵀA satisfies (AᵀA)v=μv for a nonzero direction v; its square root is a singular value.",
+      "intuition": "Every matrix, even a rectangular one, does the same simple thing in the right coordinates: it takes certain perpendicular input directions, stretches each by a fixed amount, and sends them to perpendicular output directions. This is the singular value decomposition, A = UΣVᵀ. The columns of V are the input directions, the columns of U the output directions, and Σ (capital sigma) holds the stretches, the singular values σ₁ ≥ σ₂ ≥ … ≥ 0. Picture a circle of inputs: A turns it into an ellipse, perhaps tilted in space, and the singular values are the half-lengths of the ellipse's axes. To compute them, form AᵀA, where Aᵀ is the transpose of A (rows and columns swapped). AᵀA is square and symmetric, its eigenvalues are never negative, and the singular values are their square roots. Singular values are lengths, so they are never negative, even when A has negative entries.",
       "steps": [
-        "Form the square symmetric matrix AᵀA.",
-        "Find its eigenvalues, which are nonnegative.",
-        "Take nonnegative square roots and sort from largest to smallest."
+        "Form AᵀA: its entry in row i, column j is column i of A dotted with column j of A.",
+        "Find the eigenvalues of AᵀA; for a 2 × 2 use the trace and the determinant.",
+        "Take their nonnegative square roots.",
+        "List them from largest to smallest."
       ],
       "example": {
-        "prompt": "Find singular values of A=[[4,0],[0,−1],[0,0]].",
+        "prompt": "Find the singular values of A = [[1, 0], [1, 1], [0, 1]].",
         "steps": [
-          "AᵀA=diag(16,1).",
-          "Its eigenvalues are 16 and 1, so their square roots are 4 and 1."
+          "The columns are (1, 1, 0) and (0, 1, 1). Each dotted with itself gives 2, and with the other gives 1, so AᵀA = [[2, 1], [1, 2]].",
+          "Its trace is 4 and its determinant is 3, so its eigenvalues are 3 and 1.",
+          "Square roots: √3 ≈ 1.732 and 1."
         ],
-        "answer": "Singular values 4,1."
+        "answer": "The singular values are √3 ≈ 1.732 and 1."
       },
       "pitfalls": [
-        "A negative diagonal entry of A does not imply a negative singular value.",
-        "Use AᵀA, not A², for a general rectangular matrix."
+        "Giving a negative singular value because A has a negative entry. Singular values are lengths and are never negative.",
+        "Using A² instead of AᵀA. A² is not even defined for a rectangular matrix.",
+        "Forgetting the square root: the eigenvalues of AᵀA are the squares of the singular values."
       ]
     },
     "guidance": [
@@ -2046,23 +2130,26 @@ window.QUESTS = [
       "q27"
     ],
     "teaching": {
-      "intuition": "PCA looks for the direction in which centered observations vary most. Covariance eigenvalues measure variance along principal axes; their sum is total variance. A covariance matrix records coordinate variances on its diagonal and pairwise covariances off the diagonal. Its trace is the sum of diagonal entries.",
+      "intuition": "Principal component analysis, PCA, finds the directions in which a cloud of data points is most spread out. First the data are centred: the average is subtracted, so the cloud sits around the origin. The spread is summed up in the covariance matrix. Its diagonal entries are the variances of the coordinates (the average squared distance from the mean), and the entries off the diagonal, the covariances, say how strongly two coordinates rise and fall together. The covariance matrix is symmetric, so by the spectral theorem it has perpendicular eigenvectors, the principal axes, and the eigenvalue of each axis is the variance of the data along it. The first principal component is the unit eigenvector with the largest eigenvalue: the single direction that keeps the most information. The total variance is the trace, so the share kept by that direction is its eigenvalue divided by the trace. Picture a cigar-shaped cloud: PCA finds its long axis.",
       "steps": [
-        "Verify that covariance describes centered data.",
-        "Find its largest eigenvalue and a corresponding unit eigenvector.",
-        "Divide that eigenvalue by the trace to obtain the retained variance fraction."
+        "Make sure the data are centred and write down the covariance matrix.",
+        "Find its eigenvalues; the largest one belongs to the first principal component.",
+        "Find the unit eigenvector for it, with the sign the question asks for.",
+        "Share of variance = largest eigenvalue ÷ trace, a number between 0 and 1."
       ],
       "example": {
-        "prompt": "Covariance is diag(6,2). Find the first PCA direction and retained fraction.",
+        "prompt": "Centred data have the covariance matrix [[3, 1], [1, 3]]. Find the first principal component and the share of variance it keeps.",
         "steps": [
-          "The largest eigenvalue is 6 along the x axis.",
-          "Total variance is 6+2=8; fraction is 6/8."
+          "Trace 6 and determinant 9 − 1 = 8, so the eigenvalues are 4 and 2.",
+          "For 4: A − 4I = [[−1, 1], [1, −1]] gives x = y, so the unit direction with positive x is (1, 1)/√2 ≈ (0.707, 0.707).",
+          "Share: 4 ÷ 6 ≈ 0.667."
         ],
-        "answer": "Direction (1,0); retained fraction 0.75."
+        "answer": "Direction (0.707, 0.707); it keeps about 0.667 of the variance."
       },
       "pitfalls": [
-        "Variance fraction is a number between 0 and 1, not an eigenvalue itself.",
-        "PCA depends on feature scales; covariance PCA assumes the supplied units/scaling are intended."
+        "Giving the eigenvalue itself as the share. Divide by the total variance, the trace, to get a number between 0 and 1.",
+        "Running PCA on data that are not centred: the first direction then mostly points at the mean.",
+        "Ignoring units: if one coordinate is in metres and another in grams, rescaling one changes the answer, so choose the scales on purpose."
       ]
     },
     "guidance": [
@@ -2121,23 +2208,26 @@ window.QUESTS = [
       "q20"
     ],
     "teaching": {
-      "intuition": "Redundant actuators allow many exact solutions. The pseudoinverse chooses the solution with smallest sum of squared actuator commands, which means equal sharing for two identical actuators. The Euclidean norm is √(x₁²+x₂²); minimizing it is equivalent to minimizing its square. A⁺ denotes the Moore–Penrose pseudoinverse.",
+      "intuition": "When there are more unknowns than equations, a system has many exact solutions. Two actuators that must deliver a total push of 8 could split it 4 and 4, 8 and 0, or 11 and −3. Which one should a controller choose? A natural answer is the solution that uses the least effort, measured by the Euclidean norm √(x₁² + x₂²), the length of the command vector. Making the length smallest is the same as making its square smallest, which is easier to work with. That choice is exactly what the Moore–Penrose pseudoinverse A⁺ gives: x = A⁺b. Geometrically, all the solutions of one equation such as x₁ + 2x₂ = 10 form a line, and the minimum-norm solution is the point of that line closest to the origin, where a perpendicular from the origin meets it. For one equation a·x = b that point lies along the row of coefficients a: x = (b ÷ (a·a)) a. With equal coefficients this means equal sharing.",
       "steps": [
-        "Express one actuator in terms of the other using the demand equation.",
-        "Minimize the sum of squared commands, or use symmetry for identical actuators.",
-        "Check that commands sum to the required demand."
+        "Write the demand as one equation and read off its row of coefficients a.",
+        "The closest solution to the origin points along a, so it is x = t·a for some number t.",
+        "Put x = t·a into the equation: t = b ÷ (a·a).",
+        "Check that the commands meet the demand; any other exact solution is longer."
       ],
       "example": {
-        "prompt": "Find the minimum-norm solution of x₁+x₂=10.",
+        "prompt": "Find the minimum-norm solution of x₁ + 2x₂ = 10.",
         "steps": [
-          "Let x₂=10−x₁; minimize x₁²+(10−x₁)².",
-          "Its derivative is 4x₁−20, so x₁=5."
+          "a = (1, 2) and a·a = 1 + 4 = 5, so t = 10 ÷ 5 = 2.",
+          "x = 2 × (1, 2) = (2, 4). Check: 2 + 2 × 4 = 10.",
+          "Its squared length is 4 + 16 = 20, against 100 for the exact solution (10, 0)."
         ],
-        "answer": "(x₁,x₂)=(5,5)."
+        "answer": "(x₁, x₂) = (2, 4)."
       },
       "pitfalls": [
-        "Minimum Euclidean norm is equivalent to minimum squared norm, not minimum signed sum.",
-        "Equal sharing relies on equal actuator coefficients and equal effort weights."
+        "Assuming equal sharing always. It is the answer only when the coefficients are equal, as in x₁ + x₂ = b.",
+        "Trying to make the plain sum x₁ + x₂ smallest. The equation fixes that sum; the norm squares each command.",
+        "Picking any exact solution. It meets the demand but usually wastes effort."
       ]
     },
     "guidance": [
@@ -2194,23 +2284,26 @@ window.QUESTS = [
       "q10"
     ],
     "teaching": {
-      "intuition": "Condition number compares the strongest and weakest stretch. A weakly measured direction can cause large changes in the recovered solution when measurements are perturbed. The subscript 2 indicates the Euclidean length-based norm; σ denotes a singular value, the nonnegative stretch of an orthonormal input direction.",
+      "intuition": "Some systems Ax = b are touchy: a tiny change in the measurements b gives a big change in the answer x. The condition number measures this risk. Using the singular values of A, its stretches, it is κ₂(A) = σmax ÷ σmin, the strongest stretch divided by the weakest. κ is the Greek letter kappa, and the 2 says lengths are measured the usual Euclidean way. Why does the weakest stretch matter? To solve Ax = b you undo A, and undoing a direction that A shrinks a lot means blowing that direction back up, together with any error in it. A diagonal matrix is the clearest case: its singular values are the sizes of its diagonal entries. With diag(5, 0.01) the second equation is 0.01x₂ = b₂, so x₂ = 100b₂, and an error of 0.001 in b₂ becomes an error of 0.1 in x₂. A condition number near 1 is safe; a huge one warns that the answer may be mostly noise.",
       "steps": [
-        "Find largest and smallest nonzero singular values.",
-        "Divide to get κ₂; a singular matrix has infinite condition number in this convention.",
-        "For the requested perturbation, solve the affected scalar equation directly."
+        "Find the largest and the smallest singular values; for a diagonal matrix they are the sizes of the diagonal entries.",
+        "Divide: κ₂ = σmax ÷ σmin. A singular matrix (σmin = 0) has an infinite condition number.",
+        "To see the effect of a change in b, solve the changed equation directly, dividing by its coefficient.",
+        "Compare relative changes: the relative change in x is at most κ₂ times the relative change in b."
       ],
       "example": {
-        "prompt": "A=diag(8,0.2). Find κ₂ and x₂ if b₂=0.24.",
+        "prompt": "A = diag(8, 0.2) and b = (8, 0.2), so x = (1, 1). Find κ₂, then the new x₂ when b₂ rises to 0.24.",
         "steps": [
-          "Singular values are 8 and 0.2, so κ₂=40.",
-          "The second equation is 0.2x₂=0.24, so x₂=1.2."
+          "The singular values are 8 and 0.2, so κ₂ = 8 ÷ 0.2 = 40.",
+          "The second equation becomes 0.2x₂ = 0.24, so x₂ = 1.2.",
+          "Measured against the whole vectors, b changed by about 0.5% but x by about 14%: about 28 times as much, within the bound of 40."
         ],
-        "answer": "κ₂=40; x₂=1.2."
+        "answer": "κ₂ = 40, and the new x₂ is 1.2."
       },
       "pitfalls": [
-        "Condition number is a worst-case relative sensitivity measure, not the exact error for every perturbation.",
-        "Divide by the small diagonal coefficient when solving; do not multiply by it."
+        "Multiplying by the small coefficient instead of dividing: 0.2x₂ = 0.24 gives x₂ = 1.2, not 0.048.",
+        "Reading κ₂ as the exact error factor for every change. It is the worst case; many changes are amplified less.",
+        "Dividing the smallest singular value by the largest. κ₂ is always at least 1."
       ]
     },
     "guidance": [
@@ -2269,23 +2362,26 @@ window.QUESTS = [
       "q03"
     ],
     "teaching": {
-      "intuition": "A quadratic form combines displacement with stiffness to describe stored energy. Off-diagonal stiffness couples different coordinates. The physical elastic energy includes a factor of one half. The notation xᵀ means the row vector formed by transposing the column x. Thus xᵀKx is a row-times-column scalar, not a matrix of coordinate squares.",
+      "intuition": "Stretch a spring by x and it stores the energy ½kx², where k is its stiffness. A structure with two coupled springs needs a matrix version. Its stiffness matrix K is symmetric, and for a displacement x = (x₁, x₂) the stored energy is ½xᵀKx. Here xᵀ is the transpose of x: the column x written as a row. So xᵀKx is a row times a matrix times a column, which is a single number, called a quadratic form. Work it out in two moves: first Kx, a vector (the restoring forces), then the dot product of x with it. Written out for K = [[a, b], [b, c]], xᵀKx = ax₁² + 2bx₁x₂ + cx₂². The stiffness b off the diagonal appears twice, because it links x₁ to x₂ and x₂ to x₁: that is the coupling between the springs. The ½ comes from the physics, as in ½kx², so the energy is half the quadratic form. Stiffness in N/m times metres squared gives joules.",
       "steps": [
-        "Multiply K by displacement x to obtain the restoring-load magnitude vector Kx.",
-        "Dot x with Kx to get the scalar quadratic form.",
-        "Multiply by 1/2 to obtain elastic energy in joules."
+        "Multiply K by x to get the vector Kx.",
+        "Dot x with Kx: that number is xᵀKx.",
+        "Check with the expanded form ax₁² + 2bx₁x₂ + cx₂².",
+        "Halve it to get the stored energy in joules."
       ],
       "example": {
-        "prompt": "For K=[[2,1],[1,3]] N/m and x=(2,1) m, find elastic energy.",
+        "prompt": "K = [[2, 1], [1, 3]] N/m and x = (2, 1) m. Find xᵀKx and the stored energy.",
         "steps": [
-          "Kx=(5,5) N.",
-          "xᵀKx=2·5+1·5=15 J; energy is half."
+          "Kx = (2 × 2 + 1 × 1, 1 × 2 + 3 × 1) = (5, 5) N.",
+          "xᵀKx = 2 × 5 + 1 × 5 = 15. Check: 2 × 4 + 2 × 1 × 2 × 1 + 3 × 1 = 8 + 4 + 3 = 15.",
+          "Energy: ½ × 15 = 7.5 J."
         ],
-        "answer": "Elastic energy 7.5 J."
+        "answer": "xᵀKx = 15, and the stored energy is 7.5 J."
       },
       "pitfalls": [
-        "xᵀKx is twice the elastic energy in this model.",
-        "The standard stiffness-energy interpretation assumes symmetric K."
+        "Counting the coupling term once: the expanded form has 2bx₁x₂, not bx₁x₂.",
+        "Reporting xᵀKx as the energy. The energy is half of it.",
+        "Treating xᵀKx as a matrix or a vector. A row times a matrix times a column gives one number."
       ]
     },
     "guidance": [
@@ -2344,23 +2440,26 @@ window.QUESTS = [
       "q09"
     ],
     "teaching": {
-      "intuition": "Positive definiteness means the quadratic form is positive for every nonzero displacement. For a symmetric 2×2 stiffness matrix, two leading principal minors provide a complete test. A leading principal minor is the determinant of the top-left k×k block; for this 2×2 test, k is 1 and then 2.",
+      "intuition": "A symmetric matrix K is positive definite when its quadratic form xᵀKx is positive for every nonzero x. For a stiffness matrix this means every possible displacement stores positive energy, so the structure springs back however it is pushed: it is stable. If some displacement gave zero or negative energy, the structure could sag or buckle that way for free. Checking every x is impossible, but for a symmetric 2 × 2 matrix two numbers settle it, by Sylvester's criterion. The leading principal minors are the determinants of the top-left corners: first the 1 × 1 corner, which is just the top-left entry, then the whole 2 × 2 determinant. K is positive definite exactly when both are strictly positive. Positive diagonal entries are not enough: strong coupling off the diagonal can still create a direction of negative energy. A positive definite matrix also has only positive eigenvalues.",
       "steps": [
         "Check that the matrix is symmetric.",
-        "Compute its upper-left entry and its determinant.",
-        "Declare positive definite only if both are strictly positive."
+        "First leading minor: the top-left entry.",
+        "Second leading minor: the determinant ad − bc.",
+        "Positive definite (enter 1) only if both are strictly positive; otherwise it is not (enter 0)."
       ],
       "example": {
-        "prompt": "Test [[3,1],[1,2]] for positive definiteness.",
+        "prompt": "Is K = [[1, 3], [3, 2]] positive definite?",
         "steps": [
-          "The matrix is symmetric, with first leading minor 3.",
-          "The determinant is 3·2−1=5; both minors are positive."
+          "K is symmetric, and its first minor is 1, which is positive.",
+          "Its determinant is 1 × 2 − 3 × 3 = −7, which is negative, so K fails the test.",
+          "Indeed x = (1, −1) gives xᵀKx = 1 − 6 + 2 = −3: negative energy."
         ],
-        "answer": "Positive definite."
+        "answer": "The minors are 1 and −7, so K is not positive definite (0)."
       },
       "pitfalls": [
-        "Positive diagonal entries alone are insufficient.",
-        "Zero minors do not pass the strict positive-definite test."
+        "Deciding from the diagonal alone. [[1, 3], [3, 2]] has a positive diagonal and is not positive definite.",
+        "Accepting a zero minor. The test needs both minors strictly greater than 0.",
+        "Using the test on a matrix that is not symmetric; the criterion is for symmetric matrices."
       ]
     },
     "guidance": [
@@ -2418,23 +2517,27 @@ window.QUESTS = [
       "q32"
     ],
     "teaching": {
-      "intuition": "Cholesky expresses a symmetric positive definite matrix as a triangular factor times its transpose. It is a structured way to build a solver while preserving positive energy. The superscript T in Lᵀ means transpose, not exponentiation: rows and columns exchange positions.",
+      "intuition": "A positive number has a square root. A symmetric positive definite matrix has something similar: the Cholesky factorization A = LLᵀ, where L is lower triangular (zeros above its diagonal) with positive diagonal entries, and Lᵀ is its transpose. The T means transpose, rows and columns swapped, not a power. Writing L = [[l₁₁, 0], [l₂₁, l₂₂]] and multiplying out LLᵀ gives [[l₁₁², l₁₁l₂₁], [l₁₁l₂₁, l₂₁² + l₂₂²]]. Matching this with A entry by entry gives the recipe: l₁₁ is the square root of the top-left entry, l₂₁ is the entry off the diagonal divided by l₁₁, and l₂₂ is the square root of what is left of the bottom-right entry after taking away l₂₁². Positive definiteness is exactly what keeps those square roots real and positive. Engineers use Cholesky to solve stiffness systems: two triangular systems are quick to solve, and it takes about half the work of general elimination.",
       "steps": [
-        "Write L=[[l₁₁,0],[l₂₁,l₂₂]] and expand LLᵀ.",
-        "Choose l₁₁ as the positive square root of A₁₁, then solve l₂₁l₁₁=A₂₁.",
-        "Use l₂₂=√(A₂₂−l₂₁²), choosing the positive root."
+        "l₁₁ = √a₁₁, the positive square root of the top-left entry.",
+        "l₂₁ = a₂₁ ÷ l₁₁.",
+        "l₂₂ = √(a₂₂ − l₂₁²), again the positive root.",
+        "Check by multiplying L by Lᵀ."
       ],
       "example": {
-        "prompt": "Factor A=[[9,3],[3,5]] as LLᵀ.",
+        "prompt": "Factor A = [[25, −10], [−10, 13]] as LLᵀ.",
         "steps": [
-          "l₁₁=3 and l₂₁=3/3=1.",
-          "l₂₂=√(5−1)=2."
+          "l₁₁ = √25 = 5.",
+          "l₂₁ = −10 ÷ 5 = −2. The sign stays: only the diagonal of L must be positive.",
+          "l₂₂ = √(13 − (−2)²) = √(13 − 4) = 3. Check: LLᵀ = [[25, −10], [−10, 4 + 9]] = A."
         ],
-        "answer": "L=[[3,0],[1,2]]."
+        "answer": "L = [[5, 0], [−2, 3]]."
       },
       "pitfalls": [
-        "Use transpose rather than an inverse in LLᵀ.",
-        "The real positive-diagonal factor requires positive definiteness."
+        "Forgetting to take away l₂₁² before the last square root: l₂₂ = √(a₂₂ − l₂₁²), not √a₂₂.",
+        "Reading Lᵀ as a power of L, or as its inverse.",
+        "Choosing a negative square root. The factor with a positive diagonal is the standard one, and it is unique.",
+        "Using it on a matrix that is not positive definite: the number under the last root comes out zero or negative."
       ]
     },
     "guidance": [
@@ -2491,23 +2594,26 @@ window.QUESTS = [
       "q02"
     ],
     "teaching": {
-      "intuition": "Complex signal coordinates have real and imaginary parts, with i²=−1. Conjugation changes i to −i. Conjugating before the dot product makes a signal’s self-inner-product equal its total squared magnitude. The symbol * means conjugate transpose: first flip the sign of every imaginary part, then exchange rows and columns.",
+      "intuition": "Signals such as alternating currents are often written with complex numbers a + bi, where i is a number with i² = −1; a is the real part and b the imaginary part. Picture a + bi as the point (a, b) in a plane: its size |a + bi| is the distance √(a² + b²) from the origin. The conjugate of a + bi is a − bi, the same number with the sign of its imaginary part flipped, and a number times its conjugate is its size squared: (a + bi)(a − bi) = a² + b². For complex vectors the plain dot product goes wrong: (2 + i)(2 + i) = 3 + 4i, which is not a size at all. So the complex inner product conjugates the first vector first: u*v, where * means conjugate and transpose. Then z*z adds up |zₖ|² over all the components zₖ, which gives a real, nonnegative total: the squared length of z. Its imaginary part is always 0, which makes a good check.",
       "steps": [
-        "Conjugate each component of the first vector.",
-        "Multiply each conjugated component by the matching original component.",
-        "Add; self-inner-products must have zero imaginary part and nonnegative real part."
+        "Conjugate each component of the first vector: flip the sign of its imaginary part.",
+        "Multiply each conjugated component by the matching component of the second vector.",
+        "Add the products. For z*z each product is |zₖ|² = a² + b².",
+        "Check: z*z has imaginary part 0 and a real part that is not negative."
       ],
       "example": {
-        "prompt": "Find z* z for z=(2+i,1−3i).",
+        "prompt": "Find z*z for z = (2 + i, 1 − 3i).",
         "steps": [
-          "|2+i|²=2²+1²=5.",
-          "|1−3i|²=1²+3²=10; sum is 15."
+          "|2 + i|² = 2² + 1² = 5.",
+          "|1 − 3i|² = 1² + (−3)² = 10.",
+          "Sum: 5 + 10 = 15, with imaginary part 0, so the length of z is √15."
         ],
-        "answer": "15+0i."
+        "answer": "z*z = 15 + 0i."
       },
       "pitfalls": [
-        "An ordinary transpose omits conjugation and gives the wrong complex inner product.",
-        "The squared magnitude of a+bi is a²+b², not a²−b²."
+        "Leaving out the conjugate: (2 + i)(2 + i) = 3 + 4i, which is not a size.",
+        "Using a² − b² instead of a² + b² for |a + bi|². The conjugate turns the i² = −1 into a plus sign.",
+        "Conjugating both vectors. In u*v only the first vector is conjugated."
       ]
     },
     "guidance": [
@@ -2564,23 +2670,26 @@ window.QUESTS = [
       "q26"
     ],
     "teaching": {
-      "intuition": "Hermitian is the complex analogue of symmetric: entries across the diagonal are complex conjugates. Hermitian coupling has real eigenvalues even though some entries are imaginary. The condition H*=H uses conjugate transpose *. Eigenvalues λ solve Hv=λv for some nonzero complex vector v.",
+      "intuition": "Some signals are easiest to describe with complex numbers, numbers of the form a + bi where i is the imaginary unit with i² = −1. The complex conjugate of a + bi is a − bi: the sign of the imaginary part flips. For a matrix of complex numbers, the conjugate transpose H* swaps rows and columns (the transpose) and then conjugates every entry. A matrix is Hermitian when H* = H. In practice that means every diagonal entry is a real number, and each entry is the conjugate of its mirror image across the diagonal, like i above and −i below. Picture a symmetric matrix whose mirror also flips the sign of every i. Hermitian matrices are the complex version of symmetric ones and keep their best property: every eigenvalue λ (a number with Hv = λv for some nonzero vector v) is real, and the eigenvectors can be chosen at right angles. That is why physics and signal processing use them for quantities that must come out as real measurements, such as energy or power.",
       "steps": [
-        "Check conjugate symmetry and real diagonal entries.",
-        "Form det(H−λI), keeping i²=−1.",
-        "Solve the real characteristic equation and sort the roots."
+        "Check that H is Hermitian: the diagonal entries are real and each off-diagonal entry is the conjugate of its mirror entry.",
+        "Write H − λI by subtracting λ from each diagonal entry, and take the determinant: (top-left)(bottom-right) − (top-right)(bottom-left).",
+        "Multiply the off-diagonal pair with i² = −1. Conjugates multiply to a positive real number: (a + bi)(a − bi) = a² + b².",
+        "Solve the resulting real quadratic equation for λ and list the roots from smallest to largest."
       ],
       "example": {
-        "prompt": "Find eigenvalues of H=[[3,2i],[−2i,3]].",
+        "prompt": "Find the eigenvalues of H = [[4, 1 + i], [1 − i, 3]].",
         "steps": [
-          "The off-diagonal product is (2i)(−2i)=4.",
-          "det(H−λI)=(3−λ)²−4=0."
+          "The diagonal entries 4 and 3 are real, and 1 − i below is the conjugate of 1 + i above, so H is Hermitian.",
+          "det(H − λI) = (4 − λ)(3 − λ) − (1 + i)(1 − i) = (λ² − 7λ + 12) − (1 + 1) = λ² − 7λ + 10.",
+          "λ² − 7λ + 10 = (λ − 2)(λ − 5) = 0, so λ = 2 or λ = 5."
         ],
-        "answer": "Eigenvalues 1 and 5."
+        "answer": "Eigenvalues 2 and 5, both real even though H has complex entries."
       },
       "pitfalls": [
-        "The conjugate transpose differs from the ordinary transpose.",
-        "In the determinant subtract the off-diagonal product, which is positive here."
+        "Using the plain transpose. Hermitian means equal to the conjugate transpose, so the mirror entry of i must be −i, not i.",
+        "Getting the sign of the off-diagonal product wrong. (i)(−i) = −i² = +1, and in general (a + bi)(a − bi) = a² + b² is positive.",
+        "Expecting complex eigenvalues because some entries are complex. A Hermitian matrix always has real eigenvalues."
       ]
     },
     "guidance": [
@@ -2644,23 +2753,27 @@ window.QUESTS = [
       "description": "A drive-lab diagnostic module that tracks generalized modes when ordinary eigenvectors cannot span the full state space."
     },
     "teaching": {
-      "intuition": "A repeated eigenvalue need not supply enough independent eigenvectors. Jordan blocks retain a small coupling between generalized modes; this coupling produces an extra polynomial factor in repeated updates. A generalized eigenvector w can satisfy (J−λI)w=v for an ordinary eigenvector v. The pair forms a Jordan chain; I is the identity matrix and N is the remaining off-diagonal coupling.",
+      "intuition": "Most 2 × 2 matrices have two independent eigenvectors, two directions they only stretch. Some matrices with a repeated eigenvalue have only one. The standard example is a Jordan block J = [[λ, 1], [0, λ]]. Split it as J = λI + N. Here I is the identity matrix (1s on the diagonal, 0s elsewhere), so λI stretches everything by λ, and N = [[0, 1], [0, 0]] is a push: it sends (x, y) to (y, 0), moving the second coordinate into the first slot and emptying the second. Push twice and nothing is left, so N² = 0. Because λI is plain scaling, it commutes with N (the order of multiplying does not matter), so (λI + N)ⁿ expands like (a + b)ⁿ in ordinary algebra, and every term with N² or a higher power vanishes. What remains is Jⁿ = λⁿI + nλⁿ⁻¹N. That extra factor n is the mark of a defective matrix: a mode that should grow like λⁿ picks up a growing factor n. The ordinary eigenvector v = (1, 0) and the vector w = (0, 1) with (J − λI)w = v form a Jordan chain; w is a generalized eigenvector.",
       "steps": [
-        "Split J into λI+N.",
-        "Check that N²=0 for this 2×2 Jordan block.",
-        "Use Jⁿ=λⁿI+nλⁿ⁻¹N and enter the resulting matrix row by row."
+        "Read λ from the diagonal and split J = λI + N, where N = J − λI = [[0, 1], [0, 0]].",
+        "Check that N² = 0: N moves the second coordinate into the first, and doing that twice leaves nothing.",
+        "Expand Jⁿ = (λI + N)ⁿ. Only the first two terms survive: Jⁿ = λⁿI + nλⁿ⁻¹N.",
+        "Write the result out: λⁿ on both diagonal entries, nλⁿ⁻¹ in the top-right corner and 0 bottom-left. Enter it row by row."
       ],
       "example": {
-        "prompt": "Find [[3,1],[0,3]]².",
+        "prompt": "J = [[3, 1], [0, 3]]. Find J⁴.",
         "steps": [
-          "λ=3 and N=[[0,1],[0,0]], with N²=0.",
-          "J²=9I+2·3N=9I+6N."
+          "λ = 3 and N = [[0, 1], [0, 0]], with N² = 0.",
+          "J⁴ = 3⁴I + 4 × 3³N = 81I + 108N.",
+          "Check by squaring twice: J² = [[9, 6], [0, 9]] and J⁴ = (J²)² = [[81, 108], [0, 81]]."
         ],
-        "answer": "[[9,6],[0,9]]."
+        "answer": "J⁴ = [[81, 108], [0, 81]]."
       },
       "pitfalls": [
-        "Do not simply cube each entry.",
-        "The short formula depends on N²=0; larger Jordan blocks can require additional terms."
+        "Raising each entry to the power. The corner of Jⁿ is not 1ⁿ = 1; it grows like nλⁿ⁻¹.",
+        "Dropping the factor n. The corner is nλⁿ⁻¹, not λⁿ⁻¹.",
+        "Using the two-term formula on a bigger block. A 3 × 3 Jordan block has N² ≠ 0 (only N³ = 0), so a third term appears.",
+        "Thinking a repeated eigenvalue always gives two eigenvectors. This J has only one eigenvector direction, (1, 0)."
       ]
     },
     "guidance": [
@@ -2719,23 +2832,26 @@ window.QUESTS = [
       "q23"
     ],
     "teaching": {
-      "intuition": "A Kronecker product models paired subsystem coordinates. Each entry of the first matrix scales an entire copy of the second matrix, so dimensions multiply rather than add. The symbol ⊗ denotes the Kronecker product, a block construction rather than ordinary matrix multiplication. The coordinate order here is the first subsystem index followed by the second.",
+      "intuition": "Imagine two separate parts of a machine, say a valve with 2 states and a pump with 2 states. Together they have 2 × 2 = 4 joint states: (valve 1, pump 1), (valve 1, pump 2), (valve 2, pump 1), (valve 2, pump 2), listed first-part index first, like reading a two-digit number. If matrix A describes the first part and B the second, the Kronecker product A ⊗ B (read “A kron B”) describes both together. It is built from blocks: take A and replace each number aᵢⱼ in it (the entry in row i, column j) by a whole copy of B multiplied by that number. So a 2 × 2 A and a 2 × 2 B give a 4 × 4 result: sizes multiply rather than add. The shorthand diag(a, b) means the matrix with a and b on the diagonal and 0 elsewhere. A useful fact: every eigenvalue of A ⊗ B is an eigenvalue of A times an eigenvalue of B, because independent parts combine by multiplying. Engineers and quantum physicists build big models from small ones this way.",
       "steps": [
-        "If A is m×n and B is p×q, expect an mp×nq result.",
-        "Replace every entry aᵢⱼ by block aᵢⱼB.",
-        "Read the requested entries using this block order."
+        "Note the sizes: if A is m × n and B is p × q, then A ⊗ B is mp × nq.",
+        "Replace each entry aᵢⱼ of A by the block aᵢⱼB. A zero entry of A gives a whole block of zeros.",
+        "The diagonal of A ⊗ B runs through the diagonal blocks a₁₁B, a₂₂B, …; read each block's diagonal in turn.",
+        "Check: each diagonal entry is a diagonal entry of A times a diagonal entry of B."
       ],
       "example": {
-        "prompt": "Let A=diag(4,1), B=[[2,0],[1,3]]. Find the diagonal of A⊗B.",
+        "prompt": "A = diag(3, −1) and B = [[2, 5], [0, 4]]. Find A ⊗ B and its diagonal.",
         "steps": [
-          "The diagonal blocks are 4B and B.",
-          "Their diagonals are (8,12) and (2,3)."
+          "The blocks are 3B top-left and −1B bottom-right; the off-diagonal blocks are 0B = 0.",
+          "3B = [[6, 15], [0, 12]] and −1B = [[−2, −5], [0, −4]].",
+          "A ⊗ B = [[6, 15, 0, 0], [0, 12, 0, 0], [0, 0, −2, −5], [0, 0, 0, −4]], so the diagonal is 6, 12, −2, −4."
         ],
-        "answer": "Diagonal (8,12,2,3)."
+        "answer": "Diagonal (6, 12, −2, −4)."
       },
       "pitfalls": [
-        "A⊗B usually differs from B⊗A in coordinate ordering.",
-        "Do not treat a scalar entry of A as only one entry of the final matrix; it scales a whole block."
+        "Multiplying A and B as ordinary matrices. A ⊗ B is a block construction and is bigger than either.",
+        "Swapping the order. B ⊗ A holds the same numbers in another arrangement, so its diagonal can come out in a different order.",
+        "Scaling only one entry. Each aᵢⱼ multiplies every entry of its copy of B."
       ]
     },
     "guidance": [
@@ -2794,23 +2910,27 @@ window.QUESTS = [
       "q11"
     ],
     "teaching": {
-      "intuition": "A Markov matrix moves probability between states. With column-stochastic convention, each column lists where probability leaving one state goes. A stationary distribution is unchanged by that movement. The vector p lists state probabilities, and p_next is the vector one time step later. Stationarity is an eigenvector equation with eigenvalue 1 plus probability normalization.",
+      "intuition": "Picture a fleet of drones moving between two depots every hour: some stay, some switch. A Markov chain describes this with a transition matrix P, where the entry in row i, column j is the probability of moving from state j to state i in one step. Each column lists where everything leaving one state goes, so each column adds up to 1; this is the column-stochastic convention. If p = (p₁, p₂) lists the probabilities of being in state 1 and state 2, then one step later the list is p_next = Pp. Run the chain long enough and, when all entries of P are positive, the shares settle down to a stationary distribution: a p that one step leaves unchanged, Pp = p. In the language of eigenvalues, p is an eigenvector of P with eigenvalue 1, scaled so its entries add up to 1 because they are probabilities. At balance, the flow out of each state equals the flow into it. The long-run shares depend only on the switching rates, not on where you start.",
       "steps": [
-        "Verify columns sum to one and use p_next=Pp.",
-        "Set Pp=p and rearrange one independent equation into a ratio.",
-        "Combine the ratio with p₁+p₂=1 and require nonnegative probabilities."
+        "Check that each column of P adds up to 1, so p_next = Pp keeps the total probability at 1.",
+        "Write the first row of Pp = p and collect terms: this says flow out of state 1 equals flow into state 1.",
+        "That gives a ratio between p₁ and p₂. Combine it with p₁ + p₂ = 1 to find both.",
+        "Check that both probabilities lie between 0 and 1 and that Pp gives p back."
       ],
       "example": {
-        "prompt": "Find the stationary distribution of P=[[0.9,0.2],[0.1,0.8]].",
+        "prompt": "Find the stationary distribution of P = [[0.9, 0.4], [0.1, 0.6]].",
         "steps": [
-          "Stationarity gives 0.1p₁=0.2p₂, hence p₁=2p₂.",
-          "Normalization gives 3p₂=1."
+          "Row 1 of Pp = p: 0.9p₁ + 0.4p₂ = p₁, so 0.4p₂ = 0.1p₁ and p₁ = 4p₂.",
+          "p₁ + p₂ = 1 becomes 5p₂ = 1, so p₂ = 0.2 and p₁ = 0.8.",
+          "Check: 0.9 × 0.8 + 0.4 × 0.2 = 0.72 + 0.08 = 0.8 = p₁."
         ],
-        "answer": "p=(2/3,1/3)."
+        "answer": "p = (0.8, 0.2)."
       },
       "pitfalls": [
-        "Row-stochastic texts use a different vector convention.",
-        "Stationary does not by itself guarantee convergence from every starting state; this strictly positive matrix does converge."
+        "Mixing up conventions. Here columns add up to 1 and p_next = Pp; some books use rows that add up to 1 and multiply on the other side.",
+        "Leaving out p₁ + p₂ = 1. The balance equation alone only fixes a ratio, so every multiple of p would pass it.",
+        "Giving the larger share to the wrong state. The state that is harder to leave ends up with the larger long-run share.",
+        "Using the starting distribution. The stationary distribution does not depend on where the chain starts."
       ]
     },
     "guidance": [
@@ -2869,23 +2989,27 @@ window.QUESTS = [
       "q32"
     ],
     "teaching": {
-      "intuition": "A graph Laplacian computes differences between neighboring node states. Uniform states have no disagreement, so they lie in its nullspace. Each disconnected component can hold its own independent constant. Here D is the diagonal matrix of node degrees and A is the adjacency matrix. The symbol 1 in L1=0 denotes an all-ones vector, not a scalar multiplication.",
+      "intuition": "A graph is a set of nodes (dots) joined by edges (lines), like sensors linked by cables. Its adjacency matrix A has a 1 in row i, column j when nodes i and j are joined, and 0 otherwise. The degree of a node is how many edges touch it, and D is the diagonal matrix of degrees. The graph Laplacian is L = D − A. Give every node a value, say a temperature, and collect them in a vector x. Row i of Lx is (degree of i) × (value at i) minus the sum of its neighbours' values: it adds up how much node i disagrees with each neighbour. If all nodes hold the same value there is no disagreement anywhere, so Lx = 0. Writing 1 for the all-ones vector (1, 1, …, 1), this says L1 = 0: every row of L adds up to zero. If the network falls into separate pieces, called connected components, each piece can hold its own constant without any disagreement. So the nullspace of L (all x with Lx = 0) has one dimension per piece, and counting the zero directions of L counts the pieces of the network.",
       "steps": [
-        "For each node, subtract neighbors from degree times its own value.",
-        "For a constant vector, exploit the zero row sums.",
-        "Count connected components; this equals the Laplacian nullity for an undirected graph."
+        "Build L = D − A: degrees on the diagonal, −1 for each edge between two different nodes, 0 elsewhere.",
+        "For Lx, each row is (degree × own value) − (sum of the neighbours' values).",
+        "For a constant vector every row gives 0, because every row of L adds up to 0.",
+        "Count the connected components (groups of nodes linked by paths). That number is the dimension of the nullspace of L."
       ],
       "example": {
-        "prompt": "For two disconnected edges on four nodes, what are L(3,3,3,3) and nullity(L)?",
+        "prompt": "Nodes 1, 2 and 3 form a triangle and node 4 has no edges. Find L(5, 5, 5, 7) and the number of connected components.",
         "steps": [
-          "Each edge sees equal values at both ends, so every difference is zero.",
-          "There are two connected components, each supporting an independent constant mode."
+          "The degrees are 2, 2, 2 and 0, so L = [[2, −1, −1, 0], [−1, 2, −1, 0], [−1, −1, 2, 0], [0, 0, 0, 0]].",
+          "Rows 1 to 3 give 2 × 5 − 5 − 5 = 0. Row 4 is all zeros, so it gives 0 as well.",
+          "There are two pieces, the triangle and the lone node, so two components: each piece holds its own constant (5 and 7)."
         ],
-        "answer": "Output (0,0,0,0); nullity 2."
+        "answer": "L(5, 5, 5, 7) = (0, 0, 0, 0); 2 connected components and a two-dimensional nullspace."
       },
       "pitfalls": [
-        "The component-nullity statement here assumes an undirected graph Laplacian.",
-        "A connected graph has one zero eigenvalue, not zero zero-eigenvalues."
+        "Thinking only the all-ones vector gives Lx = 0. Any vector that is constant on each component does.",
+        "Counting nodes or edges instead of connected components.",
+        "Forgetting the degrees on the diagonal, or writing +1 for an edge. In L = D − A the off-diagonal entries for edges are −1.",
+        "Expecting a connected graph to have no zero eigenvalue. It has exactly one."
       ]
     },
     "guidance": [
@@ -2944,23 +3068,27 @@ window.QUESTS = [
       "q11"
     ],
     "teaching": {
-      "intuition": "A positive definite quadratic cost curves upward in every direction. Its unique lowest point is where its gradient vanishes, converting optimization into a linear solve. The gradient ∇f is the vector of first partial derivatives: its coordinates measure marginal cost for changing each command. At an unconstrained differentiable minimum it vanishes.",
+      "intuition": "Many engineering costs are quadratic: they grow with the square of how hard you push. With one command x, the cost f(x) = ½qx² − bx with q > 0 is a bowl, and its lowest point is where its slope qx − b is zero, at x = b ÷ q. With several commands x = (x₁, x₂), the same bowl is f(x) = ½xᵀQx − bᵀx. Here xᵀ is x written as a row, so xᵀQx is one number; for Q = diag(2, 4), the matrix with 2 and 4 on its diagonal and 0 elsewhere, it is 2x₁² + 4x₂². Likewise bᵀx = b₁x₁ + b₂x₂. Q is symmetric (equal to its transpose) and positive definite, meaning xᵀQx > 0 for every nonzero x, so the bowl curves upward in every direction and has exactly one lowest point. The gradient ∇f is the list of slopes in each coordinate direction (the partial derivatives), and for this f it is ∇f = Qx − b. At the bottom of the bowl every slope is zero, so the best x solves the linear system Qx = b. The ½ is there so the 2 from differentiating a square cancels. Optimization becomes solving equations.",
       "steps": [
-        "Use symmetry to write ∇f=Qx−b.",
-        "Solve Qx=b for the stationary point.",
-        "Evaluate the original cost including its one-half factor; positive definiteness certifies a global minimum."
+        "Check that Q is symmetric and positive definite (for a diagonal Q, all diagonal entries positive), so there is one lowest point.",
+        "Set the gradient to zero: Qx = b. For a diagonal Q this is one division per coordinate.",
+        "Put the answer back into the original cost, keeping the ½: f = ½xᵀQx − bᵀx.",
+        "Quick check: at the minimizer, f = −½bᵀx."
       ],
       "example": {
-        "prompt": "Minimize f=½xᵀdiag(2,6)x−(4,6)ᵀx.",
+        "prompt": "Minimize f(x) = ½xᵀQx − bᵀx with Q = diag(4, 2) and b = (8, 2).",
         "steps": [
-          "The gradient equations are 2x₁=4 and 6x₂=6, giving x=(2,1).",
-          "The cost is ½(8+6)−(8+6)=−7."
+          "Qx = b means 4x₁ = 8 and 2x₂ = 2, so x = (2, 1).",
+          "½xᵀQx = ½(4 × 2² + 2 × 1²) = ½ × 18 = 9, and bᵀx = 8 × 2 + 2 × 1 = 18.",
+          "f = 9 − 18 = −9. Check: −½bᵀx = −½ × 18 = −9."
         ],
-        "answer": "Minimizer (2,1), minimum −7."
+        "answer": "Minimizer x = (2, 1); minimum cost −9."
       },
       "pitfalls": [
-        "The formula ∇f=Qx−b uses symmetric Q.",
-        "Dropping the one-half changes the gradient and the minimizer."
+        "Dropping the ½ when evaluating the cost. The minimizer stays right but the minimum value comes out wrong.",
+        "Expecting a positive minimum. Because of the −bᵀx term, the lowest cost is often negative.",
+        "Setting x = b instead of solving Qx = b.",
+        "Using ∇f = Qx − b for a matrix that is not symmetric. The formula assumes Q is symmetric."
       ]
     },
     "guidance": [
@@ -3021,23 +3149,26 @@ window.QUESTS = [
       "q29"
     ],
     "teaching": {
-      "intuition": "A conservation constraint restricts feasible commands to a line. At the optimum, shifting a small amount of demand between actuators cannot reduce cost, so their marginal costs must match. A Lagrange multiplier is a shared scalar equated to each partial derivative after adding the constraint. Equating marginal costs here follows because both variables enter x+y with coefficient one.",
+      "intuition": "Suppose two motors must share a fixed job: their outputs x and y must add up to 6, but motor y costs twice as much effort per unit squared. The constraint x + y = 6 limits you to a line of allowed choices, and the cost f = x² + 2y² is a bowl over the plane. The best point on the line is where moving a little load from one motor to the other no longer helps. Write ∂f/∂x (read “partial f by partial x”) for the slope of f when only x changes. Moving a small amount from y to x changes the cost by about (∂f/∂x − ∂f/∂y) times that amount, so at the optimum the two marginal costs must match: 2x = 4y. Lagrange turned this into a rule: at the best point the gradient of the cost is a multiple of the gradient of the constraint, ∇f = λ∇g, where g(x, y) = x + y and the number λ is the Lagrange multiplier. Here ∇g = (1, 1), so ∇f = (λ, λ): equal marginal costs. λ also means something: it is how fast the minimum cost rises per extra unit of required total. The cheaper motor does more of the work.",
       "steps": [
-        "Use the constraint to eliminate one variable, or equate partial derivatives with a Lagrange multiplier.",
-        "Solve the resulting derivative balance together with the constraint.",
-        "Check feasibility and evaluate the original weighted cost."
+        "Write the cost f and the constraint g = (required total).",
+        "Set each partial derivative of f equal to λ times the matching partial derivative of g. Here both partials of g are 1, so the partials of f are equal.",
+        "Solve that balance together with the constraint.",
+        "Evaluate the original cost at the solution. A bowl-shaped cost on a line has exactly one minimum."
       ],
       "example": {
-        "prompt": "Minimize x²+3y² subject to x+y=8.",
+        "prompt": "Minimize f = x² + 4y² subject to x + y = 10.",
         "steps": [
-          "Equal marginal costs give 2x=6y, so x=3y.",
-          "Then 4y=8, giving y=2 and x=6."
+          "∂f/∂x = 2x and ∂f/∂y = 8y. Both equal λ, so 2x = 8y and x = 4y.",
+          "The constraint gives 4y + y = 10, so y = 2 and x = 8.",
+          "Cost: 8² + 4 × 2² = 64 + 16 = 80, and λ = 2x = 16."
         ],
-        "answer": "(x,y)=(6,2), cost 36+12=48."
+        "answer": "(x, y) = (8, 2); minimum cost 80; multiplier λ = 16."
       },
       "pitfalls": [
-        "Equal sharing is not optimal when effort weights differ.",
-        "This equality-only problem imposes no additional actuator bounds."
+        "Splitting the load equally. With unequal weights the cheaper variable carries more.",
+        "Minimizing f without the constraint. The free minimum (0, 0) does not add up to the required total.",
+        "Equating the costs instead of the marginal costs. For x² + 2y² the condition is equal slopes, 2x = 4y, not x² = 2y²."
       ]
     },
     "guidance": [
@@ -3094,23 +3225,25 @@ window.QUESTS = [
       "q21"
     ],
     "teaching": {
-      "intuition": "Weighted least squares treats some readings as more reliable. With positive weights, a larger weight pulls the estimate more strongly toward that reading; inverse variances are a common statistical choice. The symbol Σ means sum over the sensor readings; wᵢ is the positive reliability weight for reading yᵢ.",
+      "intuition": "Two sensors measure the same voltage but disagree, and one is more trustworthy. Plain averaging treats them equally. Weighted least squares gives each reading yᵢ a positive weight wᵢ (the subscript i numbers the readings) and picks the single value c that makes the weighted squared error E(c) = Σwᵢ(c − yᵢ)² as small as possible. The symbol Σ means: add up the term for every reading. Each term is a squared miss multiplied by how much we trust that sensor, so missing a trusted reading costs more. Setting the slope of E to zero gives Σwᵢ(c − yᵢ) = 0, so c = Σwᵢyᵢ ÷ Σwᵢ, a weighted average. Picture a seesaw with weights wᵢ hung at positions yᵢ: c is the balance point, pulled toward the heavy end. In statistics the usual weights are 1 ÷ variance, so a sensor with half the noise spread counts four times as much. The error left over, E(c), tells you how badly the readings disagree even after the best compromise.",
       "steps": [
-        "Multiply each reading by its weight.",
-        "Divide the sum of weighted readings by the sum of weights.",
-        "Calculate weighted error by multiplying each squared residual by its weight before summing."
+        "Multiply each reading by its weight and add: Σwᵢyᵢ.",
+        "Divide by the total weight Σwᵢ (not by the number of readings) to get c.",
+        "Find each residual c − yᵢ, square it, multiply by its weight, and add to get the weighted squared error."
       ],
       "example": {
-        "prompt": "Readings are 1 and 7 V with weights 2 and 1. Find fused voltage and weighted error.",
+        "prompt": "Three sensors read 1, 4 and 10 V with weights 2, 2 and 1. Find the fused voltage and the weighted squared error.",
         "steps": [
-          "c=(2·1+1·7)/(2+1)=3 V.",
-          "Weighted error=2(1−3)²+(7−3)²=8+16=24."
+          "Σwᵢyᵢ = 2 × 1 + 2 × 4 + 1 × 10 = 20 and Σwᵢ = 5, so c = 20 ÷ 5 = 4 V.",
+          "The residuals c − yᵢ are 3, 0 and −6.",
+          "Weighted error = 2 × 3² + 2 × 0² + 1 × 6² = 18 + 0 + 36 = 54."
         ],
-        "answer": "Fused voltage 3 V; weighted error 24 V²."
+        "answer": "Fused voltage 4 V; weighted squared error 54 V²."
       },
       "pitfalls": [
-        "Do not divide by the number of sensors instead of the sum of weights.",
-        "Weight the squared residual, not just the residual before squaring."
+        "Dividing by the number of sensors instead of the total weight.",
+        "Weighting the residual before squaring it. The weight multiplies the square, w(c − y)², not (w(c − y))².",
+        "Expecting the estimate halfway between the readings. It moves toward the reading with the larger weight."
       ]
     },
     "guidance": [
@@ -3170,23 +3303,27 @@ window.QUESTS = [
       "q06"
     ],
     "teaching": {
-      "intuition": "Matrix arithmetic combines equally shaped tables entry by entry. Transposition exchanges input and output indexing: rows become columns, so an m×n matrix becomes n×m.",
+      "intuition": "A matrix is a rectangular table of numbers. An m × n matrix has m rows (across) and n columns (down), and the entry in row i, column j is written aᵢⱼ. The notation [[1, 2], [3, 4]] lists the rows: the first row is 1, 2 and the second row is 3, 4. Two matrices of the same shape add entry by entry: top-left plus top-left, and so on, like adding two price lists item by item. Multiplying by a single number, a scalar, multiplies every entry, so 2A doubles everything. The transpose Aᵀ flips the table over its main diagonal (top-left to bottom-right): row 1 becomes column 1, row 2 becomes column 2, so (Aᵀ)ᵢⱼ = aⱼᵢ. Diagonal entries stay where they are and every other entry swaps with its mirror image; an m × n matrix becomes n × m. Transposes matter because they turn “what goes into output i” into “where input i goes”, and they appear in dot products, least squares and symmetric matrices. Row-major order means listing the entries row by row, left to right.",
       "steps": [
-        "Scale each entry of A by 2.",
-        "Add the matching entry of B.",
-        "Transpose the sum and then list its entries by rows."
+        "Scale: multiply every entry of the matrix by the number in front of it.",
+        "Add: add matching entries. Both matrices must have the same shape.",
+        "Transpose: write row 1 as column 1 and row 2 as column 2. For a 2 × 2 matrix the diagonal stays and the two off-diagonal entries swap.",
+        "List the final entries in row-major order: row 1 left to right, then row 2."
       ],
       "example": {
-        "prompt": "A=[[0,1],[2,−1]], B=[[3,2],[1,4]]. Find (2A+B)ᵀ.",
+        "prompt": "A = [[2, −1], [0, 3]] and B = [[1, 4], [−2, 1]]. Find (3A − B)ᵀ.",
         "steps": [
-          "2A+B=[[3,4],[5,2]].",
-          "Exchange rows and columns to get [[3,5],[4,2]]."
+          "3A = [[6, −3], [0, 9]].",
+          "3A − B = [[6 − 1, −3 − 4], [0 − (−2), 9 − 1]] = [[5, −7], [2, 8]].",
+          "Transposing keeps the diagonal 5 and 8 and swaps −7 with 2: [[5, 2], [−7, 8]]."
         ],
-        "answer": "[[3,5],[4,2]]."
+        "answer": "(3A − B)ᵀ = [[5, 2], [−7, 8]], or 5, 2, −7, 8 in row-major order."
       },
       "pitfalls": [
-        "Addition requires matching dimensions.",
-        "Transpose is not inversion; it exchanges indices without solving a system."
+        "Transposing only one matrix of a sum. (2A + B)ᵀ = 2Aᵀ + Bᵀ, so transpose both parts or the finished sum.",
+        "Confusing the transpose with the inverse. Aᵀ only rearranges entries; it does not undo A.",
+        "Moving the diagonal. Transposing keeps a₁₁ and a₂₂ in place.",
+        "Adding matrices of different shapes. A 2 × 3 matrix and a 3 × 2 matrix cannot be added."
       ]
     },
     "guidance": [
@@ -3247,23 +3384,29 @@ window.QUESTS = [
       "q43"
     ],
     "teaching": {
-      "intuition": "Row reduction replaces equations with equivalent equations until each variable has its own pivot. Every operation applies to the full augmented row, including the right-hand side.",
+      "intuition": "A system of equations such as x + y + z = 6 can be stored as an augmented matrix: each row holds one equation's coefficients, then a bar, then its right-hand side. Three row operations never change the solutions: swap two rows, multiply a row by a nonzero number, and add a multiple of one row to another. R₂ ← R₂ − 2R₁ means “replace row 2 by row 2 minus twice row 1”. Each operation is exactly what you could do to the equations themselves. The goal is reduced row echelon form, RREF: each nonzero row starts with a 1 called its pivot, each pivot sits to the right of the one above it, and every other entry in a pivot's column is 0, above as well as below. When the left part becomes the identity matrix I (1s on the diagonal, 0s elsewhere), each row reads x = …, y = …, z = …, and the right-hand column is the solution. Picture peeling the equations apart until each unknown stands alone. Row reduction is the engine behind solving systems, inverting matrices and finding rank.",
       "steps": [
-        "Use the first row to clear x from lower rows.",
-        "Use the new second row to clear y below it, then normalize the z pivot.",
-        "Clear entries above each pivot to reach [I|solution]."
+        "Write the augmented matrix [A | b], one row per equation.",
+        "Use row 1 to make zeros below its pivot by subtracting multiples of row 1 from the rows below.",
+        "Move to the next column and repeat, so the left part becomes upper triangular (zeros below the diagonal).",
+        "Scale each pivot to 1, then work upward, clearing the entries above each pivot.",
+        "Read the solution from the right-hand column of [I | solution] and check it in the original equations."
       ],
       "example": {
-        "prompt": "Reduce x+y+z=5, 2x+3y+z=9, x−y+2z=4.",
+        "prompt": "Reduce x + 2y + z = 7, 2x + y + z = 8, x + y + 2z = 9 to RREF.",
         "steps": [
-          "R₂−2R₁ gives y−z=−1; R₃−R₁ gives −2y+z=−1.",
-          "Add twice the new second row to the third: −z=−3. Thus z=3, y=2, and x=0."
+          "R₂ ← R₂ − 2R₁ gives (0, −3, −1 | −6) and R₃ ← R₃ − R₁ gives (0, −1, 1 | 2). Swap these two rows so the simpler pivot −1 comes first.",
+          "R₃ ← R₃ − 3R₂: (0, −3, −1 | −6) − 3(0, −1, 1 | 2) = (0, 0, −4 | −12). Divide by −4: z = 3.",
+          "Multiply R₂ by −1 to get (0, 1, −1 | −2), then add the z row: (0, 1, 0 | 1), so y = 1.",
+          "Clear row 1: (1, 2, 1 | 7) − (0, 0, 1 | 3) − 2(0, 1, 0 | 1) = (1, 0, 0 | 2), so x = 2. Check: 2 + 2 + 3 = 7."
         ],
-        "answer": "RREF=[I|(0,2,3)ᵀ]."
+        "answer": "RREF = [I | (2, 1, 3)ᵀ]: x = 2, y = 1, z = 3."
       },
       "pitfalls": [
-        "A row operation must also change the right-hand side.",
-        "RREF clears both above and below pivots; triangular form alone is only an intermediate stage."
+        "Changing the left side but not the right. A row operation acts on the whole row, including the number after the bar.",
+        "Stopping at triangular form. RREF also clears the entries above each pivot.",
+        "Sign slips when subtracting rows. Subtract every entry, and subtracting a negative entry adds it.",
+        "Multiplying a row by 0. That throws away an equation and is not an allowed row operation."
       ]
     },
     "guidance": [
@@ -3328,23 +3471,27 @@ window.QUESTS = [
       "q09"
     ],
     "teaching": {
-      "intuition": "A zero leading entry can block elimination even when a matrix is invertible. Row pivoting reorders equations to obtain a usable pivot. In PA=LU, P records that reordering.",
+      "intuition": "Elimination uses the top entry of the current column, the pivot, to clear the entries below it: from each lower row you subtract a multiple of the pivot row, and that multiple is (entry below) ÷ (pivot). A zero pivot cannot be divided by, and a tiny one makes huge multipliers that blow up rounding errors. The fix is to reorder the equations first: partial pivoting swaps up the row whose entry in that column is largest in size; this changes nothing about the solutions. LU factorization records elimination as a product. U is the upper triangular matrix left at the end. L is lower triangular with 1s on its diagonal, and each multiplier is stored where it was used, so the multiplier for row 2, column 1 is L₂₁. A permutation matrix P, the identity with its rows swapped, records the reordering. Together, PA = LU. Then solving Ax = b for many right-hand sides b is fast: swap, then two easy triangular solves. A zero in the corner calls for a swap; it does not mean A has no inverse.",
       "steps": [
-        "Choose a nonzero pivot in the current column and swap rows if needed.",
-        "Record the swap in P.",
-        "Store elimination multipliers in unit-diagonal L and the resulting upper triangular matrix in U."
+        "Look down the first column, choose the entry largest in size as the pivot, and swap its row to the top. Record the swap in P.",
+        "For each row below, the multiplier is (entry below the pivot) ÷ (pivot). Subtract that multiple of the pivot row.",
+        "Store each multiplier in L at the same position (L₂₁ for row 2, column 1). L has 1s on its diagonal.",
+        "What remains is upper triangular: that is U. Check by multiplying L times U and comparing with PA."
       ],
       "example": {
-        "prompt": "For A=[[0,4],[2,5]], swap rows and find PA=LU.",
+        "prompt": "A = [[1, 4], [2, 6]]. Use partial pivoting and factor PA = LU.",
         "steps": [
-          "After swapping, PA=[[2,5],[0,4]].",
-          "No elimination is needed below the first pivot, so L=I and U=PA."
+          "The first column is (1, 2). The larger entry 2 is in row 2, so swap: P = [[0, 1], [1, 0]] and PA = [[2, 6], [1, 4]].",
+          "The multiplier is L₂₁ = 1 ÷ 2 = 0.5. Row 2 − 0.5 × row 1 = (1 − 1, 4 − 3) = (0, 1).",
+          "U = [[2, 6], [0, 1]] and L = [[1, 0], [0.5, 1]]. Check: LU = [[2, 6], [0.5 × 2, 0.5 × 6 + 1]] = [[2, 6], [1, 4]] = PA."
         ],
-        "answer": "L=I, U=[[2,5],[0,4]], P=[[0,1],[1,0]]."
+        "answer": "P swaps the rows, L₂₁ = 0.5, U = [[2, 6], [0, 1]]."
       },
       "pitfalls": [
-        "A zero pivot does not automatically mean the original matrix is singular.",
-        "The convention here is PA=LU, not A=PLU; keep the permutation placement explicit."
+        "Thinking a zero pivot means the matrix is singular. [[0, 2], [1, 3]] has determinant −2 and is invertible; it only needs a swap.",
+        "Mixing up PA = LU with A = PLU. Here P multiplies A, so the swap is applied first.",
+        "Storing the multiplier with the wrong sign. L₂₁ is the amount subtracted: (entry below) ÷ (pivot).",
+        "Putting the pivots in L. L has 1s on its diagonal; the pivots live on the diagonal of U."
       ]
     },
     "guidance": [
@@ -3408,23 +3555,27 @@ window.QUESTS = [
       "q10"
     ],
     "teaching": {
-      "intuition": "Changing basis changes the coordinate description, not the physical operator. P converts new coordinates to old; P⁻¹ converts old outputs back to new coordinates, explaining the order P⁻¹AP. Similarity means the two matrices describe the same linear operator in different bases. P⁻¹ denotes the inverse coordinate conversion, not the transpose unless P is orthogonal.",
+      "intuition": "A basis is a set of reference directions, and coordinates say how much of each direction to combine. The same arrow has different coordinates in different bases, like one place described from two landmarks. Put the new basis vectors, written in old coordinates, as the columns of a matrix P. Then x = P[x]_new, where [x]_new lists the new coordinates of x: P turns new coordinates into old ones, and its inverse P⁻¹ (the matrix that undoes P) turns old coordinates into new ones. If A describes a linear map in old coordinates, the same map in new coordinates is B = P⁻¹AP. Read it right to left: convert to old coordinates with P, apply A, then convert back with P⁻¹. A and B are called similar: they are two descriptions of one machine. So they share everything that does not depend on the coordinates: eigenvalues, determinant and trace (the sum of the diagonal entries). This is the idea behind diagonalization: choose the basis in which the map looks simplest.",
       "steps": [
-        "Interpret columns of P as the new basis in old coordinates.",
-        "Compute AP, the old-coordinate outputs for those basis vectors.",
-        "Multiply on the left by P⁻¹ to express those outputs in the new basis."
+        "Read the columns of P as the new basis vectors written in old coordinates. P must be invertible.",
+        "Find P⁻¹. For P = [[a, b], [c, d]], P⁻¹ = [[d, −b], [−c, a]] ÷ (ad − bc).",
+        "Compute AP first (the map applied to each new basis vector), then multiply by P⁻¹ on the left.",
+        "Check that B has the same trace and determinant as A."
       ],
       "example": {
-        "prompt": "A=diag(4,5), P=[[1,2],[0,1]]. Find P⁻¹AP.",
+        "prompt": "A = [[3, 0], [0, −1]] and P = [[2, 1], [1, 1]]. Find B = P⁻¹AP.",
         "steps": [
-          "P⁻¹=[[1,−2],[0,1]] and AP=[[4,8],[0,5]].",
-          "Left multiplication gives [[4,−2],[0,5]]."
+          "det P = 2 × 1 − 1 × 1 = 1, so P⁻¹ = [[1, −1], [−1, 2]].",
+          "AP = [[6, 3], [−1, −1]]: each column of P sent through A.",
+          "P⁻¹(AP) = [[1 × 6 + (−1)(−1), 1 × 3 + (−1)(−1)], [(−1) × 6 + 2(−1), (−1) × 3 + 2(−1)]] = [[7, 4], [−8, −5]].",
+          "Check: trace 7 − 5 = 2 = 3 + (−1), and determinant 7(−5) − 4(−8) = −3 = 3 × (−1)."
         ],
-        "answer": "New matrix [[4,−2],[0,5]]."
+        "answer": "B = [[7, 4], [−8, −5]], which has the same eigenvalues 3 and −1 as A."
       },
       "pitfalls": [
-        "P must be invertible: its columns must form a basis.",
-        "P⁻¹AP and PAP⁻¹ correspond to opposite coordinate conventions."
+        "Multiplying in the wrong order. P⁻¹AP and PAP⁻¹ are different matrices that belong to opposite conventions.",
+        "Using Pᵀ instead of P⁻¹. They agree only when the columns of P are perpendicular unit vectors.",
+        "Expecting B to look like A. Similar matrices can have very different entries; only eigenvalues, trace and determinant must match."
       ]
     },
     "guidance": [
@@ -3488,23 +3639,27 @@ window.QUESTS = [
       "q18"
     ],
     "teaching": {
-      "intuition": "A matrix has two spaces in its input coordinates and two in its output coordinates. The input splits into visible row-space directions and invisible nullspace directions; the output splits into attainable column-space directions and left-null directions. Col(A) is the span of A’s columns and Row(A) is the span of its rows. Null(A) solves Ax=0; Null(Aᵀ) solves Aᵀy=0, where Aᵀ swaps rows and columns.",
+      "intuition": "Think of an m × n matrix A as a machine that takes n inputs and gives m outputs. Its rank r is the number of independent rows, which always equals the number of independent columns and of pivots. Four spaces describe the machine. On the input side, the row space Row(A), all combinations of the rows, holds the directions A responds to, and the nullspace Null(A), all x with Ax = 0, holds the directions A cannot see at all. On the output side, the column space Col(A), all combinations of the columns, is everything A can produce, and the left nullspace Null(Aᵀ), all y with Aᵀy = 0, is what A can never reach. The dimensions follow from r alone: Row(A) and Col(A) have dimension r, Null(A) has n − r and Null(Aᵀ) has m − r. The spaces also meet at right angles. The dot product u · v = u₁v₁ + u₂v₂ + … is zero exactly when u and v are perpendicular, and Ax = 0 says that every row has dot product zero with x. This tells you when equations can be solved and how many solutions they have.",
       "steps": [
-        "Identify dimensions m outputs, n inputs, and rank r.",
-        "Assign dimensions r,r,n−r,m−r to column, row, null, and left-null spaces.",
-        "Check orthogonality with a dot product in the appropriate ambient space."
+        "Read the shape: m rows (outputs) and n columns (inputs).",
+        "Find the rank r by counting independent rows, the pivots after row reduction.",
+        "Dimensions: Col(A) = r, Row(A) = r, Null(A) = n − r, Null(Aᵀ) = m − r.",
+        "Check perpendicularity: the dot product of a null vector with each row is 0."
       ],
       "example": {
-        "prompt": "A=[[1,0,0],[0,0,0]]. Find dimensions of its four fundamental subspaces.",
+        "prompt": "A = [[1, 2, 0], [2, 4, 0]]. Find the dimensions of its four subspaces, and check that n = (2, −1, 0) is perpendicular to the first row.",
         "steps": [
-          "Here m=2, n=3, r=1.",
-          "Column and row dimensions are 1; nullity=2 and left nullity=1."
+          "m = 2 and n = 3, and row 2 is twice row 1, so the rank is r = 1.",
+          "Col(A) and Row(A) have dimension 1, Null(A) has 3 − 1 = 2, and Null(Aᵀ) has 2 − 1 = 1 (it contains y = (2, −1), because 2 × row 1 − row 2 = 0).",
+          "n · (1, 2, 0) = 2 − 2 + 0 = 0, so n is perpendicular to the row, as every null vector must be."
         ],
-        "answer": "Dimensions in column,row,null,left-null order: 1,1,2,1."
+        "answer": "Dimensions 1, 1, 2, 1 (column, row, null, left null); the dot product is 0."
       },
       "pitfalls": [
-        "Row space and nullspace live in Rⁿ; column space and left nullspace live in Rᵐ.",
-        "Null(Aᵀ) is the left nullspace, not the ordinary nullspace of A."
+        "Using the wrong size. Null(A) has dimension n − r, where n counts columns; Null(Aᵀ) has m − r, where m counts rows.",
+        "Mixing up where the spaces live. Row(A) and Null(A) contain lists of n numbers (inputs); Col(A) and Null(Aᵀ) contain lists of m numbers (outputs).",
+        "Counting all rows instead of independent rows when finding the rank.",
+        "Thinking a space of dimension 0 is empty. It still holds the zero vector."
       ]
     },
     "guidance": [
@@ -3570,23 +3725,27 @@ window.QUESTS = [
       "q43"
     ],
     "teaching": {
-      "intuition": "A translation cannot be represented by a 2×2 linear map about the origin. Homogeneous coordinates add a third coordinate so rotation and translation become one matrix product.",
+      "intuition": "Moving a docking frame usually means turning it and then sliding it. Turning (rotation) is a linear map: a 2 × 2 matrix times (x, y). Sliding by a fixed amount (translation) is not linear, because it moves the origin, and no 2 × 2 matrix can do that. The trick is homogeneous coordinates: write the point (x, y) as (x, y, 1), with an extra 1 at the end. Now one 3 × 3 matrix [[a, b, tx], [c, d, ty], [0, 0, 1]] does both jobs at once. Its top-left 2 × 2 block [[a, b], [c, d]] turns (x, y), and its last column (tx, ty) is added on, because it is multiplied by that final 1. A quarter turn (90°) counterclockwise sends (x, y) to (−y, x), so its block is [[0, −1], [1, 0]]. A direction, such as a velocity arrow, should turn but not slide, so it gets a final 0 instead, and the translation drops out. Writing each move as one matrix means a chain of moves is just a product of matrices, which is how robots, cameras and game engines keep track of frames.",
       "steps": [
-        "Represent a point as (x,y,1).",
-        "Multiply the linear 2×2 block by (x,y), then add the translation column times the final coordinate.",
-        "Retain the last coordinate; a direction vector would use 0 and receive no translation."
+        "Write the point with a final 1: (x, y, 1). A direction would get a final 0.",
+        "Apply the 2 × 2 block to (x, y). For a 90° counterclockwise turn, (x, y) becomes (−y, x).",
+        "Add the translation column (tx, ty), multiplied by the final coordinate.",
+        "Keep the final coordinate: a point keeps its 1."
       ],
       "example": {
-        "prompt": "Rotate point (1,4) counterclockwise 90°, then translate by (2,3).",
+        "prompt": "Rotate 90° counterclockwise, then translate by (−2, 4). Transform the point (3, 1) and the direction (3, 1).",
         "steps": [
-          "Rotation gives (−4,1).",
-          "Add translation: (−4+2,1+3)=(−2,4)."
+          "The homogeneous matrix is [[0, −1, −2], [1, 0, 4], [0, 0, 1]].",
+          "Point (3, 1, 1): the rotation gives (−1, 3), and adding (−2, 4) × 1 gives (−3, 7). The last coordinate stays 1.",
+          "Direction (3, 1, 0): the rotation gives (−1, 3), and the translation is multiplied by 0, so nothing is added."
         ],
-        "answer": "Homogeneous output (−2,4,1)."
+        "answer": "Point → (−3, 7, 1); direction → (−1, 3, 0)."
       },
       "pitfalls": [
-        "The stated order is rotation first, translation second.",
-        "Points use homogeneous coordinate 1; free directions use 0."
+        "Translating first when the order says rotate first. The two orders give different results.",
+        "Rotating the wrong way. Counterclockwise by 90° sends (1, 0) to (0, 1), so (x, y) becomes (−y, x).",
+        "Dropping or changing the final 1. For a point it stays 1.",
+        "Translating a direction. Directions end in 0 and are only rotated."
       ]
     },
     "guidance": [
@@ -3651,23 +3810,27 @@ window.QUESTS = [
       "q28"
     ],
     "teaching": {
-      "intuition": "SVD orders independent patterns by their strength. Keeping only the strongest patterns compresses the matrix. The discarded singular values exactly quantify the reconstruction error in two common norms. The Frobenius norm ‖E‖F is the square root of the sum of squared entries of error E. The spectral norm ‖E‖₂ is its largest singular value. The question asks for the square of the first norm.",
+      "intuition": "The singular value decomposition (SVD) writes any matrix as a sum of simple layers: A = σ₁u₁v₁ᵀ + σ₂u₂v₂ᵀ + …. Each uᵢvᵢᵀ is a rank-1 pattern (one column shape times one row shape), and the singular values σ₁ ≥ σ₂ ≥ … ≥ 0 (sigma) say how strong each layer is. To compress, keep only the k strongest layers. The result Aₖ has rank k, and the Eckart–Young theorem says no other matrix of rank k is closer to A. How close is it? Call the error E = A − Aₖ and measure it in two standard ways. The Frobenius norm ‖E‖_F is the square root of the sum of the squares of all entries, the length of E written out as one long list; its square equals the sum of the squares of the discarded singular values. The spectral norm ‖E‖₂ is the most E can stretch a vector of length 1, and it equals the largest discarded singular value. Picture a photograph: the first few layers carry the broad shapes, and the rest is fine detail and noise. That is why truncated SVD powers image compression and data reduction.",
       "steps": [
-        "Keep the largest singular value and its outer-product mode for a rank-1 approximation.",
-        "Square and sum discarded singular values for squared Frobenius error.",
-        "Take the largest discarded singular value for spectral-norm error."
+        "List the singular values from largest to smallest. For a diagonal matrix with nonnegative entries, written diag(…) with its diagonal entries listed and 0 elsewhere, they are the diagonal entries.",
+        "For rank k, keep the k largest and set the rest to 0: that is Aₖ.",
+        "Squared Frobenius error: add the squares of the discarded singular values. Take the square root only if the plain error is asked for.",
+        "Spectral error: the largest discarded singular value."
       ],
       "example": {
-        "prompt": "For A=diag(7,4,2), find the best rank-1 approximation and its errors.",
+        "prompt": "A = diag(2, 6, 3, 1). Find its best rank-2 approximation, the squared Frobenius error and the spectral-norm error.",
         "steps": [
-          "Keep only 7: A₁=diag(7,0,0).",
-          "Discarded values are 4 and 2, so squared Frobenius error is 16+4=20 and spectral error is 4."
+          "Sorted, the singular values are 6, 3, 2 and 1.",
+          "Keep 6 and 3 where they are: A₂ = diag(0, 6, 3, 0). The error is E = diag(2, 0, 0, 1).",
+          "‖E‖_F² = 2² + 1² = 5 (so ‖E‖_F = √5 ≈ 2.24), and ‖E‖₂ = 2, the largest discarded value."
         ],
-        "answer": "A₁=diag(7,0,0); ‖A−A₁‖F²=20; ‖A−A₁‖₂=4."
+        "answer": "A₂ = diag(0, 6, 3, 0); squared Frobenius error 5; spectral error 2."
       },
       "pitfalls": [
-        "Squared Frobenius error differs from Frobenius error by a square root.",
-        "Keeping matrix entries by size is not a general substitute for truncated SVD; diagonal positive A makes this example simple."
+        "Giving ‖E‖_F when ‖E‖_F² is asked for, or the reverse. They differ by a square root.",
+        "Keeping the first entries instead of the largest ones.",
+        "Adding the discarded values for the spectral error. It is the largest discarded value alone.",
+        "Thinking rank 1 means one nonzero entry. A rank-1 matrix is a full outer product uvᵀ; it only looks like one entry when the matrix is diagonal."
       ]
     },
     "guidance": [
@@ -3747,24 +3910,28 @@ window.QUESTS = [
       "description": "A titanium commissioning seal etched with the station’s validated estimation, control, and network certificates. It marks completion of the guild’s integrated engineering trial."
     },
     "teaching": {
-      "intuition": "Commissioning links several mathematical tools into one consistent pipeline. Estimate the demand before allocating it; check the monitoring network independently; then quantify how much scan information compression retains. The nonstationary eigenvalue multiplies a probability imbalance at each update. A covariance eigenvalue measures variance along its principal direction; dividing by the trace turns it into a retained fraction.",
+      "intuition": "Commissioning means checking a whole system before it goes live, using four tools from this realm. Estimation: equal-weight least squares picks the c that makes the sum of squared misses Σ(c − yᵢ)² smallest, which is the mean of the readings. Allocation: two identical actuators must add up to that load, and the minimum-norm choice (smallest length √(u₁² + u₂²), as the pseudoinverse gives) shares it equally. Monitoring: a column-stochastic matrix P moves probability between two nodes. Its stationary vector (eigenvalue 1, entries adding up to 1) is the long-run share, and its other eigenvalue says how fast an imbalance dies out, because the difference pattern (1, −1) is multiplied by it at every step. Compression: a covariance matrix records how much the scan data spread in each direction. Its eigenvalues are those spreads, so keeping one principal axis (PCA) retains the fraction (largest eigenvalue) ÷ (sum of eigenvalues), and that sum is the trace. Read every field carefully.",
       "steps": [
-        "Average equal-weight observations, then split the estimated demand equally for identical minimum-norm actuators.",
-        "For the symmetric two-state stochastic matrix, use a uniform stationary distribution and apply it to the difference mode to find the other eigenvalue.",
-        "For diagonal scan covariance, divide its largest diagonal entry by its trace. Report the six requested values in order."
+        "Average the readings to get the least-squares load, then split it equally between the identical actuators for minimum norm.",
+        "For a symmetric two-state stochastic matrix [[a, 1 − a], [1 − a, a]], the stationary vector is (0.5, 0.5).",
+        "Apply P to the difference pattern (1, −1): the result is (2a − 1)(1, −1), so the other eigenvalue is 2a − 1.",
+        "For a diagonal covariance (diag(…) lists the diagonal entries; every other entry is 0), the eigenvalues are the diagonal entries; divide the largest by their sum (the trace).",
+        "Enter the six values in the order the mission asks for them."
       ],
       "example": {
-        "prompt": "Readings 3,6,9 feed two equal actuators. P=[[0.8,0.2],[0.2,0.8]], and scan covariance is diag(8,2). Find the corresponding commissioning values.",
+        "prompt": "Readings 5, 7 and 12 feed two identical actuators. P = [[0.9, 0.1], [0.1, 0.9]] and the scan covariance is diag(3, 7). Find the six commissioning values.",
         "steps": [
-          "Mean load is 6, so minimum-norm actuator commands are 3 and 3.",
-          "Symmetric P has stationary p₁=0.5 and difference-mode eigenvalue 0.6.",
-          "Leading scan variance fraction is 8/(8+2)=0.8."
+          "Load = (5 + 7 + 12) ÷ 3 = 8, so the actuators take 4 and 4.",
+          "P is symmetric, so p₁ = 0.5. P(1, −1) = (0.9 − 0.1, 0.1 − 0.9) = 0.8 × (1, −1), so the mixing eigenvalue is 0.8.",
+          "The eigenvalues of diag(3, 7) are 3 and 7, so one axis keeps 7 ÷ (3 + 7) = 0.7 of the variance."
         ],
-        "answer": "Load 6; actuators 3,3; stationary p₁=0.5; mixing eigenvalue 0.6; retained fraction 0.8."
+        "answer": "Load 8; actuators 4 and 4; p₁ = 0.5; mixing eigenvalue 0.8; retained fraction 0.7."
       },
       "pitfalls": [
-        "The network’s stationary eigenvalue is 1; the requested nonstationary eigenvalue controls decay of imbalance.",
-        "A retained variance fraction is not a reconstruction-error fraction; read each requested field carefully."
+        "Entering the stationary eigenvalue 1 when the other (nonstationary) eigenvalue is asked for.",
+        "Taking the first diagonal entry of the covariance instead of the largest one.",
+        "Giving the fraction lost (smaller ÷ trace) instead of the fraction retained.",
+        "Splitting the load unequally. Identical actuators with minimum norm always share equally."
       ]
     },
     "guidance": [

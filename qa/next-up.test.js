@@ -86,31 +86,60 @@ test('practice for the concept solved last comes first', () => {
   assert.deepEqual(NU.pick({ ...o, solved: ['a', 'b'] }).map(q => q.id), ['c', 'bb', 'ab']);
 });
 
-const H = harness('found');
-test('the campaign page shows the strip in place of the single button; each item opens its mission', () => {
-  const learn = H.quests.filter(q => !q.parent), firstTwo = learn.slice(0, 2).map(q => q.id);
-  const storage = new Map([['vector-guild-save-v2', JSON.stringify({ v: 2, seed: 0, intro: true, realms: { found: { solved: firstTwo, xp: 0, points: 0, tools: [] } } })]]);
-  const p = H.boot(storage, { VGNextUp: NU });
-  const html = p.qa.show('campaign');
-  assert.match(html, /<section class="next-up"/);
-  assert.equal((html.match(/id="begin"/g) || []).length, 1, 'one #begin, the first item');
-  assert.doesNotMatch(html, /<button class="primary" id="begin">/, 'the single button is gone');
-  assert.ok(html.includes('id="how"'), 'How to play stays');
-  const items = [...html.matchAll(/class="next-up-item[^"]*" (?:id="begin"|data-quest="([^"]+)")/g)];
-  assert.equal(items.length, 3);
-  assert.ok(html.includes(`id="begin"><span class="nu-kind">New concept · on your path</span><span class="nu-title">${esc(H.byId[p.qa.next()].title)}</span>`), 'the first item is the next mission on the path');
-  assert.ok(items.slice(1).some(m => H.byId[m[1]].parent), 'a practice mission is offered');
-  const old = H.boot(storage); assert.match(old.qa.show('campaign'), /<button class="primary" id="begin">▶ Next mission<\/button>/, 'without next-up.js: the old button');
-  const all = H.boot(new Map([['vector-guild-save-v2', JSON.stringify({ v: 2, seed: 0, intro: true, realms: { found: { solved: H.quests.map(q => q.id), xp: 0, points: 0, tools: [] } } })]]), { VGNextUp: NU });
-  assert.match(all.qa.show('campaign'), /<button class="primary" id="begin">Revisit the first mission<\/button>/, 'everything solved: the old revisit button');
-  assert.doesNotMatch(all.qa.show('campaign'), /class="next-up"/);
+test('the path adapts: practice of a concept that went badly comes first (design-3)', () => {
+  const qs = [{ id: 'a' }, { id: 'ab', parent: 'a' }, { id: 'ac', parent: 'a' }, { id: 'b' }, { id: 'bb', parent: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }];
+  const o = { quests: qs, solved: ['a', 'b'], available: q => !q.parent || ['a', 'b'].includes(q.parent), next: qs[5] };
+  assert.equal(NU.pick(o)[0].id, 'c', 'no shaky concept: the main path first');
+  assert.deepEqual(NU.pick({ ...o, shaky: id => id === 'b' }).map(q => q.id), ['bb', 'c', 'd'], 'its practice first, then the path');
+  assert.equal(NU.pick({ ...o, shaky: id => id === 'a' })[0].id, 'ab', 'the first open practice mission (b) of that concept');
+  assert.equal(NU.pick({ ...o, shaky: () => true })[0].id, 'bb', 'two shaky concepts: the one learned last');
+  assert.equal(NU.pick({ ...o, solved: ['a', 'b', 'bb'], shaky: id => id === 'b' })[0].id, 'c', 'no practice left for it: the path');
+  assert.equal(NU.pick({ ...o, shaky: () => { throw new Error('broken'); } })[0].id, 'c', 'a failing test of shakiness is ignored');
+  const late = { ...o, solved: ['a', 'c', 'd', 'e'], available: q => !q.parent || q.parent === 'a', next: qs[3] };
+  assert.equal(NU.pick({ ...late, shaky: id => id === 'a' })[0].id, 'b', 'only the last three concepts learned count');
 });
 
-test('realm.html loads next-up.js; engage.css lays the strip out for a phone and a desktop', () => {
-  const html = fs.readFileSync(path.join(game, 'realm.html'), 'utf8'), css = fs.readFileSync(path.join(game, 'engage.css'), 'utf8');
+const H = harness('found');
+const learnOf = () => H.quests.filter(q => !q.parent);
+const page = (solved, extra = {}, more = {}) => H.boot(new Map([['vector-guild-save-v2', JSON.stringify({ v: 2, seed: 0, intro: true, realms: { found: { solved, xp: 0, points: 0, tools: [], ...extra } } })]]), { VGNextUp: NU, ...more });
+const goButton = html => (html.match(/<button type="button" class="rh-go" id="begin" data-go="([^"]*)"><span class="rh-go-kind">([^<]*)<\/span><span class="rh-go-title">([^<]*)<\/span>/) || []).slice(1);
+test('the campaign page: one big next-mission button in the hero, no strip of choices (visual-4)', () => {
+  const learn = learnOf(), firstTwo = learn.slice(0, 2).map(q => q.id);
+  const p = page(firstTwo), html = p.qa.show('campaign');
+  assert.equal((html.match(/id="begin"/g) || []).length, 1, 'one #begin');
+  assert.doesNotMatch(html, /class="next-up"/, 'no strip of three');
+  const [go, kind, title] = goButton(html);
+  assert.equal(go, p.qa.next(), 'the button names the next mission on the path');
+  assert.equal(kind, 'Next mission'); assert.equal(title, esc(H.byId[go].title));
+  assert.ok(html.indexOf('id="begin"') < html.indexOf('data-dd="campaign:0"'), 'above the chapter list');
+  assert.deepEqual(goButton(page([]).qa.show('campaign')).slice(0, 2), [learn[0].id, 'Start here'], 'a new player: Start here, on the first lesson');
+  assert.equal(goButton(H.boot(new Map([['vector-guild-save-v2', JSON.stringify({ v: 2, seed: 0, intro: true, realms: { found: { solved: firstTwo, tools: [] } } })]])).qa.show('campaign'))[0], p.qa.next(), 'without next-up.js: the same button');
+  const all = page(H.quests.map(q => q.id)).qa.show('campaign');
+  assert.deepEqual(goButton(all).slice(1), ['Realm complete', 'Revisit the first mission']);
+});
+test('the hero follows the adaptive path: a concept solved after two misses offers its practice first', () => {
+  const learn = learnOf(), firstTwo = learn.slice(0, 2).map(q => q.id), q2 = learn[1].id, p2 = H.quests.find(q => q.parent === q2);
+  const shaky = page(firstTwo, { clean: [learn[0].id], errors: { [q2]: { n: 2, last: 1, pit: {} } } }), html = shaky.qa.show('campaign');
+  const [go, kind] = goButton(html);
+  assert.equal(go, p2.id, 'the first practice mission of the shaky concept'); assert.equal(kind, 'Practice first');
+  assert.match(html, /tricky, so one more go first\./);
+  assert.equal(goButton(page(firstTwo, { clean: [learn[0].id], errors: { [q2]: { n: 1, last: 1, pit: {} } } }).qa.show('campaign'))[0], shaky.qa.next(), 'one miss is not enough');
+  assert.equal(goButton(page(firstTwo, { clean: firstTwo }).qa.show('campaign'))[0], shaky.qa.next(), 'first-try solves: the path');
+  const now = Date.now();
+  assert.equal(goButton(page(firstTwo, { clean: [learn[0].id], reviews: { [q2]: { n: 0, last: now } } }).qa.show('campaign'))[0], p2.id, 'solved with help (no miss, no star, since 4.4): practice first');
+  assert.equal(goButton(page(firstTwo, { clean: [learn[0].id] }).qa.show('campaign'))[0], shaky.qa.next(), 'an older save without stars is not all tricky');
+  assert.equal(goButton(page(firstTwo, { clean: [learn[0].id], reviews: { [q2]: { n: 1, last: 1 } } }).qa.show('campaign'))[0], shaky.qa.next(), 'a passed review drill clears it');
+  /* The review drill: a concept with misses comes first from the error notebook; one solved with help comes before
+     concepts that went well and were never reviewed. */
+  const four = learn.slice(0, 4).map(q => q.id), others = four.filter(id => id !== q2);
+  assert.deepEqual({ ...page(four, { clean: others, errors: { [q2]: { n: 3, last: 1, pit: {} } } }).qa.pickReview() }, { id: q2, why: 'From your error notebook' });
+  for (let k = 0; k < 5; k++) assert.deepEqual({ ...page(four, { clean: others, reviews: { [q2]: { n: 0, last: now } } }).qa.pickReview() }, { id: q2, why: 'You found this one tricky' });
+});
+
+test('realm.html loads next-up.js; update.css makes the hero button big and easy to press', () => {
+  const html = fs.readFileSync(path.join(game, 'realm.html'), 'utf8'), css = fs.readFileSync(path.join(game, 'update.css'), 'utf8');
   assert.ok(html.includes('<script src="next-up.js"></script>') && html.indexOf('src="next-up.js"') < html.indexOf('shared.before'));
-  assert.match(css, /\.next-up-list\{[^}]*display:grid/);
-  assert.match(css, /\.next-up-item\{[^}]*min-height:44px/);
+  assert.match(css, /\.rh-go\{[^}]*min-height:(\d+)px/); assert.ok(Number(css.match(/\.rh-go\{[^}]*min-height:(\d+)px/)[1]) >= 44);
 });
 
 console.log(`next-up: ${count} checks passed`);

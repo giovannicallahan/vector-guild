@@ -173,10 +173,13 @@ Object.assign(window.ORACLE, {
     let kept = 0; for (const [u, v] of p.edges) { const a = find(u), b = find(v); if (a !== b) { par[a] = b; kept++; } }
     return [kept, p.edges.length - kept];
   },
-  /* q14c: connected district of V domes, E tunnels, each L metres. A spanning tree of a connected graph on V domes has V - 1 tunnels. */
+  /* q14c: connected district of V domes, E tunnels. A spanning tree of a connected graph on V domes has V - 1 tunnels.
+     East district: k connected networks on V2 domes; build a forest of k equal-ish trees and count its tunnels. */
   q14c: p => {
     let tree = 0; for (let d = 1; d < p.V; d++) tree++;
-    return [tree, p.E - tree, tree * p.L];
+    const sizes = Array.from({ length: p.k }, (_, i) => Math.floor(p.V2 / p.k) + (i < p.V2 % p.k ? 1 : 0));
+    let forest = 0; for (const s of sizes) for (let d = 1; d < s; d++) forest++;
+    return [tree, p.E - tree, forest];
   },
   /* q14d: V domes of degree r: tunnels by the handshake rule; spanning tree keeps V - 1. */
   q14d: p => {

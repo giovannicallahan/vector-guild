@@ -7,8 +7,10 @@
      hit(el, opts)    right on the first check, with no help. opts: { xp, dust, level }. The combo grows.
      hold(el, opts)   right after help or a second try. The combo stays where it is.
      miss(el)         a wrong first check. The combo ends.
-     play(name)       one sound: tap, open, right, good, miss, combo, level, build, dust, deal
-     buzz(name)       one vibration: right, good, miss, combo, level. The app asks Android for its own touch feedback
+     hurt(el)         a boss hits back after a wrong answer (expedition.js): the combo ends, a thud, a red flash, a shake.
+     play(name, n)    one sound: tap, open, right, good, miss, combo, level, build, dust, deal, hurt, shield, victory,
+                      defeat, charge (n: 0 common, 1 rare, 2 legendary), reveal (n as for charge)
+     buzz(name)       one vibration: right, good, miss, combo, level, hurt, shield, victory, reveal. The app asks Android for its own touch feedback
                       (MainActivity.FeelBridge, no permission needed); a browser uses navigator.vibrate where it has it.
      get() / set(p)   { sound, buzz }, each true or false, kept on this device under 'mathcosmos-feel'
      settingsHTML() / bindSettings(root)   the switches for the settings dialog
@@ -17,7 +19,9 @@
   'use strict';
   var W = typeof window === 'undefined' ? {} : window, D = typeof document === 'undefined' ? null : document, KEY = 'mathcosmos-feel';
   var none = function () { return 0; };
-  var api = { hit: none, hold: none, miss: none, play: none, buzz: none, get: function () { return { sound: true, buzz: true }; }, set: none, settingsHTML: function () { return ''; }, bindSettings: none, notes: notes, word: word, BUZZ: { right: [25], good: [15], miss: [70], combo: [25, 50, 25, 50, 45], level: [35, 60, 35, 60, 90] } };
+  var api = { hit: none, hold: none, miss: none, hurt: none, play: none, buzz: none, get: function () { return { sound: true, buzz: true }; }, set: none, settingsHTML: function () { return ''; }, bindSettings: none, notes: notes, word: word, BUZZ: { right: [25], good: [15], miss: [70], combo: [25, 50, 25, 50, 45], level: [35, 60, 35, 60, 90], hurt: [80, 40, 60], shield: [20, 30, 35], victory: [40, 60, 40, 60, 140], reveal: [30, 40, 70] } };
+  /* The Android bridge knows five kinds of touch feedback; the newer names use the nearest one. */
+  var ANDROID = { hurt: 'miss', shield: 'right', victory: 'level', reveal: 'combo' };
   W.VGFeel = api;
 
   /* ---------- pure helpers (qa/feel.test.js) ---------- */
@@ -38,7 +42,7 @@
   function canBuzz() { var n = W.navigator; return !!(W.AndroidFeel || (n && typeof n.vibrate === 'function' && n.maxTouchPoints > 0)); }
   api.buzz = function (name) {
     if (!prefs.buzz || !api.BUZZ[name]) return;
-    try { if (W.AndroidFeel) W.AndroidFeel.buzz(name); else if (canBuzz()) W.navigator.vibrate(api.BUZZ[name]); } catch (e) { /* stillness is fine */ }
+    try { if (W.AndroidFeel) W.AndroidFeel.buzz(ANDROID[name] || name); else if (canBuzz()) W.navigator.vibrate(api.BUZZ[name]); } catch (e) { /* stillness is fine */ }
   };
   function sw(attr, on, label) { return '<label class="feel-switch"><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><span>' + label + '</span></label>'; }
   api.settingsHTML = function () { return sw('data-feel-sound', prefs.sound, 'Sound effects') + (canBuzz() ? sw('data-feel-buzz', prefs.buzz, 'Vibration') : ''); };
@@ -78,7 +82,15 @@
     level: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, .5 + i * .11, i === 3 ? .7 : .2, .18, 'triangle'); tone(f / 2, .5 + i * .11, i === 3 ? .7 : .2, .09, 'sawtooth'); }); },
     build: function () { tone(92, .3, .26, .4, 'sine', 50); hiss(.3, .12, .22, 900); },
     dust: function () { [1567.98, 2093, 2637].forEach(function (f, i) { tone(f, i * .05, .18, .05); }); },
-    deal: function () { hiss(0, .16, .16, 2600); tone(880, .12, .3, .1, 'triangle', 1320); }
+    deal: function () { hiss(0, .16, .16, 2600); tone(880, .12, .3, .1, 'triangle', 1320); },
+    /* Bosses: the hit back, a shield cracking, the win and the boss getting away. */
+    hurt: function () { tone(150, 0, .32, .5, 'sine', 48); hiss(0, .22, .3, 420); tone(196, .02, .26, .2, 'triangle', 140); },
+    shield: function () { hiss(0, .18, .22, 3800); tone(1318.5, .04, .16, .09, 'triangle'); tone(987.77, .1, .3, .08, 'triangle', 1975.5); },
+    victory: function () { [392, 523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, i * .1, i === 4 ? .9 : .22, .2, 'triangle'); tone(f / 2, i * .1, i === 4 ? .9 : .22, .08, 'sawtooth'); }); hiss(.4, .7, .05, 6000); },
+    defeat: function () { [392, 329.63, 261.63].forEach(function (f, i) { tone(f, i * .16, .34, .16, 'triangle', f * .94); }); },
+    /* A summon: a rising charge, then the burst. Rarer figures climb higher and ring longer. */
+    charge: function (r) { var k = r | 0, len = 1 + k * .15; tone(160, 0, len, .16, 'sawtooth', 640 + k * 320); tone(320, .1, len - .1, .08, 'triangle', 1280 + k * 640); hiss(0, len, .05 + k * .02, 1800 + k * 900); },
+    reveal: function (r) { var k = r | 0, base = [523.25, 659.25, 783.99][k] || 523.25; hiss(0, .4, .2, 2400); [1, 1.25, 1.5, 2].slice(0, 2 + k).forEach(function (m, i) { tone(base * m, .03 + i * .07, .5 + k * .2, .16, 'triangle'); }); if (k === 2) tone(base * 4, .3, .9, .05); }
   };
   api.play = function (name, n) { try { if (SOUNDS[name] && audio()) SOUNDS[name](n); } catch (e) { /* silence is fine */ } };
 
@@ -125,6 +137,13 @@
     return c;
   };
   api.hold = function (el, o) { o = o || {}; var c = combo('hold'); api.play('good'); if (o.xp) floatUp(el, '+' + o.xp + ' XP'); if (o.level) api.play('level'); api.buzz(o.level ? 'level' : 'good'); return c; };
+  /* A boss hits back: like a miss for the combo, with a heavier sound, a red flash and a stronger buzz. */
+  api.hurt = function (el) {
+    var c = combo('miss'); api.play('hurt'); api.buzz('hurt'); flash('hurt');
+    if (el && el.classList && !still()) { el.classList.remove('feel-shake'); void el.offsetWidth; el.classList.add('feel-shake'); W.setTimeout(function () { el.classList.remove('feel-shake'); }, 450); }
+    if (c.was >= 2) showBadge(0, 'lost', 'It reached ×' + c.was);
+    return c;
+  };
   api.miss = function (el) {
     var c = combo('miss'); api.play('miss'); api.buzz('miss');
     if (el && el.classList && !still()) { el.classList.remove('feel-shake'); void el.offsetWidth; el.classList.add('feel-shake'); W.setTimeout(function () { el.classList.remove('feel-shake'); }, 450); }

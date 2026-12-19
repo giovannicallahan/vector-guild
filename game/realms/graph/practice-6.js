@@ -125,19 +125,19 @@ practice({ id: 'q26b', parent: 'q26', kind: 'setting', title: 'The antenna housi
 /* q26c: a regular solid other than the cube, priced by panels (faces), struts (edges) and joints (corners). */
 const SOLIDS = [[3, 3], [3, 4], [5, 3], [3, 5]], FACE = { 3: 'triangle', 5: 'pentagon' };
 practice({ id: 'q26c', parent: 'q26', kind: 'applied', title: 'Pricing the cage parts',
- brief: 'The stores need an order for one sensor cage, priced by the panel, the strut and the joint.',
- labels: ['struts E', 'panels F', 'total cost (credits)'], tolerance: 0.01 },
- [['struts E'], ['corners V', 'panels F'], ['total cost (credits)']], {
- draw: R => { const [p, q] = R.pick(SOLIDS); return { p, q, a: R.int(5, 40), b: R.int(3, 20), j: R.int(2, 15) }; },
- build: ({ p, q, a, b, j }) => { const den = 2 * p + 2 * q - p * q, E = 2 * p * q / den, V = 2 * E / q, F = 2 * E / p, cost = a * F + b * E + j * V; return {
-  prompt: `The Circuit Shop is ordering the parts for a sensor cage shaped like a polyhedron: a closed solid with flat faces, straight edges and no holes through it. Every face is a ${FACE[p]} (${p} edges), and exactly ${q} faces meet at every corner. A flat panel (one for each face) costs ${n(a)} credits, a strut (one for each edge) costs ${n(b)} credits and a joint (one for each corner) costs ${n(j)} credits. Enter the number of struts, then the number of panels, then the total cost of the parts in credits (type it without commas).`,
-  answer: [E, F, cost],
-  hints: ['Count edge ends two ways. Each face has p edges and each edge borders 2 faces, so pF = 2E. Each corner has q edges and each edge has 2 ends, so qV = 2E. Put these into V − E + F = 2 to find E.', 'The cost is the number of panels times the panel price, plus the struts times the strut price, plus the joints times the joint price. You need the number of corners as well as the other two counts.'],
-  solution: `Each face has ${p} edges and each edge borders 2 faces, so ${p}F = 2E. At each corner ${q} edges meet and each edge has 2 ends, so ${q}V = 2E. Euler’s formula V − E + F = 2 gives E = 2pq ÷ (2p + 2q − pq) = ${2 * p * q} ÷ (${2 * p} + ${2 * q} − ${p * q}) = ${2 * p * q} ÷ ${den} = ${n(E)}. So V = 2 × ${n(E)} ÷ ${q} = ${n(V)} and F = 2 × ${n(E)} ÷ ${p} = ${n(F)}. Cost: ${n(F)} × ${n(a)} + ${n(E)} × ${n(b)} + ${n(V)} × ${n(j)} = ${n(a * F)} + ${n(b * E)} + ${n(j * V)} = ${n(cost)} credits.`,
+ brief: 'The stores need an order for one many-sided frame: how many struts, panels and joints it takes.',
+ labels: ['struts E', 'panels F', 'joints V'], tolerance: 0.01 },
+ [['struts E'], ['panels F'], ['joints V']], {
+ draw: R => { const [p, q] = R.pick(SOLIDS); return { p, q, w: R.int(0, 5) }; },
+ build: ({ p, q, w }) => { const what = ['a sensor cage', 'a beacon lantern', 'a drone hull frame', 'a seed-pod shell', 'an antenna mount', 'a display case'][w]; const den = 2 * p + 2 * q - p * q, E = 2 * p * q / den, V = 2 * E / q, F = 2 * E / p; return {
+  prompt: `The Circuit Shop is ordering the parts for ${what} shaped like a polyhedron: a closed solid with flat faces, straight edges and no holes through it. Every face is a ${FACE[p]} (${p} edges), and exactly ${q} faces meet at every corner. It needs a flat panel for each face, a strut for each edge and a joint for each corner. Enter the number of struts, then the number of panels, then the number of joints.`,
+  answer: [E, F, V],
+  hints: ['Count edge ends two ways. Each face has p edges and each edge borders 2 faces, so pF = 2E. Each corner has q edges and each edge has 2 ends, so qV = 2E. Put these into V − E + F = 2 to find E.', 'Once you have E, the panels and the joints follow from pF = 2E and qV = 2E. Check your three numbers in V − E + F = 2.'],
+  solution: `Each face has ${p} edges and each edge borders 2 faces, so ${p}F = 2E. At each corner ${q} edges meet and each edge has 2 ends, so ${q}V = 2E. Euler’s formula V − E + F = 2 gives E = 2pq ÷ (2p + 2q − pq) = ${2 * p * q} ÷ (${2 * p} + ${2 * q} − ${p * q}) = ${2 * p * q} ÷ ${den} = ${n(E)}. So F = 2 × ${n(E)} ÷ ${p} = ${n(F)} and V = 2 × ${n(E)} ÷ ${q} = ${n(V)}. Check: ${n(V)} − ${n(E)} + ${n(F)} = 2.`,
   guidance: [
    { prompt: `For p = ${p} and q = ${q}, work out 2p + 2q − pq and then E = 2pq ÷ (2p + 2q − pq). How many struts are there?`, answer: [E], explanation: `${2 * p} + ${2 * q} − ${p * q} = ${den}, and ${2 * p * q} ÷ ${den} = ${n(E)}.` },
-   { prompt: 'Use qV = 2E and pF = 2E. How many corners and how many panels are there?', answer: [V, F], explanation: `V = ${2 * E} ÷ ${q} = ${n(V)} and F = ${2 * E} ÷ ${p} = ${n(F)}.` },
-   { prompt: `There are ${n(F)} panels at ${n(a)} credits, ${n(E)} struts at ${n(b)} credits and ${n(V)} joints at ${n(j)} credits. What is the total cost in credits?`, answer: [cost], explanation: `${n(a * F)} + ${n(b * E)} + ${n(j * V)} = ${n(cost)}.` }
+   { prompt: `Use pF = 2E with p = ${p}. How many panels are there?`, answer: [F], explanation: `F = ${2 * E} ÷ ${p} = ${n(F)}.` },
+   { prompt: `Use qV = 2E with q = ${q}. How many joints are there?`, answer: [V], explanation: `V = ${2 * E} ÷ ${q} = ${n(V)}, and ${n(V)} − ${n(E)} + ${n(F)} = 2 as Euler’s formula says.` }
   ] }; }
 });
 
@@ -185,22 +185,22 @@ practice({ id: 'q27b', parent: 'q27', kind: 'setting', title: 'Relay groups for 
 /* q27c: a rack K_{m,n} of controllers and sensors plus a spare chip wired to p controllers and q sensors (never both 0).
    The spare chip leaves the network bipartite only when p = 0 or q = 0: otherwise it, a controller and a sensor form a triangle. */
 practice({ id: 'q27c', parent: 'q27', kind: 'applied', title: 'The spare chip on the rack',
- brief: 'A rack of controllers and sensors is already wired, a spare chip is about to be added, and the shop wants to know whether the rack stays two-banked and what the cabling costs.',
- labels: ['cables before the spare', 'bipartite (1 or 0)', 'total cost (credits)'], tolerance: 0.01 },
- [['cables before the spare'], ['bipartite (1 or 0)'], ['total cost (credits)']], {
+ brief: 'A rack of controllers and sensors is already wired, a spare chip is about to be added, and the shop wants to know whether the rack stays two-banked and how to keep it that way.',
+ labels: ['cables before the spare', 'bipartite (1 or 0)', 'spare cables to remove'], tolerance: 0.01 },
+ [['cables before the spare'], ['bipartite (1 or 0)'], ['spare cables to remove']], {
  draw: R => { for (;;) { const m = R.int(3, 8), nn = R.int(3, 8), mode = R.int(0, 3); if (m === 3 && nn === 5) continue;
-  const p = mode === 0 ? 0 : R.int(1, m), q = mode === 1 ? 0 : R.int(1, nn); return { m, nn, p: mode === 0 ? 0 : p, q: mode === 1 ? 0 : q, c: R.int(5, 40) }; } },
- build: ({ m, nn, p, q, c }) => { const rack = m * nn, bip = p === 0 || q === 0 ? 1 : 0, total = rack + p + q, cost = total * c;
+  const p = mode === 0 ? 0 : R.int(1, m), q = mode === 1 ? 0 : R.int(1, nn); return { m, nn, p: mode === 0 ? 0 : p, q: mode === 1 ? 0 : q }; } },
+ build: ({ m, nn, p, q }) => { const rack = m * nn, bip = p === 0 || q === 0 ? 1 : 0, cut = Math.min(p, q);
   const where = p && q ? `${plural(p, 'controller', 'controllers')} and ${plural(q, 'sensor', 'sensors')}` : p ? `${plural(p, 'controller', 'controllers')} (and to no sensor)` : `${plural(q, 'sensor', 'sensors')} (and to no controller)`;
   return {
-  prompt: `The Circuit Shop's rack has ${m} controllers and ${nn} sensors. Every controller is wired to every sensor by one cable, and there are no other cables. A cable costs ${n(c)} credits. The shop then wires in a spare chip with one cable to each of ${where}. Enter the number of cables the rack had before the spare chip. Then enter 1 if the chips of the whole network, spare included, can be split into two banks with every cable running between the banks, or 0 if they cannot. Then enter the total cost of all the cables in credits (type it without commas).`,
-  answer: [rack, bip, cost],
-  hints: ['Each of the controllers is wired to every one of the sensors, so count the cables controller by controller.', 'Look for an odd cycle. If the spare chip is wired to a controller and to a sensor, those two are wired to each other too, and the three chips make a cycle of 3. If it is wired to one kind of chip only, it can simply join the other bank.'],
-  solution: `Each of the ${m} controllers has ${nn} cables, so the rack had ${m} × ${nn} = ${n(rack)} cables. ${bip ? `The spare chip is wired only to ${p ? 'controllers' : 'sensors'}, so it can join the ${p ? 'sensors' : 'controllers'}’ bank and every cable still runs between the banks: enter 1.` : 'The spare chip is wired to a controller and to a sensor, and those two are wired to each other, so the three chips make a cycle with 3 cables, an odd cycle: no split into two banks exists, so enter 0.'} The spare chip adds ${n(p)} + ${n(q)} = ${n(p + q)} cable${p + q === 1 ? '' : 's'}, so there are ${n(rack)} + ${n(p + q)} = ${n(total)} cables in all, costing ${n(total)} × ${n(c)} = ${n(cost)} credits.`,
+  prompt: `The Circuit Shop's rack has ${m} controllers and ${nn} sensors. Every controller is wired to every sensor by one cable, and there are no other cables. The shop then wires in a spare chip with one cable to each of ${where}. Enter the number of cables the rack had before the spare chip. Then enter 1 if the chips of the whole network, spare included, can be split into two banks with every cable running between the banks, or 0 if they cannot. Then enter the fewest of the spare chip’s cables the shop must take out so that such a split exists (0 if it already does).`,
+  answer: [rack, bip, cut],
+  hints: ['Each of the controllers is wired to every one of the sensors, so count the cables controller by controller.', 'Look for an odd cycle. If the spare chip is wired to a controller and to a sensor, those two are wired to each other too, and the three chips make a cycle of 3. The rack itself splits only one way, so the spare must end up wired to one kind of chip only.'],
+  solution: `Each of the ${m} controllers has ${nn} cables, so the rack had ${m} × ${nn} = ${n(rack)} cables. ${bip ? `The spare chip is wired only to ${p ? 'controllers' : 'sensors'}, so it can join the ${p ? 'sensors' : 'controllers'}’ bank and every cable still runs between the banks: enter 1, and no cable has to come out.` : `The spare chip is wired to a controller and to a sensor, and those two are wired to each other, so the three chips make a cycle with 3 cables, an odd cycle: no split into two banks exists, so enter 0. The rack splits into banks only as controllers against sensors, so the spare must lose all its cables to one kind: ${n(p)} to controllers or ${n(q)} to sensors. The fewer is ${n(cut)}.`}`,
   guidance: [
    { prompt: `Each of the ${m} controllers is wired to all ${nn} sensors. How many cables did the rack have before the spare chip?`, answer: [rack], explanation: `${m} × ${nn} = ${n(rack)}.` },
    { prompt: 'The spare chip is wired to the chips described above. Can the whole network be split into two banks with every cable between the banks? Enter 1 for yes, 0 for no.', answer: [bip], explanation: bip ? `Yes: the spare chip is wired to ${p ? 'controllers' : 'sensors'} only, so it goes in the same bank as the ${p ? 'sensors' : 'controllers'}.` : 'No: the spare chip, a controller it is wired to and a sensor it is wired to are all wired to one another, an odd cycle of 3 cables.' },
-   { prompt: `The rack had ${n(rack)} cables and the spare chip adds ${n(p + q)} more. At ${n(c)} credits a cable, what is the total cost in credits?`, answer: [cost], explanation: `${n(total)} × ${n(c)} = ${n(cost)}.` }
+   { prompt: `The spare has ${n(p)} cables to controllers and ${n(q)} to sensors. To join one bank it must keep cables to one kind only. How few cables can it lose?`, answer: [cut], explanation: bip ? 'It already uses one kind only, so 0.' : `Drop the smaller group: ${n(cut)}.` }
   ] }; }
 });
 
@@ -267,23 +267,31 @@ practice({ id: 'q28b', parent: 'q28', kind: 'setting', title: 'Channels for the 
 
 /* q28c: 7 or 8 solvents, a conflict network whose chromatic number is 3 or 4 and equals its largest clique (so the reason is simple).
    Asked: the largest group that all react with one another, the fewest cabinets, and the total cost. */
+/* The shortest odd loop (5 or 7 solvents) in a graph without triangles, as a list of solvents, or null. */
+const oddLoop = (V, A) => { for (const len of [5, 7]) for (let s = 1; s <= V; s++) { const path = [s], seen = new Set([s]);
+  const go = () => { const u = path[path.length - 1]; if (path.length === len) return A[u].includes(s); for (const v of A[u]) if (v > s && !seen.has(v)) { path.push(v); seen.add(v); if (go()) return true; path.pop(); seen.delete(v); } return false; };
+  if (go()) return path.slice(); } return null; };
 practice({ id: 'q28c', parent: 'q28', kind: 'applied', title: 'Cabinets for the solvents',
- brief: 'The cleaning solvents must be locked away, solvents that react cannot share a cabinet, and the stores want the fewest cabinets and their price.',
- labels: ['largest reacting group', 'fewest cabinets', 'total cost (credits)'], tolerance: 0.01 },
- [['largest reacting group'], ['fewest cabinets'], ['total cost (credits)']], {
- draw: R => { const V = R.int(7, 8), want = R.pick([3, 4]), cabinet = R.int(10, 60), lock = R.int(2, 15);
-  for (let guard = 0; guard < 400; guard++) { const edges = sortEdges(allPairs(V).filter(() => R.next() < (want === 3 ? 0.35 : 0.5)));
-   const A = adjOf(V, edges), k = chromatic(V, A).k, w = maxClique(V, A).length; if (k === want && w === want) return { V, edges, cabinet, lock }; }
-  return { V, edges: [[1, 2], [1, 3], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8].slice(0, V === 8 ? 2 : 0)].filter(e => e.length === 2), cabinet, lock }; },
- build: ({ V, edges, cabinet, lock }) => { const A = adjOf(V, edges), { k, c } = chromatic(V, A), cl = maxClique(V, A), cost = k * (cabinet + lock); return {
-  prompt: `The Circuit Shop stores ${V} cleaning solvents, numbered 1 to ${V}, in locked cabinets. Two solvents that react with each other must never share a cabinet; solvents that do not react can share freely. The pairs that react are ${join(edges.map(dash))}. A cabinet costs ${n(cabinet)} credits and its lock costs ${n(lock)} credits. Enter the largest number of solvents that all react with one another. Then enter the fewest cabinets that can hold every solvent. Then enter the total cost in credits of those cabinets and locks (type it without commas).`,
-  answer: [cl.length, k, cost],
-  hints: ['Treat each cabinet as a colour: solvents that react need different cabinets, so the fewest cabinets is the chromatic number. Solvents that all react with one another each need a cabinet of their own.', 'Find a way to share the cabinets, then use the largest group of solvents that all react with one another to show that fewer cabinets cannot work. Each cabinet needs its own lock.'],
-  solution: `Solvents ${join(cl.map(String))} all react with one another, so they need ${cl.length} different cabinets, and no larger group does. Putting ${classes(V, c, k, 'cabinet', 'solvent', 'in')} never puts two reacting solvents together, so ${k} cabinets are enough. The fewest is ${k}. The cost is ${k} × (${n(cabinet)} + ${n(lock)}) = ${k} × ${n(cabinet + lock)} = ${n(cost)} credits.`,
+ brief: 'The cleaning solvents must be locked away, solvents that react cannot share a cabinet, and the stores want the fewest cabinets that will do.',
+ labels: ['largest reacting group', 'fewest cabinets'], tolerance: 0.01 },
+ [['largest reacting group'], ['fewest cabinets']], {
+ /* want = [largest reacting group, fewest cabinets]. A third of the draws are the contrast case: no three solvents all react,
+    yet an odd loop of reactions forces a third cabinet, so the largest group does not settle the count. */
+ draw: R => { const V = R.int(7, 8), want = R.pick([[3, 3], [4, 4], [2, 3]]), dens = want[0] === 2 ? 0.3 : want[0] === 3 ? 0.35 : 0.5;
+  for (let guard = 0; guard < 600; guard++) { const edges = sortEdges(allPairs(V).filter(() => R.next() < dens));
+   const A = adjOf(V, edges), k = chromatic(V, A).k, w = maxClique(V, A).length; if (k === want[1] && w === want[0]) return { V, edges }; }
+  return { V, edges: [[1, 2], [1, 3], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8].slice(0, V === 8 ? 2 : 0)].filter(e => e.length === 2) }; },
+ build: ({ V, edges }) => { const A = adjOf(V, edges), { k, c } = chromatic(V, A), cl = maxClique(V, A), gap = k > cl.length, loop = gap && cl.length === 2 ? oddLoop(V, A) : null;
+  const grp = cl.length === 2 ? `Solvents ${cl[0]} and ${cl[1]} react with each other` : `Solvents ${join(cl.map(String))} all react with one another`;
+  const why = !gap ? `and the group above needs ${cl.length} different cabinets, so ${k} is the fewest` : loop ? `but no three solvents all react with one another, so the largest group only shows that 2 are needed. Going round the loop ${loop.join('–')}–${loop[0]}, reacting neighbours would have to alternate between two cabinets, and a loop of ${loop.length} cannot alternate all the way round, so 2 cabinets are not enough and ${k} is the fewest` : `but every way of sharing ${k - 1} cabinets puts two reacting solvents together, so ${k} is the fewest even though no group of ${k} solvents all react`;
+  return {
+  prompt: `The Circuit Shop stores ${V} cleaning solvents, numbered 1 to ${V}, in locked cabinets. Two solvents that react with each other must never share a cabinet; solvents that do not react can share freely. The pairs that react are ${join(edges.map(dash))}. Enter the largest number of solvents that all react with one another. Then enter the fewest cabinets that can hold every solvent.`,
+  answer: [cl.length, k],
+  hints: ['Treat each cabinet as a colour: solvents that react need different cabinets, so the fewest cabinets is the chromatic number. Solvents that all react with one another each need a cabinet of their own.', 'The largest reacting group gives a lower bound only. Try to share the cabinets out with that many; if it keeps failing, look for an odd loop of reactions, which two cabinets can never cover.'],
+  solution: `${grp}, so they need ${cl.length} different cabinets, and no larger group all react with one another. Putting ${classes(V, c, k, 'cabinet', 'solvent', 'in')} never puts two reacting solvents together, so ${k} cabinets are enough, ${why}.`,
   guidance: [
-   { prompt: 'Look for solvents that all react with one another. What is the largest such group?', answer: [cl.length], explanation: `Solvents ${join(cl.map(String))} all react with one another, and no larger group does.` },
-   { prompt: 'Share the cabinets out so that no two reacting solvents are together. What is the fewest cabinets?', answer: [k], explanation: `Putting ${classes(V, c, k, 'cabinet', 'solvent', 'in')} works, and the group above needs ${cl.length} different cabinets, so ${k} is the fewest.` },
-   { prompt: `Each cabinet costs ${n(cabinet)} credits and its lock ${n(lock)} credits. What is the total cost of ${k} cabinets with locks?`, answer: [cost], explanation: `${k} × (${n(cabinet)} + ${n(lock)}) = ${k} × ${n(cabinet + lock)} = ${n(cost)}.` }
+   { prompt: 'Look for solvents that all react with one another. What is the largest such group?', answer: [cl.length], explanation: `${grp}, and no larger group all react with one another.` },
+   { prompt: 'Share the cabinets out so that no two reacting solvents are together. What is the fewest cabinets?', answer: [k], explanation: `Putting ${classes(V, c, k, 'cabinet', 'solvent', 'in')} works, ${why}.` }
   ] }; }
 });
 
@@ -329,19 +337,20 @@ practice({ id: 'q29b', parent: 'q29', kind: 'setting', title: 'The oven schedule
 
 /* q29c: 6 to 8 batches (ring of 5 to 7 with chords and sometimes a hub); each slot lasts h hours and needs i staff paid c credits an hour. */
 practice({ id: 'q29c', parent: 'q29', kind: 'applied', title: 'Paying the invigilators',
- brief: 'Every exam slot needs staff for its whole length, so the shop wants the fewest slots and what the staff will cost.',
- labels: ['fewest slots', 'total hours', 'total cost (credits)'], tolerance: 0.01 },
- [['fewest slots'], ['total hours'], ['total cost (credits)']], {
- draw: R => ({ ...examDraw(R, 5, 7, 1), h: R.int(2, 4), i: R.int(2, 5), pay: R.int(8, 30) }),
- build: p => { const { V, edges, k, c, why } = examInfo(p, 'exam'), { h, i, pay } = p, hours = k * h, cost = hours * i * pay; return {
-  prompt: `The Circuit Shop runs ${V} certification exams, numbered 1 to ${V}, and two exams that share a candidate cannot be in the same slot. The pairs that share a candidate are ${join(edges.map(dash))}. Every slot lasts ${n(h)} hours, and during a slot ${n(i)} invigilators must be present, each paid ${n(pay)} credits for every hour. Enter the fewest slots the exams need. Then enter the total hours the slots last. Then enter the total pay in credits for all the invigilators (type it without commas).`,
-  answer: [k, hours, cost],
-  hints: ['Slots are colours: exams that share a candidate need different slots, so the fewest slots is the chromatic number. Find a way to fill the slots, then a reason fewer fail (exams that all share candidates with one another, or an odd cycle).', 'The total hours is the number of slots times the length of a slot. Each hour needs every invigilator on the payroll, so the pay is the total hours times the number of invigilators times the hourly pay.'],
-  solution: `Putting ${classes(V, c, k, 'slot', 'exam', 'in')} never puts two linked exams together, so ${k} slots are enough. ${why} So the fewest slots is ${k}. They last ${k} × ${n(h)} = ${n(hours)} hours. Each hour costs ${n(i)} × ${n(pay)} = ${n(i * pay)} credits, so the pay is ${n(hours)} × ${n(i * pay)} = ${n(cost)} credits.`,
+ brief: 'Every exam slot needs staff for its whole length, so the shop wants the fewest slots and the most exams any one slot could ever hold.',
+ labels: ['fewest slots', 'most exams in one slot'], tolerance: 0.01 },
+ [['fewest slots'], ['most exams in one slot']], {
+ draw: R => examDraw(R, 5, 7, 1),
+ build: p => { const { V, edges, k, c, why } = examInfo(p, 'exam'), A = adjOf(V, edges), B = Array.from({ length: V + 1 }, () => []);
+  for (let a = 1; a <= V; a++) for (let b = 1; b <= V; b++) if (a !== b && !A[a].includes(b)) B[a].push(b);
+  const free = maxClique(V, B); return {
+  prompt: `The Circuit Shop runs ${V} certification exams, numbered 1 to ${V}, and two exams that share a candidate cannot be in the same slot. The pairs that share a candidate are ${join(edges.map(dash))}. Enter the fewest slots the exams need. Then enter the largest number of exams that could ever share one slot.`,
+  answer: [k, free.length],
+  hints: ['Slots are colours: exams that share a candidate need different slots, so the fewest slots is the chromatic number. Find a way to fill the slots, then a reason fewer fail (exams that all share candidates with one another, or an odd cycle).', 'Exams that share one slot must have no candidate in common: no two of them may be a listed pair. Look for the largest such group.'],
+  solution: `Putting ${classes(V, c, k, 'slot', 'exam', 'in')} never puts two linked exams together, so ${k} slots are enough. ${why} So the fewest slots is ${k}. Exams ${join(free.map(String))} have no pair in the list, so they could share one slot, and no larger group can: the most exams in one slot is ${free.length}.`,
   guidance: [
    { prompt: 'Treat slots as colours. What is the fewest number of slots?', answer: [k], explanation: `Putting ${classes(V, c, k, 'slot', 'exam', 'in')} works. ${why}` },
-   { prompt: `There are ${k} slots and each lasts ${n(h)} hours. How many hours do the slots last in all?`, answer: [hours], explanation: `${k} × ${n(h)} = ${n(hours)}.` },
-   { prompt: `For each of ${n(hours)} hours, ${n(i)} invigilators are paid ${n(pay)} credits an hour. What is the total pay in credits?`, answer: [cost], explanation: `${n(i)} × ${n(pay)} = ${n(i * pay)} credits an hour, and ${n(hours)} × ${n(i * pay)} = ${n(cost)}.` }
+   { prompt: 'A slot can hold exams of which no two are a listed pair. What is the largest number of exams one slot could hold?', answer: [free.length], explanation: `Exams ${join(free.map(String))} share no candidate, and no larger group does.` }
   ] }; }
 });
 

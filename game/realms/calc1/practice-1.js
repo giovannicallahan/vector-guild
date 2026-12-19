@@ -138,21 +138,21 @@ practice({ id: 'q02b', parent: 'q02', kind: 'setting', title: 'Draining the beac
    before c are 2ac + b minus a ÷ 10 and a ÷ 100. The dish limit L is 3 to 15 m/s above the speed, and the drone's speed is at most 40 m/s. */
 practice({ id: 'q02c', parent: 'q02', kind: 'applied', title: 'Can the dish keep up?',
  brief: 'A test drone is pulling away from the tracking station, and Mira needs to know whether the dish can still follow it at one exact moment.',
- labels: ['average over 0.1 s (m/s)', 'instantaneous rate (m/s)', 'margin below the limit (m/s)'], tolerance: 0.005 },
- [['distance at the end (m)', 'distance 0.1 s earlier (m)', 'average rate (m/s)'], ['average over 0.01 s (m/s)', 'instantaneous rate (m/s)'], ['margin (m/s)']], {
+ labels: ['average over 0.1 s (m/s)', 'instantaneous rate (m/s)', 'average over the whole flight (m/s)'], tolerance: 0.005 },
+ [['distance at the end (m)', 'distance 0.1 s earlier (m)', 'average rate (m/s)'], ['average over 0.01 s (m/s)', 'instantaneous rate (m/s)'], ['average over the whole flight (m/s)']], {
  canonical: { a: 3, b: 4, c: 5, L: 40 },
  draw: R => { let a, b, c; do { a = R.int(2, 5); b = R.int(2, 12); c = R.int(3, 7); } while (2 * a * c + b > 40); return { a, b, c, L: 2 * a * c + b + R.int(3, 15) }; },
  build: ({ a, b, c, L }) => { const u = 10 * c - 1, v = 100 * c - 1, cL = u / 10, cM = v / 100, inst = 2 * a * c + b,
   dc = a * c * c + b * c, dl = (a * u * u + 10 * b * u) / 100, dl2 = (a * v * v + 100 * b * v) / 10000,
-  avgL = (10 * inst - a) / 10, avg001 = (100 * inst - a) / 100, margin = L - inst; return {
-  prompt: `A test drone is flying away from the tracking station, and its distance from the dish is d(t) = ${n(a)}t² + ${n(b)}t metres, t seconds after take-off. The dish can follow a target that moves away at up to ${n(L)} metres per second. The logger only kept readings up to t = ${n(c)}, so every interval has to end at t = ${n(c)}. Enter the average rate of change of the distance from t = ${n(cL)} to t = ${n(c)}, then the instantaneous rate of change at t = ${n(c)} (a whole number), then how many metres per second the drone is below the dish’s limit at that moment.`,
-  answer: [avgL, inst, margin],
+  avgL = (10 * inst - a) / 10, avg001 = (100 * inst - a) / 100, whole = a * c + b; return {
+  prompt: `A test drone is flying away from the tracking station, and its distance from the dish is d(t) = ${n(a)}t² + ${n(b)}t metres, t seconds after take-off. The dish can follow a target that moves away at up to ${n(L)} metres per second. The logger only kept readings up to t = ${n(c)}, so every interval has to end at t = ${n(c)}. Enter the average rate of change of the distance from t = ${n(cL)} to t = ${n(c)}, then the instantaneous rate of change at t = ${n(c)} (a whole number), then the average rate over the whole flight so far, from t = 0 to t = ${n(c)}.`,
+  answer: [avgL, inst, whole],
   hints: [`From t = ${n(cL)} to t = ${n(c)} the change in time is 0.1 seconds, so the average rate is (d(${n(c)}) − d(${n(cL)})) ÷ 0.1: the later reading minus the earlier one.`, `Shrink the interval to the 0.01 seconds before t = ${n(c)}. The averages creep up towards one whole number, and that number is the rate at the instant.`],
-  solution: `d(${n(c)}) = ${n(a)} × ${n(c * c)} + ${n(b)} × ${n(c)} = ${n(dc)} and d(${n(cL)}) = ${n(a)} × ${n(u * u / 100)} + ${n(b)} × ${n(cL)} = ${n(dl)}. From t = ${n(cL)} to t = ${n(c)} the average rate is (${n(dc)} − ${n(dl)}) ÷ 0.1 = ${n(dc - dl)} ÷ 0.1 = ${n(avgL)} m/s. Over the last 0.01 seconds, d(${n(cM)}) = ${n(dl2)}, so the average rate is (${n(dc)} − ${n(dl2)}) ÷ 0.01 = ${n(avg001)} m/s. The amount below ${n(inst)} goes ${n(a / 10)}, then ${n(a / 100)}: ten times smaller each time the interval is, so the averages settle on ${n(inst)}. At t = ${n(c)} the drone moves away at ${n(inst)} metres per second, which is ${n(L)} − ${n(inst)} = ${n(margin)} m/s below the dish’s limit, so the dish can still follow it.`,
+  solution: `d(${n(c)}) = ${n(a)} × ${n(c * c)} + ${n(b)} × ${n(c)} = ${n(dc)} and d(${n(cL)}) = ${n(a)} × ${n(u * u / 100)} + ${n(b)} × ${n(cL)} = ${n(dl)}. From t = ${n(cL)} to t = ${n(c)} the average rate is (${n(dc)} − ${n(dl)}) ÷ 0.1 = ${n(dc - dl)} ÷ 0.1 = ${n(avgL)} m/s. Over the last 0.01 seconds, d(${n(cM)}) = ${n(dl2)}, so the average rate is (${n(dc)} − ${n(dl2)}) ÷ 0.01 = ${n(avg001)} m/s. The amount below ${n(inst)} goes ${n(a / 10)}, then ${n(a / 100)}: ten times smaller each time the interval is, so the averages settle on ${n(inst)}. At t = ${n(c)} the drone moves away at ${n(inst)} metres per second, below the dish’s limit of ${n(L)}, so the dish can still follow it. Over the whole flight the average is (d(${n(c)}) − d(0)) ÷ ${n(c)} = ${n(dc)} ÷ ${n(c)} = ${n(whole)} m/s, well below the rate at the end: the drone is speeding up, so a long average says little about one instant.`,
   guidance: [
    { prompt: `What are d(${n(c)}) and d(${n(cL)}), and the average rate (d(${n(c)}) − d(${n(cL)})) ÷ 0.1?`, answer: [dc, dl, avgL], explanation: `d(${n(c)}) = ${n(a)} × ${n(c * c)} + ${n(b)} × ${n(c)} = ${n(dc)} and d(${n(cL)}) = ${n(a)} × ${n(u * u / 100)} + ${n(b)} × ${n(cL)} = ${n(dl)}. The drone covered ${n(dc - dl)} metres in 0.1 seconds, and ${n(dc - dl)} ÷ 0.1 = ${n(avgL)} m/s.` },
    { prompt: `Over the last 0.01 seconds, d(${n(cM)}) = ${n(dl2)}. What is the average rate (${n(dc)} − ${n(dl2)}) ÷ 0.01, and which whole number are the averages closing in on?`, answer: [avg001, inst], explanation: `${n(dc)} − ${n(dl2)} = ${n((dc - dl2))}, and dividing by 0.01 gives ${n(avg001)} m/s. The averages ${n(avgL)} and ${n(avg001)} sit ${n(a / 10)} and ${n(a / 100)} below ${n(inst)}, so the rate at t = ${n(c)} is ${n(inst)} m/s.` },
-   { prompt: `The dish can follow up to ${n(L)} m/s. How many metres per second below that is the drone at t = ${n(c)}?`, answer: [margin], explanation: `${n(L)} − ${n(inst)} = ${n(margin)}, so the drone is ${n(margin)} m/s inside the dish’s limit.` }
+   { prompt: `d(0) = 0. What is the average rate over the whole flight, (d(${n(c)}) − d(0)) ÷ ${n(c)}?`, answer: [whole], explanation: `${n(dc)} ÷ ${n(c)} = ${n(whole)} m/s, much less than the ${n(inst)} m/s at the end, because the drone keeps speeding up.` }
   ] }; }
 });
 
@@ -290,14 +290,14 @@ practice({ id: 'q04c', parent: 'q04', kind: 'applied', title: 'Timing the dish s
    no coefficient 1 is written out). The limit L is a whole number or ends in .5, and p is never 0. */
 practice({ id: 'q04d', parent: 'q04', kind: 'challenge', title: 'The shaded-side sensor',
  brief: 'A sensor on the cold side of the station is drifting towards a temperature below zero, and Mira wants the reading it heads towards.',
- labels: ['limit of x²', 'limit of the top', 'limit of S(x)'], tolerance: 0.01 },
+ labels: ['limit of S(x)'], tolerance: 0.01 },
  [['limit of x²'], ['limit of the top'], ['limit of S(x)']], {
  canonical: { a: 2, b: -5, p: 12, q: 1, c: -3 },
  draw: R => { let p; do { const c = -R.int(2, 6), a = R.int(2, 4), b = R.except(-7, 7, [0, 1, -1]), q = R.int(1, 6), top = R.int(3, 25) * (c * c + q) / 2;
   p = { a, b, q, c, p: top - a * c * c - b * c }; } while (!Number.isInteger(p.p) || p.p === 0); return p; },
  build: ({ a, b, p, q, c }) => { const c2 = c * c, ac2 = a * c2, bc = b * c, top = ac2 + bc + p, bot = c2 + q, L = top / bot, poly = `${n(a)}x² ${trm(b, 'x')} ${cst(p)}`; return {
-  prompt: `A sensor on the shaded side of the tracking station reads S(x) = (${poly}) ÷ (x² + ${n(q)}), where x is the temperature in degrees, and the temperature is falling towards ${n(c)}. Use the limit laws to find the reading S(x) heads towards: enter what x² approaches, then what the top approaches, then the limit of S(x).`,
-  answer: [c2, top, L],
+  prompt: `A sensor on the shaded side of the tracking station reads S(x) = (${poly}) ÷ (x² + ${n(q)}), where x is the temperature in degrees, and the temperature is falling towards ${n(c)}. Enter the reading S(x) heads towards: its limit as x approaches ${n(c)}.`,
+  answer: [L],
   hints: ['x approaches a negative number, so square it before you multiply by the number in front, and keep track of the sign of the x term: ' + (b < 0 ? 'a minus times a minus is a plus.' : 'a plus times a minus is a minus.'), 'The bottom does not approach 0, so the quotient law applies.'],
   solution: `By the power law x² approaches ${par(c)}² = ${n(c2)}. By the constant multiple law ${n(a)}x² approaches ${n(a)} × ${n(c2)} = ${n(ac2)}, and ${n(b)}x approaches ${n(b)} × ${par(c)} = ${n(bc)}. So by the sum law the top approaches ${n(ac2)} ${cst(bc)} ${cst(p)} = ${n(top)}. The bottom approaches ${n(c2)} + ${n(q)} = ${n(bot)}, which is not 0, so by the quotient law S(x) approaches ${n(top)} ÷ ${n(bot)} = ${n(L)}.`,
   guidance: [
@@ -330,20 +330,20 @@ practice({ id: 'q05b', parent: 'q05', kind: 'setting', title: 'The winch log wit
 /* q05c: the average speed A(t) = (t² + bt − K) ÷ (t − c) with K = d(c) = c² + bc; it is t + c + b away from t = c,
    so the speed at t = c is 2c + b. The rating V is 2 to 12 m/s above it. */
 practice({ id: 'q05c', parent: 'q05', kind: 'applied', title: 'Speed check on the monorail',
- brief: 'A cargo cart is nearing the monorail points, and the crew must check its speed at one instant against the points’ rating.',
- labels: ['k', 'speed at the instant (m/s)', 'margin below the rating (m/s)'], tolerance: 0.01 },
- [['k'], ['speed at the instant (m/s)'], ['margin (m/s)']], {
+ brief: 'A cargo cart is speeding up towards the monorail points, and the crew needs its exact speed at two instants, not just its average.',
+ labels: ['k', 'speed at the instant (m/s)', 'speed 2 s later (m/s)'], tolerance: 0.01 },
+ [['k'], ['speed at the instant (m/s)'], ['speed 2 s later (m/s)']], {
  canonical: { b: 6, c: 4, V: 20 },
  draw: R => { const b = R.int(2, 10), c = R.int(2, 6); return { b, c, V: 2 * c + b + R.int(2, 12) }; },
- build: ({ b, c, V }) => { const K = c * c + b * c, k = c + b, speed = 2 * c + b, margin = V - speed; return {
-  prompt: `A cargo cart runs on the monorail beside the tracking station, and its distance along the rail is d(t) = t² + ${n(b)}t metres, t seconds after it sets off. Its average speed between t = ${n(c)} and another time t is A(t) = (t² + ${n(b)}t − ${n(K)}) ÷ (t − ${n(c)}), which gives 0 ÷ 0 at t = ${n(c)} itself. The rail’s points are rated for carts up to ${n(V)} metres per second. Enter the number k with t² + ${n(b)}t − ${n(K)} = (t − ${n(c)})(t + k), then the cart’s speed at t = ${n(c)}, which is the limit of A(t) as t approaches ${n(c)}, then how many metres per second it is below the rating.`,
-  answer: [k, speed, margin],
+ build: ({ b, c, V }) => { const K = c * c + b * c, k = c + b, speed = 2 * c + b, c2 = c + 2, K2 = c2 * c2 + b * c2, k2 = c2 + b, later = 2 * c2 + b; return {
+  prompt: `A cargo cart runs on the monorail beside the tracking station, and its distance along the rail is d(t) = t² + ${n(b)}t metres, t seconds after it sets off. Its average speed between t = ${n(c)} and another time t is A(t) = (t² + ${n(b)}t − ${n(K)}) ÷ (t − ${n(c)}), which gives 0 ÷ 0 at t = ${n(c)} itself. Enter the number k with t² + ${n(b)}t − ${n(K)} = (t − ${n(c)})(t + k), then the cart’s speed at t = ${n(c)}, which is the limit of A(t) as t approaches ${n(c)}. Then find its speed at t = ${n(c2)} the same way, from its average speed between t = ${n(c2)} and another time t.`,
+  answer: [k, speed, later],
   hints: [`t − ${n(c)} is a factor, so look for two numbers that multiply to −${n(K)} and add to ${n(b)}. One of them is −${n(c)}.`, `Cancel t − ${n(c)}, then put t = ${n(c)} into what is left: that limit is the speed at the instant t = ${n(c)}.`],
-  solution: `The numbers −${n(c)} and ${n(k)} multiply to −${n(K)} and add to ${n(b)}, so t² + ${n(b)}t − ${n(K)} = (t − ${n(c)})(t + ${n(k)}), and k = ${n(k)}. For every t other than ${n(c)}, A(t) = t + ${n(k)}. As t approaches ${n(c)}, t + ${n(k)} approaches ${n(c)} + ${n(k)} = ${n(speed)}, so the cart’s speed at t = ${n(c)} is ${n(speed)} metres per second. That is ${n(V)} − ${n(speed)} = ${n(margin)} m/s below the rating, so the points are safe.`,
+  solution: `The numbers −${n(c)} and ${n(k)} multiply to −${n(K)} and add to ${n(b)}, so t² + ${n(b)}t − ${n(K)} = (t − ${n(c)})(t + ${n(k)}), and k = ${n(k)}. For every t other than ${n(c)}, A(t) = t + ${n(k)}. As t approaches ${n(c)}, t + ${n(k)} approaches ${n(c)} + ${n(k)} = ${n(speed)}, so the cart’s speed at t = ${n(c)} is ${n(speed)} metres per second. From t = ${n(c2)} the average speed is (t² + ${n(b)}t − ${n(K2)}) ÷ (t − ${n(c2)}) = (t − ${n(c2)})(t + ${n(k2)}) ÷ (t − ${n(c2)}) = t + ${n(k2)} for t other than ${n(c2)}, which approaches ${n(c2)} + ${n(k2)} = ${n(later)}: the cart is ${n(later - speed)} m/s faster two seconds on.`,
   guidance: [
    { prompt: `Factor the top: t² + ${n(b)}t − ${n(K)} = (t − ${n(c)})(t + k). What is k?`, answer: [k], explanation: `k has to multiply with −${n(c)} to give −${n(K)} and add to −${n(c)} to give ${n(b)}: k = ${n(k)}. Check: (t − ${n(c)})(t + ${n(k)}) = t² + ${n(b)}t − ${n(K)}.` },
    { prompt: `After cancelling t − ${n(c)}, A(t) = t + ${n(k)} near t = ${n(c)}. What does it approach as t approaches ${n(c)}?`, answer: [speed], explanation: `${n(c)} + ${n(k)} = ${n(speed)}. The limit of the average speed is the speed at the instant t = ${n(c)}: ${n(speed)} m/s.` },
-   { prompt: `The points are rated for ${n(V)} m/s. How many metres per second below that is the cart?`, answer: [margin], explanation: `${n(V)} − ${n(speed)} = ${n(margin)}, so the cart passes the points ${n(margin)} m/s under their rating.` }
+   { prompt: `Now take t = ${n(c2)}: the top t² + ${n(b)}t − ${n(K2)} factors as (t − ${n(c2)})(t + ${n(k2)}). What does the average speed approach as t approaches ${n(c2)}?`, answer: [later], explanation: `After cancelling t − ${n(c2)}, the average speed is t + ${n(k2)}, which approaches ${n(c2)} + ${n(k2)} = ${n(later)} m/s.` }
   ] }; }
 });
 
@@ -352,13 +352,13 @@ practice({ id: 'q05c', parent: 'q05', kind: 'applied', title: 'Speed check on th
    the bottom) and e ≠ −r (no double root). */
 practice({ id: 'q05d', parent: 'q05', kind: 'challenge', title: 'A hole in the top and the bottom',
  brief: 'A ratio of two dish readings gives 0 ÷ 0 at the setting the crew uses, and both its top and its bottom have to be factored to rescue it.',
- labels: ['e', 'limit'], tolerance: 0.005 },
+ labels: ['limit'], tolerance: 0.005 },
  [['e'], ['s'], ['limit']], {
  canonical: { r: 5, e: 3 },
  draw: R => { let p; do { p = { r: R.pick([4, 5, 10]), e: R.except(-4, 9, [0]) }; } while (p.e === p.r || p.e === -p.r || !Number.isInteger(100 * (p.r + p.e) / (2 * p.r))); return p; },
  build: ({ r, e }) => { const B = e - r, C = -r * e, R2 = r * r, L = (r + e) / (2 * r), top = `x² ${trm(B, 'x')} ${cst(C)}`, fac = `x ${cst(e)}`; return {
-  prompt: `The tracking station compares two dish readings with the ratio N(x) = (${top}) ÷ (x² − ${n(R2)}). At x = ${n(r)} both the top and the bottom are 0. Factor the top and the bottom, cancel the factor they share, and find the limit of N(x) as x approaches ${n(r)}. Enter the number e with ${top} = (x − ${n(r)})(x + e), then the limit.`,
-  answer: [e, L],
+  prompt: `The tracking station compares two dish readings with the ratio N(x) = (${top}) ÷ (x² − ${n(R2)}). At x = ${n(r)} both the top and the bottom are 0. Enter the limit of N(x) as x approaches ${n(r)}.`,
+  answer: [L],
   hints: ['The bottom is a difference of two squares, so it splits into two factors that differ only in a sign.', `After cancelling x − ${n(r)}, what is left on the top and what is left on the bottom are both ordinary numbers at x = ${n(r)}: divide them.`],
   solution: `At x = ${n(r)} the top is ${n(R2)} ${cst(B * r)} ${cst(C)} = 0 and the bottom is ${n(R2)} − ${n(R2)} = 0. The numbers −${n(r)} and ${n(e)} multiply to ${n(C)} and add to ${n(B)}, so ${top} = (x − ${n(r)})(${fac}), and e = ${n(e)}. The bottom is a difference of two squares: x² − ${n(R2)} = (x − ${n(r)})(x + ${n(r)}). For every x other than ${n(r)}, N(x) = (${fac}) ÷ (x + ${n(r)}). As x approaches ${n(r)} this approaches (${n(r)} ${cst(e)}) ÷ (${n(r)} + ${n(r)}) = ${n(r + e)} ÷ ${n(2 * r)} = ${n(L)}.`,
   guidance: [

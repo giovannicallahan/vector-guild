@@ -76,8 +76,8 @@ practice({
  id: 'q16c', parent: 'q16', kind: 'applied',
  title: 'Stopping short of the barrier',
  brief: 'A rover is braking towards the crash barrier at the end of the straight, and the track marshal needs to know whether it stops in time.',
- labels: ['stopping time (s)', 'braking distance (m)', 'gap to barrier (m)'], tolerance: 0.01
-}, [['stopping time (s)'], ['braking distance (m)'], ['gap to barrier (m)']], {
+ labels: ['stopping time (s)', 'braking distance (m)', 'speed as the brakes go on (m/s)'], tolerance: 0.01
+}, [['stopping time (s)'], ['braking distance (m)'], ['speed as the brakes go on (m/s)']], {
  canonical: { k: 2, T: 6, gap: 18 },
  /* s(t) = 2kT·t − kt²: the velocity 2kT − 2kt is zero at t = T, the braking distance is kT². Top speed at most
     30 m/s, a braking of 2 to 6 m/s², a stop after 3 to 8 seconds and a gap of at least 3 metres. */
@@ -85,14 +85,14 @@ practice({
  build: ({ k, T, gap }) => {
   const v0 = 2 * k * T, D = k * T * T, L = D + gap, s = poly([[v0, 't'], [-k, 't²']]);
   return {
-   prompt: `A rover is running down the test straight when it brakes hard. From the moment the brakes go on, its position is s(t) = ${s} metres past the braking point, t seconds later, until it stops. A crash barrier stands ${n(L)} metres past the braking point. Enter the time in seconds at which the rover stops, the distance in metres it covers by then, then how many metres short of the barrier it comes to rest.`,
-   answer: [T, D, gap],
-   hints: ['The rover stops when its velocity v(t) = s′(t) is zero. Differentiate, set the velocity equal to 0 and solve for t.', 'Put the stopping time into s(t) to get the braking distance, then compare it with the distance to the barrier.'],
-   solution: `The velocity is v(t) = s′(t) = ${poly([[v0, ''], [-2 * k, 't']])}, which is zero when ${n(2 * k)}t = ${n(v0)}, that is at t = ${n(v0)} ÷ ${n(2 * k)} = ${n(T)} seconds. By then the rover has covered s(${n(T)}) = ${n(v0)} × ${n(T)} − ${k === 1 ? '' : n(k) + ' × '}${n(T * T)} = ${n(v0 * T)} − ${n(D)} = ${n(D)} metres. The barrier is ${n(L)} metres away, so the rover stops ${n(L)} − ${n(D)} = ${n(gap)} metres short of it.`,
+   prompt: `A rover is running down the test straight when it brakes hard. From the moment the brakes go on, its position is s(t) = ${s} metres past the braking point, t seconds later, until it stops. A crash barrier stands ${n(L)} metres past the braking point. Enter the time in seconds at which the rover stops, the distance in metres it covers by then, then how fast it was going, in metres per second, at the moment the brakes went on.`,
+   answer: [T, D, v0],
+   hints: ['The rover stops when its velocity v(t) = s′(t) is zero. Differentiate, set the velocity equal to 0 and solve for t.', 'Put the stopping time into s(t) to get the braking distance. The same velocity v(t), read at t = 0, gives the speed as the brakes went on.'],
+   solution: `The velocity is v(t) = s′(t) = ${poly([[v0, ''], [-2 * k, 't']])}, which is zero when ${n(2 * k)}t = ${n(v0)}, that is at t = ${n(v0)} ÷ ${n(2 * k)} = ${n(T)} seconds. By then the rover has covered s(${n(T)}) = ${n(v0)} × ${n(T)} − ${k === 1 ? '' : n(k) + ' × '}${n(T * T)} = ${n(v0 * T)} − ${n(D)} = ${n(D)} metres. That is short of the barrier at ${n(L)} metres. As the brakes went on, at t = 0, the velocity was v(0) = ${n(v0)} metres per second.`,
    guidance: [
     { prompt: `Differentiate s(t) = ${s} to get the velocity. At what time is the velocity zero?`, answer: [T], explanation: `v(t) = ${poly([[v0, ''], [-2 * k, 't']])}. It is zero when ${n(2 * k)}t = ${n(v0)}, so t = ${n(T)} seconds.` },
     { prompt: `How far past the braking point is the rover at t = ${n(T)}? Work out s(${n(T)}).`, answer: [D], explanation: `s(${n(T)}) = ${n(v0 * T)} − ${n(D)} = ${n(D)} metres.` },
-    { prompt: `The barrier is ${n(L)} metres past the braking point. How many metres short of it does the rover stop?`, answer: [gap], explanation: `${n(L)} − ${n(D)} = ${n(gap)} metres, so the rover stops safely before the barrier.` }
+    { prompt: `The velocity is v(t) = ${poly([[v0, ''], [-2 * k, 't']])}. How fast was the rover going at t = 0, when the brakes went on?`, answer: [v0], explanation: `v(0) = ${n(v0)} metres per second: the brakes took it from ${n(v0)} m/s to rest in ${n(T)} seconds.` }
    ] };
  }
 });
@@ -262,7 +262,7 @@ practice({
  id: 'q18d', parent: 'q18', kind: 'challenge', uses: 'q13',
  title: 'Straight edge on the bracket',
  brief: 'A steel rule has to lie along the tangent to a cast bracket’s curved edge, and the edge’s formula is a product of two factors.',
- labels: ['y at the point (cm)', 'slope', 'y-intercept (cm)'], tolerance: 0.01
+ labels: ['slope', 'y-intercept (cm)'], tolerance: 0.01
 }, [['u', 'v'], ['slope'], ['y-intercept (cm)']], {
  canonical: { q: -3, r: 2, s: 1, x0: 3 },
  /* y = (x² + q)(rx + s) at x0 = 1 to 3; neither factor is 0 there and the slope is not 0. */
@@ -270,8 +270,8 @@ practice({
  build: ({ q, r, s, x0 }) => {
   const U = poly([[1, 'x²'], [q, '']]), V = poly([[r, 'x'], [s, '']]), u = x0 * x0 + q, v = r * x0 + s, y = u * v, du = 2 * x0, m = du * v + u * r, k = y - m * x0;
   return {
-   prompt: `A cast bracket in the machine shop has an edge that follows y = (${U})(${V}), with x and y in centimetres. A straight steel rule must lie along the tangent line to the edge at x = ${n(x0)}. Enter y at x = ${n(x0)}, then the slope of the tangent line, found with the product rule, then its y-intercept, so that the rule lies along y = (slope)x + (intercept).`,
-   answer: [y, m, k],
+   prompt: `A cast bracket in the machine shop has an edge that follows y = (${U})(${V}), with x and y in centimetres. A straight steel rule must lie along the tangent line to the edge at x = ${n(x0)}. Enter the slope of the tangent line, then its y-intercept, so that the rule lies along y = (slope)x + (intercept).`,
+   answer: [m, k],
    hints: ['Call the factors u and v. The tangent line passes through the point of the edge at that x, and its slope is u′v + uv′ there.', 'Once you have the slope, choose the intercept so that the line passes through the point: intercept = y − slope × x.'],
    solution: `At x = ${n(x0)}: u = ${addOn(n(x0 * x0), q)} = ${n(u)} and v = ${addOn(`${n(r)} × ${n(x0)}`, s)} = ${n(v)}, so y = ${n(u)} × ${n(v)} = ${n(y)}. The derivatives: u′ = 2x, which is ${n(du)} at x = ${n(x0)}, and v′ = ${n(r)}. By the product rule the slope is u′v + uv′ = ${n(du)} × ${par(v)} + ${par(u)} × ${n(r)} = ${n(m)}. The tangent line y = ${poly([[m, 'x']])} + k passes through (${n(x0)}, ${n(y)}), so k = ${n(y)} − ${par(m)} × ${n(x0)} = ${n(k)}, and the rule lies along y = ${poly([[m, 'x'], [k, '']])}.`,
    guidance: [
@@ -347,7 +347,7 @@ practice({
  build: ({ a, b, d, c, x0 }) => {
   const Uf = poly([[a, 'x'], [b, '']]), u = a * x0 + b, w = x0 + d, F = u * w, Fp = a * w + u, g = x0 + c, E = G.tidy(F / g), N = Fp * g - F, dE = G.tidy(N / (g * g));
   return {
-   prompt: `The machine shop scores a punch press by the ratio R(x) = (${Uf})(x + ${n(d)}) ÷ (x + ${n(c)}), where x is the press setting. The top of the ratio is itself a product. Enter the score R(${n(x0)}), then its rate of change R′(${n(x0)}). Both are exact decimals.`,
+   prompt: `The machine shop scores a punch press by the ratio R(x) = (${Uf})(x + ${n(d)}) ÷ (x + ${n(c)}), where x is the press setting. Enter the score R(${n(x0)}), then its rate of change R′(${n(x0)}). Both are exact decimals.`,
    answer: [E, dE],
    hints: ['The top f = (' + Uf + `)(x + ${n(d)}) is a product: find f′ with the product rule first.`, `Then use the quotient rule: R′ = (f′g − fg′) ÷ g², with g = x + ${n(c)} and g′ = 1.`],
    solution: `The top is f = (${Uf})(x + ${n(d)}). At x = ${n(x0)} its factors are ${n(u)} and ${n(w)}, so f = ${n(u)} × ${n(w)} = ${n(F)}. By the product rule f′ = ${n(a)} × (x + ${n(d)}) + (${Uf}) × 1, which at x = ${n(x0)} is ${n(a)} × ${n(w)} + ${n(u)} = ${n(Fp)}. The bottom g = x + ${n(c)} is ${n(g)} at x = ${n(x0)}, with g′ = 1. So R(${n(x0)}) = ${n(F)} ÷ ${n(g)} = ${n(E)}, and by the quotient rule R′(${n(x0)}) = (${n(Fp)} × ${n(g)} − ${n(F)} × 1) ÷ ${n(g)}² = ${n(N)} ÷ ${n(g * g)} = ${n(dE)}.`,

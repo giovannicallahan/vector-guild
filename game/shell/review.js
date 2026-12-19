@@ -1,5 +1,7 @@
 /* Home can read every realm's save, but only the realm page normalises a slice.
-   Keep the schedule and notebook rules in step with app.js. Never write progress. */
+   Keep the schedule and notebook rules in step with app.js. Never write progress.
+   Since 4.4 the list sits inside the home page's Practice card as one line ("2 topics to revisit") that opens it;
+   mount() returns { refresh, count, destroy }. */
 (function (root) {
   'use strict';
   const DAY = 86400000, REVIEW_DAYS = [1, 3, 7, 16, 35, 90], PAGE = 4;
@@ -69,7 +71,7 @@
       while (shown < Math.min(limit, items.length)) {
         const item = items[shown++], row = element('li'), link = element('a', 'vgrh-link');
         link.href = item.href;
-        link.append(element('span', 'vgrh-name', item.name + ' · ' + item.id.toUpperCase()),
+        link.append(element('span', 'vgrh-name', item.name),
           element('strong', 'vgrh-topic', item.topic),
           element('span', item.due ? 'vgrh-due' : 'vgrh-open', item.due ? 'Due now' : 'Open note'),
           element('span', 'vgrh-action', item.solved ? 'Review' : 'Try again'));
@@ -105,6 +107,7 @@
     refresh();
     return {
       refresh,
+      count: () => items.length,
       destroy() {
         destroyed = true;
         more.removeEventListener('click', next);

@@ -35,7 +35,7 @@ Object.assign(window.ORACLE, {
     return [r3(net), r3(p.S + net)];
   },
   /* q06d: u = x² turns the upper limit into L²; the angle is ∫ x ÷ (a² + x⁴) from 0 to L by Simpson. */
-  q06d: p => [p.L * p.L, r3(simpson(x => x / (p.a * p.a + x * x * x * x), 0, p.L))],
+  q06d: p => [r3(simpson(x => x / (p.a * p.a + x * x * x * x), 0, p.L))],
   /* q07b: top = bottom − a(x − r)(x − s) with bottom m x + k, expanded; meeting points from the difference. */
   q07b: p => {
     const lo = [0, p.m, p.k], hi = [-p.a, p.m + p.a * (p.r + p.s), p.k - p.a * p.r * p.s];
@@ -93,7 +93,7 @@ Object.assign(window.ORACLE, {
   /* q10d: the line through the meeting points r and s is (r + s) x − r s; washers outer line, inner x²; k = integral ÷ π. */
   q10d: p => {
     const [x1, x2] = roots(1, -(p.r + p.s), p.r * p.s);
-    return [x1, x2, simpson(x => Math.pow((p.r + p.s) * x - p.r * p.s, 2) - Math.pow(x, 4), x1, x2)];
+    return [simpson(x => Math.pow((p.r + p.s) * x - p.r * p.s, 2) - Math.pow(x, 4), x1, x2)];
   }
 });
 })();

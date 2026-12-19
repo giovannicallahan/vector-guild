@@ -107,14 +107,14 @@ mk({
 mk({
  id: 'q21d', parent: 'q21', kind: 'challenge', uses: 'q03', title: 'Average draw on the heat shield',
  brief: 'A backup heater in the computing core draws power at a split-fraction rate, and the engineers want its average draw over a working spell.',
- labels: ['A', 'B', 'average value (3 d.p.)'], tolerance: 0.0005,
+ labels: ['average value (3 d.p.)'], tolerance: 0.0005,
  gl: [['A'], ['B'], ['integral (3 d.p.)'], ['average value (3 d.p.)']]
 }, {
  canonical: { A: 5, B: -3, a: 2, b: 5, p: 1, q: 5 },
  draw: R => { const P = pfDraw(R, 1, 2, 8); P.q = P.p + R.int(3, 6); return P; },
  build: P => { const c = pfCalc(P), { A, B, a, b, p, q } = P, V = 'x', s = pfSolve(V, P, c), avg = c.I / (q - p); return {
-  prompt: `A backup heater in the computing core draws power f(x) = (${lin(c.c1, c.c0, V)}) ÷ ((x + ${n(a)})(x + ${n(b)})) kilowatts, with x in hours since switch-on. Split f(x) into partial fractions, A ÷ (x + ${n(a)}) + B ÷ (x + ${n(b)}). Enter A, then B. Then enter the average value of f from x = ${n(p)} to x = ${n(q)}, in kilowatts, to 3 decimal places: the integral divided by the width of the interval, using the unrounded integral.`,
-  answer: [A, B, r3(avg)],
+  prompt: `A backup heater in the computing core draws power f(x) = (${lin(c.c1, c.c0, V)}) ÷ ((x + ${n(a)})(x + ${n(b)})) kilowatts, with x in hours since switch-on. Enter the average value of f from x = ${n(p)} to x = ${n(q)}, in kilowatts, to 3 decimal places (round only at the end).`,
+  answer: [r3(avg)],
   hints: [...pfHints(V, P), `The average value of f on an interval is the integral of f over it, divided by the interval’s width.`],
   solution: `Multiply both sides by (x + ${n(a)})(x + ${n(b)}): ${lin(c.c1, c.c0, V)} = A(x + ${n(b)}) + B(x + ${n(a)}). ${s.sa} ${s.sb} ${pfInt(V, P, c)}, so the integral is ${n(r3(c.I))} (3 d.p.). The interval is ${n(q)} − ${n(p)} = ${n(q - p)} hours wide, so the average value is ${n(c.I)} ÷ ${n(q - p)} ≈ ${n(avg)}, which is ${n(r3(avg))} to 3 decimal places.`,
   guidance: [...pfGuideAB(V, P, c),
@@ -243,15 +243,15 @@ mk({
 mk({
  id: 'q23d', parent: 'q23', kind: 'challenge', uses: 'q21', title: 'The unfactored fraction',
  brief: 'The solver has met a fraction whose bottom is not yet in factors, and it must decide how to integrate it.',
- labels: ['technique number', 'A', 'B', 'integral (3 d.p.)'], tolerance: 0.0005,
+ labels: ['technique number', 'integral (3 d.p.)'], tolerance: 0.0005,
  gl: [['technique number'], ['A', 'B'], ['integral (3 d.p.)']]
 }, {
  canonical: { A: 3, B: 2, a: 1, b: 4, p: 0, q: 3 },
  /* A = B is left out: the top would then be A times the derivative of the bottom, and substitution would fit as well. */
  draw: R => { let P; do { P = pfDraw(R, 0, 1, 6); } while (P.A < 0 || P.B < 0 || P.A === P.B || pfCalc(P).c1 === 0); return P; },
  build: P => { const c = pfCalc(P), { A, B, a, b, p, q } = P, V = 'x', s = pfSolve(V, P, c), bot = `x² + ${n(a + b)}x + ${n(a * b)}`; return {
-  prompt: `A new integral has the Computing Core stuck: ∫ from ${n(p)} to ${n(q)} of (${lin(c.c1, c.c0, V)}) ÷ (${bot}) dx. ${TECH} Enter the number of the technique that fits, then A and B, where the fraction splits as A ÷ (x + ${n(a)}) + B ÷ (x + ${n(b)}), then the value of the integral to 3 decimal places.`,
-  answer: [3, A, B, r3(c.I)],
+  prompt: `A new integral has the Computing Core stuck: ∫ from ${n(p)} to ${n(q)} of (${lin(c.c1, c.c0, V)}) ÷ (${bot}) dx. ${TECH} Enter the number of the technique that fits, then the value of the integral to 3 decimal places.`,
+  answer: [3, r3(c.I)],
   hints: [`The bottom, ${bot}, is not in factors yet. Look for two numbers that multiply to ${n(a * b)} and add to ${n(a + b)}: they give two different linear factors.`, `Once the bottom is (x + ${n(a)})(x + ${n(b)}), multiply both sides by it, put x = −${n(a)} and then x = −${n(b)} to find A and B, and integrate each piece as a logarithm.`],
   solution: `The bottom factors: ${bot} = (x + ${n(a)})(x + ${n(b)}), and the top has a lower power of x, so partial fractions fit: technique 3. Multiply both sides by (x + ${n(a)})(x + ${n(b)}): ${lin(c.c1, c.c0, V)} = A(x + ${n(b)}) + B(x + ${n(a)}). ${s.sa} ${s.sb} ${pfInt(V, P, c)}, which is ${n(r3(c.I))} to 3 decimal places.`,
   guidance: [

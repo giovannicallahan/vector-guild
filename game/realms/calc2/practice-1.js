@@ -303,7 +303,7 @@ mk({
 mk({
  id: 'q04d', parent: 'q04', kind: 'challenge', uses: 'q03', title: 'The average outlet flow',
  brief: 'The reservoir outlet pump follows a high-powered bracket formula, and the log needs the water it moves and the steady flow that would match it.',
- labels: ['lower limit in u', 'upper limit in u', 'integral (L)', 'average value (L/min)'], tolerance: 0.01,
+ labels: ['integral (L)', 'average value (L/min)'], tolerance: 0.01,
  gl: [['lower limit in u', 'upper limit in u'], ['integral (L)'], ['average value (L/min)']]
 }, {
  /* r(t) = 2(m + 1)s · t(t² + c)ᵐ with u = t² + c: the integral is s·u^(m+1) between the new limits. The spell lasts 1 or 2 minutes, so the average has at most one decimal. */
@@ -312,8 +312,8 @@ mk({
  build: ({ c, m, s, a, len }) => { const b = a + len, P = m + 1, K = 2 * P * s, g = P * s, ua = a * a + c, ub = b * b + c, Pa = pw(ua, P), Pb = pw(ub, P), val = s * (Pb - Pa), avg = val / len,
   inner = `t² + ${n(c)}`, r = `${n(K)}t(${inner})${SUP[m]}`, uu = `${n(g)}u${SUP[m]}`, anti = `${co(s)}u${SUP[P]}`,
   work = s === 1 ? `${n(ub)}${SUP[P]} − ${n(ua)}${SUP[P]} = ${n(Pb)} − ${n(Pa)} = ${n(val)}` : `${n(s)}(${n(ub)}${SUP[P]} − ${n(ua)}${SUP[P]}) = ${n(s)} × (${n(Pb)} − ${n(Pa)}) = ${n(val)}`; return {
-  prompt: `The reservoir outlet pump moves water at r(t) = ${r} litres per minute, t minutes after it starts. Use the substitution u = ${inner} on ∫ from ${n(a)} to ${n(b)} of r(t) dt. Enter the new lower limit and the new upper limit in u, then the water moved in litres (type it without commas), then the average value of r(t) from t = ${n(a)} to t = ${n(b)}, in litres per minute.`,
-  answer: [ua, ub, val, avg],
+  prompt: `The reservoir outlet pump moves water at r(t) = ${r} litres per minute, t minutes after it starts. Enter the water it moves from t = ${n(a)} to t = ${n(b)}, in litres (type it without commas), then the average value of r(t) from t = ${n(a)} to t = ${n(b)}, in litres per minute.`,
+  answer: [val, avg],
   hints: [`With u = ${inner}, du = 2t dt, so the factor ${n(K)}t dt in the integral is ${n(g)} du. Change the limits too: put each end value of t into u.`, 'The average value of r(t) on the interval is its definite integral over the interval divided by the length of the interval.'],
   solution: `Let u = ${inner}. Then du = 2t dt, so ${n(K)}t dt = ${n(g)} du. At t = ${n(a)}, u = ${n(a * a)} + ${n(c)} = ${n(ua)}; at t = ${n(b)}, u = ${n(b * b)} + ${n(c)} = ${n(ub)}. The integral becomes ∫ from ${n(ua)} to ${n(ub)} of ${uu} du. An antiderivative of ${uu} is ${anti}, so the value is ${work} litres. The interval lasts ${n(b)} − ${n(a)} = ${n(len)} ${len === 1 ? 'minute' : 'minutes'}, so the average value is ${n(val)} ÷ ${n(len)} = ${n(avg)} litres per minute.`,
   guidance: [
@@ -375,15 +375,15 @@ mk({
 mk({
  id: 'q05d', parent: 'q05', kind: 'challenge', uses: 'q04', title: 'Two relief valves',
  brief: 'Two relief valves ease the pressure in the reservoir main, one with a bracket in its denominator and one with a fading exponent, and the log needs the litres through each.',
- labels: ['lower limit in u', 'upper limit in u', 'valve A (L)', 'valve B (L)'], tolerance: 0.0005,
+ labels: ['valve A (L)', 'valve B (L)'], tolerance: 0.0005,
  gl: [['lower limit in u', 'upper limit in u'], ['valve A (L)'], ['valve B (L)']]
 }, {
  /* Valve A: 2wt ÷ (t² + c), u = t² + c, du = 2t dt, so the integral is w ln(ub ÷ ua). Valve B: 2wt·e^(−t²), u = −t², du = −2t dt, so it is w(1 − e^(−T²)). */
  canonical: { w: 3, c: 2, a: 1, b: 3, T: 2 },
  draw: R => { const p = { w: R.int(2, 9), c: R.int(1, 5), a: R.int(0, 2), T: R.pick([1, 2]) }; p.b = p.a + R.int(1, 3); return p; },
  build: ({ w, c, a, b, T }) => { const K = 2 * w, ua = a * a + c, ub = b * b + c, A = r3(w * Math.log(ub / ua)), B = r3(w * (1 - Math.exp(-T * T))), inner = `t² + ${n(c)}`; return {
-  prompt: `Two relief valves ease the pressure in the reservoir main, t seconds after they open. Valve A passes ${n(K)}t ÷ (${inner}) litres per second and valve B passes ${n(K)}te^(−t²) litres per second. For valve A use the substitution u = ${inner}. Enter the new lower limit and the new upper limit in u for the litres through valve A from t = ${n(a)} to t = ${n(b)}, then those litres to 3 decimal places, then the litres through valve B from t = 0 to t = ${n(T)} to 3 decimal places.`,
-  answer: [ua, ub, A, B],
+  prompt: `Two relief valves ease the pressure in the reservoir main, t seconds after they open. Valve A passes ${n(K)}t ÷ (${inner}) litres per second and valve B passes ${n(K)}te^(−t²) litres per second. Enter the litres through valve A from t = ${n(a)} to t = ${n(b)} to 3 decimal places, then the litres through valve B from t = 0 to t = ${n(T)} to 3 decimal places.`,
+  answer: [A, B],
   hints: [`For valve A, du = 2t dt, so ${n(K)}t dt = ${n(w)} × 2t dt = ${n(w)} du and the integral becomes ${n(w)} times the integral of 1 ÷ u, whose antiderivative is ln|u|. Put each end value of t into u for the limits.`, `For valve B, try u = −t²: then du = −2t dt, so ${n(K)}t dt = −${n(w)} du, and an antiderivative of eᵘ is eᵘ. The limits are the values of −t² at t = 0 and t = ${n(T)}. Keep every digit on the calculator and round only at the end.`],
   solution: `Valve A: let u = ${inner}, so du = 2t dt and ${n(K)}t dt = ${n(w)} du. At t = ${n(a)}, u = ${n(a * a)} + ${n(c)} = ${n(ua)}; at t = ${n(b)}, u = ${n(b * b)} + ${n(c)} = ${n(ub)}. The integral is ${n(w)} ∫ from ${n(ua)} to ${n(ub)} of 1 ÷ u du = ${n(w)} ln ${n(ub)} − ${n(w)} ln ${n(ua)} = ${n(w)} ln(${n(ub)} ÷ ${n(ua)}) ≈ ${f3(A)} litres. Valve B: let u = −t², so du = −2t dt and ${n(K)}t dt = −${n(w)} du. At t = 0, u = 0; at t = ${n(T)}, u = −${n(T * T)}. The integral is −${n(w)} ∫ from 0 to −${n(T * T)} of eᵘ du = −${n(w)}(e^(−${n(T * T)}) − e⁰) = ${n(w)}(1 − e^(−${n(T * T)})) ≈ ${f3(B)} litres.`,
   guidance: [

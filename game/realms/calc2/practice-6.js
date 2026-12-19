@@ -388,7 +388,7 @@ const HEAD = [0, 1, 1.5, 11 / 6], TAIL = [0, 1 / 11, 1 / 11 + 1 / 12, 1 / 11 + 1
 mk({
  id: 'q30d', parent: 'q30', kind: 'challenge', uses: 'q21', title: 'Splitting the relay pulses',
  brief: 'The relay pulses will only telescope once they are split into two simpler fractions, and Mira leaves the splitting to you.',
- labels: ['A', 'B', 'partial sum S₁₀ (3 d.p.)', 'sum of the series'], tolerance: 0.0005,
+ labels: ['partial sum S₁₀ (3 d.p.)', 'sum of the series'], tolerance: 0.0005,
  gl: [['A', 'B'], ['partial sum S₁₀ (3 d.p.)'], ['sum of the series']]
 }, {
  canonical: { k: 3, h: 6 },
@@ -396,8 +396,8 @@ mk({
    P.ok = sf(P.h * (head - tail), 3) && !(P.k === 2 && P.h === 6) && !(P.k === 1 && P.h === 6); } while (!P.ok); delete P.ok; return P; },
  build: ({ k, h }) => { const c = k * h, head = HEAD[k], headT = ['', '1', '1 + 1/2', '1 + 1/2 + 1/3'][k], tailT = ['', '1/11', '1/11 + 1/12', '1/11 + 1/12 + 1/13'][k],
   tail = TAIL[k], S10 = h * (head - tail), sum = h * head, fa = `${n(c)} ÷ (n(n + ${n(k)}))`; return {
-  prompt: `Pulse n of a relay chain carries aₙ = ${fa} joules, for n = 1, 2, 3, … First split it into two fractions: find the numbers A and B with ${fa} = A ÷ n + B ÷ (n + ${n(k)}). Then enter A, then B, then the partial sum S₁₀ = a₁ + a₂ + … + a₁₀ to 3 decimal places, then the sum of the whole series.`,
-  answer: [h, -h, r3(S10), sum],
+  prompt: `Pulse n of a relay chain carries aₙ = ${fa} joules, for n = 1, 2, 3, … Enter the partial sum S₁₀ = a₁ + a₂ + … + a₁₀ to 3 decimal places, then the sum of the whole series.`,
+  answer: [r3(S10), sum],
   hints: [`Multiply both sides by n(n + ${n(k)}): ${n(c)} = A(n + ${n(k)}) + Bn. Putting n = 0 gives A, and putting n = −${n(k)} gives B.`,
    `In S₁₀ the back piece of each term cancels the front piece of a later one, so ${k === 1 ? 'one front piece and one back piece survive' : `${n(k)} front pieces and ${n(k)} back pieces survive`}. If the terms did not approach 0, the series would diverge.`],
   solution: `${n(c)} = A(n + ${n(k)}) + Bn. With n = 0 this gives ${n(c)} = ${n(k)}A, so A = ${n(h)}. With n = −${n(k)} it gives ${n(c)} = −${n(k)}B, so B = −${n(h)}. Then ${fa} = ${n(h)} × (1 ÷ n − 1 ÷ (n + ${n(k)})), and in S₁₀ each −1 ÷ (n + ${n(k)}) cancels the 1 ÷ n of a later term, leaving ${n(h)} × (${headT} − ${k === 1 ? tailT : `(${tailT})`}) ${say3(S10)}. The terms approach 0 and the leftover pieces shrink to 0 as the number of terms grows, so the series converges to ${n(h)} × (${headT}) = ${n(sum)}.`,

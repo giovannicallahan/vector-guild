@@ -123,7 +123,7 @@ Object.assign(window.ORACLE, {
     const det = a11 * a22 - a12 * a21;
     const A = (b1 * a22 - a12 * b2) / det, B = (a11 * b2 - a21 * b1) / det;
     const tail = N => p.k * p.h * Math.log((N + 0.5 + p.k) / (N + 0.5)) / p.k;
-    return [rd(A, 6), rd(B, 6), rd(partial(term, 10), 3), wholeSeries(term, tail)];
+    return [rd(partial(term, 10), 3), wholeSeries(term, tail)];
   },
 });
 })();

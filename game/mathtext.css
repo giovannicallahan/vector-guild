@@ -1,0 +1,36 @@
+/* Maths display (mathtext.js, window.VGMath): typeset maths in prompts, lessons, hints, solutions and choices.
+   .vgm      one maths run     .vgm-say  its spoken form (screen readers only)     .vgm-see  what is drawn (aria-hidden)
+   var       a variable (italic, in the text's own font)     .vgm-s  a symbol, in the maths font stack
+   .vgm-f    a function name (sin, ln, lim), upright         .vgm-r  the part under a root sign (bar above it)
+   .vgm-n    a norm bar ‖     .vgm-b  an absolute-value bar |     .vgm-big  ∫ ∑ and friends     .vgm-bar/.vgm-hat  x̄, ŷ
+   .vgm-frac a built-up fraction (.vgm-num over .vgm-den)    .vgm-ss  a power stacked over an index (x₁², ∫₀¹) */
+.vgm{font-variant-numeric:lining-nums;font-style:normal;white-space:nowrap}
+.vgm-wrap{white-space:normal}
+.vgm-say{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;-webkit-user-select:none;user-select:none}
+.vgm var{font-style:italic;font-weight:inherit;padding-right:.06em;letter-spacing:.01em}
+.vgm .vgm-g{font-style:normal}
+.vgm var.vgm-g{font-style:italic}
+.vgm-s{font-family:'VG Math','STIX Two Math','Cambria Math','Noto Sans Math','Noto Sans Symbols 2','Noto Sans Symbols','Segoe UI Symbol',sans-serif;font-style:normal;font-weight:400;line-height:1}
+.vgm-f{font-style:normal;padding-right:.04em}
+.vgm sup,.vgm sub{font-size:.74em;line-height:0;position:relative;vertical-align:baseline;margin-left:.03em}
+.vgm sup{top:-.5em}
+.vgm sub{top:.3em}
+.vgm sup sup,.vgm sub sub,.vgm sup sub,.vgm sub sup{font-size:.86em}
+.vgm sup var,.vgm sub var{padding-right:.03em}
+.vgm-dot{padding:0 .1em;font-weight:700}
+.vgm-n{padding:0 .07em;font-size:1.06em}
+.vgm-b{padding:0 .06em}
+.vgm-p{padding-left:.03em}
+.vgm-rt{font-size:1.08em;padding-left:.04em}
+.vgm-r{display:inline-block;border-top:.07em solid currentColor;padding:.07em .12em 0 .08em;line-height:1.1;margin-left:-.04em}
+.vgm .vgm-ss{display:inline-block;vertical-align:-.3em;line-height:1;margin-left:.03em;text-align:left}
+.vgm .vgm-ss>sup,.vgm .vgm-ss>sub{display:block;position:static;line-height:1.04;margin-left:0}
+.vgm .vgm-ss.vgm-lim{vertical-align:-.42em;margin-left:-.06em}
+.vgm-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.15;margin:.08em .1em}
+.vgm-num{padding:0 .16em .08em;border-bottom:.08em solid currentColor}
+.vgm-den{padding:.1em .16em 0}
+.vgm-big{font-size:1.32em;line-height:0;vertical-align:-.14em;padding:0 .05em}
+.vgm-bar{display:inline-block;border-top:.065em solid currentColor;line-height:.82;padding-top:.03em}
+.vgm-hat{position:relative;display:inline-block}
+.vgm-hat::after{content:"^";position:absolute;left:.1em;right:0;top:-.16em;text-align:center;font-style:normal;font-size:.72em;line-height:1}
+@media (forced-colors:active){.vgm-r,.vgm-bar{border-top-color:CanvasText}.vgm-num{border-bottom-color:CanvasText}}

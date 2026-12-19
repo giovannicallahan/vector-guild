@@ -51,7 +51,7 @@
       <div class="mc-sim-question">${m.question}</div>
       <div class="mc-sim-world" aria-hidden="true">${svg}</div>
       <div class="mc-sim-controls" role="group" aria-label="${m.actions?'Explore each stage':'Pack full boxes'}">${controls}</div>
-      <div class="mc-sim-caption" role="status">${m.steps?.[0]||`${m.total} rations ready. Try packing ten boxes at once.`}</div>
+      <div class="mc-sim-caption" role="status">${m.steps?.[0]||`${m.total} rations ready. Pack full boxes of ${m.capacity}: try ten boxes at once.`}</div>
     </section>`;
   }
   function mount(host,q) {
@@ -59,7 +59,7 @@
     if (!el?.querySelector || !m?.art) return null;
     const caption=el.querySelector('.mc-sim-caption');
     if (!caption) return null;
-    let phase=0, packed=0;
+    let phase=0, packed=0, solved=false;
     const changes=[];
     const phaseButtons=el.querySelectorAll('[data-phase]');
     const packButtons=el.querySelectorAll('[data-pack]');
@@ -70,13 +70,15 @@
         phaseButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===phase)));
         caption.textContent=m.steps[phase];
       } else {
+        /* The station packs boxes and says how many rations went in. It never prints what is left over: the
+           player works that out and types it (onramp-6). The loose rations show only once the answer is right. */
         const remaining=m.total-packed*m.capacity;
-        m.art.draw(el,packed);
+        m.art.draw(el,packed,solved);
         packButtons.forEach(b=>b.disabled=Number(b.dataset.pack)*m.capacity>remaining);
         undo.disabled=!changes.length;
-        caption.textContent=packed===0 ? `${m.total} rations ready. Try packing ten boxes at once.`
+        caption.textContent=packed===0 ? `${m.total} rations ready. Pack full boxes of ${m.capacity}: try ten boxes at once.`
           : `${packed} ${packed===1?'box':'boxes'} × ${m.capacity} = ${packed*m.capacity} packed. `+
-            `${remaining} left. ${remaining<m.capacity?'Too few for another box.':'Can you fit more boxes?'}`;
+            (remaining<m.capacity ? `The line has stopped. How many of the ${m.total} rations are left over? Type it below.` : 'Keep packing.');
       }
     }
     function move(to) {
@@ -103,8 +105,10 @@
           changes.push(m.count-packed);
           packed=m.count;
         }
+        if (!m.actions) solved=checks.every(Boolean);
         draw();
         if (checks.every(Boolean)) caption.textContent=m.equations.join('   ·   ');
+        else if (!m.actions && checks[0] && !checks[1]) caption.textContent=`${m.count} full boxes hold ${m.count} × ${m.capacity} = ${m.count*m.capacity} rations. Take that away from the ${m.total} that arrived.`;
       },
       finish() {
         el.querySelectorAll('button').forEach(b=>b.disabled=true);

@@ -39,7 +39,7 @@ Object.assign(window.ORACLE, {
   q31c: p => {
     const area = 2 * p.m * p.m, E = x => 2 * x + area / x;
     const x = scan(E, 0.001, 4 * p.m, 0.001, -1);
-    return [r6(x), r6(E(x)), r6(E(x) * p.P)];
+    return [r6(x), r6(area / x), r6(E(x))];
   },
   /* Scan the cut x for the largest volume x (s - 2x)^2; V'' from a second difference of the volume. */
   q31d: p => {
@@ -71,16 +71,20 @@ Object.assign(window.ORACLE, {
     const top = x => Math.sin(p.a * x), bot = x => Math.log1p(p.b * x);
     return [r6(D1(top, 0)), r6(D1(bot, 0)), r6(lim0(x => top(x) / bot(x)))];
   },
-  /* The fraction's limit numerically, then the torque and the margin from it. */
+  /* The fraction's limit numerically, then the torque; the old spindle's (1 − cos ax) ÷ (x sin bx) the same way, with
+     1 − cos written as 2 sin²(ax/2) to avoid cancellation. */
   q33c: p => {
-    const L = lim0(x => Math.sin(p.a * x) / Math.expm1(p.b * x));
-    return [r6(L), r6(p.M * L), r6(p.F - p.M * L)];
+    const L = lim0(x => Math.sin(p.a * x) / Math.expm1(p.b * x)), L2 = lim0(x => 2 * Math.sin(p.a * x / 2) ** 2 / (x * Math.sin(p.b * x)));
+    return [r6(L), r6(p.M * L), r6(p.M * L2)];
   },
   /* Second differences of top and bottom at 0, and the ratio evaluated close to 0 (error term in x squared removed). */
+  /* f = 1: (c − cos(ax)) ÷ (bx² + d) is continuous at 0 (the bottom is d, not 0), so sample it just beside 0.
+     f = 0: (1 − cos(ax)) ÷ (bx²) written with 2 sin²(ax/2) to avoid cancellation, extrapolated to 0. */
   q33d: p => {
+    if (p.f === 1) { const g = x => (p.c - Math.cos(p.a * x)) / (p.b * x * x + p.d); return [rd((g(1e-4) + g(-1e-4)) / 2, 4)]; }
     const top = x => 2 * Math.sin(p.a * x / 2) ** 2, bot = x => p.b * x * x;
     const f = x => top(x) / bot(x), h = 1e-3;
-    return [rd(D2(top, 0), 4), rd(D2(bot, 0), 4), rd((4 * f(h / 2) - f(h)) / 3, 4)];
+    return [rd((4 * f(h / 2) - f(h)) / 3, 4)];
   },
   /* Two Newton steps with a numerical derivative. */
   q34b: p => {
@@ -91,9 +95,11 @@ Object.assign(window.ORACLE, {
     const f = x => x * x * (x + 1) - p.V, x1 = newton(f, p.x0), x2 = newton(f, x1);
     return [r6(x1), rd(x2, 2)];
   },
+  /* The angle itself: bisection on [0, π/2], where x − a cos(x) rises from −a to π/2. */
   q34d: p => {
-    const f = x => x - p.a * Math.cos(x), x1 = newton(f, p.x0), x2 = newton(f, x1);
-    return [rd(x1, 3), rd(x2, 3)];
+    let lo = 0, hi = Math.PI / 2;
+    for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (m - p.a * Math.cos(m) < 0) lo = m; else hi = m; }
+    return [rd((lo + hi) / 2, 3)];
   },
   /* Integrate s numerically from 0 to t and fit M(t) = p t^4 + q t^3 + k t at t = 1, 2, 3. */
   q35b: p => {

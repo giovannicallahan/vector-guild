@@ -91,11 +91,11 @@ Object.assign(window.ORACLE, {
     const pipes = [[1,2],[1,3],[2,4],[3,4],[3,5],[4,5],[4,6],[5,6]].map(([a, b], i) => [a, b, p.w[i]]);
     return [shortest(6, pipes, 1)[6], bestRound(4, p.t)];
   },
-  /* q23c: p.w = nine roads in printed order 1–2, 1–3, 1–6, 2–3, 2–4, 3–5, 4–5, 4–6, 5–6; p.r = litres per km. */
+  /* q23c: p.w = nine roads in printed order 1–2, 1–3, 1–6, 2–3, 2–4, 3–5, 4–5, 4–6, 5–6; then the shortest from station 2. */
   q23c: p => {
     const roads = [[1,2],[1,3],[1,6],[2,3],[2,4],[3,5],[4,5],[4,6],[5,6]].map(([a, b], i) => [a, b, p.w[i]]);
     const d = shortest(6, roads, 1)[6], direct = p.w[2];
-    return [d, direct - d, (direct - d) * p.r];
+    return [d, direct - d, shortest(6, roads, 2)[6]];
   },
   /* q23d: p.w = ten roads in printed order 1–2, 1–3, 2–3, 2–4, 3–5, 4–5, 4–6, 5–6, 5–7, 6–7; p.m = depot station. */
   q23d: p => {
@@ -125,8 +125,8 @@ Object.assign(window.ORACLE, {
   },
   /* q25b: p.tf = 1 when the prompt says there are no triangles; limit 2V − 4 then, else 3V − 6. */
   q25b: p => { const lim = maxPlanar(p.V, p.tf); return [lim, p.E > lim ? p.E - lim : 0]; },
-  /* q25c: p.c = credits per wire. */
-  q25c: p => { const lim = maxPlanar(p.V, p.tf); return [lim, lim - p.E, (lim - p.E) * p.c]; },
+  /* q25c: limit, room under it, then the regions now by Euler's formula for a connected plane drawing. */
+  q25c: p => { const lim = maxPlanar(p.V, p.tf); return [lim, lim - p.E, 2 - p.V + p.E]; },
   /* q25d: V − E + F = 2 gives E = V + F − 2. */
   q25d: p => { const e = p.V + p.F - 2, lim = maxPlanar(p.V, p.tf); return [e, lim, e <= lim ? 1 : 0]; },
 });

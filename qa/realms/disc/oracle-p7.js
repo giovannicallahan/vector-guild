@@ -84,7 +84,7 @@ Object.assign(window.ORACLE, {
   q35d: p => {
     const q = x => { let c = 0; while (p.m * c > x) c--; while (p.m * (c + 1) <= x) c++; return c; };
     let posts = 0; for (let x = p.L; x <= p.H; x++) if (x % p.m === 0) posts++;
-    return [q(p.H), q(p.L - 1), posts];
+    return [posts];
   },
 });
 })();

@@ -1,6 +1,6 @@
 /* The header trigger is one 44px tap target. Settings use the same deck inline. */
 .mc-radio{display:block;flex:0 0 44px;width:44px;min-width:0;text-align:left;color:#edf0dd;
-  font:400 15px/1.4 "DM Sans",sans-serif;text-transform:none;letter-spacing:normal}
+  font:400 15px/1.4 "Instrument Sans",sans-serif;text-transform:none;letter-spacing:normal}
 .mc-radio button{display:grid;place-items:center;position:relative;flex:none;width:44px;height:44px;
   min-width:44px;padding:0;margin:0;border-radius:50%;background:#142b32;color:#a9dad7;
   border:1px solid #406065;cursor:pointer;touch-action:manipulation}

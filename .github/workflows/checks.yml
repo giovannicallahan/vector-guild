@@ -9,6 +9,45 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # The realm packs, read from the game's own data (qa/pack-list.js), so a new pack gets its own job with no change here.
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: list
+        run: echo "ids=$(node -e "process.stdout.write(JSON.stringify(require('./qa/pack-list.js').ids()))")" >> "$GITHUB_OUTPUT"
+
+  # One job per pack: missions and lessons, generated questions against the oracles, and the two page-level suites
+  # that play app.js (skip-ahead and the realm collection). All packs in one process take minutes; one pack takes seconds.
+  realm:
+    needs: packs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        realm: ${{ fromJSON(needs.packs.outputs.ids) }}
+    name: realm (${{ matrix.realm }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Missions, lessons and game rules
+        run: node qa/harness.js --realm ${{ matrix.realm }} --complete --complete-practice
+      - name: Generated questions against the answer oracles
+        run: node qa/generators.js --realm ${{ matrix.realm }} --strict --draws 200
+      - name: Skip-ahead check
+        run: timeout 300 node qa/skip.test.js --realm ${{ matrix.realm }}
+      - name: Realm collection
+        run: timeout 300 node qa/realm-collection.test.js --realm ${{ matrix.realm }}
+
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -17,19 +56,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Missions, lessons and game rules
-        run: |
-          node qa/harness.js --complete --complete-practice
-          node qa/harness.js --realm found --complete --complete-practice
-      - name: Generated questions against the answer oracles
-        run: |
-          node qa/generators.js --strict --draws 200
-          node qa/generators.js --realm found --strict --draws 200
       - name: Lesson index is up to date
         run: node tools/build-catalog.js --check
+      - name: Offline copy (game/sw.js) is up to date
+        run: node tools/build-sw.js --check
       - name: Unit tests
         run: |
-          # skip.test.js and realm-collection.test.js do not finish on a clean copy; left out until fixed
+          # skip.test.js and realm-collection.test.js run per pack in the realm jobs above.
           for t in qa/*.test.js; do
             case "$t" in qa/skip.test.js|qa/realm-collection.test.js) continue;; esac
             echo "::group::$t"; timeout 180 node "$t"; echo "::endgroup::"

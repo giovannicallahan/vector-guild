@@ -63,23 +63,23 @@ mk({
 
 mk({
  id: 'q16c', parent: 'q16', kind: 'applied', title: 'The spark margin',
- brief: 'The gun’s plates must hold off the supply without sparking, and the crew wants to know how much margin they have.',
- labels: ['field (kV/m)', 'largest safe potential difference (V)', 'spare potential difference (V)'], tolerance: 0.005,
- gl: [['field (kV/m)'], ['largest safe potential difference (V)'], ['spare potential difference (V)']]
+ brief: 'The gun’s plates must hold off the supply without sparking, and the crew wants to know how much the gap can take and how close the plates could safely sit.',
+ labels: ['field (kV/m)', 'largest safe potential difference (V)', 'smallest safe gap (mm)'], tolerance: 0.005,
+ gl: [['field (kV/m)'], ['largest safe potential difference (V)'], ['smallest safe gap (mm)']]
 }, {
- /* d mm gap, supply V (a multiple of 50) with V ÷ d at most 2 decimals; the crew's limit L kV/m is above the field so the spare voltage is positive.
-    Not the worked example (120 V across 3 mm). */
+ /* d mm gap, supply V (a multiple of 50) with V ÷ d at most 2 decimals; the crew's limit L kV/m is above the field, so the
+    smallest safe gap V ÷ L mm is below d. Not the worked example (120 V across 3 mm). */
  canonical: { d: 5, V: 600, L: 150 },
- draw: R => tries(() => ({ d: R.pick([2, 4, 5, 8, 10]), V: 50 * R.int(2, 24), L: R.pick([100, 120, 150, 200, 250, 300]) }), p => p.V < p.L * p.d && is2(p.V / p.d) && !tie2(p.V / p.d), { d: 5, V: 600, L: 150 }),
- build: ({ d, V, L }) => { const E = rd2(V / d), Vmax = L * d, spare = Vmax - V; return {
-  prompt: `The ion gun’s plates are ${n(d)} mm apart and the supply puts ${n(V)} V across them. The field between them is uniform. The crew sets a safe limit of ${n(L)} kV/m for the field in the gap; above that it may spark. Enter the field in the gap in kV/m, then the largest potential difference in V the gap can hold without going over the limit, then how many volts of spare potential difference the supply leaves below that largest value (type them without commas).`,
-  answer: [E, Vmax, spare],
-  hints: ['The field in the gap is the potential difference divided by the gap. A volt per millimetre is a kilovolt per metre.', 'Read V = Ed backwards: the largest safe potential difference is the field limit times the gap. The spare is that largest value minus the supply’s voltage.'],
-  solution: `E = V ÷ d = ${n(V)} V ÷ ${n(d)} mm = ${n(E)} V/mm, which is ${n(E)} kV/m. At the limit of ${n(L)} kV/m the gap could hold V = Ed = ${n(L)} × ${n(d)} = ${n(Vmax)} V. The supply uses ${n(V)} V of that, which leaves ${n(Vmax)} − ${n(V)} = ${n(spare)} V spare.`,
+ draw: R => tries(() => ({ d: R.pick([2, 4, 5, 8, 10]), V: 50 * R.int(2, 24), L: R.pick([100, 120, 150, 200, 250, 300]) }), p => p.V < p.L * p.d && is2(p.V / p.d) && !tie2(p.V / p.d) && !tie2(p.V / p.L), { d: 5, V: 600, L: 150 }),
+ build: ({ d, V, L }) => { const E = rd2(V / d), Vmax = L * d, gap = V / L; return {
+  prompt: `The ion gun’s plates are ${n(d)} mm apart and the supply puts ${n(V)} V across them. The field between them is uniform. The crew sets a safe limit of ${n(L)} kV/m for the field in the gap; above that it may spark. Enter the field in the gap in kV/m, then the largest potential difference in V the gap can hold without going over the limit (type it without commas), then the smallest gap in mm at which this same supply would still keep the field within the limit, to 2 decimal places.`,
+  answer: [E, Vmax, rd2(gap)],
+  hints: ['The field in the gap is the potential difference divided by the gap. A volt per millimetre is a kilovolt per metre.', 'Use V = Ed both ways: the largest safe potential difference is the field limit times the gap, and the smallest safe gap is the supply’s voltage divided by the field limit.'],
+  solution: `E = V ÷ d = ${n(V)} V ÷ ${n(d)} mm = ${n(E)} V/mm, which is ${n(E)} kV/m. At the limit of ${n(L)} kV/m the gap could hold V = Ed = ${n(L)} × ${n(d)} = ${n(Vmax)} V. The same ${n(V)} V reaches the limit when d = V ÷ E = ${n(V)} ÷ ${n(L)} ${is2(gap) ? '=' : '≈'} ${n(rd2(gap))} mm, so the plates could sit no closer than that.`,
   guidance: [
    { prompt: `${n(V)} V across ${n(d)} mm. What is the field, in kV/m?`, answer: [E], explanation: `${n(V)} ÷ ${n(d)} = ${n(E)} V per millimetre, which is ${n(E)} kV/m.` },
    { prompt: `The limit is ${n(L)} kV/m, which is ${n(L)} V per millimetre, over a gap of ${n(d)} mm. What is the largest potential difference the gap can hold, in V?`, answer: [Vmax], explanation: `${n(L)} × ${n(d)} = ${n(Vmax)} V.` },
-   { prompt: `The largest safe value is ${n(Vmax)} V and the supply puts ${n(V)} V across the plates. How many volts of spare potential difference are left?`, answer: [spare], explanation: `${n(Vmax)} − ${n(V)} = ${n(spare)} V.` }
+   { prompt: `At what gap, in mm, would ${n(V)} V make a field of exactly ${n(L)} V per millimetre? Give it to 2 decimal places.`, answer: [rd2(gap)], explanation: `d = ${n(V)} ÷ ${n(L)} ${is2(gap) ? '=' : '≈'} ${n(rd2(gap))} mm.` }
   ] }; }
 });
 
@@ -241,7 +241,7 @@ mk({
  draw: R => tries(() => ({ A: 100 * R.int(2, 25), d: R.pick([0.5, 1, 2, 2.5, 4, 5]), V: 50 * R.int(2, 40) }),
   p => { const C = cap(p.A, p.d), Q = C * p.V / 1000; return !tie2(C) && !tie2(Q) && !tie2(Q / 2) && !tie2(p.V / p.d) && rd2(rd2(C) * p.V / 1000) === rd2(Q) && rd2(rd2(C) * p.V / 2000) === rd2(Q / 2) && !(p.A === 400 && p.d === 2 && p.V === 300); }, { A: 800, d: 2, V: 150 }),
  build: ({ A, d, V }) => { const Cx = cap(A, d), C = rd2(Cx), Qx = Cx * V / 1000, Q = rd2(Qx), E = rd2(V / d), Q2 = rd2(Qx / 2); return {
-  prompt: `A test capacitor in the Battery Vault has two plates of area ${n(A)} cm², ${n(d)} mm apart with air between them, connected to ${aan(n(V))} ${n(V)} V battery. Use ε₀ = 8.85 × 10⁻¹² F/m. Enter the capacitance in pF, the charge on the positive plate in nC, and the uniform field between the plates in kV/m (the potential difference divided by the gap), then the charge on the positive plate in nC after the plates are pulled apart to double the gap with the battery still connected. Give each to 2 decimal places (type them without commas).`,
+  prompt: `A test capacitor in the Battery Vault has two plates of area ${n(A)} cm², ${n(d)} mm apart with air between them, connected to ${aan(n(V))} ${n(V)} V battery. Use ε₀ = 8.85 × 10⁻¹² F/m. Enter the capacitance in pF, the charge on the positive plate in nC, and the uniform field between the plates in kV/m, then the charge on the positive plate in nC after the plates are pulled apart to double the gap with the battery still connected. Give each to 2 decimal places (type them without commas).`,
   answer: [C, Q, E, Q2],
   hints: ['Turn the area into m² (10000 cm² = 1 m²) and the gap into metres, then C = ε₀A ÷ d. A picofarad times a volt is a picocoulomb, and 1000 pC = 1 nC.', 'A field of 1 kV/m is 1 V for every millimetre, so the field is the battery’s voltage divided by the gap in millimetres.', 'Doubling the gap changes the capacitance by the same factor, in the opposite sense, and the battery still holds the same voltage. Use Q = CV with the new capacitance.'],
   solution: `A = ${n(A)} cm² = ${n(A / 10000)} m² and d = ${n(d)} mm = ${n(d / 1000)} m. C = ε₀A ÷ d = 8.85 × 10⁻¹² × ${n(A / 10000)} ÷ ${n(d / 1000)} F ${eq(Cx)} ${n(C)} pF (to 2 decimal places). Q = CV = ${n(Cx)} pF × ${n(V)} V = ${n(Cx * V)} pC, which is ${n(Q)} nC (to 2 decimal places). The field is ${n(V)} V ÷ ${n(d)} mm ${eq(V / d)} ${n(E)} kV/m. With the gap doubled the capacitance is halved and the voltage is still ${n(V)} V, so the charge is half of ${n(Qx)} nC, which is ${n(Q2)} nC (to 2 decimal places).`,

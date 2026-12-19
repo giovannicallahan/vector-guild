@@ -32,8 +32,8 @@ const rec2 = (c, d, a0, a1, upto) => { const t = [a0, a1]; while (t.length <= up
 Object.assign(window.ORACLE, {
   /* q26b: list the calls hour by hour, then add them. */
   q26b: p => { const t = geo(p.a, p.r, p.m); return [t[p.m - 1], sum(t)]; },
-  /* q26c: weekly packs listed, summed, then priced. */
-  q26c: p => { const t = geo(p.a, p.r, p.m), s = sum(t); return [t[p.m - 1], s, s * p.k]; },
+  /* q26c: weekly packs listed, summed, then the first week (1-based) whose batch is more than T. */
+  q26c: p => { const t = geo(p.a, p.r, p.m), s = sum(t), long = geo(p.a, p.r, 40); return [t[p.m - 1], s, long.findIndex(x => x > p.T) + 1]; },
   /* q26d: the growing line by repeated multiplying, the steady line by repeated adding. */
   q26d: p => { const g = sum(geo(p.a, p.r, p.m)), s = sum(arith(p.f, p.d, p.m)); return [g, s, g - s]; },
   /* q27b: readings n^3 e + a n^2 + b n + c (e is 0 for a quadratic); read the degree and constant off the difference table. */
@@ -54,8 +54,8 @@ Object.assign(window.ORACLE, {
   },
   /* q28b: step the recurrence forward from the two starting values. */
   q28b: p => { const t = rec2(p.c, p.d, p.a0, p.a1, 7); return [t[5], t[7]]; },
-  /* q28c: terms a0..a6, their sum, and the price. */
-  q28c: p => { const t = rec2(p.c, p.d, p.a0, p.a1, 6), s = sum(t); return [t[6], s, s * p.k]; },
+  /* q28c: terms a0..a6, their sum, and the first week (from week 0) whose term is more than B. */
+  q28c: p => { const t = rec2(p.c, p.d, p.a0, p.a1, 6), s = sum(t), long = rec2(p.c, p.d, p.a0, p.a1, 40); return [t[6], s, long.findIndex(x => x > p.B)]; },
   /* q28d: stock by the recurrence, demand m n + k, spare = stock - demand. */
   q28d: p => { const t = rec2(p.c, p.d, p.a0, p.a1, 6), b = p.m * 6 + p.k; return [t[6], b, t[6] - b]; },
   /* q29b: P arithmetic (total of n1 terms), Q geometric (term n2), R = A n^2 + B n + C (term 6, by differences). */

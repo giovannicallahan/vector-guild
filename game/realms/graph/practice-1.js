@@ -88,23 +88,25 @@ mk({
 
 mk({
  id: 'q01c', parent: 'q01', kind: 'applied', title: 'Cables and lamps for the mast network',
- brief: 'The Cable Yard must fit one cable to every link on the comms log and a lamp to every neighbour of the relay station, and it wants the bill before it starts.',
- labels: ['cables', 'cable cost (credits)', 'lamp cost (credits)'], tolerance: 0.01,
- gl: [['cables'], ['cable cost (credits)'], ['masts linked to the relay station', 'lamp cost (credits)']]
+ brief: 'The Cable Yard must fit one cable to every link on the comms log, a lamp to every neighbour of the relay station and a repeater to every other mast.',
+ labels: ['cables', 'lamps', 'repeaters'], tolerance: 0.01,
+ gl: [['cables'], ['lamps'], ['repeaters']]
 }, {
- /* A simple graph on V = 5–8 vertices; the relay mast k has at least two neighbours. Prices are small, so every answer is under 1000. */
- canonical: { V: 6, E: [[1, 2], [1, 3], [2, 3], [2, 5], [3, 4], [4, 5], [4, 6], [5, 6]], k: 3, c: 6, j: 4 },
- draw: R => until(() => { const V = R.int(5, 8), m = R.int(V, Math.min(2 * V - 1, V * (V - 1) / 2 - 2)); return { V, E: randGraph(R, V, m), k: R.int(1, V), c: R.int(2, 9), j: R.int(2, 9) }; },
+ /* A simple graph on V = 5–8 vertices; the relay mast k has at least two neighbours. Lamps go on the neighbours of k, repeaters on
+    every other mast except k itself (V − 1 − degree of k, which may be 0). */
+ canonical: { V: 6, E: [[1, 2], [1, 3], [2, 3], [2, 5], [3, 4], [4, 5], [4, 6], [5, 6]], k: 3 },
+ draw: R => until(() => { const V = R.int(5, 8), m = R.int(V, Math.min(2 * V - 1, V * (V - 1) / 2 - 2)); return { V, E: randGraph(R, V, m), k: R.int(1, V) }; },
   p => degs(p.V, p.E)[p.k] >= 2),
- build: ({ V, E, k, c, j }) => { const m = E.length, N = nbrs(V, E)[k], at = E.filter(e => e.includes(k)), atText = and(at.map(([a, b]) => `${n(a)}–${n(b)}`)), cableCost = m * c, lampCost = N.length * j; return {
-  prompt: `The comms log lists the direct radio links between ${n(V)} relay masts, numbered 1 to ${n(V)}: ${edgeText(E)}. Each link joins two different masts, and no pair has two links. Every link needs one cable, which costs ${n(c)} credits. Mast ${n(k)} is the relay station, and every mast linked directly to it gets one signal lamp, which costs ${n(j)} credits. Enter the number of cables needed, the total cost of the cables, then the total cost of the lamps, both costs in credits.`,
-  answer: [m, cableCost, lampCost],
-  hints: ['Every link needs exactly one cable, so the number of cables is the number of pairs in the list. Multiply by the price of one cable for the cost.', 'The lamps go on the masts that share a pair with the relay station. Count them, then multiply by the price of one lamp.'],
-  solution: `The list has ${n(m)} pairs, so ${n(m)} cables are needed, costing ${n(m)} × ${n(c)} = ${n(cableCost)} credits. The pairs that contain ${n(k)} are ${atText}, so the masts linked to the relay station are ${and(N)}: ${n(N.length)} masts. The lamps cost ${n(N.length)} × ${n(j)} = ${n(lampCost)} credits.`,
+ build: ({ V, E, k }) => { const m = E.length, N = nbrs(V, E)[k], at = E.filter(e => e.includes(k)), atText = and(at.map(([a, b]) => `${n(a)}–${n(b)}`)), rep = V - 1 - N.length,
+  others = []; for (let x = 1; x <= V; x++) if (x !== k && !N.includes(x)) others.push(x); return {
+  prompt: `The comms log lists the direct radio links between ${n(V)} relay masts, numbered 1 to ${n(V)}: ${edgeText(E)}. Each link joins two different masts, and no pair has two links. Every link needs one cable. Mast ${n(k)} is the relay station: every mast linked directly to it gets a signal lamp, and every other mast, apart from the relay station itself, gets a repeater instead. Enter the number of cables needed, then the number of lamps, then the number of repeaters.`,
+  answer: [m, N.length, rep],
+  hints: ['Every link needs exactly one cable, so the number of cables is the number of pairs in the list.', 'The lamps go on the masts that share a pair with the relay station: its neighbours. The repeaters go on the masts that are neither the relay station nor one of its neighbours.'],
+  solution: `The list has ${n(m)} pairs, so ${n(m)} cables are needed. The pairs that contain ${n(k)} are ${atText}, so the masts linked to the relay station are ${and(N)}: ${n(N.length)} lamps. ${rep === 0 ? `Every other mast is linked to mast ${n(k)}, so no mast needs a repeater.` : `Leaving out mast ${n(k)} and its neighbours, ${rep === 1 ? 'mast' : 'masts'} ${and(others)} ${rep === 1 ? 'needs' : 'need'} a repeater: ${n(V)} − 1 − ${n(N.length)} = ${n(rep)}.`}`,
   guidance: [
    { prompt: `Count the pairs in the list ${edgeText(E)}. How many cables are needed?`, answer: [m], explanation: `Each pair is one link, and each link needs one cable: ${n(m)} cables.` },
-   { prompt: `Each cable costs ${n(c)} credits. What do all the cables cost?`, answer: [cableCost], explanation: `${n(m)} × ${n(c)} = ${n(cableCost)} credits.` },
-   { prompt: `Pick out every pair that contains ${n(k)}. How many masts are linked to the relay station, and what do their lamps cost at ${n(j)} credits each?`, answer: [N.length, lampCost], explanation: `The pairs ${atText} contain ${n(k)}, so the masts linked to it are ${and(N)}: ${n(N.length)} masts. ${n(N.length)} × ${n(j)} = ${n(lampCost)} credits.` }
+   { prompt: `Pick out every pair that contains ${n(k)}. How many masts are linked to the relay station?`, answer: [N.length], explanation: `The pairs ${atText} contain ${n(k)}, so the masts linked to it are ${and(N)}: ${n(N.length)} lamps. That number is the degree of mast ${n(k)}.` },
+   { prompt: `Of the ${n(V)} masts, leave out the relay station and its ${n(N.length)} neighbours. How many masts are left for repeaters?`, answer: [rep], explanation: `${n(V)} − 1 − ${n(N.length)} = ${n(rep)}.` }
   ] }; }
 });
 
@@ -155,23 +157,23 @@ mk({
 
 mk({
  id: 'q02c', parent: 'q02', kind: 'applied', title: 'Doors for every dome',
- brief: 'Every tunnel needs a sealed door at both of its ends, and the stores want the total order and the cost of the doors still to fit in the last dome.',
- labels: ['doors in all', 'doors at the last dome', 'cost of the last doors (credits)'], tolerance: 0.01,
- gl: [['doors in all'], ['doors at the last dome'], ['cost of the last doors (credits)']]
+ brief: 'Every tunnel needs a sealed door at both of its ends, and the stores want the total order, the doors still to fit in the last dome and how many tunnels never reach it.',
+ labels: ['doors in all', 'doors at the last dome', 'tunnels that miss the last dome'], tolerance: 0.01,
+ gl: [['doors in all'], ['doors at the last dome'], ['tunnels that miss the last dome']]
 }, {
  /* A random simple graph on V = 6–8 vertices; the door counts are the degrees of vertices 1 to V − 1 and the last dome has at least 2. */
- canonical: { V: 6, m: 9, d: [3, 4, 2, 3, 2], c: 8 },
+ canonical: { V: 6, m: 9, d: [3, 4, 2, 3, 2] },
  draw: R => until(() => { const V = R.int(6, 8), E = randGraph(R, V, R.int(V, 2 * V)), D = degs(V, E);
-  return D[V] >= 2 && D.slice(1).every(x => x >= 1) ? { V, m: E.length, d: D.slice(1, V), c: R.int(3, 12) } : null; }, () => true),
- build: ({ V, m, d, c }) => { const S = sumOf(d), T = 2 * m, miss = T - S, cost = miss * c; return {
-  prompt: `Every tunnel needs a sealed door at each of its two ends, one in each dome it joins, and each door costs ${n(c)} credits. The network has ${n(V)} domes and ${n(m)} tunnels. No tunnel joins a dome to itself, and no pair of domes has two tunnels. Domes 1 to ${n(V - 1)} have all their doors fitted already; the numbers of doors there are ${and(d)}, in that order. Dome ${n(V)} has none yet. Enter the total number of doors the whole network needs, the number of doors still to fit at dome ${n(V)}, then the cost of those last doors in credits.`,
-  answer: [T, miss, cost],
-  hints: ['A dome gets one door for every tunnel that meets it, so its door count is its degree. Every tunnel has two ends, so it needs two doors in all.', 'The doors still to fit at the last dome are the total number of doors minus the doors already fitted. Multiply by the price of one door for the cost.'],
-  solution: `Each tunnel needs 2 doors, so the network needs 2 × ${n(m)} = ${n(T)} doors in all. The fitted doors add up to ${d.map(n).join(' + ')} = ${n(S)}, so ${n(T)} − ${n(S)} = ${n(miss)} doors are still to fit at dome ${n(V)}. They cost ${n(miss)} × ${n(c)} = ${n(cost)} credits.`,
+  return D[V] >= 2 && D.slice(1).every(x => x >= 1) ? { V, m: E.length, d: D.slice(1, V) } : null; }, () => true),
+ build: ({ V, m, d }) => { const S = sumOf(d), T = 2 * m, miss = T - S, away = m - miss; return {
+  prompt: `Every tunnel needs a sealed door at each of its two ends, one in each dome it joins. The network has ${n(V)} domes and ${n(m)} tunnels. No tunnel joins a dome to itself, and no pair of domes has two tunnels. Domes 1 to ${n(V - 1)} have all their doors fitted already; the numbers of doors there are ${and(d)}, in that order. Dome ${n(V)} has none yet. Enter the total number of doors the whole network needs, the number of doors still to fit at dome ${n(V)}, then the number of tunnels that do not reach dome ${n(V)} at all.`,
+  answer: [T, miss, away],
+  hints: ['A dome gets one door for every tunnel that meets it, so its door count is its degree. Every tunnel has two ends, so it needs two doors in all.', 'The doors still to fit at the last dome are the total number of doors minus the doors already fitted. Each of those doors belongs to its own tunnel, because no pair of domes has two tunnels.'],
+  solution: `Each tunnel needs 2 doors, so the network needs 2 × ${n(m)} = ${n(T)} doors in all. The fitted doors add up to ${d.map(n).join(' + ')} = ${n(S)}, so ${n(T)} − ${n(S)} = ${n(miss)} doors are still to fit at dome ${n(V)}: dome ${n(V)} has degree ${n(miss)}, so ${n(miss)} tunnels reach it. The other ${n(m)} − ${n(miss)} = ${n(away)} tunnels do not.`,
   guidance: [
    { prompt: `Each of the ${n(m)} tunnels needs a door at both ends. How many doors does the whole network need?`, answer: [T], explanation: `2 × ${n(m)} = ${n(T)} doors. This is the handshake rule: the degrees add up to twice the number of edges.` },
-   { prompt: `The fitted doors ${and(d)} add up to ${n(S)}. How many doors are still to fit at dome ${n(V)}?`, answer: [miss], explanation: `${n(T)} − ${n(S)} = ${n(miss)} doors.` },
-   { prompt: `Each door costs ${n(c)} credits. What do the last ${n(miss)} doors cost?`, answer: [cost], explanation: `${n(miss)} × ${n(c)} = ${n(cost)} credits.` }
+   { prompt: `The fitted doors ${and(d)} add up to ${n(S)}. How many doors are still to fit at dome ${n(V)}?`, answer: [miss], explanation: `${n(T)} − ${n(S)} = ${n(miss)} doors, so dome ${n(V)} has degree ${n(miss)}.` },
+   { prompt: `Each door at dome ${n(V)} is the end of a different tunnel. How many of the ${n(m)} tunnels do not reach dome ${n(V)}?`, answer: [away], explanation: `${n(m)} − ${n(miss)} = ${n(away)} tunnels.` }
   ] }; }
 });
 
@@ -222,22 +224,22 @@ mk({
 
 mk({
  id: 'q03c', parent: 'q03', kind: 'applied', title: 'Pricing the two station layouts',
- brief: 'The planners can link a new group of stations by a road between every pair or by a single ring road, and they want to know what the full network adds to the bill.',
- labels: ['roads in the full network', 'roads in the ring', 'extra cost (credits)'], tolerance: 0.01,
- gl: [['roads in the full network', 'roads in the ring'], ['extra roads'], ['extra cost (credits)']]
+ brief: 'The planners can link a new group of stations by a road between every pair or by a single ring road, and they want to know how the full network grows when one more station joins.',
+ labels: ['roads in the full network', 'roads in the ring', 'roads with one more station'], tolerance: 0.01,
+ gl: [['roads in the full network', 'roads in the ring'], ['roads the new station brings'], ['roads with one more station']]
 }, {
- /* K_k and C_k for k = 6–20, never the parent's worked example of 7; with a price of 2–9 credits the extra cost is at most 1710. */
- canonical: { k: 9, c: 5 },
- draw: R => ({ k: R.except(6, 20, [7]), c: R.int(2, 9) }),
- build: ({ k, c }) => { const s = sub(k), D = k - 1, KE = k * D / 2, extra = KE - k, cost = extra * c; return {
-  prompt: `The planners must link ${n(k)} stations. The full network is the complete graph K${s}: a road between every pair of stations. The ring is the cycle C${s}: the stations stand in a ring, each joined to the next, and the last joined back to the first. Every road, in either plan, costs ${n(c)} credits to build. Enter the number of roads in the full network, the number of roads in the ring, then how much more the full network costs than the ring, in credits (type it without commas).`,
-  answer: [KE, k, cost],
-  hints: ['In the full network each station is joined to every other station, so add up those joins over all stations and halve the total, since each road has two ends. In the ring each station has two neighbours.', 'The extra cost is the number of extra roads times the price of one road.'],
-  solution: `In K${s} each station is joined to the other ${n(D)}, so the degrees add up to ${n(k)} × ${n(D)} = ${n(k * D)} and the full network has ${n(k * D)} ÷ 2 = ${n(KE)} roads. The ring has ${n(k)} roads. That is ${n(KE)} − ${n(k)} = ${n(extra)} extra roads, costing ${n(extra)} × ${n(c)} = ${n(cost)} credits.`,
+ /* K_k and C_k for k = 6–20, never the parent's worked example of 7; then K_(k+1). The largest answer is 210. */
+ canonical: { k: 9 },
+ draw: R => ({ k: R.except(6, 20, [7]) }),
+ build: ({ k }) => { const s = sub(k), D = k - 1, KE = k * D / 2, K2 = (k + 1) * k / 2; return {
+  prompt: `The planners must link ${n(k)} stations. The full network is the complete graph K${s}: a road between every pair of stations. The ring is the cycle C${s}: the stations stand in a ring, each joined to the next, and the last joined back to the first. Enter the number of roads in the full network, then the number of roads in the ring. A station ${n(k + 1)} is then added to the full network and joined to every other station: enter the number of roads the full network has then.`,
+  answer: [KE, k, K2],
+  hints: ['In the full network each station is joined to every other station, so add up those joins over all stations and halve the total, since each road has two ends. In the ring each station has two neighbours.', 'The new station brings one road to each station that was already there.'],
+  solution: `In K${s} each station is joined to the other ${n(D)}, so the degrees add up to ${n(k)} × ${n(D)} = ${n(k * D)} and the full network has ${n(k * D)} ÷ 2 = ${n(KE)} roads. The ring has ${n(k)} roads. Station ${n(k + 1)} brings one road to each of the ${n(k)} stations, so the full network then has ${n(KE)} + ${n(k)} = ${n(K2)} roads, the edges of K${sub(k + 1)}.`,
   guidance: [
    { prompt: `Each station is joined to ${n(D)} others in the full network, and to 2 in the ring. How many roads does each plan have? Enter the full network first.`, answer: [KE, k], explanation: `The full network has ${n(k)} × ${n(D)} ÷ 2 = ${n(KE)} roads. The ring has 2 × ${n(k)} ÷ 2 = ${n(k)} roads.` },
-   { prompt: `How many more roads does the full network have than the ring?`, answer: [extra], explanation: `${n(KE)} − ${n(k)} = ${n(extra)} extra roads.` },
-   { prompt: `Each road costs ${n(c)} credits. What do the extra roads cost?`, answer: [cost], explanation: `${n(extra)} × ${n(c)} = ${n(cost)} credits.` }
+   { prompt: `Station ${n(k + 1)} is joined to every station already there. How many roads does it bring?`, answer: [k], explanation: `One road to each of the ${n(k)} stations: ${n(k)} roads.` },
+   { prompt: `How many roads does the full network have with station ${n(k + 1)}?`, answer: [K2], explanation: `${n(KE)} + ${n(k)} = ${n(K2)}, which is ${n(k + 1)} × ${n(k)} ÷ 2.` }
   ] }; }
 });
 
@@ -288,22 +290,22 @@ mk({
 
 mk({
  id: 'q04c', parent: 'q04', kind: 'applied', title: 'Digging the missing tunnels',
- brief: 'Mira wants every pair of domes in the cluster joined by a tunnel, and the diggers want the number of tunnels left to dig, the bill, and what one dome faces.',
- labels: ['new tunnels', 'digging cost (credits)', 'new tunnels at the dome'], tolerance: 0.01,
- gl: [['new tunnels'], ['digging cost (credits)'], ['new tunnels at the dome']]
+ brief: 'Mira wants every pair of domes in the cluster joined by a tunnel, and the diggers want the number of tunnels left to dig and what one dome faces.',
+ labels: ['new tunnels', 'new tunnels at the dome'], tolerance: 0.01,
+ gl: [['edges of the complete graph'], ['new tunnels'], ['new tunnels at the dome']]
 }, {
- /* A simple graph on V = 5–8 vertices; the dome k has degree 1 to V − 3, so it has at least 2 new tunnels to dig. The cost is at most 28 × 9, so no thousands. */
- canonical: { V: 6, E: [[1, 2], [1, 3], [2, 3], [2, 5], [3, 4], [4, 5], [4, 6], [5, 6]], k: 3, c: 6 },
- draw: R => until(() => { const V = R.int(5, 8), m = R.int(V, V * (V - 1) / 2 - V + 1); return { V, E: randGraph(R, V, m), k: R.int(1, V), c: R.int(3, 9) }; },
+ /* A simple graph on V = 5–8 vertices; the dome k has degree 1 to V − 3, so it has at least 2 new tunnels to dig. */
+ canonical: { V: 6, E: [[1, 2], [1, 3], [2, 3], [2, 5], [3, 4], [4, 5], [4, 6], [5, 6]], k: 3 },
+ draw: R => until(() => { const V = R.int(5, 8), m = R.int(V, V * (V - 1) / 2 - V + 1); return { V, E: randGraph(R, V, m), k: R.int(1, V) }; },
   p => { const d = degs(p.V, p.E)[p.k]; return d >= 1 && p.V - 1 - d >= 2 && p.E.length <= p.V * (p.V - 1) / 2 - 3; }),
- build: ({ V, E, k, c }) => { const m = E.length, KE = V * (V - 1) / 2, cE = KE - m, cost = cE * c, d = degs(V, E)[k], cd = V - 1 - d; return {
-  prompt: `Mira wants every pair of the ${n(V)} domes, numbered 1 to ${n(V)}, to be joined by a tunnel. The tunnels already dug are ${edgeText(E)}. Each tunnel joins two different domes, and no pair has two. Every new tunnel costs ${n(c)} credits to dig. Enter the number of new tunnels needed, the cost of digging them all in credits, then the number of new tunnels that will end at dome ${n(k)}.`,
-  answer: [cE, cost, cd],
+ build: ({ V, E, k }) => { const m = E.length, KE = V * (V - 1) / 2, cE = KE - m, d = degs(V, E)[k], cd = V - 1 - d; return {
+  prompt: `Mira wants every pair of the ${n(V)} domes, numbered 1 to ${n(V)}, to be joined by a tunnel. The tunnels already dug are ${edgeText(E)}. Each tunnel joins two different domes, and no pair has two. Enter the number of new tunnels needed, then the number of new tunnels that will end at dome ${n(k)}.`,
+  answer: [cE, cd],
   hints: ['When every pair is joined, the network is the complete graph on the same domes. The new tunnels are the pairs that are not tunnels yet.', 'For one dome, count the domes it could be joined to and take away those it is joined to already.'],
-  solution: `The complete graph on ${n(V)} domes has ${n(V)} × ${n(V - 1)} ÷ 2 = ${n(KE)} edges, and ${n(m)} are dug already, so ${n(KE)} − ${n(m)} = ${n(cE)} new tunnels are needed. They cost ${n(cE)} × ${n(c)} = ${n(cost)} credits. Dome ${n(k)} has degree ${n(d)} and could be joined to ${n(V - 1)} domes, so ${n(V - 1)} − ${n(d)} = ${n(cd)} new tunnels will end there.`,
+  solution: `The complete graph on ${n(V)} domes has ${n(V)} × ${n(V - 1)} ÷ 2 = ${n(KE)} edges, and ${n(m)} are dug already, so ${n(KE)} − ${n(m)} = ${n(cE)} new tunnels are needed. Dome ${n(k)} has degree ${n(d)} and could be joined to ${n(V - 1)} domes, so ${n(V - 1)} − ${n(d)} = ${n(cd)} new tunnels will end there.`,
   guidance: [
-   { prompt: `The complete graph on ${n(V)} domes has ${n(V)} × ${n(V - 1)} ÷ 2 = ${n(KE)} edges, and the list has ${n(m)} tunnels. How many new tunnels are needed?`, answer: [cE], explanation: `${n(KE)} − ${n(m)} = ${n(cE)}. These are the edges of the complement.` },
-   { prompt: `Each new tunnel costs ${n(c)} credits. What does digging them all cost?`, answer: [cost], explanation: `${n(cE)} × ${n(c)} = ${n(cost)} credits.` },
+   { prompt: `How many edges does the complete graph on ${n(V)} domes have?`, answer: [KE], explanation: `Each dome is joined to the other ${n(V - 1)}, and each edge has two ends: ${n(V)} × ${n(V - 1)} ÷ 2 = ${n(KE)}.` },
+   { prompt: `The list has ${n(m)} tunnels. How many new tunnels are needed?`, answer: [cE], explanation: `${n(KE)} − ${n(m)} = ${n(cE)}. These are the edges of the complement.` },
    { prompt: `Dome ${n(k)} is joined to ${n(d)} dome${d === 1 ? '' : 's'} already, out of ${n(V - 1)} it could be joined to. How many new tunnels will end at dome ${n(k)}?`, answer: [cd], explanation: `${n(V - 1)} − ${n(d)} = ${n(cd)}.` }
   ] }; }
 });
@@ -388,7 +390,7 @@ mk({
   draw: R => until(() => { const V = R.int(6, 7), gp = randGraph(R, V, R.int(V - 2, V)), gq = variant(R, V, gp, R.pick([0, 0, 1, 2])); return gq ? { V, P: comp(V, gp), Q: comp(V, gq) } : null; },
    p => edgeText(p.P) !== edgeText(p.Q)),
   build: ({ V, P, Q }) => { const KE = V * (V - 1) / 2, cP = comp(V, P), cQ = comp(V, Q), mP = P.length, mQ = Q.length, sP = seqOf(V, cP), sQ = seqOf(V, cQ), same = sameShape(V, P, Q), iso = same ? 1 : 0, { k, cA, cB } = askVal(sP, sQ); return {
-   prompt: `Two crews mapped a crowded cluster of ${n(V)} domes, each numbering the domes 1 to ${n(V)} in its own way. Map P has the tunnels ${edgeText(P)}. Map Q has the tunnels ${edgeText(Q)}. Matching counts alone do not prove that two networks are the same shape in general, but for these two maps the crews have checked that if they have the same number of edges and the same degree sequence, a renaming of the domes turns one map into the other. Enter the number of edges in the complement of map P, then in the complement of map Q, then 1 if the maps are isomorphic or 0 if they are not.`,
+   prompt: `Two crews mapped a crowded cluster of ${n(V)} domes, each numbering the domes 1 to ${n(V)} in its own way. Map P has the tunnels ${edgeText(P)}. Map Q has the tunnels ${edgeText(Q)}. Enter the number of edges in the complement of map P, then in the complement of map Q, then 1 if the maps are isomorphic or 0 if they are not.`,
    answer: [cP.length, cQ.length, iso],
    hints: ['The complement is much smaller than the map, so it is easier to work with. Take the edges of the map away from the edges of the complete graph.', 'A dome\'s degree in the complement is the number of other domes minus its degree in the map. So two maps on the same number of domes have the same degree sequence exactly when their complements do.'],
    solution: `K${sub(V)} has ${n(V)} × ${n(V - 1)} ÷ 2 = ${n(KE)} edges. Map P has ${n(mP)}, so its complement has ${n(KE)} − ${n(mP)} = ${n(cP.length)}. Map Q has ${n(mQ)}, so its complement has ${n(KE)} − ${n(mQ)} = ${n(cQ.length)}. The complement of P has degree sequence ${sP.map(n).join(', ')} and the complement of Q has ${sQ.map(n).join(', ')}. ${same ? 'The edge counts and degree sequences agree, so the maps have the same sequences and the crews\' check gives a renaming: 1.' : mP !== mQ ? 'The edge counts differ, so no renaming can turn one map into the other: 0.' : 'The degree sequences differ, so no renaming can turn one map into the other: 0.'}`,

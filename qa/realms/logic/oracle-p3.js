@@ -97,10 +97,10 @@ Object.assign(window.ORACLE, {
     const high = tally(p.log, e => e[0] > p.a), broke = tally(p.log, e => e[0] > p.a && e[1] === 0);
     return [high, broke, p.log.length - broke];
   },
-  /* q14c: late returns, dark ones among them, fine per rule-breaker. */
+  /* q14c: late returns, dark ones among them (the rule-breakers), dark ones back at or before the hour (vacuously kept). */
   q14c: p => {
     const late = tally(p.log, e => e[0] > p.h), dark = tally(p.log, e => e[0] > p.h && e[1] === 0);
-    return [late, dark, dark * p.f];
+    return [late, dark, tally(p.log, e => e[0] <= p.h && e[1] === 0)];
   },
   /* q14d: sample by sample, mark which statements it breaks; count the ones that break neither. */
   q14d: p => {
@@ -116,8 +116,8 @@ Object.assign(window.ORACLE, {
     const fails = tally(p.dom, x => !test(p.A, x)), wit = tally(p.dom, x => test(p.Bc, x));
     return [fails === 0 ? 1 : 0, fails, wit > 0 ? 1 : 0, wit];
   },
-  /* q15c: pallets at or over the limit fail; the claim holds when none does. */
-  q15c: p => { const fails = tally(p.dom, x => !(x < p.L)); return [fails, fails === 0 ? 1 : 0, fails * p.f]; },
+  /* q15c: pallets at or over the limit fail; the claim holds when none does; the smallest whole M that every pallet is under. */
+  q15c: p => { const fails = tally(p.dom, x => !(x < p.L)); let M = 0; while (!p.dom.every(x => x < M)) M++; return [fails, fails === 0 ? 1 : 0, M]; },
   /* q15d: ∀ over "or" parts, ∃ over "and" parts. */
   q15d: p => {
     const fails = tally(p.dom, x => !(test(p.A1, x) || test(p.A2, x))), wit = tally(p.dom, x => test(p.B1, x) && test(p.B2, x));

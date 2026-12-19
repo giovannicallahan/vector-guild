@@ -109,7 +109,7 @@ mk({
   m = a * N + b, tail = shiftInt(a, b, N, pc), int1 = shiftInt(a, b, 1, pc), anti = shAnti(a, b, pc),
   divWhy = pd === 1 ? `the integral of 1 ÷ (${n(a)}x + ${n(b)}) is (1 ÷ ${n(a)}) ln(${n(a)}x + ${n(b)}), which grows without bound` : `the integral of 1 ÷ √(${n(a)}x + ${n(b)}) is (2 ÷ ${n(a)})√(${n(a)}x + ${n(b)}), which grows without bound`,
   tailExpr = `${shVal(a, b, N, pc)} = ${n(tail)}`; return {
-  prompt: `The timing chip in the signal lab keeps two error logs that start counting at an offset. Log A adds ${shT(a, b, pA)} for n = 1, 2, 3, … without end, and log B adds ${shT(a, b, pB)}. Each formula is positive and falling, so the integral test applies, and the shift works like the substitution u = ${n(a)}x + ${n(b)}, du = ${n(a)} dx. Enter 1 if log A converges and 0 if it diverges, then the same for log B. Then, for the convergent log, enter the integral bound on its tail after the first ${n(N)} readings: the integral of its formula from x = ${n(N)} to ∞.`,
+  prompt: `The timing chip in the signal lab keeps two error logs that start counting at an offset. Log A adds ${shT(a, b, pA)} for n = 1, 2, 3, … without end, and log B adds ${shT(a, b, pB)}. Enter 1 if log A converges and 0 if it diverges, then the same for log B. Then, for the convergent log, enter the integral bound on its tail after the first ${n(N)} readings: the integral of its formula from x = ${n(N)} to ∞.`,
   answer: [cA, cB, tail],
   hints: [`With u = ${n(a)}x + ${n(b)} and du = ${n(a)} dx, each integral from 1 to ∞ behaves like the integral of 1 ÷ uᵖ, which is finite only when p > 1.`,
    `For the convergent log an antiderivative is ${anti}, where the factor 1 ÷ ${n(a)} comes from du = ${n(a)} dx. Put in x = ${n(N)}, and the value at ∞ is 0.`],
@@ -166,13 +166,13 @@ mk({
 mk({
  id: 'q32d', parent: 'q32', kind: 'challenge', title: 'The transmitter error bill',
  brief: 'The transmitter adds up an error bill whose terms are long polynomial fractions, and Mira wants the right p-series chosen for it.',
- labels: ['p of the comparison series', 'limit of aₙ ÷ bₙ', 'converges (1 or 0)'], tolerance: 0.0005,
+ labels: ['p', 'c', 'converges (1 or 0)'], tolerance: 0.0005,
  gl: [['p'], ['limit'], ['converges (1 or 0)']]
 }, {
  canonical: { A: 5, B: 3, E: 2, C: 4, D: 6, F: 7, j: 2, d: 2 },
  draw: R => ({ A: R.int(2, 9), B: R.int(1, 9), E: R.int(1, 9), C: R.pick([2, 4, 5, 8]), D: R.int(1, 9), F: R.int(1, 9), j: R.int(2, 3), d: R.int(1, 3) }),
  build: ({ A, B, E, C, D, F, j, d }) => { const L = A / C, conv = d >= 2 ? 1 : 0, top = j + d, bn = `1 ÷ ${mono(1, d)}`; return {
-  prompt: `The long-range transmitter in the signal lab bills its errors term by term: term n is aₙ = (${mono(A, j)} + ${mono(B, 1)} + ${n(E)}) ÷ (${mono(C, top)} + ${mono(D, 2)} + ${n(F)}) for n = 1, 2, 3, … without end. Build the comparison series yourself from the highest powers: it is a p-series bₙ = 1 ÷ nᵖ. Enter p, then the limit of aₙ ÷ bₙ as n → ∞, then 1 if Σ aₙ converges and 0 if it diverges.`,
+  prompt: `The long-range transmitter in the signal lab bills its errors term by term: term n is aₙ = (${mono(A, j)} + ${mono(B, 1)} + ${n(E)}) ÷ (${mono(C, top)} + ${mono(D, 2)} + ${n(F)}) for n = 1, 2, 3, … without end. For large n, aₙ behaves like c ÷ nᵖ, in the sense that aₙ × nᵖ → c as n → ∞. Enter p, then c, then 1 if Σ aₙ converges and 0 if it diverges.`,
   answer: [d, L, conv],
   hints: [`Keep only the highest power of n on the top and on the bottom: ${mono(A, j)} and ${mono(C, top)}. Their quotient is a number times 1 ÷ nᵖ, and that p is the one to use.`,
    `Multiply aₙ by nᵖ, then divide the top and the bottom by ${mono(1, top)}. Every other term is left with a power of n beneath it and shrinks to 0.`],
@@ -340,7 +340,7 @@ mk({
   ratio = inv ? `(n + 1)²${bm} ÷ ((2n + 2)(2n + 1)) = ${bc}(n + 1) ÷ (2(2n + 1)) = (${mono(b, 1)} + ${n(b)}) ÷ (4n + 2)` : `(n + 1)³${bm} ÷ ((3n + 3)(3n + 2)(3n + 1)) = ${bc}(n + 1)² ÷ (3(3n + 2)(3n + 1))`,
   work = inv ? `Dividing the top and the bottom by n, (${n(b)} + ${n(b)} ÷ n) ÷ (4 + 2 ÷ n) approaches ${n(b)} ÷ 4` : `Dividing the top and the bottom by n², ${n(b)}(1 + 1 ÷ n)² ÷ (3(3 + 2 ÷ n)(3 + 1 ÷ n)) approaches ${n(b)} ÷ 27`;
   return {
-  prompt: `The star tracker’s calibration table adds up the terms aₙ = ${term} for n = 1, 2, 3, … without end. Use the ratio test and enter the limit L of aₙ₊₁ ÷ aₙ ${lowest}. Then enter 1 if the series converges and 0 if it diverges.`,
+  prompt: `The star tracker’s calibration table adds up the terms aₙ = ${term} for n = 1, 2, 3, … without end. Enter the limit L of aₙ₊₁ ÷ aₙ ${lowest}. Then enter 1 if the series converges and 0 if it diverges.`,
   answer: [Lp, Lq, conv],
   hints: [inv ? '(2n + 2)! = (2n + 2)(2n + 1) × (2n)! and ((n + 1)!)² = (n + 1)² × (n!)², so the factorials flip over and cancel in aₙ₊₁ ÷ aₙ.' : '(3n + 3)! = (3n + 3)(3n + 2)(3n + 1) × (3n)! and ((n + 1)!)³ = (n + 1)³ × (n!)³, so the factorials flip over and cancel in aₙ₊₁ ÷ aₙ.',
    'The ratio test: L < 1 means the series converges, L > 1 means it diverges, and L = 1 tells you nothing.'],

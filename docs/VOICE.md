@@ -13,6 +13,12 @@ The game plays the clip when `game/voice/index.js` lists the mission, and falls 
   writes `manifest.json`, a short hash of each line's text.
 - `node tools/voice-lines.js --index` rewrites `game/voice/index.js`; then `node tools/build-sw.js`.
 
+## Smaller clips in the Android app
+`build-apk.sh` runs `tools/voice/compact.sh` on its own copy of `game/voice`: HE-AAC (aach) mono at about 20 kbit/s
+with macOS `afconvert`, about 53% of the stored size with no audible loss for speech. A clip is replaced only when the
+new file is smaller and readable. The script refuses the repo's own `game/voice`, and without `afconvert` it changes
+nothing.
+
 ## Check
 `node tools/voice-lines.js --check` fails when a clip is missing or when a briefing's text has changed since it was
 recorded (delete that clip and record again).

@@ -242,22 +242,26 @@ window.QUESTS.push(
    intuition: 'Picture a long ruler with 0 in the middle: the number line. The counting numbers 1, 2, 3 go to the right of 0. To the left are numbers below zero, written with a minus sign: −1, −2, −3, read "minus one" or "negative one". A thermometer is a number line standing up: −5 °C is 5 degrees colder than 0. Getting warmer, or adding, moves you right; getting colder, or subtracting, moves you left, and you can go straight past 0.',
    steps: [
     'Mark the starting number on the number line.',
-    'Adding moves right and subtracting moves left, by as many steps as the number says.',
-    'When the move crosses 0, split it: count the steps to reach 0, then the steps still left after 0.',
+    'Adding a positive number moves right and subtracting one moves left, by as many steps as the number says. When the move crosses 0, count the steps to reach 0, then the steps still left after 0.',
+    'Every number has an opposite, the same distance from 0 on the other side: the opposite of 2 is −2. Taking away a negative number is adding its opposite: 5 − (−2) asks how far 5 is above −2, which is 7 steps, so 5 − (−2) = 5 + 2 = 7. The brackets only keep the two minus signs apart. Adding a negative number is taking away: 5 + (−2) = 5 − 2 = 3.',
+    'Multiplying counts equal groups: 3 × (−4) is three drops of 4 degrees, which is −12. So work out the size first, then the sign: one negative number gives a negative answer, and two negative numbers give a positive answer, as in (−3) × (−4) = 12. Dividing follows the same sign rule: −12 ÷ 3 = −4 and −12 ÷ (−3) = 4.',
     'An answer left of 0 is negative; write it with a minus sign.'
    ],
    example: {
-    prompt: 'It is −3 °C at dawn, 8 degrees warmer by noon, and 11 degrees colder than noon by night. What are the noon and night readings?',
+    prompt: 'It is −3 °C at dawn, 8 degrees warmer by noon, and 11 degrees colder than noon by night. What are the noon and night readings? Then work out 1 − (−4) and (−2) × 6.',
     steps: [
      'Noon: from −3, 3 steps right reach 0 and the other 5 steps go to 5. So −3 + 8 = 5 °C.',
-     'Night: from 5, 5 steps left reach 0 and the other 6 go to −6. So 5 − 11 = −6 °C.'
+     'Night: from 5, 5 steps left reach 0 and the other 6 go to −6. So 5 − 11 = −6 °C.',
+     'Taking away −4 is adding 4: 1 − (−4) = 1 + 4 = 5. In (−2) × 6 one number is negative, and 2 × 6 = 12, so the product is −12.'
     ],
-    answer: 'Noon 5 °C, night −6 °C.'
+    answer: 'Noon 5 °C, night −6 °C; 1 − (−4) = 5 and (−2) × 6 = −12.'
    },
    pitfalls: [
     'Dropping the minus sign: 10 degrees below zero is −10, not 10.',
-    'Moving the wrong way from a negative number: −6 + 10 is 4, not −16; adding always moves right.',
-    'Stopping at 0: if the change is larger than the distance to 0, keep counting past it.'
+    'Moving the wrong way from a negative number: −6 + 10 is 4, not −16; adding a positive number always moves right.',
+    'Stopping at 0: if the change is larger than the distance to 0, keep counting past it.',
+    'Treating two minus signs as one: 4 − (−3) is 4 + 3 = 7, not 1.',
+    'Getting the sign of a product wrong: (−2) × (−5) is 10, not −10, because two negative numbers make a positive.'
    ]
   },
   guidance: [
