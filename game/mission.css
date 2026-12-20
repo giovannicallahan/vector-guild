@@ -68,7 +68,7 @@
 
 /* Check and Help: two buttons, Check first and widest. */
 .problem-card .mission-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.problem-card .mission-actions #submit-answer{flex:2 1 170px;white-space:nowrap;min-height:52px;font-size:17px;font-weight:800;border-radius:12px;margin:0}
+.problem-card .mission-actions #submit-answer{flex:2 1 170px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;padding-top:8px;padding-bottom:8px;min-height:52px;font-size:17px;font-weight:800;border-radius:12px;margin:0}
 .problem-card .mission-actions #help-btn{flex:1 1 96px;min-height:52px;font-size:16px;font-weight:700;border-radius:12px;margin:0}
 .problem-card .feedback:empty{display:none}
 .problem-card .feedback{margin-top:12px;font-size:15px;line-height:1.5}
