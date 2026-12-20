@@ -93,6 +93,8 @@ Run `node qa/rivet.test.js` and `node qa/resume.test.js` to check the crane and 
 
 ## Android build
 
+See [Android releases on GitHub](docs/ANDROID-RELEASE.md) for manual builds, signing approval and draft releases.
+
 Build with JDK 17 or 21, Android SDK Platform 37, Android build tools, Gradle 9.6.0, and Android Gradle Plugin 9.5.1:
 
 ```sh

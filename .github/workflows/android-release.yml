@@ -1,0 +1,185 @@
+name: MathCosmos Android release
+run-name: Android ${{ inputs.tag }} · ${{ inputs.mode }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on main (for example v4.4.1)
+        type: string
+        required: true
+      mode:
+        description: Build only, sign for testing, or sign and prepare a draft
+        type: choice
+        default: check
+        options:
+          - check
+          - sign
+          - draft
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mathcosmos-android-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      digest: ${{ steps.build.outputs.digest }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify version and ancestry, then export the tag
+        id: source
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" "$GITHUB_SHA"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/source"
+          git archive "$commit" | tar -xf - -C "$RUNNER_TEMP/source"
+          echo "Tag $TAG at $commit" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the game and build without signing privileges
+        id: build
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          export ANDROID_PLATFORM_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
+          cd "$RUNNER_TEMP/source"
+          node tools/build-sw.js --check
+          node tools/build-catalog.js --check
+          node tools/voice-lines.js --check
+          node qa/install.test.js
+          node qa/save-safety.test.js
+          node qa/save-store.test.js
+          bash "$GITHUB_WORKSPACE/tools/build-unsigned-release.sh" "$RUNNER_TEMP/unsigned.apk"
+          "$ANDROID_BUILD_TOOLS/aapt" dump badging "$RUNNER_TEMP/unsigned.apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.vectorguild.app'" "$RUNNER_TEMP/badging" | grep -F "versionName='${TAG#v}'"
+          digest=$(shasum -a 256 "$RUNNER_TEMP/unsigned.apk" | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Unsigned APK SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/unsigned.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  sign:
+    name: Approve signing ${{ inputs.tag }}
+    if: github.ref == 'refs/heads/main' && (inputs.mode == 'sign' || inputs.mode == 'draft')
+    needs: build
+    environment: mathcosmos-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      artifact: ${{ steps.release.outputs.artifact-id }}
+    env:
+      TAG: ${{ inputs.tag }}
+      COMMIT: ${{ needs.build.outputs.commit }}
+      DIGEST: ${{ needs.build.outputs.digest }}
+    steps:
+      # Deliberately no checkout. No scripts from the tag run on the signing runner.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/input
+      - name: Recheck release inputs before accessing credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $DIGEST =~ ^[0-9a-f]{64}$ && $COMMIT =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$COMMIT"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/input"
+          echo "$DIGEST  unsigned.apk" | sha256sum --check
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -c -P 16 4 unsigned.apk
+          "$bt/aapt" dump badging unsigned.apk > badging
+          grep -F "package: name='com.vectorguild.app'" badging | grep -F "versionName='${TAG#v}'"
+          if grep -E '^(uses-permission|application-debuggable)' badging; then exit 1; fi
+      - name: Sign and verify the production certificate
+        env:
+          KEYSTORE_B64: ${{ secrets.MATHCOSMOS_KEYSTORE_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.MATHCOSMOS_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$SIGNING_PASSWORD"
+          key=$(mktemp /dev/shm/mathcosmos.XXXXXXXX)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
+          unset KEYSTORE_B64
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          mkdir "$RUNNER_TEMP/output"
+          cd "$RUNNER_TEMP/output"
+          apk="MathCosmos-${TAG#v}.apk"
+          "$bt/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:SIGNING_PASSWORD \
+            --key-pass env:SIGNING_PASSWORD --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/input/unsigned.apk"
+          unset SIGNING_PASSWORD
+          rm -f "$key"
+          "$bt/apksigner" verify --verbose --print-certs -Werr "$apk" > "$RUNNER_TEMP/signature"
+          grep -F 'certificate SHA-256 digest: 3f5118cbc583925bb4b6338aab0cac802653c15dca51ffa11a4099188291704f' "$RUNNER_TEMP/signature"
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          sha256sum "$apk" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: release
+        with:
+          name: MathCosmos-${{ inputs.tag }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/output/MathCosmos-*.apk
+            ${{ runner.temp }}/output/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  draft:
+    if: inputs.mode == 'draft'
+    needs: [build, sign]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/signed
+      - name: Create a new draft for owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/signed"
+          sha256sum --check SHA256SUMS.txt
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'This tag already has a release. No files changed.' >&2
+            exit 1
+          fi
+          gh release create "$TAG" --draft --verify-tag --title "MathCosmos ${TAG#v}" \
+            --generate-notes "MathCosmos-${TAG#v}.apk" SHA256SUMS.txt
