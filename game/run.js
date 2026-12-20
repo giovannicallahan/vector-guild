@@ -206,6 +206,8 @@
     var s = M.session, item = s.items[s.i], lib = s.libs[item.realm], v = null, L = D().logic;
     try { v = lib.make(item.id); } catch (e) { v = null; }
     if (!v || !Number.isFinite(v.target)) { s.items.splice(s.i, 1); if (s.i >= s.items.length) { end(); return; } drawProblem(focus); return; }
+    /* Spoken maths follows the problem's own realm (mathtext.js: bars). */
+    try { if (root.VGMath && typeof root.VGMath.realm === 'function') root.VGMath.realm(item.realm); } catch (e) { /* ignore */ }
     var f = frame('problem'), body = f.body, inputId = 'vgr-answer';
     var bar = el('div', 'vgr-progress'); bar.setAttribute('aria-hidden', 'true');
     for (var k = 0; k < s.items.length; k++) { var r = s.results[k]; bar.appendChild(el('span', 'vgr-pip' + (k === s.i ? ' is-now' : r ? (r.ok ? ' is-right' : ' is-miss') : ''))); }

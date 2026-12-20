@@ -187,7 +187,19 @@
     return /whole number|integer|numerator|denominator|number of the choice|enter 1 if|1 if .* 0/i.test(text) ? '' : 'Decimals or fractions are accepted, for example 1.5 or 7/6.';
   }
   function payFor(right) { var per = perRight(); return per ? per * Math.max(0, right | 0) : rules().dust; }
-  var Logic = { numberHint: numberHint, payFor: payFor, perRight: perRight, dayOf: dayOf, status: status, streakOn: streakOn, week: week, conceptId: conceptId, solvedIds: solvedIds, openError: openError, pool: pool, weight: weight, pick: pick,
+  /* Which realms to load (4.4.1): the draw is made first on the save alone (how stale each solved concept is, its open
+     misses), and only the realms of the concepts drawn are loaded, at most one per problem. Before, every realm with a
+     solved mission was loaded to choose three problems. The realms left out are the fallback when those give nothing. */
+  var ANY = { has: function () { return true; }, quest: function () { return null; } };
+  function choose(pairs, n, daily, day, rng) {
+    if (pairs.length <= n) return { now: pairs.slice(), later: [] };
+    var all = [], want = {}, now = [], later = [];
+    pairs.forEach(function (pair) { try { all = all.concat(pool(pair[0], pair[1], ANY, daily, day)); } catch (e) { /* that realm is skipped */ } });
+    pick(all, n, rng).forEach(function (e) { want[e.realm] = 1; });
+    pairs.forEach(function (pair) { (has(want, pair[0]) ? now : later).push(pair); });
+    return now.length ? { now: now, later: later } : { now: pairs.slice(), later: [] };
+  }
+  var Logic = { choose: choose, numberHint: numberHint, payFor: payFor, perRight: perRight, dayOf: dayOf, status: status, streakOn: streakOn, week: week, conceptId: conceptId, solvedIds: solvedIds, openError: openError, pool: pool, weight: weight, pick: pick,
     parseNumber: parseNumber, readNumber: readNumber, rewardLine: rewardLine, plural: plural };
   var API = { logic: Logic, today: today, setClock: function (fn) { clockFn = typeof fn === 'function' ? fn : null; }, mount: function () {}, refresh: function () {}, refreshWeek: function () {},
     start: function () {}, state: function () { return null; }, weekRow: function () { return null; }, mathInto: function (e, t) { if (e) e.textContent = t; } };
@@ -356,19 +368,23 @@
     body.appendChild(el('p', 'vgd-text', text));
     return body;
   }
-  /* Loads the problem models of every realm in scope, draws the three missions, and shows the first problem. */
+  /* Loads the problem models of the realms drawn, draws the three missions, and shows the first problem. */
   function start() {
     if (!M) return;
     var R = rules(), day = today(), daily = dailyNow(), st = status(daily, day, solvedInScope());
     if (st.state !== 'ready') { drawIdle(); return; }
-    var pairs = scopeSlices(M.scope), left = pairs.length, all = [], libs = {}, session = M.session = { day: day, loading: true };
+    var every = scopeSlices(M.scope), plan = choose(every, R.problems, daily, day), all = [], libs = {}, session = M.session = { day: day, loading: true };
     message('Loading today’s problems…').setAttribute('aria-live', 'polite');
-    if (!left) { drawIdle(); return; }
+    if (!every.length) { drawIdle(); return; }
+    load(plan.now, plan.later);
+    function load(pairs, later) {
+    var left = pairs.length;
     pairs.forEach(function (pair) {
       sandbox(pair[0], function (lib) {
         if (lib) { libs[pair[0]] = lib; try { all = all.concat(pool(pair[0], pair[1], lib, daily, day)); } catch (e) { /* that realm is skipped */ } }
         if (--left || !M || M.session !== session) return;
         var items = pick(all, R.problems);
+        if (!items.length && later.length) { load(later, []); return; }
         if (!items.length) {
           M.session = null;
           var box = message(Object.keys(libs).length ? 'None of your solved missions has a short problem yet. Solve one more mission and come back.' : 'Today’s problems could not be loaded here. Open a realm and use the daily review on its page.');
@@ -380,9 +396,12 @@
         drawProblem(true);
       });
     });
+    }
   }
   function drawProblem(focus) {
     var s = M.session, R = rules(), item = s.items[s.i], lib = s.libs[item.realm], v = null;
+    /* Spoken maths follows the problem's own realm, not the home page (|A| is a set's size in one, a magnitude in another). */
+    try { if (root.VGMath && typeof root.VGMath.realm === 'function') root.VGMath.realm(item.realm); } catch (e) { /* ignore */ }
     try { v = lib.make(item.id); } catch (e) { v = null; }
     if (!v || !Number.isFinite(v.target)) { advance(false); return; }
     s.variant = v;

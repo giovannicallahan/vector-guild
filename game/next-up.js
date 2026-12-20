@@ -42,7 +42,7 @@
     const esc = o.esc, kind = o.kind || (() => 'Practice');
     if (!list.length) return '';
     const item = (q, i) => {
-      const k = q.parent ? kind(q) : 'New concept', meta = q.parent ? `Practice for ${q.topic}` : `${q.topic} · ${q.sector}`;
+      const k = q.parent ? kind(q) : 'New concept', meta = q.parent ? (q.kind === 'challenge' ? 'Choose your method' : `Practice for ${q.topic}`) : `${q.topic} · ${q.sector}`;
       const attrs = i === 0 ? 'id="begin"' : `data-quest="${esc(q.id)}"`;
       return `<li><button type="button" class="next-up-item ${i === 0 ? 'is-main' : ''} ${q.parent ? 'is-practice' : 'is-learn'}" ${attrs}><span class="nu-kind">${esc(k)}${i === 0 ? ' · on your path' : ''}</span><span class="nu-title">${esc(q.title)}</span><span class="nu-meta">${esc(meta)}</span><span class="nu-go" aria-hidden="true">↗</span></button></li>`;
     };

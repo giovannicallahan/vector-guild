@@ -10,7 +10,8 @@
                                          and the screen does not write the goal (the answer is not simply an input)
    VGTune.mount(host, conceptId, opts)   -> { destroy() } or null
      opts { seed, tries = 2, compact = false, realm = window.VG_PACK_ID, focus = true (the dial takes the focus), onDone(result),
-            feel = 'turn' with onDone, else 'all' (whether the panel itself sounds the final right / miss through VGFeel) }
+            feel = 'turn' with onDone, else 'all' (whether the panel itself sounds the final right / miss through VGFeel),
+            prompt = false (also show the model's own question under the setup), onMiss({ tries, left }) on a miss that leaves a try }
      result { ok, tries (tries used), goal, label, setting (the setting locked last), answer (a setting that works) }
      onDone is called once: on the right setting, or after the last miss.
    Pure helpers for qa/tune.test.js: plan(conceptId, seed, realm), accepts(plan, t), signal(plan, t), format(n). */
@@ -207,7 +208,7 @@
       rot.style.transform = `rotate(${a}deg)`; fill.style.strokeDashoffset = String(100 - (t - LO) / (HI - LO) * 100);
       num.textContent = at(t);
       knob.setAttribute('aria-valuenow', String(t));
-      const setup = words(row.r.setup); setupBox.innerHTML = setup ? math(setup) : '';
+      const setup = [words(row.r.setup), opts.prompt ? words(row.r.prompt) : ''].filter(Boolean).join(' '); setupBox.innerHTML = setup ? math(setup) : '';
       let say = '';
       if (picBox) { const d = picture(realm, id, row, reveal); picBox.innerHTML = d ? d.svg : ''; say = d ? d.say : ''; }
       else { const h = reveal ? 4 : signal(p, t); box.querySelectorAll('[data-heat]').forEach(i => i.classList.toggle('on', Number(i.dataset.heat) <= h)); box.querySelector('[data-vgt-meter]').dataset.level = String(h); $('[data-vgt-heat]').textContent = reveal ? (box.classList.contains('vgt-won') ? 'Found it' : 'This one') : HEAT[h]; say = (setup ? setup + ' ' : '') + (reveal ? '' : HEAT[h] + '.'); }
@@ -231,6 +232,7 @@
       const over = p.rows[t - LO].target > p.goal, left = total - used;
       if (left > 0 || ownResult) feel('miss', 'miss');
       box.classList.remove('vgt-miss'); void box.offsetWidth; box.classList.add('vgt-miss'); later(() => box.classList.remove('vgt-miss'), 500);
+      if (left > 0 && typeof opts.onMiss === 'function') { try { opts.onMiss({ tries: used, left }); } catch (e) { /* the host's own error */ } }
       if (left > 0) { feedback.innerHTML = `Not yet. That setting gives ${over ? 'more' : 'less'} than ${esc(p.shown)}. ${left} ${left === 1 ? 'try' : 'tries'} left.`; draw(false); return; }
       const right = nearest(p, t); t = right;
       feedback.innerHTML = `The right setting was <b>${at(right)}</b>. It gives ${math(label)} = ${esc(p.shown)}.`;

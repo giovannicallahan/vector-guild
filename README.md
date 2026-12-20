@@ -1,8 +1,21 @@
 # MathCosmos for Android
 
-**Current: version 4.4.0, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Current: version 4.4.1, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.4.1
+
+Six fixes from the 4.4.0 re-score.
+
+- **Bench missions.** In every chapter, one "new setting" practice mission is played on the dial (134 in all): turn it until the model hits the goal and lock it in. The written problem is one tap away. `app.js` (`benchIds`), `tune.js`.
+- **Challenges keep their method to themselves.** An unsolved challenge shows no concept name, no "also uses" line and a neutral briefing. Help and the lesson still have them.
+- **Next follows the recommendation.** After a solve with two or more misses, the win card's big button is the practice the campaign recommends; the next lesson is the second choice.
+- **Daily review loads less.** The draw is made on the save first and only the realms drawn are loaded (at most three, not all nineteen). `daily.js` (`choose`).
+- **Spoken maths.** Bars round one capital letter are read by realm: a set's size, a vector's magnitude. `mathtext.js` (`barWords`).
+- **Review drills.** Linear algebra q13 and q27 no longer always have the same answer. `variants.js`.
+
+Checks: the 4.4 commands, plus `node qa/fixes-441.test.js`.
 
 ## MathCosmos 4.4
 

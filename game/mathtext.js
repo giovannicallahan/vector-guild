@@ -458,6 +458,17 @@
     if (x === '′' || x === '″') return PRIMES[x];
     return 'to the power ' + sayScript(x);
   }
+  /* Bars round one capital letter mean different things by realm (4.4.1): the size of a set or a group, the magnitude of
+     a vector. Everywhere else, and round anything longer, they are an absolute value. VGMath.realm(id) names the realm for
+     text from another one (the home page's daily review); without it the page's own realm is used. */
+  const BAR_WORDS = { disc: 'the size of', topo: 'the size of', prob: 'the size of', stats: 'the size of', abstract: 'the size of', mech: 'the magnitude of', em: 'the magnitude of' };
+  let barRealm = null;
+  function barWords(inner) {
+    const solid = inner.filter(t => t.t !== 'space');
+    const id = barRealm || (root && (root.REALM && root.REALM.id || root.VG_PACK_ID)) || '';
+    if (solid.length === 1 && solid[0].t === 'word' && /^[A-Z]$/.test(String(solid[0].v)) && Object.prototype.hasOwnProperty.call(BAR_WORDS, id)) return BAR_WORDS[id];
+    return 'the absolute value of';
+  }
   function speakToks(toks, inScript) {
     const out = [];
     const say = w => { if (w) out.push(w); };
@@ -515,7 +526,7 @@
         case 'bar': {
           let j = i + 1, d = 0;
           for (; j < toks.length; j++) { const t = toks[j]; if (t.t === 'open') d++; else if (t.t === 'close') d--; if (d < 0) { j = toks.length; break; } if (t.t === 'bar' && d === 0) break; }
-          if (j < toks.length && j > i + 1) { say('the absolute value of ' + speakToks(toks.slice(i + 1, j), inScript) + (toks[j + 1] && toks[j + 1].t !== 'space' && toks[j + 1].t !== 'punct' ? ',' : '')); i = j; }
+          if (j < toks.length && j > i + 1) { say(barWords(toks.slice(i + 1, j)) + ' ' + speakToks(toks.slice(i + 1, j), inScript) + (toks[j + 1] && toks[j + 1].t !== 'space' && toks[j + 1].t !== 'punct' ? ',' : '')); i = j; }
           else say('bar');
           break;
         }
@@ -695,7 +706,7 @@
       document.head.appendChild(st);
     }
   } catch (e) { /* no DOM: Node tests */ }
-  const api = { html, speak, has, fill, esc };
+  const api = { html, speak, has, fill, esc, realm(id) { const next = typeof id === "string" && id ? id : null; if (next !== barRealm) { barRealm = next; cache.clear(); } } };
   if (root) root.VGMath = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -167,3 +167,13 @@ dialog>.vg-banner{border-radius:12px 12px 0 0}
  .build-payoff[data-win],.build-payoff[data-win] .win-title,.win-chip,.win-extra{animation:none}
  #mission-stage.problem-first>.lesson-review>summary::before,.choice-btn{transition:none}
 }
+
+/* Bench mission (4.4.1): a practice mission played on the dial. */
+.bench{margin:6px 0 14px}
+.bench[hidden],#bench-written[hidden]{display:none}
+.bench-lead{margin:0 0 12px;color:var(--ivory)}
+.bench .tune-host{text-align:left}
+.bench .tune-result{margin:10px 0 0;font-weight:700;color:var(--lime)}
+.bench .tune-result:empty{display:none}
+.bench-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+.bench-actions .secondary,.bench-actions .text-link{min-height:44px}

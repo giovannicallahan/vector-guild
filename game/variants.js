@@ -89,7 +89,7 @@ q68:t=>`f(x)=½xᵀdiag(2,4)x−(2,4)·x, x₀=(${t},0) and step α=0.25. Take o
 /* Parameter pools. The default keeps numbers small; listed pools avoid
    degenerate or unwieldy cases (zero vectors, 3¹⁰, awkward angles). */
 const DEFAULT=[-6,-5,-4,-3,-2,-1,1,2,3,4,5,6];
-const LA_POOL={q05:[-3,-2,-1,1,2,3],q07:[-10,-5,5],q25:[1,2,4,5],q57:[1,2,3],q02:[-8,-4,-3,-1,1,2,4],q19:[-3,-2,-1,1,2,3]};
+const LA_POOL={q13:[-3,-2,0,2,3,0],q27:[-10,-8,-4,4,8,10],q05:[-3,-2,-1,1,2,3],q07:[-10,-5,5],q25:[1,2,4,5],q57:[1,2,3],q02:[-8,-4,-3,-1,1,2,4],q19:[-3,-2,-1,1,2,3]};
 const SETUP=Object.assign({},builtIn?LA_SETUP:{},window.VARIANT_SETUP||{}),POOL=Object.assign({},builtIn?LA_POOL:{},window.VARIANT_POOL||{});
 for(const id of Object.keys(models)){
   const base=models[id];

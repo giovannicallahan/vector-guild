@@ -242,7 +242,7 @@ function boot(storage = new Map(), page = {}) {
     if (sel === '.guided-feedback') return guidedFeedback;
     return element('dialog-content ' + sel);
   };
-  dc.querySelectorAll = sel => sel === '#mission-stage > .mission-panel > .answer-grid input' ? mainInputs : [];
+  dc.querySelectorAll = sel => sel === '#mission-stage > .mission-panel > .answer-grid input, #bench-written > .answer-grid input' ? mainInputs : [];
   Object.defineProperty(dc, 'innerHTML', { get() { return this._html || ''; }, set(html) {
     this._html = html;
     const id = (html.match(/data-mission="(q\d+[a-z]?)"/) || [])[1]; // the mission dialog's header names its mission (app.js)
