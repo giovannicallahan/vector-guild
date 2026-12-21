@@ -260,11 +260,10 @@ function webglAvailable(){
     return true;
   }catch(e){return false}
 }
-/* The saved intro flag survives a browser restart. Replay remains available on the home page and star map. */
+/* The atlas owns its renderers and saved welcome. Probe WebGL only for the legacy stage. */
 var hasThree=!!(THREE&&THREE.WebGLRenderer),
-    choice=chooseMode({forceFlat:forceFlat,three:hasThree,webgl:hasThree&&!forceFlat&&webglAvailable(),introSeen:call('introSeen',true),reducedMotion:reduced});
-/* The atlas creates one on-demand renderer when the traveller reaches a planet. */
-if(root.VGWorlds&&root.VGHome)choice={mode:'flat',intro:false};
+    choice=root.VGWorlds&&root.VGHome?{mode:'flat',intro:false}:
+      chooseMode({forceFlat:forceFlat,three:hasThree,webgl:hasThree&&!forceFlat&&webglAvailable(),introSeen:call('introSeen',true),reducedMotion:reduced});
 var renderer=null,canvas=$('vg-gl');
 if(choice.mode==='3d'){
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:(root.devicePixelRatio||1)<2,powerPreference:'default'})}catch(e){renderer=null}
@@ -275,33 +274,25 @@ var selected=null,lastLabel=null,contextLost=false;
 
 /* ---------- Home view (shell/home.js): what the wormhole leads into ----------
    showHome returns false when home.js did not load; the star map or the flat list is used then. */
-var homeHost=$('vg-home'),homeOn=false,replayBtn=null,mapBtn=null,mapMode=false,arriveTimer=0;
+var homeHost=$('vg-home'),homeOn=false,mapBtn=null,mapMode=false,arriveTimer=0;
 function homePanelOpen(){try{return homeOn&&!!root.VGHome.isOpen()}catch(e){return false}}
-function canReplay(){return !!renderer&&!reduced&&!contextLost}
-function syncReplay(){if(replayBtn)replayBtn.hidden=!canReplay();if(mapBtn)mapBtn.hidden=!renderer||contextLost}
+function syncMapButton(){if(mapBtn)mapBtn.hidden=!renderer||contextLost}
 /* The 3D star map, opened from the home page: every realm as a shape in space, picked by tapping it. "Home" goes back. */
 function openMap(){
   if(!homeOn||!renderer||contextLost)return;
-  mapMode=true;root.VGHome.unmount();homeOn=false;replayBtn=null;mapBtn=null;stage.hidden=false;resize();startMap(false);start();
+  mapMode=true;root.VGHome.unmount();homeOn=false;mapBtn=null;stage.hidden=false;resize();startMap(false);start();
   $('vg-homebtn').focus({preventScroll:true});
 }
 function closeMap(){if(!mapMode)return;mapMode=false;closeCard();if(listOverlay)closeList();startMap(false)}
-function replayIntro(){
-  if(!homeOn||!canReplay())return;
-  root.VGHome.unmount();homeOn=false;replayBtn=null;mapBtn=null;stage.hidden=false;resize();startTunnel();start();
-  $('vg-skip').focus({preventScroll:true});
-}
 function showHome(arrive){
   if(!root.VGHome||typeof root.VGHome.mount!=='function'||!homeHost)return false;
   var actions=[];
   /* The Collection button is drawn by collection/ui.js: emblem, the word and the stardust count. Pressing it opens the overlay. */
   if(hasColl)actions.push({label:'Collection',place:'top',className:'vg-coll',setup:function(b){CollUI.chip(b,{label:'Collection'})}});
-  if(renderer)actions.push({label:'3D star map',place:'top',onClick:openMap,setup:function(b){mapBtn=b;syncReplay()}});
-  if(root.VGWorlds)actions.push({label:'Replay intro',onClick:function(){root.VGHome.welcome()}});
-  else if(renderer)actions.push({label:'Replay intro',onClick:replayIntro,setup:function(b){replayBtn=b;syncReplay()}});
+  if(renderer)actions.push({label:'3D star map',place:'top',onClick:openMap,setup:function(b){mapBtn=b;syncMapButton()}});
   if(canBackup)actions.push({label:'Back up or restore save',kind:'backup',onClick:openBackup});
   try{root.VGHome.mount(homeHost,{realms:REALMS,save:Save,three:forceFlat?null:THREE,actions:actions})}
-  catch(e){try{root.VGHome.unmount()}catch(err){}replayBtn=null;return false}
+  catch(e){try{root.VGHome.unmount()}catch(err){}return false}
   homeOn=true;list.hidden=true;
   /* Only after the tunnel ran to its end: the page fades in out of the flash (home.css; nothing under reduced motion). */
   clearTimeout(arriveTimer);homeHost.classList.toggle('vgh-arrive',!!arrive);
@@ -615,7 +606,7 @@ function startTunnel(){
   window.VGRadio?.cue('warp',1.6);
   phase='tunnel';t0=clock;t0Wall=0;travel=0;tunnel.visible=true;document.body.classList.add('vg-intro');map.visible=false;stars.visible=false;scene.fog.density=0.008;
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);camera.fov=58;camera.updateProjectionMatrix();
-  hint.textContent='';$('vg-skip').hidden=false;$('vg-replay').hidden=true;$('vg-homebtn').hidden=true;listBtn.hidden=true;closeCard();
+  hint.textContent='';$('vg-skip').hidden=false;$('vg-homebtn').hidden=true;listBtn.hidden=true;closeCard();
   REALMS.forEach(function(r){nodes[r.node].btn.hidden=true});
   layoutMap();
   call('setIntroSeen');
@@ -638,15 +629,14 @@ function startMap(flashIn){
   phase='map';mapT=clock;mapFlash=!!flashIn;if(!mapFlash)flash.style.opacity='0';tunnel.visible=false;map.visible=true;stars.visible=true;scene.fog.density=0.0035;
   camera.fov=58;camera.updateProjectionMatrix();
   hint.textContent=narrow&&narrow.matches?'Drag to turn. Tap a realm.':'Drag to turn the map. Pick a realm.';
-  var skip=$('vg-skip'),hadFocus=document.activeElement===skip;skip.hidden=true;$('vg-replay').hidden=reduced;listBtn.hidden=mapMode;/* opened from the home page: its "List view" button (#vg-homebtn) goes back to the cards */
+  var skip=$('vg-skip'),hadFocus=document.activeElement===skip;skip.hidden=true;listBtn.hidden=mapMode;/* opened from the home page: its "List view" button (#vg-homebtn) goes back to the cards */
   REALMS.forEach(function(r){var n=nodes[r.node];n.btn.hidden=false;n.dy=null});
   layoutMap();
   if(hadFocus){var f=nodes[REALMS[0]&&REALMS[0].node];if(f)f.btn.focus({preventScroll:true})}
 }
 $('vg-skip').addEventListener('click',function(){startMap(false)});
 $('vg-homebtn').addEventListener('click',closeMap);
-$('vg-replay').addEventListener('click',function(){if(!reduced)startTunnel()});
-if(reducedMQ){var onMQ=function(e){reduced=e.matches;syncReplay();if(phase==='map')$('vg-replay').hidden=reduced;if(reduced&&phase==='tunnel')startMap(false)};
+if(reducedMQ){var onMQ=function(e){reduced=e.matches;syncMapButton();if(reduced&&phase==='tunnel')startMap(false)};
   if(reducedMQ.addEventListener)reducedMQ.addEventListener('change',onMQ);else if(reducedMQ.addListener)reducedMQ.addListener(onMQ)}
 
 function tunnelFrame(dt){
@@ -721,9 +711,9 @@ document.addEventListener('click',function(){setTimeout(resumeAfterColl,0)},true
 document.addEventListener('keyup',function(){setTimeout(resumeAfterColl,0)},true);
 function stop(){running=false;if(raf){cancelAnimationFrame(raf);raf=0}}
 document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else start()});
-canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();contextLost=true;stop();syncReplay();if(!homeOn&&phase==='tunnel')startMap(false);if(homeOn)return;
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();contextLost=true;stop();syncMapButton();if(!homeOn&&phase==='tunnel')startMap(false);if(homeOn)return;
   if(listOverlay){var hadBack=document.activeElement===listBack;showPaused();if(hadBack)listTitle.focus({preventScroll:true})}else openList(true)},false);
-canvas.addEventListener('webglcontextrestored',function(){contextLost=false;resize();syncReplay();if(homeOn)return;if(listAuto)closeList();else{if(listOverlay)showPaused();start()}},false);
+canvas.addEventListener('webglcontextrestored',function(){contextLost=false;resize();syncMapButton();if(homeOn)return;if(listAuto)closeList();else{if(listOverlay)showPaused();start()}},false);
 
 if(choice.intro)startTunnel();else startMap(false);
 start();

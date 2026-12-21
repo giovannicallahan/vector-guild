@@ -296,22 +296,24 @@ check(() => {
   }
   assert.match(shellSrc, /if\(choice\.mode==='flat'\)\{\s*document\.body\.classList\.add\('vg-flat'\);\s*if\(showHome\(false\)\)\{document\.body\.classList\.remove\('vg-booting'\);return\}/, 'no WebGL: the home view with its flat icons');
   assert.match(shellSrc, /if\(!root\.VGHome\|\|typeof root\.VGHome\.mount!=='function'\|\|!homeHost\)return false/, 'home.js missing: the star map and list still work');
-  assert.match(shellSrc, /catch\(e\)\{try\{root\.VGHome\.unmount\(\)\}catch\(err\)\{\}replayBtn=null;return false\}/, 'a home view that throws falls back too');
+  assert.match(shellSrc, /catch\(e\)\{try\{root\.VGHome\.unmount\(\)\}catch\(err\)\{\}return false\}/, 'a home view that throws falls back too');
   /* The stopped stage stays stopped, and a lost context does not open the list over the home view. */
   assert.match(shellSrc, /function start\(\)\{if\(running\|\|contextLost\|\|listOverlay\|\|homeOn\|\|document\.hidden\)return/);
   assert.match(shellSrc, /'webglcontextlost',function\(e\)\{[^}]*if\(!homeOn&&phase==='tunnel'\)startMap\(false\);if\(homeOn\)return;/);
   assert.match(shellSrc, /'webglcontextrestored',function\(\)\{[^}]*if\(homeOn\)return;/);
-  /* Actions: Collection opens the overlay (a button drawn by the collection chip, not a link), Replay intro, backup. */
+  /* Actions: Collection opens the overlay (a button drawn by the collection chip, not a link), backup. */
   assert.match(shellSrc, /\{label:'Collection',place:'top',className:'vg-coll',setup:function\(b\)\{CollUI\.chip\(b,\{label:'Collection'\}\)\}\}/);
   assert.doesNotMatch(shellSrc, /label:'Collection'[^}]*href/, 'Collection is not a link to a page');
   assert.match(homeSrc, /if\(typeof a\.setup==='function'\)/);
   assert.match(require(game + '/collection/ui.js') && fs.readFileSync(game + '/collection/ui.js', 'utf8'), /if \(c\.press\) node\.addEventListener\('click', function \(e\) \{[^}]*open\(\); \}\)/, 'pressing a chip button opens the overlay');
-  assert.match(shellSrc, /label:'Replay intro',onClick:replayIntro/);
+  const worldsSrc=fs.readFileSync(game + '/worlds.js','utf8');
+  assert.doesNotMatch([homeSrc, shellSrc, worldsSrc, indexHtml].join('\n'),/Meet Mira|Replay intro|vg-replay|replayIntro/,'the welcome plays only once');
+  assert.doesNotMatch(homeSrc,/vgh-version|MATHCOSMOS|icons\/logo\.svg/, 'no second brand in the atlas header');
+  assert.match(homeSrc,/VGRadio\?\.mount\(top\)/,'settings remain available above each map');
   assert.match(shellSrc, /introSeen:call\('introSeen',true\)/, 'the intro uses the saved flag across tab and app restarts');
   assert.match(shellSrc, /function startTunnel\(\)\{[\s\S]*?call\('setIntroSeen'\)/, 'skipping still counts as having seen the intro');
   assert.doesNotMatch(shellSrc, /sessionStorage/);
   assert.match(shellSrc, /label:'Back up or restore save',kind:'backup',onClick:openBackup/);
-  assert.match(shellSrc, /function canReplay\(\)\{return !!renderer&&!reduced&&!contextLost\}/, 'no replay under reduced motion or without WebGL');
   /* Back: the panel after the collection and the dialog. Progress: read again on return from a realm. */
   assert.match(shellSrc, /if\(a==='home'\)return !!root\.VGHome\.back\(\);/);
   assert.match(shellSrc, /function refresh\(\)\{[^}]*if\(homeOn\)root\.VGHome\.refresh\(\);settleAwards\(\)\}/);

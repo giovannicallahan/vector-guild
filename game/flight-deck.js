@@ -10,6 +10,12 @@ function lights(T,scene){
  const rim=new T.DirectionalLight(0x91c7ff,1.25);rim.position.set(2,1,-4);
  scene.add(new T.HemisphereLight(0xdaecff,0x313c5c,.68),key,rim);
 }
+function createRenderer(T,canvas,antialias){
+ const opts={alpha:true,antialias,powerPreference:'low-power'};
+ const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
+ if(!context)throw Error('3D unavailable');
+ return new T.WebGLRenderer({canvas,context,...opts});
+}
 function dispose(node){
  if(!node)return;
  const assets=new Set();
@@ -24,7 +30,81 @@ function dispose(node){
  });
  assets.forEach(x=>x.dispose?.());node.removeFromParent();
 }
-function mount(parent,worlds,initial){
+// The planet selector shares a single transparent scene behind the buttons.
+// Allocate terrain only near the visible area. Each button retains its local
+// still in case WebGL is off, the GPU context is lost, or the player scrolls.
+function system(canvas,targets){
+ const T=w.THREE;
+ if(!T?.WebGLRenderer||!w.MCPlanet)return;
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(0,1,1,0,1,900);
+ camera.position.z=400;
+ const models=new Map();
+ let renderer,layout,width,raf=0,time=0,last=0,paused=true,dead=false,slow=0;
+ function destroy(){
+   if(dead)return;
+   dead=true;
+   w.cancelAnimationFrame(raf);
+   canvas.removeEventListener('webglcontextlost',destroy);
+   targets.forEach(t=>t.button.classList.remove('mcs-rendered'));
+   dispose(scene);models.clear();
+   renderer?.dispose();renderer?.forceContextLoss();canvas.remove();
+ }
+ function wake(){
+   if(!dead&&!paused&&!raf&&layout)raf=w.requestAnimationFrame(frame);
+ }
+ function frame(now){
+   raf=0;
+   if(dead||paused)return;
+   if(last&&now-last<58){wake();return}
+   // On slow devices, switch to the original posters rather than trapping
+   // input behind expensive GPU work.
+   if(last&&now-last>170){if(++slow>8){destroy();return}}
+   else slow=0;
+   if(last)time+=Math.min(.12,(now-last)/1000);
+   last=now;
+   try{
+     const rect=canvas.getBoundingClientRect();
+     if(!rect.width||!rect.height){wake();return}
+     if(!renderer){
+       renderer=createRenderer(T,canvas,false);
+       canvas.addEventListener('webglcontextlost',destroy);
+       renderer.setClearColor(0,0);
+     }
+     const h=layout.h;
+     const high=w.VGRadio?.display?.().detail==='high';
+     const scale=Math.min(Math.max(w.devicePixelRatio||1,1.5),high?2:1.7,Math.sqrt((high?2300000:1400000)/(width*h)),3072/Math.max(width,h));
+     const pw=Math.round(width*scale),ph=Math.round(h*scale);
+     if(canvas.width!==pw||canvas.height!==ph)renderer.setSize(pw,ph,false);
+     camera.right=width;camera.top=h;camera.updateProjectionMatrix();
+     for(const [i,{x,y,d}] of layout.spots.entries()){
+       let model=models.get(i);
+       const visible=rect.top+y+d>0&&rect.top+y-d<w.innerHeight;
+       if(!visible){if(model)model.object.visible=false;continue}
+       if(!model){
+         model=w.MCPlanet.build(T,targets[i].index,targets[i].variant);
+         models.set(i,model);scene.add(model.object);
+       }
+       model.object.visible=true;
+       model.object.position.set(x,h-y,0);
+       model.object.scale.setScalar(d*.5);
+       model.tick(time+targets[i].variant*13);
+     }
+     renderer.render(scene,camera);
+     models.forEach((m,i)=>targets[i].button.classList.toggle('mcs-rendered',m.object.visible));
+   }catch(e){destroy();return}
+   wake();
+ }
+ return {
+   resize(cssWidth,positions){width=cssWidth;layout=positions;wake()},
+   setActive(value){
+     paused=!value;
+     if(paused){w.cancelAnimationFrame(raf);raf=last=0}
+     else wake();
+   },
+   destroy
+ };
+}
+function mount(parent,worlds,initial,variant=0){
  const T=w.THREE,doc=w.document,mq=w.matchMedia('(prefers-reduced-motion: reduce)');
  const view=doc.createElement('div');view.className='mc-view';parent.prepend(view);
  view.tabIndex=0;view.setAttribute('role','group');
@@ -39,7 +119,9 @@ function mount(parent,worlds,initial){
  scout.src='orbit/surveyor.webp';
  const canvas=make('canvas','mc-model'),motion=make('button','mc-motion'),skip=make('button','mc-skip','Skip flight');
  skip.hidden=true;
- let alive=true,id=initial,pause=mq.matches,first=true,flyAt=null,clock=0,raf=0,previous=0;
+ const settings=()=>w.VGRadio?.display?.()||{reduced:mq.matches,detail:'auto'};
+ let {reduced,detail}=settings();
+ let alive=true,id=initial,pause=reduced,first=true,flyAt=null,clock=0,raf=0,previous=0;
  let drag=null,spin=0,renderer=null,scene=null,camera=null,ship=null,world=null,departing=null,skyIndex=-1;
  let slow=0,quality=1;
  function cleanup(){
@@ -54,6 +136,7 @@ function mount(parent,worlds,initial){
  }
  function refresh(){
    still.src='orbit/'+worlds[id][0]+'.webp';
+   still.style.filter=variant?'hue-rotate('+variant*137.51+'deg)':'';
    view.setAttribute('aria-label',worlds[id][1]+'. '+label[id]+'. Drag sideways or use the left and right arrow keys to rotate.');
    motion.textContent=pause?'▶':'Ⅱ';
    motion.setAttribute('aria-label',pause?'Play space animation':'Pause space animation');
@@ -71,13 +154,13 @@ function mount(parent,worlds,initial){
    deep.getContext('2d').drawImage(bg,0,0);
  }
  function body(index){
-   const model=w.MCPlanet.build(T,index),pivot=new T.Group();
-   pivot.add(model.object);scene.add(pivot);return {index,model,pivot};
+   const model=w.MCPlanet.build(T,index,variant),pivot=new T.Group();
+   pivot.add(model.object);scene.add(pivot);return {index,model,pivot,variant};
  }
  function init(){
    if(!T?.WebGLRenderer||!w.MCPlanet||!w.MCSurveyor)throw Error('3D unavailable');
    scene=new T.Scene();
-   renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+   renderer=createRenderer(T,canvas,true);
    renderer.setClearColor(0,0);renderer.autoClear=true;
    camera=new T.OrthographicCamera(-4,4,2,-2,.1,50);camera.position.z=12;
    lights(T,scene);
@@ -107,7 +190,8 @@ function mount(parent,worlds,initial){
      if(!renderer)return;
      const width=rect.width,height=rect.height;
      if(dt>.085&&++slow>10){quality=Math.max(.56,quality*.8);slow=0}
-     const resolution=Math.min(w.devicePixelRatio||1,2,1024/width)*quality;
+     const pixels=detail==='high'?1440:detail==='low'?640:1024;
+     const resolution=Math.min(w.devicePixelRatio||1,detail==='low'?1:2,pixels/width)*quality;
      const pw=Math.round(width*resolution),ph=Math.round(height*resolution);
      if(canvas.width!==pw||canvas.height!==ph){
        renderer.setSize(pw,ph,false);
@@ -115,7 +199,7 @@ function mount(parent,worlds,initial){
      }
      const r=Math.min(1.81,camera.top*.85);
      const place=(entry,x,s,turn)=>{
-       entry.model.tick(clock);
+       entry.model.tick(clock+entry.variant*13);
        entry.pivot.rotation.y=spin+turn;
        entry.pivot.position.set(x,.055,-.6);
        entry.pivot.scale.setScalar(r*scale[entry.index]*s);
@@ -135,7 +219,11 @@ function mount(parent,worlds,initial){
  }
  function jump(){if(flyAt!=null)flyAt=-2000;skip.hidden=true;previous=0;wake()}
  function setPause(value){pause=value;refresh();jump()}
- function preference(){setPause(mq.matches)}
+ function preference(){
+   const next=settings();
+   if(next.reduced!==reduced){reduced=next.reduced;setPause(reduced)}
+   if(next.detail!==detail){detail=next.detail;quality=1;slow=0;wake()}
+ }
  function lost(){if(alive&&renderer)useStatic()}
  function start(e){if(e.target===view&&e.isPrimary){drag=[e.pointerId,e.clientX,spin];view.setPointerCapture(e.pointerId)}}
  function rotate(e){if(drag&&drag[0]===e.pointerId){spin=drag[2]+TAU*(e.clientX-drag[1])/Math.max(view.clientWidth,1);wake()}}
@@ -148,12 +236,12 @@ function mount(parent,worlds,initial){
  canvas.addEventListener('webglcontextlost',lost);
  motion.onclick=()=>setPause(!pause);skip.onclick=jump;
  doc.addEventListener('scroll',wake,true);doc.addEventListener('visibilitychange',wake);
- w.addEventListener('resize',wake);mq.addEventListener?.('change',preference);
+ w.addEventListener('resize',wake);w.addEventListener('mc-display',preference);mq.addEventListener?.('change',preference);
  refresh();wake();
  return {
-   fly(next){
-     if(next===id)return;
-     id=next;spin=0;refresh();
+   fly(next,nextVariant=0){
+     if(next===id&&nextVariant===variant)return;
+     id=next;variant=nextVariant;spin=0;refresh();
      if(!renderer){backdrop(id);if(!first)useStatic();wake();return}
      if(departing)dispose(departing.pivot);
      departing=world;
@@ -165,9 +253,9 @@ function mount(parent,worlds,initial){
    destroy(){
      alive=false;cancelAnimationFrame(raf);cleanup();backgrounds.clear();
      doc.removeEventListener('scroll',wake,true);doc.removeEventListener('visibilitychange',wake);
-     w.removeEventListener('resize',wake);mq.removeEventListener?.('change',preference);
+     w.removeEventListener('resize',wake);w.removeEventListener('mc-display',preference);mq.removeEventListener?.('change',preference);
    }
  };
 }
-w.MCFlightDeck={mount,lights};
+w.MCFlightDeck={mount,lights,system};
 })(window);

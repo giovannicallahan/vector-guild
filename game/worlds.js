@@ -6,36 +6,73 @@ const H=w.VGHacks, routes=w.MCVoyages;
 if(!H||!w.MCSystemMap||!w.MCWelcome||!routes||!w.MCVoyage)return;
 const worlds=H.worlds;
 const parts=new Map(w.VG_REALMS.flatMap(r=>r.parts.map(p=>[p.id,{...p,brief:r.learn}])));
-const accents=['#8cdeff','#ffcf92','#ffad89','#82f5c6','#c7adff'];
+const accents=['#8cdeff','#deb8ff','#ffbd89','#82f5e6','#ffb6e9'];
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
 const btn=(text,fn,cls='mc-action')=>{const n=el('button',cls,text);n.type='button';n.onclick=fn;return n};
 const link=(text,href,cls='mc-action')=>{const a=el('a',cls,text);a.href=href;return a};
 const art=(i,j)=>(i+j*2)%worlds.length;
 function mount(main,hero,{save}){
- const log=el('div','mc-logbook'),drawer=el('details','mc-book'),marked=el('section','mc-marked');
+ const log=el('div','mc-logbook'),drawer=el('dialog','mc-book'),marked=el('section','mc-marked');
  const atlas=el('section','mc-atlas'),header=el('div','mc-system-head'),display=el('div','mc-display');
  const title=el('h1'),kicker=el('div','mc-label'),name=el('div','mc-current');
  title.id='mc-title';title.tabIndex=-1;
  main.setAttribute('aria-labelledby',title.id);
  const overview=btn('‹ Universes',()=>move('',true),'mc-up');
  name.append(kicker,title);header.append(name,overview);atlas.append(header,display);
- const extras=el('div','mc-extra');
- extras.append(link('Orbital Courier →','realm.html?realm=found&flight=1','mc-game'),btn('Meet Mira',welcome));
+ const dock=el('nav','mc-dock');
+ dock.setAttribute('aria-label','Flight controls');
+ const logButton=btn('Flight log',()=>{drawer.showModal();log.scrollTop=0},'mc-log-button');
+ logButton.setAttribute('aria-haspopup','dialog');
+ const courier=link('Orbital Courier','realm.html?realm=found&flight=1','mc-courier');
+ for(const [target,path] of [
+   [logButton,'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v18m4-12h4m-4 4h3'],
+   [courier,'M8 15C10 8 15 3 21 3c0 6-5 11-12 13ZM7 11H3l5-5h5m0 11v4l5-5v-5M6 16l-3 3m5-1-3 3M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z']
+ ]){
+   const icon=el('span');
+   icon.setAttribute('aria-hidden','true');
+   icon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+   target.prepend(icon);
+ }
+ dock.append(logButton,courier);
  const shortcuts=el('div','mc-extra');
  for(const [text,id] of [['Power trick','F01'],['Percentages','F06'],['Square roots','F10']])shortcuts.append(link(text,H.href('found',id)));
  log.append(hero.parentNode,shortcuts,marked);
- drawer.append(el('summary','','Flight log · Practice, search & saved lessons'),log);
- main.append(atlas,extras,drawer);
+ const bookHead=el('header','mc-book-head'),bookTitle=el('h2','','Flight log');
+ const close=btn('×',()=>drawer.close(),'mc-close');
+ close.setAttribute('aria-label','Close flight log');
+ bookTitle.id='mc-log-title';drawer.setAttribute('aria-labelledby',bookTitle.id);
+ bookHead.append(bookTitle,close);drawer.append(bookHead,log);
+ drawer.onclick=e=>{if(e.target===drawer)drawer.close()};
+ atlas.append(dock);main.append(atlas,drawer);
  let chart,scene,info,system=-1,planet='',cache='',alive=true;
  const dialog=el('dialog','mc-welcome');
  main.append(dialog);
- const film=w.MCWelcome.create(dialog,{finish:()=>dialog.close()});
- dialog.onclose=()=>{film.stop();chart?.pause(false);title.focus({preventScroll:true})};
+ // Keep campaign deep links immediate. Returning travellers see the new
+ // flyby once, without repeating their original introduction to Mira.
+ let film,seen=!!save.introSeen?.(),pending=!seen;
+ try{
+   seen=seen&&localStorage.getItem('mc-mira-intro')==='1';
+   pending=!seen||localStorage.getItem('mc-bridge-intro')!=='1';
+ }catch(e){}
+ pending=pending&&!location.hash;
+ function obscured(){return pending||document.hidden||!!document.querySelector('dialog[open]')}
+ const visibility=()=>chart?.pause(obscured());
+ const covers=new MutationObserver(visibility);
+ covers.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true});
+ document.addEventListener('visibilitychange',visibility);
  function welcome(){
-   if(dialog.open||!dialog.isConnected)return;
-   dialog.showModal();chart?.pause(true);film.show();
+   pending=false;
+   if(!alive||system!==-1||location.hash||!dialog.isConnected){visibility();return}
+   film=w.MCWelcome.create(dialog,{finish:()=>dialog.close(),bridgeOnly:seen});
+   dialog.onclose=()=>{
+     film?.destroy();film=null;
+     if(!alive)return;
+     visibility();title.focus({preventScroll:true});
+   };
+   dialog.showModal();visibility();
    save.setIntroSeen?.();
-   try{localStorage.setItem('mc-mira-intro','1')}catch(e){}
+   try{localStorage.setItem('mc-mira-intro','1');localStorage.setItem('mc-bridge-intro','1')}catch(e){}
+   film.show();
  }
  function progress(id){
    const route=routes[id];
@@ -69,12 +106,12 @@ function mount(main,hero,{save}){
  function land(i,id){
    const ids=worlds[i][3],j=ids.indexOf(id),{done,total}=progress(id);
    const route=routes[id],base=(route?'voyage':'realm')+'.html?realm='+id;
-   const theme=art(i,j);
+   const theme=art(i,j),variant=Math.floor(j/worlds.length);
    if(!scene){
      info=el('div','mc-info');
      display.append(info);
-     scene=w.MCFlightDeck?.mount(display,worlds,theme);
-   }else scene.fly(theme);
+     scene=w.MCFlightDeck?.mount(display,worlds,theme,variant);
+   }else scene.fly(theme,variant);
    const meter=el('progress');meter.max=total;meter.value=done;
    meter.setAttribute('aria-label',H.name(id)+' progress');
    const count=el('div','mc-meter',done+' / '+total+' missions');count.append(meter);
@@ -97,7 +134,7 @@ function mount(main,hero,{save}){
  function render(focus=false){
    const [i,id]=destination(),home=i===-1;
    const ids=home?[]:worlds[i][3];
-   const data=home?worlds.map(([id,title,,ids])=>({id,title,art:id,progress:fraction(ids)})):
+   const data=home?worlds.map(([id,title,,ids],idx)=>({id,title,tint:accents[idx],progress:fraction(ids)})):
      ids.map((key,j)=>({id:key,title:H.name(key),art:worlds[art(i,j)][0],progress:fraction([key])}));
    const fingerprint=JSON.stringify([i,id,data]);
    if(cache===fingerprint)return;
@@ -109,15 +146,16 @@ function mount(main,hero,{save}){
    system=i;planet=id;
    atlas.style.setProperty('--orbit',accents[home?0:i]);
    atlas.dataset.level=home?'home':id?'planet':'system';
-   extras.hidden=drawer.hidden=!home;drawer.open=false;
+   dock.hidden=!home;
+   if(!home&&drawer.open)drawer.close();
    if(!home)overview.textContent=id?'‹ '+worlds[i][1]:'‹ Universes';
    overview.hidden=home;overview.onclick=()=>move(id?'system/'+worlds[i][0]:'',true);
-   kicker.textContent=home?'5 universes  ·  '+worlds.flatMap(row=>row[3]).length+' planets':
-     id?worlds[i][1]+'  /  Orbit '+(ids.indexOf(id)+1):ids.length+' planets  ·  Choose a realm';
+   kicker.hidden=home;
+   kicker.textContent=home?'':
+     id?worlds[i][1]+'  /  Orbit '+(ids.indexOf(id)+1):ids.length+' planets';
    title.textContent=home?'Choose a universe':id?H.name(id):worlds[i][1];
    if(id)land(i,id);
-   else chart=w.MCSystemMap.mount(display,{nodes:data,index:i,select:key=>move((home?'system/':'planet/')+key)});
-   if(dialog.open)chart?.pause(true);
+   else chart=w.MCSystemMap.mount(display,{nodes:data,index:i,paused:obscured(),select:key=>move((home?'system/':'planet/')+key)});
    if(focus){
      const scroll=main.closest('.vgh-scroll');if(scroll)scroll.scrollTop=0;
      title.focus({preventScroll:true});
@@ -138,7 +176,7 @@ function mount(main,hero,{save}){
    if(chart?.back())return true;
    if(planet){move('system/'+worlds[system][0],true);return true}
    if(system>=0){move('',true);return true}
-   if(drawer.open){drawer.open=false;return true}
+   if(drawer.open){drawer.close();return true}
    return false;
  }
  const change=()=>render(true);
@@ -146,15 +184,19 @@ function mount(main,hero,{save}){
    if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open]')&&back())e.preventDefault();
  };
  w.addEventListener('hashchange',change);document.addEventListener('keydown',escape);
- requestAnimationFrame(()=>{
-   if(!alive||system!==-1||location.hash)return;
-   let seen=save.introSeen?.();
-   try{seen=seen&&localStorage.getItem('mc-mira-intro')==='1'}catch(e){}
-   if(!seen)welcome();
- });
- return {log,refresh,back,welcome,
+ if(pending)requestAnimationFrame(welcome);
+ return {log,refresh,back,
+   backupDue(due){
+     logButton.classList.toggle('mc-backup-due',due);
+     logButton.setAttribute('aria-label',due?'Flight log, backup due':'Flight log');
+   },
    isOpen:()=>dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying]'),
-   destroy(){alive=false;film.destroy();chart?.destroy();scene?.destroy();w.removeEventListener('hashchange',change);document.removeEventListener('keydown',escape)}
+   destroy(){
+     alive=false;covers.disconnect();film?.destroy();film=null;
+     chart?.destroy();scene?.destroy();w.removeEventListener('hashchange',change);
+     document.removeEventListener('visibilitychange',visibility);
+     document.removeEventListener('keydown',escape);
+   }
  };
 }
 w.VGWorlds={mount};

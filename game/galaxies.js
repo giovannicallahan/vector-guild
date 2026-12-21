@@ -1,0 +1,407 @@
+/* A camera looking through the stellar neighbourhood. Positions from the HTML
+   chart determine where the five destinations project at the start of a flight.
+   Depth, tilt and the height distribution of the stars are in scene space. */
+(function (root) {
+  'use strict';
+  const PI=Math.PI, TAU=PI*2;
+  const min=Math.min,max=Math.max,limit=(x,a,b)=>min(b,max(a,x));
+  const ease=x=>x*x*x*(10+x*(-15+6*x));
+  const bodies=[
+    // texture, inclination, roll, distance, tint of young stars
+    ['grand-design', .81,.31,1.00, [ .42,.78,1]],
+    ['flocculent', .88,-.61,1.13, [.81,.57,1]],
+    ['lenticular',1.25,.42,1.20,[1,.62,.39]],
+    ['cartwheel',.84,-.41,1.15,[.38,1,.88]],
+    ['tidal',.65,.4,.96,[1,.49,.77]],
+    ['companion',1.04,-.61,.96,[.43,.7,1]]
+  ];
+  function rng(seed){
+    return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  }
+  // The W of Cassiopeia, the Great Bear's dipper, Cygnus, Orion and Lyra.
+  // The little line drawings move together with their anchor stars.
+  const patterns=[
+    [.16,[[0,.37],[.29,.75],[.46,.24],[.84,.46],[1,0]]],
+    [.18,[[0,0],[.2,.12],[.32,.31],[.52,.37],[.6,.67],[.94,.68],[1,.41],[.52,.37]]],
+    [.15,[[.12,0],[.49,.31],[1,.83],null,[0,.67],[.49,.31],[.78,.12]]],
+    [.135,[[0,.08],[.39,.4],[.51,.45],[.65,.49],[1,.93],null,[.15,.91],[.39,.4],null,[.65,.49],[.87,0]]],
+    [.094,[[0,0],[.4,.13],[.81,.17],[1,.74],[.58,.71],[.4,.13]]]
+  ];
+  function chart(w,h,line,star){
+    const anchors=w>h*1.11?[[.34,.38],[.675,.58],[.665,.27],[.32,.72],[.54,.84]]:
+      [[.11,.453],[.876,.603],[.91,.387],[.087,.644],[.493,.265]];
+    for(const [i,[scale,points]] of patterns.entries()){
+      const [x,y]=anchors[i];
+      const size=min(w,h)*scale*(w>h*1.11 ? 0.82:.83);
+      let prev;
+      for(const pair of points){
+        if(!pair){prev=null;continue}
+        const p=[x*w+size*(pair[0]-.5),y*h+size*(pair[1]-.4)];
+        if(prev)line(prev,p);
+        star(p);prev=p;
+      }
+    }
+  }
+  function starData(i,count){
+    const r=rng(249+i*177),data=new Float32Array(count*8);
+    const spiral=[4.5,3.8,4,2.75,4.85,-3.9][i],arms=[2,5,3,4,2,2][i];
+    const gaussian=()=>r()+r()+r()-1.5;
+    for(let k=0,j=0;k<count;k++){
+      const old=r()<.19;
+      let d=old ? 0.25*r()**1.6:.065+.965*Math.pow(r(),.79);
+      if(!old&&i===3&&r()<.7)d=.60+.142*gaussian();
+      const angle=TAU*Math.floor(arms*r())/arms-spiral*Math.log(.16+d)-.3*i+
+        gaussian()*(old?6:.32)+(r()<.22?TAU*r():0);
+      const tint=old?[1,.79,.49]:bodies[i][4],white=r()**3;
+      data[j++]=Math.cos(angle)*d;
+      data[j++]=Math.sin(angle)*d;
+      data[j++]=gaussian()*(old ? 0.29:.026+.078*r())+.024*Math.cos(angle*2)*d;
+      const glow=(.21+r()**4*.82)*(1-.5*d*d)*(old ? 0.075:1);
+      for(const v of tint)data[j++]=(v+(1-v)*white)*glow;
+      data[j++]=.52+.68*r()+r()**18*1.5;
+      data[j++]=TAU*r();
+    }
+    return data;
+  }
+
+  const vertex=`
+    attribute vec3 radiance;
+    attribute float diameter;
+    attribute float phase;
+    uniform float clock, pixel, distanceScale;
+    varying vec3 glow;
+    varying float flare;
+    void main(){
+      vec4 eye=modelViewMatrix*vec4(position,1.);
+      gl_Position=projectionMatrix*eye;
+      float ratio=distanceScale/max(-eye.z,.01);
+      float fade=1.-smoothstep(10.,34.,ratio);
+      glow=radiance*(.90+.10*sin(clock*(.6+fract(phase))+phase))*fade;
+      flare=step(3.2,diameter);
+      gl_PointSize=clamp(diameter*pixel*pow(ratio,.73),1.,48.);
+    }`;
+  const fragment=`
+    varying vec3 glow;
+    varying float flare;
+    void main(){
+      vec2 p=abs(gl_PointCoord*2.-1.);
+      float d=dot(p,p);
+      float k=exp(-d*6.75)+.19*exp(-d*3.);
+      if(flare>.5){
+        k=1.25*exp(-d*94.)+.23*exp(-d*9.)+.054*exp(-d*2.);
+        k+=.52*exp(-min(p.x,p.y)*100.)*max(0.,1.-sqrt(d));
+      }
+      gl_FragColor=vec4(glow*k,1.);
+    }`;
+
+  function scene3D(canvas,T,renderer,images){
+    const scene=new T.Scene(), camera=new T.PerspectiveCamera(46,1,.1,30000);
+    let w,h,z,spots,dpr,budget,chartGroup;
+    const pixel={value:1},clock={value:0},distanceScale={value:1000};
+    const stars=new T.ShaderMaterial({uniforms:{pixel,clock,distanceScale},
+      vertexShader:vertex,fragmentShader:fragment,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+    const geo=new T.PlaneGeometry(2,2,40,40);
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),r=x*x+y*y;
+      pos.setZ(i,.049*x*y+.026*Math.sin(6*y)*r+.064*Math.exp(-32*r));
+    }
+    function tex(name){
+      const map=new T.Texture(images[name]);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
+      map.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());return map;
+    }
+    const plate=tex('interstellar');
+    const skymat=new T.MeshBasicMaterial({map:plate,depthWrite:false});
+    skymat.color.setRGB(1.45,1.56,1.83);
+    const sky=new T.Mesh(new T.PlaneGeometry(2,2),skymat);
+    scene.add(sky);
+    function cloud(array){
+      const shape=new T.BufferGeometry(), buffer=new T.InterleavedBuffer(array,8);
+      const attr=(name,size,offset)=>shape.setAttribute(name,new T.InterleavedBufferAttribute(buffer,size,offset));
+      attr('position',3,0);attr('radiance',3,3);attr('diameter',1,6);attr('phase',1,7);
+      const points=new T.Points(shape,stars);
+      points.frustumCulled=false; points.renderOrder=4;
+      return points;
+    }
+    function mist(map,opacity){
+      return new T.Mesh(geo,new T.MeshBasicMaterial({map,opacity,transparent:true,
+        blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}));
+    }
+    // A radial emission kernel for the galactic bulges. In the edge-on
+    // lenticular galaxy the near side of the disc extinguishes this light.
+    const kernel=new Uint8Array(128*128*4);
+    for(let i=0;i<16384;i++){
+      const r=Math.hypot((i%128-63.5)/64,(Math.floor(i/128)-63.5)/64);
+      const v=limit(Math.exp(-r*r*7)*.54+Math.exp(-r*r*76)*.77,0,1);
+      kernel.set([255*v,237*v,214*v,255],i*4);
+    }
+    const flame=new T.DataTexture(kernel,128,128);
+    flame.magFilter=T.LinearFilter;flame.needsUpdate=true;
+    const groups=bodies.map(([name,tilt,roll,dist,rgb],i)=>{
+      const group=new T.Group(),disc=new T.Group(),map=tex('galaxy-'+name);
+      const gas=mist(map,.88), stream=cloud(starData(i,i===0?14500:8500));
+      const core=mist(flame,i===2 ? 0.50:.24);
+      core.scale.setScalar(i===2 ? 0.44:.265);core.renderOrder=2;
+      if(i===1||i===3||i===5)core.material.color.setRGB(.67,.9,1.25);
+      const halo=mist(flame,.15); halo.scale.set(1.39,1.16,1);
+      halo.material.color.setRGB(...rgb);
+      disc.add(gas,stream);group.add(disc,halo,core);
+      if(i===2){
+        // The central dust belt faces the observer, so its narrow silhouette
+        // remains visible as the surrounding stars rotate behind it.
+        const band=new T.Mesh(new T.PlaneGeometry(2,.155),new T.ShaderMaterial({
+          vertexShader:'varying vec2 v;void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader:`varying vec2 v;void main(){
+            float x=v.x*2.-1.;
+            float m=v.y-.48-.06*sin(16.*x)-.036*sin(36.*x);
+            float a=(.55*exp(-55.*m*m)+.32*exp(-15.*m*m))*(1.-smoothstep(.16,1.,abs(x)));
+            gl_FragColor=vec4(.085,.028,.018,a);
+          }`,transparent:true,depthWrite:false
+        }));
+        band.position.y=-.036;band.renderOrder=3;group.add(band);
+      }
+      scene.add(group);return {group,disc,stream,gas,halo,tilt,roll,dist};
+    });
+    const rand=rng(835),field=new Float32Array(5500*8);
+    for(let i=0;i<field.length;i+=8){
+      const depth=.12+rand()**.48*2.18;
+      const g=(.145+.955*rand()**4)*min(1,depth*1.4),warm=rand()>.78;
+      field.set([(rand()-.5)*depth*1.26,(rand()-.5)*depth*1.26,1-depth,
+        (warm?1:.68)*g,.85*g,(warm ? 0.63:1)*g,(rand()>.987?9+22*rand():.87+2.18*rand()**3)*Math.pow(depth,.73),rand()*6],i);
+    }
+    const background=cloud(field);scene.add(background);
+    // Draw short star trails at the midpoint of the jump. Positions are
+    // relative to the camera, so the forward vanishing point follows the eye.
+    const trailCount=720, streaks=new Float32Array(trailCount*6), seeds=[];
+    const trailGeo=new T.BufferGeometry();
+    const coords=new T.BufferAttribute(streaks,3).setUsage(T.DynamicDrawUsage);
+    trailGeo.setAttribute('position',coords);
+    for(let i=0;i<trailCount;i++){
+      const a=rand()*TAU,r=.036+.61*rand();
+      seeds.push([Math.sin(a)*r,Math.cos(a)*r,rand(),.009+rand()**3*.09]);
+    }
+    const trails=new T.LineSegments(trailGeo,new T.LineBasicMaterial({
+      color:0xbedaff,transparent:true,blending:T.AdditiveBlending,depthWrite:false
+    }));
+    trails.frustumCulled=false;trails.renderOrder=7;
+    camera.add(trails);scene.add(camera);
+    function transit(p){
+      trails.visible=p>.045&&p<.998;
+      if(!trails.visible)return;
+      const weight=Math.sin(p*PI)**.65;
+      trails.material.opacity=.62*weight;
+      const n=Math.floor(trailCount*budget);
+      for(let i=0,j=0;i<n;i++){
+        const [x,y,start,stretch]=seeds[i],d=1.64-((start+1.27*p)%1)*1.60;
+        streaks[j++]=x*z;streaks[j++]=y*z;streaks[j++]=-z*d;
+        streaks[j++]=x*z;streaks[j++]=y*z;streaks[j++]=-z*(d+stretch*weight);
+      }
+      coords.needsUpdate=true;trailGeo.setDrawRange(0,2*n);
+    }
+    function makeChart(){
+      if(chartGroup){
+        scene.remove(chartGroup);
+        chartGroup.children.forEach(o=>{o.geometry.dispose();if(o.material!==stars)o.material.dispose()});
+      }
+      const lines=[],dots=[];
+      const point=([x,y])=>[(x-w/2)*1.34,(h/2-y)*1.34,-.34*z];
+      chart(w,h,(p,q)=>lines.push(...point(p),...point(q)),p=>dots.push(...point(p),.63,.78,1,12,rand()*TAU));
+      const shape=new T.BufferGeometry();
+      shape.setAttribute('position',new T.Float32BufferAttribute(lines,3));
+      const edges=new T.LineSegments(shape,new T.LineBasicMaterial({color:0x9ac8ff,opacity:.32,transparent:true,depthWrite:false}));
+      chartGroup=new T.Group();chartGroup.add(edges,cloud(new Float32Array(dots)));scene.add(chartGroup);
+    }
+    function resize(width,height,layout,settings){
+      w=width;h=height;spots=layout;
+      budget=settings.detail==='high'?1:settings.detail==='low' ? 0.3:.68;
+      dpr=min(root.devicePixelRatio||1,settings.detail==='high'?2.5:settings.detail==='low'?1:2,Math.sqrt((budget*1600000+480000)/(w*h)));
+      renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+      pixel.value=dpr;camera.aspect=w/h;
+      z=.5*h/Math.tan(23*PI/180);distanceScale.value=z;
+      camera.far=z*6;camera.updateProjectionMatrix();
+      sky.position.z=-2.1*z; sky.scale.set(max(w*1.93,h*1.54),max(h*1.93,w*1.25),1);
+      background.scale.set(w,h,z);
+      background.geometry.setDrawRange(0,Math.floor(budget*5500));
+      makeChart();chartGroup.visible=settings.constellations;
+      for(const body of groups)body.stream.geometry.setDrawRange(0,Math.floor(body.stream.geometry.attributes.position.count*budget));
+    }
+    const target=new T.Vector3(),destination=new T.Vector3();
+    function render(t,sway,focus,flight){
+      clock.value=t;
+      const f=flight?.progress||0,p=ease(f),pull=Math.sin(p*PI),idx=flight?.index;
+      const sx=sway.x*min(30,w*.049),sy=sway.y*min(30,h*.034);
+      for(const [i,g] of groups.entries()){
+        const q=spots[i===5?4:i];
+        const d=q.d*g.dist,interact=i>=4;
+        const scale=(interact?i===4 ? 0.79:.57:1.105)*(1+.115*focus[i===5?4:i]);
+        const dx=interact?i===4?-.128:.22:0,dy=interact?i===4 ? 0.093:-.108:0;
+        g.group.position.set((q.x-w/2)*g.dist+d*dx,(h/2-q.y)*g.dist+d*dy,z*(1-g.dist));
+        g.group.scale.setScalar(d*scale*.5);
+        g.group.quaternion.identity();
+        // Orient a local sky plane through its line of sight before inclining
+        // the disc. Compensate perspective at the outer edges of wide screens.
+        g.group.lookAt(0,0,z);g.group.rotateZ(g.roll+.033*Math.sin(.17*t+i));
+        g.disc.rotation.order='XYZ';
+        g.disc.rotation.x=g.tilt+.065*Math.sin(.18*t+i)+sway.y*.092;
+        g.disc.rotation.y=sway.x*.13;
+        g.disc.rotation.z=(i===5?-1:1)*t*(i===2 ? 0.018:.047)+.45*i;
+        g.group.visible=!flight||p<.79||idx===i||(idx===4&&i===5);
+        g.halo.material.opacity=.115+.13*focus[i===5?4:i];
+        g.gas.material.opacity=(.9+.12*focus[i===5?4:i])*(1-.82*p*p*p);
+      }
+      camera.position.set(sx,sy,z);target.set(0,0,0);
+      if(flight){
+        const dest=groups[idx].group.position;
+        destination.copy(dest);destination.z+=max(4,spots[idx].d*.04);
+        camera.position.lerp(destination,p);
+        camera.position.x+=min(w,h)*.069*pull;
+        target.set(dest.x*p,dest.y*p,dest.z*p);
+      }
+      transit(p);
+      camera.fov=46+9*pull;
+      camera.updateProjectionMatrix();camera.lookAt(target);
+      renderer.render(scene,camera);
+    }
+    function destroy(){
+      const items=new Set();
+      scene.traverse(o=>{if(o.material)items.add(o.material);if(o.material?.map)items.add(o.material.map);if(o.geometry)items.add(o.geometry)});
+      items.forEach(o=>o.dispose());renderer.dispose();renderer.forceContextLoss?.();
+    }
+    return {resize,render,destroy};
+  }
+  // Older WebViews may deny a WebGL context. Keep all five silhouettes,
+  // flight and settings with a projection of the discs and a lighter sky.
+  function projection(canvas,images){
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return null;
+    let w,h,spots,settings,dpr;
+    const rand=rng(87),field=Array.from({length:1500},()=>[rand(),rand(),rand(),rand()]);
+    function resize(width,height,layout,prefs){
+      w=width;h=height;spots=layout;settings=prefs;dpr=min(1.5,root.devicePixelRatio||1);
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    }
+    function render(t,sway,focus,flight){
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle='#030615';ctx.fillRect(0,0,w,h);
+      if(images.interstellar)ctx.drawImage(images.interstellar,0,0,w,h);
+      ctx.save();
+      if(flight){
+        const p=spots[flight.index],e=ease(flight.progress),zoom=1/(1-.98*e);
+        ctx.translate((w*.5-p.x)*e+p.x,(h*.5-p.y)*e+p.y);
+        ctx.scale(zoom,zoom);ctx.translate(-p.x,-p.y);
+      }
+      ctx.globalCompositeOperation='lighter';ctx.fillStyle='#d3e3ff';
+      for(const [x,y,r,depth] of field){
+        ctx.globalAlpha=.15+r*.35+.1*Math.sin(t+depth*30);
+        ctx.fillRect(x*w+16*depth*sway.x,y*h+16*depth*sway.y,.5+r,.5+r);
+      }
+      if(settings.constellations){
+        ctx.strokeStyle='#7295d3';ctx.lineWidth=.7;
+        chart(w,h,([x,y],[a,b])=>{ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()},
+          ([x,y])=>{ctx.globalAlpha=.92;ctx.beginPath();ctx.arc(x,y,1.65,0,TAU);ctx.fill()});
+      }
+      for(const [i,[name,tilt,roll]] of bodies.entries()){
+        const k=min(4,i),{x,y,d}=spots[k],pic=images['galaxy-'+name];
+        const diameter=d*(i===4 ? 0.78:i===5 ? 0.59:1.12)*(1+focus[k]*.13);
+        const a=x+d*(i===4?-.13:i===5 ? 0.22:0),b=y+d*(i===4?-.09:i===5 ? 0.11:0);
+        ctx.save();ctx.translate(a,b);ctx.rotate(-roll);
+        ctx.globalAlpha=1;
+        const g=ctx.createRadialGradient(0,0,0,0,0,diameter*.23);
+        g.addColorStop(0,'#fffcea');g.addColorStop(.18,'#ffc88477');g.addColorStop(1,'#ffa37500');
+        ctx.fillStyle=g;ctx.fillRect(-d/2,-d/2,d,d);
+        ctx.scale(1,Math.cos(tilt));ctx.rotate(-.046*t-.45*i);
+        if(pic)ctx.drawImage(pic,-diameter/2,-diameter/2,diameter,diameter);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    return {resize,render,destroy(){}};
+  }
+  function mount(canvas){
+    if(!canvas?.getContext)return null;
+    const doc=canvas.ownerDocument,T=root.THREE;
+    let active=true,dead=false,ready=false,lost=false,handle=0,renderer,view;
+    let size,selected=-1,flight=null,now=0,t=0;
+    const settings=()=>root.VGRadio?.display?.()||{
+      reduced:!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,detail:'auto',constellations:true
+    };
+    let prefs=settings();
+    const tilt={x:0,y:0},aim={x:0,y:0},focus=[0,0,0,0,0],images={};
+    const listeners=[];
+    function listen(host,name,fn){
+      host?.addEventListener?.(name,fn,{passive:name!=='webglcontextlost'});
+      listeners.push(()=>host?.removeEventListener?.(name,fn));
+    }
+    function halt(){root.cancelAnimationFrame(handle);handle=0;now=0}
+    function wake(){
+      if(!dead&&active&&!lost&&!doc.hidden&&ready&&size&&!handle)handle=root.requestAnimationFrame(frame);
+    }
+    function frame(time){
+      handle=0;
+      if(!active||dead||lost||doc.hidden)return;
+      const dt=now?min(.07,(time-now)*.001):.016;
+      if(!flight&&now&&dt<(prefs.detail==='low' ? 0.047:.029)){wake();return}
+      now=time;
+      if(!prefs.reduced)t+=dt;
+      const damp=1-Math.exp(-dt*6);
+      tilt.x=prefs.reduced?0:tilt.x+(aim.x+.34*Math.sin(t*.246)-tilt.x)*damp;
+      tilt.y=prefs.reduced?0:tilt.y+(aim.y+.33*Math.sin(t*.159)-tilt.y)*damp;
+      focus.forEach((f,i)=>focus[i]=prefs.reduced?0:f+((i===selected?1:0)-f)*damp);
+      if(flight)flight.progress=limit((time-flight.start)/flight.duration,0,1);
+      view.render(t,tilt,focus,prefs.reduced?null:flight);
+      if(!prefs.reduced&&(!flight||flight.progress<1))wake();
+    }
+    function resize(w,h,spots){
+      if(!w||!h||spots.length!==5||dead)return;
+      size=[w,h,spots];
+      if(ready&&!lost){view.resize(...size,prefs);wake()}
+    }
+    function pointer(e){
+      if(flight||prefs.reduced||!size)return;
+      const r=canvas.getBoundingClientRect();
+      aim.x=limit((e.clientX-r.left)/r.width*2-1,-1,1);
+      aim.y=limit(1-(e.clientY-r.top)/r.height*2,-1,1);
+    }
+    const hit=canvas.parentElement?.parentElement;
+    listen(hit,'pointermove',pointer);
+    listen(hit,'pointerdown',pointer);
+    listen(hit,'pointerleave',()=>{aim.x=aim.y=0});
+    listen(doc,'visibilitychange',()=>doc.hidden?halt():wake());
+    listen(root,'mc-display',()=>{prefs=settings();if(size)resize(...size)});
+    listen(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true;halt()});
+    listen(canvas,'webglcontextrestored',()=>{lost=false;if(size)resize(...size)});
+    const keys=['interstellar',...bodies.map(([name])=>'galaxy-'+name)];
+    Promise.all(keys.map(name=>new Promise(resolve=>{
+      const img=new root.Image();img.decoding='async';
+      img.onload=()=>{images[name]=img;resolve()};
+      img.onerror=()=>resolve();
+      img.src=root.MCDiscs?.[name]||'orbit/'+name+'.webp';
+    }))).then(()=>{
+      if(dead)return;
+      if(T&&images.interstellar&&keys.every(k=>images[k])&&root.WebGLRenderingContext){
+        try{
+          const opts={alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'};
+          const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
+          if(context)renderer=new T.WebGLRenderer({canvas,context,...opts});
+        }catch(e){renderer=null}
+      }
+      view=renderer?scene3D(canvas,T,renderer,images):projection(canvas,images);
+      if(!view)return;
+      canvas.dataset.renderer=renderer?'three':'canvas';
+      ready=true;
+      if(size)resize(...size);
+    });
+    return {
+      resize,
+      focus(i){selected=i;wake()},
+      enter(index,duration){flight={index,duration,start:root.performance.now(),progress:0};wake()},
+      cancel(){selected=-1;flight=null;wake()},
+      setActive(visible){active=visible;if(active)wake();else halt()},
+      destroy(){
+        dead=true;halt();listeners.forEach(f=>f());view?.destroy();view=null;
+      }
+    };
+  }
+  root.MCGalaxies={mount};
+  if(typeof module!=='undefined'&&module.exports)module.exports={bodies,starData,chart,ease};
+})(typeof window==='undefined'?globalThis:window);

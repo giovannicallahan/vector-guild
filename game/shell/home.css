@@ -30,7 +30,6 @@
 .vgh-3d .vgh-gl{display:block}
 
 .vgh-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;min-width:0}
-.vgh-top .vg-brand{flex:1 1 auto}
 .vgh-top .vg-xp{margin-left:auto}
 .vgh-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
 .vgh-action{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
@@ -182,7 +181,6 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
 }
 
 /* The campaign and its four free-play stations share one launch area. */
-.vgh-version{font:600 12px var(--mono);color:var(--cyan);font-variant-numeric:tabular-nums}
 .vgh-stations{display:flex;align-items:center;gap:6px;padding:10px 18px;border-top:1px solid rgba(237,240,221,.14)}
 .vgh-stations>.vg-eyebrow{padding:0 14px 0 4px;color:var(--cyan);white-space:nowrap}
 .vgh-station{flex:1;display:flex;gap:10px;align-items:center;justify-content:center;color:var(--ivory);min-height:48px;
@@ -198,7 +196,7 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh-stations>.vg-eyebrow{grid-column:1/-1;margin-bottom:2px}
   .vgh-station{flex-direction:column;gap:4px;padding:7px 0;font-size:13px}
 }
-@media(max-width:360px){.vgh-stations{padding:9px;gap:4px}.vgh-station{font-size:12px}.vgh-version{display:none}}
+@media(max-width:360px){.vgh-stations{padding:9px;gap:4px}.vgh-station{font-size:12px}}
 
 .vgh-methods{display:flex;align-items:center;gap:8px 20px;padding:4px 22px 9px;flex-wrap:wrap}
 .vgh-methods>.vg-eyebrow{color:var(--cyan)}
@@ -279,7 +277,6 @@ button.vgh-card:active{border-color:var(--realm);box-shadow:0 6px 26px -6px var(
   .vgh-hero{padding:6px 16px 10px}
   .vgh .vgh-links .vgh-cta{min-height:54px}
   .vgh .vgh-lead{font-size:15px;line-height:1.4}
-  .vgh-top .vg-brand{width:100%}
   .vgh-tools{width:100%}
   .vgh-tools .vgh-action{flex:1 1 auto}
 }

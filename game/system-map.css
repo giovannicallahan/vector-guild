@@ -10,6 +10,9 @@
   position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none;
 }
 .mc-system .mcs-sky canvas {opacity:.9}
+.mc-system .mcs-sky .mcs-models {opacity:1}
+.mcs-rendered .mcs-body {visibility:hidden}
+.mc-system .mcs-rendered .mcs-globe {animation:none!important}
 .mcs-chart {
   background:linear-gradient(180deg,#050c1955,transparent 16%,transparent 80%,#04091c66);
 }
@@ -104,3 +107,60 @@
 @keyframes mcs-shine {from{opacity:.35}to{opacity:.94}}
 @keyframes mcs-drift {from{transform:translateY(-2px)}to{transform:translateY(2px)}}
 @keyframes mcs-float {from{transform:translate(-50%,-52%) rotate(-3deg)}to{transform:translate(-46%,-47%) rotate(2deg)}}
+
+/* CSS padding defines the safe projection area without cropping the canvas.
+   Each label and its invisible touch surface follow the same 3D destination. */
+.mc-system.mcs-atlas {
+ position:absolute;inset:0;width:100%;height:100%;background:#020415;
+ padding:var(--mc-clear) env(safe-area-inset-right,0px)
+   calc(var(--mc-bottom) + 59px) env(safe-area-inset-left,0px);
+}
+.mcs-atlas .mcs-sky .mcs-cosmos {opacity:1}
+.mcs-atlas .mcs-zone {
+ display:block;width:var(--mcs-d);height:calc(.8 * var(--mcs-d));flex:none;
+}
+.mcs-atlas .mcs-name {
+ display:block;width:max-content;max-width:100%;margin:0;line-height:1.4;
+ color:#eff6ff;font:550 clamp(14px,3.6vw,19px)/1.35 var(--display);
+ letter-spacing:.012em;text-shadow:0 0 5px #02051b,0 1px 6px #000,0 2px 12px #000;
+}
+@media(max-height:550px){
+ .mcs-atlas .mcs-name{font-size:14px}
+}
+.mcs-atlas .mcs-name::before {
+ inset:-9px -22px -11px;
+ background:radial-gradient(ellipse,#020519ce 18%,transparent 72%);
+}
+.mcs-atlas .mcs-name::after {
+ content:"";display:block;width:18px;height:1px;margin:4px auto 0;background:var(--tint);
+ box-shadow:0 0 7px var(--tint);
+}
+.mcs-atlas .mcs-planet:is(:focus-visible,:active) .mcs-name {color:var(--tint)}
+.mcs-atlas .mcs-planet:focus-visible .mcs-name {
+ outline:2px solid var(--tint);outline-offset:4px;border-radius:3px;
+}
+.mcs-atlas[data-flying] .mcs-planet {pointer-events:none}
+.mcs-atlas[data-flying] .mcs-planet .mcs-name {opacity:0}
+.mc-atlas:has(.mcs-atlas[data-flying]) :is(.mc-dock,.mc-system-head){visibility:hidden}
+.mcs-atlas .mcs-skip {left:50%;transform:translateX(-50%)}
+.mcs-offline .mcs-zone {
+ transform:scaleY(.65) rotate(-12deg);border-radius:50%;
+ background:radial-gradient(ellipse,white 1%,var(--tint) 7%,transparent 60%),
+   repeating-conic-gradient(transparent 0 25deg,#fff3 51deg,transparent 80deg);
+}
+@media(hover:hover) {
+ .mcs-atlas .mcs-planet:hover .mcs-name{color:var(--tint)}
+ .mcs-atlas .mcs-planet:hover .mcs-name::after{width:42px}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .mcs-atlas:not(.mcs-still) .mcs-name{transition:opacity .23s ease-in,color .18s}
+ .mcs-atlas:not(.mcs-still) .mcs-name::after{transition:width .3s ease-out}
+ .mc-system:not(.mcs-atlas,.mcs-still) .mcs-planet{animation:mcs-drop .65s cubic-bezier(.22,.68,.3,1) both}
+ .mc-system:not(.mcs-still) .mcs-models{animation:mcs-settle .55s cubic-bezier(.22,.68,.3,1) both}
+}
+.mcs-still *{animation:none!important;transition:none!important}
+@keyframes mcs-settle {from{opacity:0;transform:translateY(16px)}}
+@keyframes mcs-drop {
+ from{opacity:0;transform:translate(-50%,10%) scale(.65)}
+ to{opacity:1;transform:translateX(-50%)}
+}

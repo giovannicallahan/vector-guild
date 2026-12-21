@@ -5,7 +5,7 @@
    window.VGHome = { mount(container, opts), unmount(), refresh(), back(), isOpen() }
      opts: realms, save, three (pass null for no 3D), reducedMotion, onEnter(href),
            actions: [{label, onClick | href, place: 'top' | 'foot', className, setup(button)}]  extra buttons
-           (Collection, Replay intro, backup). setup is called once with the new button, so the host can draw into
+           (Collection, backup). setup is called once with the new button, so the host can draw into
            it (the collection chip) or keep it to hide later. Footer actions are quiet text links; kind 'backup'
            also shows the backup reminder there (one line and a button, never a pop-up) when it is due.
    The Practice card (4.4) is one card for everything that revisits solved work: the day's state, two buttons
@@ -405,6 +405,7 @@ function updateBackup(){
   if(!S||!S.backupBox)return;
   var info=null;try{info=typeof S.save.backupInfo==='function'?S.save.backupInfo():null}catch(e){info=null}
   var line=backupLine(info);
+  S.sky?.backupDue(!!line);
   S.backupText.textContent=line;S.backupBox.hidden=!line;if(S.backupQuiet)S.backupQuiet.hidden=!!line;
 }
 
@@ -613,13 +614,12 @@ function mount(container,opts){
   var rootEl=el('div','vgh'),scroll=el('div','vgh-scroll'),page=el('div','vgh-page');
   S.root=rootEl;S.scroll=scroll;
 
-  var top=el('header','vgh-top'),brand=el('div','vg-brand'),mark=el('span','vg-mark'),logo=el('img');
-  mark.setAttribute('aria-hidden','true');logo.setAttribute('src','icons/logo.svg');logo.setAttribute('alt','');mark.appendChild(logo);brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
+  var top=el('header','vgh-top');
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(el('span','vgh-version','4.7.2'));brand.appendChild(xp);root.VGRadio?.mount(brand);
+  tools.appendChild(xp);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
-  top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
+  top.appendChild(tools);root.VGRadio?.mount(top);page.appendChild(top);
 
   var main=el('main','vgh-main');main.setAttribute('aria-labelledby','vgh-title');
   var brief=el('div','vgh-brief'),links=el('div','vgh-links');
@@ -667,6 +667,7 @@ function mount(container,opts){
 
   if(root.VGWorlds)S.sky=root.VGWorlds.mount(main,S.hero,extras);
   if(S.sky){
+    rootEl.classList.add('vgh-space');
     buildPractice(S.sky.log,extras);
     if(root.VGFinder&&root.VG_CATALOG){
       var search=el('div');S.sky.log.appendChild(search);
@@ -696,9 +697,9 @@ function mount(container,opts){
   }
   }
   page.appendChild(main);
-  /* The footer: quiet text links (Replay intro, Back up or restore save), and the backup reminder when it is due. */
+  /* The backup and web install controls belong in the flight log. */
   var footActions=actions.filter(function(a){return a.place!=='top'});
-  if(footActions.length){
+  if(footActions.length||S.sky){
     var foot=el('footer','vgh-foot');
     footActions.forEach(function(a){
       if(a.kind!=='backup')return;
@@ -712,7 +713,7 @@ function mount(container,opts){
       if(a.kind==='backup')S.backupQuiet=b;
       foot.appendChild(b);
     });
-    page.appendChild(foot);
+    (S.sky?S.sky.log:page).appendChild(foot);
   }
   scroll.appendChild(page);rootEl.appendChild(scroll);
 
@@ -789,5 +790,5 @@ function unmount(){
 }
 
 root.VGHomeLogic=Logic;
-root.VGHome={setCombo:setCombo,mount:mount,unmount:unmount,refresh:refresh,back:function(){return back()||!!S?.sky?.back()},isOpen:function(){return !!(S&&(S.open||S.sky?.isOpen()))},welcome:function(){S?.sky?.welcome()}};
+root.VGHome={setCombo:setCombo,mount:mount,unmount:unmount,refresh:refresh,back:function(){return back()||!!S?.sky?.back()},isOpen:function(){return !!(S&&(S.open||S.sky?.isOpen()))}};
 })(this);

@@ -1,4 +1,4 @@
-/* Ten original offline instrumentals, optional bundled music and flight sounds.
+/* Game settings, offline instrumentals, bundled music and flight sounds.
    This player owns its audio graph and preferences, independent of save data. */
 (function (W) {
   'use strict';
@@ -67,14 +67,15 @@
   ];
   // Preserve the five legacy indices and the ten built-in positions. Only
   // accept bare names in music/ so a manifest cannot request another origin.
-  const seenFiles = new Set();
+  const firstExtra = songs.length, seenFiles = new Set();
   if (Array.isArray(W.MCMusic)) for (const entry of W.MCMusic) {
     const name = typeof entry?.name === 'string' && entry.name.trim();
     const file = entry?.file;
     if (!name || typeof file !== 'string' || !/^[a-z0-9][a-z0-9_-]*\.mp3$/i.test(file) ||
         seenFiles.has(file)) continue;
     seenFiles.add(file);
-    songs.push({name, file});
+    const genre = typeof entry.style === 'string' ? entry.style.trim() : '';
+    songs.push({name, file, genre});
   }
   // Eight swung eighth notes per bar. Alternate the lead and the electric
   // piano, leave space in the bridge and change the pickups on each repeat.
@@ -227,6 +228,34 @@
     };
   }
   let prefs = preferences();
+
+  // Visual preferences live outside progress exports, like music and haptics.
+  // A device accessibility setting always takes priority over game animation.
+  const DISPLAY = 'mathcosmos-display';
+  const motion = W.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const detailNames = {auto:'Auto', low:'Light', high:'Full'};
+  function readDisplay() {
+    let saved;
+    try { saved = JSON.parse(W.localStorage.getItem(DISPLAY)); } catch (e) {}
+    return {
+      reduced: saved?.reduced === true,
+      constellations: saved?.constellations !== false,
+      detail: typeof saved?.detail === 'string' && Object.prototype.hasOwnProperty.call(detailNames, saved.detail) ? saved.detail : 'auto'
+    };
+  }
+  let sky = readDisplay();
+  function display() { return {...sky, reduced: sky.reduced || !!motion?.matches}; }
+  function notifyDisplay() {
+    paint();
+    if (W.CustomEvent) W.dispatchEvent(new W.CustomEvent('mc-display', {detail: display()}));
+  }
+  function changeDisplay(key, value) {
+    if (key === 'detail' && !Object.prototype.hasOwnProperty.call(detailNames, value)) return;
+    sky[key] = value;
+    try { W.localStorage.setItem(DISPLAY, JSON.stringify(sky)); } catch (e) {}
+    notifyDisplay();
+  }
+
   let track = 0, bar = 0, step = 0, due = 0, clock = 0;
   let clip = null, fileAt = 0, timeout = 0;
   function remember() {
@@ -241,7 +270,9 @@
   }
   function restore() {
     try {
-      const p = JSON.parse(W.localStorage.getItem(POSITION));
+      const p = JSON.parse(W.localStorage.getItem(POSITION) || 'null');
+      // An existing choice always wins. Only a fresh playlist opens on a new recording.
+      if (!p && songs[firstExtra]) { track = firstExtra; return; }
       if (typeof p?.file === 'string') {
         const id = songs.findIndex(s => s.file === p.file);
         if (id >= 0) {
@@ -261,10 +292,9 @@
   restore();
   let ctx, noise, music, channel, fx, playing = false, ducked = false;
   let away = false, pageOut = false, unlocked = false, navigating = false;
-  // Music waits for a clear choice (4.4): the home page's Play, opening a mission, or the radio button and its
-  // switch. Any other tap or key only unlocks the sound effects. A page can mark more starters with
-  // data-music-start. Music that was playing carries on into the next page (the handoff below arms it there).
-  const STARTERS = '[data-music-start],.vgh-cta,.mcr-toggle,.mcr-play,.mcr-choose,[data-quest]';
+  // Only a destination or the soundtrack controls can start the music.
+  // A gear tap only opens settings. The current track follows navigation.
+  const STARTERS = '[data-music-start],.vgh-cta,[data-quest]';
   let armed = false;
   const starts = target => { try { return !!(target && typeof target.closest === 'function' && target.closest(STARTERS)); } catch (e) { return false; } };
   const active = new Map();
@@ -600,102 +630,177 @@
     } catch (e) { /* Sound never blocks the game. */ }
   }
 
+  // A second, native modal can open above a lesson without replacing that
+  // lesson or dismissing the player's answer when they press Back.
   let open = null, serial = 0;
-  function position() {
-    if (!open) return;
-    const {box, toggle} = open;
-    const anchor = toggle.getBoundingClientRect();
-    if (!toggle.isConnected || anchor.bottom < 0 || anchor.top > W.innerHeight) return close();
-    box.style.left = Math.max(10, Math.min(anchor.right - box.offsetWidth, W.innerWidth - box.offsetWidth - 10)) + 'px';
-    const y = anchor.bottom + 7;
-    box.style.top = (y + box.offsetHeight < W.innerHeight ? y : Math.max(8, anchor.top - box.offsetHeight - 7)) + 'px';
-  }
   function close(focus) {
     if (!open) return false;
     const {box, toggle} = open;
     open = null;
+    if (box.open) box.close();
     box.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
-    if (focus) toggle.focus({preventScroll:true});
+    if (focus && toggle.isConnected) toggle.focus({preventScroll:true});
     return true;
   }
   function update(view) {
+    const visual = display();
     view.classList.toggle('is-playing', playing);
+    view.classList.toggle('mcr-still', visual.reduced);
     const play = view.querySelector('.mcr-play');
     const slider = view.querySelector('input');
-    const toggle = view.querySelector('.mcr-toggle');
     const status = !Audio ? 'Audio unavailable' : !prefs.enabled ? 'Paused' :
       !prefs.volume ? 'Muted' : playing ? 'Playing' : 'Ready';
-    if (toggle) toggle.title = 'Music radio · ' + songs[track].name + ' · ' + status;
     view.querySelector('.mcr-title').textContent = songs[track].name;
     view.querySelector('.mcr-choose').value = String(track);
     view.querySelector('.mcr-index').textContent = (track + 1) + ' of ' + songs.length;
-    play.setAttribute('aria-checked', String(prefs.enabled));
-    play.title = prefs.enabled ? 'Pause music' : 'Play music';
+    view.querySelector('.mcr-style').textContent = songs[track].genre || '';
+    play.setAttribute('aria-checked', String(playing));
+    play.title = playing ? 'Pause music' : 'Play music';
     slider.value = prefs.volume;
     slider.setAttribute('aria-valuetext', prefs.volume + ' percent');
     view.querySelector('.mcr-volume').textContent = prefs.volume + '%';
     view.querySelector('.mcr-status').textContent = status;
+    const feel = W.VGFeel?.get?.();
+    const sound = view.querySelector('[data-mcr-sound]'), buzz = view.querySelector('[data-mcr-buzz]');
+    if (sound) sound.checked = feel?.sound !== false;
+    if (buzz) buzz.checked = feel?.buzz !== false;
+    const reduce = view.querySelector('[data-mcr-reduced]');
+    reduce.checked = visual.reduced;
+    reduce.disabled = !!motion?.matches;
+    view.querySelector('.mcr-system').hidden = !motion?.matches;
+    view.querySelector('[data-mcr-constellations]').checked = visual.constellations;
+    view.querySelector('.mcr-detail').value = visual.detail;
   }
   function paint() {
     D?.querySelectorAll?.('.mc-radio').forEach(update);
+  }
+  function optionRow(key, label, note = '') {
+    return `<label class="mcr-row"><span>${label}${note}</span>
+      <input type="checkbox" role="switch" data-mcr-${key}><span class="mcr-switch" aria-hidden="true"></span>
+    </label>`;
   }
   function mount(parent, options = {}) {
     if (!parent || !D?.createElement) return null;
     const view = D.createElement('div'), full = options.settings;
     view.className = 'mc-radio' + (full ? ' mcr-wide' : '');
     const id = 'mc-radio-panel-' + (++serial);
-    view.innerHTML = (full ? '' : `<button type="button" class="mcr-toggle" data-quiet aria-label="Music radio" aria-expanded="false" aria-controls="${id}">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 3.8 21 2v14.2a3.75 3.15 0 1 1-2-2.8V7L11 8.2v10a3.75 3.15 0 1 1-2-2.8Z"/></svg>
-      </button>`) + `
-      <div class="mcr-panel" role="group" aria-label="Music radio" id="${id}" ${full ? '' : 'hidden'}>
-        <div class="mcr-song">
-          <span class="mcr-record" aria-hidden="true"></span>
-          <span class="mcr-info"><span aria-live="polite" aria-atomic="true"><b class="mcr-title"></b>
-            <span class="mcr-detail"><span class="mcr-index"></span> · <span class="mcr-status"></span></span></span>
-            <select class="mcr-choose" aria-label="Choose track" data-quiet ${Audio ? '' : 'disabled'}></select>
-          </span>
-          <button type="button" class="mcr-play" role="switch" data-quiet aria-label="Music" ${Audio ? '' : 'disabled'}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-              <path d="M7 4 20 12 7 20Z"/><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/>
-            </svg>
+    // A direct mission link can mount before feel.js finishes loading.
+    // The inline version already has the realm's sound and vibration controls.
+    const sound = !full;
+    const haptics = sound && (W.AndroidFeel || (W.navigator?.maxTouchPoints > 0 && W.navigator?.vibrate));
+    const version = D.querySelector?.('meta[name="application-version"]')?.content;
+    view.innerHTML = (full ? `<div class="mcr-panel" role="group" aria-label="Music and space" id="${id}">` :
+      `<button type="button" class="mcr-toggle" data-quiet title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M9.8 2h4.4l.55 2.65 2.2 1.27 2.57-.87 2.2 3.8-2.03 1.8v2.7l2.03 1.8-2.2 3.8-2.57-.87-2.2 1.27L14.2 22H9.8l-.55-2.65-2.2-1.27-2.57.87-2.2-3.8 2.03-1.8v-2.7l-2.03-1.8 2.2-3.8 2.57.87 2.2-1.27Z"/>
+          <circle cx="12" cy="12" r="3.4"/>
+        </svg>
+      </button>
+      <dialog class="mcr-panel" aria-label="Settings" id="${id}" hidden>
+        <div class="mcr-head"><b>Settings</b>
+          <button type="button" class="mcr-close" data-quiet aria-label="Close settings" autofocus>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg>
           </button>
-          <button type="button" class="mcr-next" data-quiet aria-label="Next track" title="Next track" ${Audio ? '' : 'disabled'}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 4 16 12 5 20ZM17 4h3v16h-3Z"/></svg>
-          </button>
+        </div>`) + `
+        <div class="mcr-content">
+          <div class="mcr-section">Soundtrack<span class="mcr-status" role="status"></span></div>
+          <div class="mcr-song">
+            <span class="mcr-record" aria-hidden="true"></span>
+            <span class="mcr-info">
+              <span aria-live="polite" aria-atomic="true">
+                <b class="mcr-title"></b><span class="mcr-meta"><span class="mcr-style"></span><span class="mcr-index"></span></span>
+              </span>
+              <select class="mcr-choose" aria-label="Choose track" data-quiet ${Audio ? '' : 'disabled'}></select>
+            </span>
+            <button type="button" class="mcr-play" role="switch" data-quiet aria-label="Music" ${Audio ? '' : 'disabled'}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M7 4 20 12 7 20Z"/><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/>
+              </svg>
+            </button>
+            <button type="button" class="mcr-next" data-quiet aria-label="Next track" title="Next track" ${Audio ? '' : 'disabled'}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 4 16 12 5 20ZM17 4h3v16h-3Z"/></svg>
+            </button>
+          </div>
+          <label class="mcr-level">Volume<input type="range" aria-label="Music volume" min="0" max="100" step="1" ${Audio ? '' : 'disabled'}>
+            <span class="mcr-volume" aria-hidden="true"></span>
+          </label>
+          ${sound ? optionRow('sound', 'Sound effects') : ''}
+          ${haptics ? optionRow('buzz', 'Vibration') : ''}
+          <div class="mcr-section mcr-space">Space map</div>
+          ${optionRow('constellations', 'Constellations')}
+          ${optionRow('reduced', 'Reduce motion', '<small class="mcr-system" hidden>Enabled on your device</small>')}
+          <label class="mcr-row">Star detail<select class="mcr-detail" aria-label="Star detail">
+            ${Object.entries(detailNames).map(([key, title]) => `<option value="${key}">${title}</option>`).join('')}
+          </select></label>
+          <div class="mcr-version"></div>
         </div>
-        <label class="mcr-level">Volume<input type="range" aria-label="Music volume" min="0" max="100" step="1" ${Audio ? '' : 'disabled'}>
-          <span class="mcr-volume" aria-hidden="true"></span>
-        </label>
-      </div>`;
-    const box = view.querySelector('.mcr-panel'), toggle = view.querySelector('.mcr-toggle');
+      ${full ? '</div>' : '</dialog>'}`;
+    if (version) view.querySelector('.mcr-version').textContent = 'MathCosmos ' + version;
+    const box = view.querySelector('.mcr-panel'), toggle = full ? null : view.querySelector('.mcr-toggle');
     const picker = view.querySelector('.mcr-choose');
     songs.forEach((song, i) => {
       const option = D.createElement('option');
-      option.textContent = song.name;
+      option.textContent = song.name + (song.genre ? ' · ' + song.genre : '');
       option.value = String(i);
       picker.appendChild(option);
     });
-    picker.onchange = () => selectTrack(Number(picker.value));
-    if (toggle) toggle.onclick = () => {
-      const closing = open?.box === box;
-      close();
-      if (closing) return;
-      open = {view, box, toggle};
-      toggle.setAttribute('aria-expanded', 'true');
-      box.hidden = false;
-      position();
+    if (toggle) {
+      toggle.onclick = () => {
+        const closing = open?.box === box;
+        close();
+        if (closing) return;
+        update(view);
+        open = {view, box, toggle};
+        toggle.setAttribute('aria-expanded', 'true');
+        box.hidden = false;
+        box.scrollTop = 0;
+        box.showModal?.();
+      };
+      view.querySelector('.mcr-close').onclick = () => close(true);
+      // Require both ends of the gesture on the dimmed backdrop, so a drag
+      // across the volume control cannot accidentally dismiss the dialog.
+      let outside = false;
+      box.onpointerdown = e => { outside = e.target === box; };
+      box.onpointercancel = () => { outside = false; };
+      box.onclick = e => {
+        if (outside && e.target === box && open?.box === box) close(true);
+        outside = false;
+      };
+      box.oncancel = e => { e.preventDefault(); close(true); };
+      box.onclose = () => { if (open?.box === box && !box.open) close(true); };
+    }
+    // The gear opens silently. Choosing a track respects a deliberate pause.
+    function choose(id) {
+      selectTrack(id);
+      if (prefs.enabled && !playing) { armed = true; sync(); }
+    }
+    picker.onchange = () => choose(Number(picker.value));
+    view.querySelector('.mcr-next').onclick = () => choose((track + 1) % songs.length);
+    view.querySelector('.mcr-play').onclick = () => {
+      armed = true;
+      set({enabled:!playing, volume:prefs.volume || 28});
     };
-    view.querySelector('.mcr-play').onclick = () => set({enabled:!prefs.enabled});
-    view.querySelector('.mcr-next').onclick = next;
     view.querySelector('input').oninput = e => set({volume:Number(e.target.value)});
+    if (sound) view.querySelector('[data-mcr-sound]').onchange = e => {
+      W.VGFeel?.set?.({sound:e.target.checked});
+      if (e.target.checked) W.VGFeel?.play?.('right');
+    };
+    if (haptics) view.querySelector('[data-mcr-buzz]').onchange = e => {
+      W.VGFeel?.set?.({buzz:e.target.checked});
+      if (e.target.checked) W.VGFeel?.buzz?.('right');
+    };
+    for (const key of ['reduced', 'constellations']) {
+      view.querySelector('[data-mcr-' + key + ']').onchange = e => changeDisplay(key, e.target.checked);
+    }
+    view.querySelector('.mcr-detail').onchange = e => changeDisplay('detail', e.target.value);
     parent.appendChild(view);
     update(view);
     return view;
   }
 
   W.VGRadio = {
-    mount, cue, set, sync, next, back: () => close(true),
+    mount, cue, set, sync, next, display, back: () => close(true),
     get: () => ({...prefs, playing, track, bar, step, title:songs[track].name, count:songs.length}),
     pause() { away = true; silence(); },
     resume() { away = false; },
@@ -719,8 +824,8 @@
   D.addEventListener('focusin', e => { if (open && !open.view.contains(e.target)) close(); });
   D.addEventListener('visibilitychange', () => { if (D.hidden) silence(); });
   D.addEventListener('freeze', silence);
-  W.addEventListener('resize', position);
-  W.addEventListener('scroll', position, true);
+  if (motion?.addEventListener) motion.addEventListener('change', notifyDisplay);
+  else motion?.addListener?.(notifyDisplay);
   W.addEventListener('pagehide', () => {
     pageOut = true;
     // A short, one-use handoff between Home and a realm in this tab.
@@ -732,7 +837,7 @@
   W.addEventListener('pageshow', event => {
     pageOut = false;
     navigating = false;
-    if (event.persisted) { prefs = preferences(); restore(); }
+    if (event.persisted) { prefs = preferences(); restore(); sky = readDisplay(); notifyDisplay(); }
     // Continue only if this document is already audio-enabled. A blocked
     // browser still needs a gesture before we call AudioContext.resume().
     try {
@@ -749,5 +854,6 @@
   });
   W.addEventListener('storage', event => {
     if (event.key === KEY) { prefs = preferences(); sync(); }
+    if (event.key === DISPLAY) { sky = readDisplay(); notifyDisplay(); }
   });
 })(typeof window === 'undefined' ? {} : window);

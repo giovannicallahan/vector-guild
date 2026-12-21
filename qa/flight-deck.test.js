@@ -32,4 +32,49 @@ for(const [index,[name]] of w.VGHacks.worlds.entries()){
  frame(planet,0);frame(planet,16);offline(name);
 }
 const scene=new T.Scene();w.MCFlightDeck.lights(T,scene);assert.ok(scene.children.every(c=>c.isLight));
-console.log('Surveyor, lights, five world meshes, animations and six offline renders passed.');
+// The real models and camera feed one test renderer. Verify that the
+// selector never allocates offscreen planets or leaves a blank image on loss.
+let next,lose,scroll=0,created=0,disposed=0,last;
+const canvas={
+  getContext(){return {}},
+  getBoundingClientRect(){return {top:-scroll,width:390,height:1450}},
+  addEventListener(event,f){if(event==='webglcontextlost')lose=f},
+  removeEventListener(){lose=null},
+  remove(){this.removed=true}
+};
+class TestRenderer {
+  constructor(){created++}
+  setClearColor(){}
+  setSize(width,height){Object.assign(canvas,{width,height})}
+  render(scene,camera){last={scene,camera}}
+  dispose(){disposed++}
+  forceContextLoss(){}
+}
+w.THREE={...T,WebGLRenderer:TestRenderer};
+w.innerHeight=700;w.devicePixelRatio=3;
+w.requestAnimationFrame=f=>{next=f;return 1};
+w.cancelAnimationFrame=()=>{next=null};
+const targets=[0,1].map(variant=>({index:0,variant,button:{classList:{
+  toggle(_,value){this.live=value},remove(){this.live=false}
+}}}));
+const system=w.MCFlightDeck.system(canvas,targets);
+system.resize(390,{h:1450,spots:[{x:200,y:165,d:130},{x:98,y:1100,d:100}]});
+assert.equal(created,0);
+system.setActive(true);next(100);
+assert.equal(created,1);
+assert.ok(canvas.width*canvas.height<=1402000);
+assert.equal(last.scene.children.length,1);
+assert.equal(last.camera.top,1450);
+assert.equal(last.scene.children[0].position.y,1285);
+system.setActive(false);assert.equal(next,null);
+scroll=730;system.setActive(true);next(250);
+assert.equal(created,1);
+assert.equal(last.scene.children.length,2);
+assert.deepEqual(targets.map(t=>t.button.classList.live),[false,true]);
+const [baseHue,variantHue]=last.scene.children.map(o=>o.children[0].children[0].material.uniforms.hue.value);
+assert.ok(baseHue.equals(new T.Matrix3())&&!baseHue.equals(variantHue));
+lose();system.destroy();
+assert.equal(disposed,1);assert.equal(next,null);
+assert.deepEqual(targets.map(t=>t.button.classList.live),[false,false]);
+assert.ok(canvas.removed);
+console.log('Surveyor, lights, five worlds, six offline renders and the shared 3D selector passed.');

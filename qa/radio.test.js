@@ -41,8 +41,7 @@ assert.equal(tunes.size, songs.length);
 const PLAY = {closest: sel => sel.includes('.vgh-cta') ? PLAY : null}, ELSEWHERE = {closest: () => null};
 function player(storage = new Map(), supported = true, session = new Map(), blocked = false, files = []) {
   const events = {}, timers = new Set(), instances = [], started = [], views = [];
-  /* A click lands on the home page's Play button unless the test says otherwise: music starts only on Play, a mission
-     or the radio (4.4), so every other tap is given a target outside them. */
+  /* Simulate a deliberate music starter unless a test supplies another target. */
   const emit = (type, event = {}) => events[type]?.({type, isTrusted:true, ...(type === 'click' ? {target:PLAY} : {}), ...event});
   const on = (type, fn) => { events[type] = fn; };
   const param = () => ({
@@ -88,7 +87,12 @@ function player(storage = new Map(), supported = true, session = new Map(), bloc
     removeAttribute(key) { delete this[key]; }
     load() {}
   }
+  const displayEvents = [];
+  const motion = {matches:false,addEventListener(type, fn) { if (type === 'change') this.change = fn; }};
   const window = {
+    matchMedia: () => motion,
+    CustomEvent: class { constructor(type, {detail}) { this.type=type; this.detail=detail; } },
+    dispatchEvent(event) { if (event.type === 'mc-display') displayEvents.push({...event.detail}); },
     MCMusic:files, Audio:Recording,
     setTimeout(fn) { timeouts.add(fn); return fn; }, clearTimeout(fn) { timeouts.delete(fn); },
     document, innerWidth:320, innerHeight:600, AudioContext:supported ? Context : null, addEventListener:on,
@@ -96,11 +100,50 @@ function player(storage = new Map(), supported = true, session = new Map(), bloc
     location:{origin:'https://example.test'},
     setInterval(fn) { timers.add(fn); return fn; }, clearInterval(fn) { timers.delete(fn); },
     localStorage:{getItem:k => storage.get(k),setItem:(k,v) => storage.set(k,v)},
-    VGFeel:{sound:true,get() { return {sound:this.sound}; }}
+    VGFeel:{sound:true,get() { return {sound:this.sound}; },
+      set(value) { Object.assign(this,value); window.VGRadio.sync(); }}
   };
   vm.runInNewContext(source, {window,URL});
-  return {api:window.VGRadio, document, emit, timers, instances, started, feel:window.VGFeel,clips,timeouts,
+  return {api:window.VGRadio, motion, displayEvents, document, emit, timers, instances, started, feel:window.VGFeel,clips,timeouts,
     mount:settings => window.VGRadio.mount({appendChild(v) { views.push(v); }}, {settings})};
+}
+
+// Inspecting settings must never start the soundtrack. The first deliberate
+// play tap works even before entering a destination or a lesson.
+{
+  const store = new Map([['mathcosmos-display','{"constellations":0,"detail":"constructor","reduced":"false"}']]);
+  const gear = player(store);
+  const view = gear.mount(false), find = selector => view.querySelector(selector);
+  const toggle = find('.mcr-toggle');
+  assert.match(view.innerHTML,/aria-label="Settings"/);
+  assert.deepEqual({...gear.api.display()}, {reduced:false, constellations:true, detail:'auto'});
+  gear.emit('click',{target:{closest:sel=>sel.includes('.mcr-toggle') ? toggle : null}});
+  toggle.onclick();
+  assert.equal(gear.instances.length, 0);
+  assert.equal(toggle['aria-expanded'],'true');
+  assert.equal(find('.mcr-play')['aria-checked'],'false');
+  find('.mcr-play').onclick();
+  assert.equal(gear.api.get().playing,true);
+  find('[data-mcr-sound]').onchange({target:{checked:false}});
+  assert.equal(gear.feel.sound,false);
+  assert.equal(gear.api.get().playing,true);
+  find('.mcr-detail').onchange({target:{value:'low'}});
+  find('[data-mcr-constellations]').onchange({target:{checked:false}});
+  const latest = () => gear.displayEvents.at(-1);
+  assert.deepEqual(latest(), {reduced:false, constellations:false, detail:'low'});
+  gear.motion.matches=true; gear.motion.change();
+  assert.ok(find('[data-mcr-reduced]').disabled && latest().reduced);
+  gear.motion.matches=false; gear.motion.change();
+  assert.ok(!find('[data-mcr-reduced]').disabled && !latest().reduced);
+  find('[data-mcr-reduced]').onchange({target:{checked:true}});
+  assert.deepEqual({...player(store).api.display()}, {reduced:true,constellations:false,detail:'low'});
+  store.set('mathcosmos-display','{"detail":"high"}');
+  gear.emit('storage',{key:'mathcosmos-display'});
+  assert.deepEqual(latest(),{reduced:false,constellations:true,detail:'high'});
+  assert.equal(find('.mcr-detail').value,'high');
+  assert.ok(gear.api.back());
+  assert.equal(toggle['aria-expanded'],'false');
+  assert.equal(gear.api.back(),false);
 }
 
 const storage = new Map(), p = player(storage);
@@ -177,7 +220,7 @@ small.querySelector('.mcr-play').onclick();
 assert.equal(p.timers.size, 0);
 assert.equal(wide.querySelector('.mcr-play')['aria-checked'], 'false');
 assert.match(source, /class="mcr-play" role="switch"/, 'the radio panel\'s music button is an on/off switch');
-assert.match(source, /STARTERS = '\[data-music-start\],\.vgh-cta,\.mcr-toggle,\.mcr-play,\.mcr-choose,\[data-quest\]'/);
+assert.match(source, /STARTERS = '\[data-music-start\],\.vgh-cta,\[data-quest\]'/);
 p.feel.sound = true;
 p.api.cue('launch');
 assert.ok(fx.value > 0 && !p.api.get().playing);
@@ -266,7 +309,12 @@ const files = [
   {name:'Piano Study',file:'piano_02.mp3'}
 ];
 const withFiles = (data=new Map(), list=files) => player(data,true,new Map(),false,list);
-const positions = new Map(), custom = withFiles(positions);
+const firstExtra = withFiles();
+assert.equal(firstExtra.api.get().title, 'Quiet Orbit', 'a new listener starts on the first bundled recording');
+firstExtra.emit('click');
+assert.equal(firstExtra.clips[0].src, 'music/quiet-orbit.mp3');
+const positions = new Map([['mathcosmos-radio-bar', '{"track":2,"bar":0,"step":0}']]), custom = withFiles(positions);
+assert.equal(custom.api.get().title, 'Red Moon', 'saved preferences survive a playlist update');
 const panel = custom.mount(false), menu = panel.querySelector('.mcr-choose');
 assert.equal(custom.api.get().count,12);
 assert.deepEqual(menu.options.map(o=>o.textContent),[...songs.map(s=>s.name),'Quiet Orbit','Piano Study']);
@@ -328,4 +376,4 @@ for (const failure of ['onerror','reject','timeout']) {
   assert.equal(test.timers.size,1);
   assert.ok(test.started.length>10);
 }
-console.log('Radio OK · ten original tracks, picker, local MP3 rotation and recovery, handoff, 8 cues and mobile lifecycle');
+console.log('Settings OK · independent switches, display preferences, ten originals, track picker, MP3 handoff and 8 cues');

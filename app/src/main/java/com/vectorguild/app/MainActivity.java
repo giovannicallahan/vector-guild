@@ -67,6 +67,9 @@ public class MainActivity extends Activity {
         setContentView(container);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
+        // The game asks for sound on launch. The bridge flight outlasts
+        // WebView's gesture window before the local Mira video begins.
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);

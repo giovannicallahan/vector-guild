@@ -1,8 +1,17 @@
 # MathCosmos for Android
 
-**MathCosmos 4.7.2 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.8.0 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.8.0
+
+- **Follow the probe.** Tap **Launch with sound** to hear the satellite enter an Einstein–Rosen bridge. You can skip the flight. The new flight plays once for returning travellers who have already met Mira, without repeating her welcome.
+- **Choose a universe.** Look for the twin galaxies of Quantum or the bright blue spiral of Mathematics. Fly into a galaxy to reveal just its planets. Tap a planet to land, or open the Flight log to pick up where you left off.
+- **Set the pace.** Open the gear to change the music, volume, effects, vibration, constellations or motion. Set Star detail to Light for slower phones. The map also works without WebGL.
+- **Listen offline.** Three new Flow Music recordings join ten instrumental tracks. Choose *Light Between Galaxies* for strings and piano, *Midnight Telemetry* for a lo-fi beat or *Celesta Drift* for a quieter flight.
+
+The map uses Three.js and local textures. Run `node tools/render-galaxies.js` with `cwebp` installed to regenerate the galaxy textures, then `node tools/build-sw.js` to refresh the offline copy. Run `node qa/galaxies.test.js` and `node qa/bridge.test.js` to check the scenes.
 
 ## MathCosmos 4.7.2
 

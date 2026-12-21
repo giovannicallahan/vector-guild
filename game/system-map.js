@@ -7,32 +7,46 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const radians=Math.PI/180;
   const mix=(a,b,t)=>a+(b-a)*t;
-  function bounds(width,home,count) {
-    const cols=home ? 0 : Math.max(1,Math.min(count,width>=900?4:width>=565?3:2));
-    const unit=home ? Math.min(width,515) : Math.min(width/cols,245);
-    const label=home ? Math.min(.376*width,230) : Math.min(unit*.915,width/cols-12);
+  function bounds(width,count,available=Infinity) {
+    const short=available<485&&width>=555;
+    const cols=Math.max(1,Math.min(count,width>=900||short?4:width>=565?3:2));
+    const cell=Math.min(width/cols,245);
+    const unit=short?Math.min(cell,Math.max(110,available-126)):cell;
+    const label=Math.min(cell*.915,width/cols-12);
     return {cols,unit,label};
   }
 
-  // Two projected orbits share a focus. Opposite worlds sit on opposite
-  // ends of each major axis, so their names can face the reader at all times.
-  function atlas(w,u,heights) {
-    const y=Math.round(.638*u),x=w/2;
-    const planets=[
-      [x,y,.344],
-      [x+w*.233,y-u*.452,.233],
-      [x-w*.29,y-u*.328,.216],
-      [x-w*.233,y+u*.452,.233],
-      [x+w*.29,y+u*.328,.219]
-    ];
-    const spots=planets.map(([x,y,size])=>({x,y,d:u*size}));
-    const h=Math.max(...spots.map((p,i)=>p.y+p.d/2+heights[i]))+30;
-    return {spots,h,park:{x:w*.287,y:u*.119}};
+  // The five regions of space have no shared orbit. Portrait uses three
+  // staggered rows, landscape uses three columns. Keep each projected disc
+  // and its label together as a single touch target, clear of its neighbours.
+  function atlas(w,h,insets,heights) {
+    const width=w-insets.left-insets.right;
+    const available=h-insets.top-insets.bottom;
+    const wide=width>=available*1.16;
+    const sway=clamp((available/width-1.24)*.095,0,.035);
+    const coords=wide
+      ? [[.50,.48,.334,.74],[.817,.226,.26,.44],[.197,.262,.248,.46],
+         [.161,.76,.245,.455],[.846,.717,.247,.44]]
+      : [[.50,.50,.595,.354],[.744,.158-sway,.465,.29],[.239,.166+sway,.437,.29],
+         [.251,.845+sway,.461,.282],[.766,.833-sway,.425,.288]];
+    const spots=coords.map(([cx,cy,span,slot],i)=>{
+      const hit=span*width;
+      const artHeight=Math.max(1,available*slot-heights[i]-6);
+      const d=Math.min(hit,artHeight/.80);
+      const x=insets.left+cx*width;
+      const protectedHeight=d*.4+heights[i]*.5+3;
+      const low=wide||i<3?0:.677*available;
+      const high=wide||!i||i>2?available:.323*available;
+      const center=clamp(cy*available,low+protectedHeight,high-protectedHeight);
+      const y=insets.top+center-heights[i]*.5;
+      return {x,y,d,hit,half:d*.4};
+    });
+    return {spots,h};
   }
 
   // In the long maps, allow for actual font size and wrapping before placing
   // the following orbit. Reserve the first cove on the left for the ship.
-  function system(w,cols,u,heights,arts) {
+  function system(w,cols,u,heights,arts,viewport=0,header=0) {
     const spots=[],arcs=[];
     let top=cols===2?14:45;
     const sizes=[.668,.542,.552,.638,.576,.615,.634,.514,.581];
@@ -60,39 +74,28 @@
       top=cols===2 ? Math.max(end-u*.26,spots[i].y+spots[i].d/2+heights[i]+30) : end+12;
     }
     const h=Math.max(0,...spots.map((p,i)=>p.y+p.d/2+heights[i]))+32;
-    return {spots,h,park,arcs};
+    // Spread short systems across the visible sky without adding gaps to
+    // long scrolling charts. Arc endpoints share the same planet objects.
+    const extra=Math.max(0,viewport-header-h);
+    for(const p of [park,...spots])p.y+=header+extra*(.075+.85*p.y/h);
+    return {spots,h:header+h+extra,park,arcs};
   }
 
   function paths(w,layout) {
     const {spots,arcs,h}=layout;
     let svg='';
-    if(!arcs){
-      const c=spots[0];
-      for(const i of [1,2]){
-        const dx=spots[i].x-c.x,dy=spots[i].y-c.y,r=Math.hypot(dx,dy);
-        const a=Math.atan2(dy,dx)/radians;
-        const ry=Math.min(r*.62,c.y*.59);
-        svg+=`<g transform="translate(${c.x} ${c.y}) rotate(${a})">
-          <ellipse rx="${r}" ry="${ry}"/>
-          <ellipse rx="${r+7}" ry="${ry+6}" stroke-opacity=".24"/>
-          <circle cx="${r*.5}" cy="${-ry*.866}" r="2.1"/>
-          <circle cx="${-r*.5}" cy="${ry*.866}" r="1.4"/>
-        </g>`;
+    arcs.forEach((row,i)=>{
+      const points=row.slice().sort((a,b)=>a.x-b.x);
+      const first=points[0],last=points[points.length-1];
+      const bulge=(i%2?-1:1)*Math.min(54,w*.115);
+      let line=`M-24 ${first.y+bulge} Q${first.x*.52} ${first.y} ${first.x} ${first.y}`;
+      for(let k=1;k<points.length;k++){
+        const p=points[k-1],q=points[k],dx=(q.x-p.x)*.4;
+        line+=`C${p.x+dx} ${p.y} ${q.x-dx} ${q.y} ${q.x} ${q.y}`;
       }
-    }else{
-      arcs.forEach((row,i)=>{
-        const points=row.slice().sort((a,b)=>a.x-b.x);
-        const first=points[0],last=points[points.length-1];
-        const bulge=(i%2?-1:1)*Math.min(54,w*.115);
-        let line=`M-24 ${first.y+bulge} Q${first.x*.52} ${first.y} ${first.x} ${first.y}`;
-        for(let k=1;k<points.length;k++){
-          const p=points[k-1],q=points[k],dx=(q.x-p.x)*.4;
-          line+=`C${p.x+dx} ${p.y} ${q.x-dx} ${q.y} ${q.x} ${q.y}`;
-        }
-        line+=`Q${(w+last.x)/2} ${last.y} ${w+24} ${last.y-bulge}`;
-        svg+=`<path d="${line}"/><path d="${line}" transform="translate(0,6)" stroke-opacity=".26"/>`;
-      });
-    }
+      line+=`Q${(w+last.x)/2} ${last.y} ${w+24} ${last.y-bulge}`;
+      svg+=`<path d="${line}"/><path d="${line}" transform="translate(0,6)" stroke-opacity=".26"/>`;
+    });
     let stars='';
     for(let i=1;i<Math.min(220,w*h/2800);i++){
       const x=w*((i*i*19+i*524)%1103)/1103,y=h*((i*i*61+i*399)%991)/991;
@@ -101,19 +104,26 @@
     return `<g class="mcs-arcs">${svg}</g><g class="mcs-glints">${stars}</g>`;
   }
 
-  function mount(host,{nodes,index=-1,select}) {
+  function mount(host,{nodes,index=-1,select,paused=false}) {
     const doc=host.ownerDocument;
     const home=index===-1&&nodes.length===5;
     const create=(tag,cls,parent)=>{
       const el=doc.createElement(tag);el.className=cls;parent.appendChild(el);return el;
     };
-    const map=create('div','mc-system',host);
+    const map=create('div',home?'mc-system mcs-atlas':'mc-system',host);
+    const duration=home?1350:1200;
+    const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const still=()=>root.VGRadio?.display?.().reduced??!!reduced?.matches;
+    map.classList.toggle('mcs-still',still());
     map.setAttribute('role','group');
     map.setAttribute('aria-label',home?'Choose a universe':'Choose a planet');
     const sky=create('div','mcs-sky',map);
     sky.setAttribute('aria-hidden','true');
-    sky.innerHTML='<svg class="mcs-chart"></svg>';
+    if(!home)sky.innerHTML='<svg class="mcs-chart"></svg>';
     const chart=sky.firstElementChild;
+    const space=home?create('canvas','mcs-cosmos',sky):null;
+    let galaxies,planets;
+
     const counts=Object.create(null);
     const arts=nodes.map(n=>Object.prototype.hasOwnProperty.call(artSize,n.art)?n.art:'math');
     const targets=nodes.map((node,i)=>{
@@ -123,48 +133,64 @@
       const button=create('button','mcs-planet',map);
       button.type='button';
       button.dataset.planet=node.id;
+      button.dataset.musicStart='';
       button.setAttribute('aria-label',node.title+(p===1?', complete':p?`, ${Math.min(99,Math.max(1,Math.round(p*100)))}% complete`:''));
-      const globe=create('span','mcs-globe',button);
-      globe.setAttribute('aria-hidden','true');
-      const body=create('img','mcs-body',globe);
-      body.src=`orbit/${art}.webp`;
-      body.alt='';body.draggable=false;
-      body.style.width=(100/artSize[art])+'%';
-      globe.style.setProperty('--mcs-phase',-i*1.23+'s');
-      if(repeat){
-        const angle=repeat*137.51;
-        body.style.filter=`hue-rotate(${angle}deg) saturate(${repeat%2?.82:1.21})`;
-        body.style.transform='translate(-50%,-50%) rotate('+(repeat%2?17:-13)+'deg)';
-      }
-      if(!home&&i%4===2)create('i','mcs-moon',globe);
-      if(p){
-        const ring=create('span','mcs-meter',globe);
-        ring.style.setProperty('--mcs-done',p+'turn');
-        if(p===1)ring.classList.add('mcs-complete');
+      if(home){
+        button.style.setProperty('--tint',node.tint);
+        const zone=create('span','mcs-zone',button);
+        zone.setAttribute('aria-hidden','true');
+        const focus=()=>{if(!flight)galaxies?.focus(i)};
+        const blur=()=>{if(!flight)galaxies?.focus(-1)};
+        button.addEventListener('focus',focus);
+        button.addEventListener('blur',blur);
+        button.addEventListener('pointerenter',focus);
+        button.addEventListener('pointerleave',blur);
+      }else{
+        const globe=create('span','mcs-globe',button);
+        globe.setAttribute('aria-hidden','true');
+        const body=create('img','mcs-body',globe);
+        body.src=`orbit/${art}.webp`;
+        body.alt='';body.draggable=false;
+        body.style.width=(100/artSize[art])+'%';
+        globe.style.setProperty('--mcs-phase',-i*1.23+'s');
+        if(repeat){
+          const angle=repeat*137.51;
+          body.style.filter=`hue-rotate(${angle}deg) saturate(${repeat%2?.82:1.21})`;
+          body.style.transform='translate(-50%,-50%) rotate('+(repeat%2?17:-13)+'deg)';
+        }
+        if(i%4===2)create('i','mcs-moon',globe);
+        if(p){
+          const ring=create('span','mcs-meter',globe);
+          ring.style.setProperty('--mcs-done',p+'turn');
+          if(p===1)ring.classList.add('mcs-complete');
+        }
       }
       const name=create('span','mcs-name',button);
       name.textContent=node.title;
-      return {button,name};
+      return {button,name,index:Object.keys(artSize).indexOf(art),variant:repeat};
     });
-    const overlay=create('div','mcs-route',map);
-    overlay.setAttribute('aria-hidden','true');
-    overlay.innerHTML='<svg><path class="mcs-course"/><path class="mcs-wake" pathLength="1" stroke-dasharray="1"/></svg>';
-    const course=overlay.querySelector('.mcs-course'),wake=overlay.querySelector('.mcs-wake');
-    const ship=create('div','mcs-ship',overlay);
-    ship.innerHTML='<div class="mcs-vehicle"><span></span><img alt="" draggable="false" src="orbit/surveyor.webp"></div>';
+    let course,wake,ship;
+    if(!home){
+      const overlay=create('div','mcs-route',map);
+      overlay.setAttribute('aria-hidden','true');
+      overlay.innerHTML='<svg><path class="mcs-course"/><path class="mcs-wake" pathLength="1" stroke-dasharray="1"/></svg>';
+      course=overlay.querySelector('.mcs-course');wake=overlay.querySelector('.mcs-wake');
+      ship=create('div','mcs-ship',overlay);
+      ship.innerHTML='<div class="mcs-vehicle"><span></span><img alt="" draggable="false" src="orbit/surveyor.webp"></div>';
+    }
     const skip=create('button','mcs-skip',map);
     skip.type='button';skip.hidden=true;skip.textContent='Skip flight';
     const status=create('span','mcs-status',map);
     status.setAttribute('role','status');
-    const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)');
-    let active=true,paused=false,layout,flight=null,raf=0,skyFrame=0,canvas,plateWidth=0;
-    let prevWidth=0,cooldown=0;
+    let active=true,layout,flight=null,raf=0,skyFrame=0,canvas,plateWidth=0;
+    const heading=home?null:host.previousElementSibling;
+    let prevWidth=0,prevHeight=0,prevHeader=0,cooldown=0;
 
     function pose(x,y,angle=0,s=1) {
       ship.style.transform=`translate3d(${x}px,${y}px,0) rotate(${angle}deg) scale(${s})`;
     }
     function park(){
-      pose(layout.park.x,layout.park.y);
+      if(!home)pose(layout.park.x,layout.park.y);
     }
     function drawSky(w,h) {
       if(!root.MCDeepSpace||Math.abs(plateWidth-w)<35&&canvas)return;
@@ -172,35 +198,67 @@
       skyFrame=root.requestAnimationFrame(()=>{
         if(!active)return;
         const scale=Math.min(1.5,Math.sqrt(390000/(w*h)));
-        const next=root.MCDeepSpace.build(home?0:index,Math.round(w*scale),Math.round(h*scale));
+        const next=root.MCDeepSpace.build(index,Math.round(w*scale),Math.round(h*scale));
         if(canvas)canvas.remove();
         sky.prepend(next);canvas=next;plateWidth=w;
       });
     }
+    function prepareSky(w,h){
+      if(!galaxies&&!paused){
+        try{galaxies=root.MCGalaxies?.mount(space)}catch(e){/* Keep the chart navigable without WebGL. */}
+        map.classList.toggle('mcs-offline',!galaxies);
+      }
+      galaxies?.resize(w,h,layout.spots);
+    }
+    function preparePlanets(){
+      const low=root.VGRadio?.display?.().detail==='low';
+      if(low||still()){
+        planets?.destroy();planets=null;return;
+      }
+      if(!planets&&!paused&&root.MCFlightDeck?.system){
+        const surface=create('canvas','mcs-models',sky);
+        planets=root.MCFlightDeck.system(surface,targets);
+        if(!planets)surface.remove();
+      }
+      planets?.resize(prevWidth,layout);
+      planets?.setActive(!paused);
+    }
     function arrange(force=false) {
-      const w=map.clientWidth;
-      if(!active||!w||!force&&w===prevWidth)return;
-      prevWidth=w;
-      const {cols,unit,label}=bounds(w,home,nodes.length);
-      map.dataset.columns=cols||'orbit';
-      map.style.setProperty('--mcs-ship',clamp(w*.29,88,144)+'px');
-      targets.forEach(({button},i)=>{
-        const limit=home?[.347,.376,.23,.376,.23][i]*w:label;
-        button.style.width=Math.min(limit,label)+'px';
-      });
-      const heights=targets.map(t=>t.name.offsetHeight);
-      layout=home?atlas(w,unit,heights):system(w,cols,unit,heights,arts);
-      map.style.height=Math.ceil(layout.h)+'px';
-      layout.spots.forEach(({x,y,d},i)=>{
+      const w=map.clientWidth,h=home?map.clientHeight:root.innerHeight;
+      const header=heading?.offsetHeight||0;
+      if(!active||!w||!force&&w===prevWidth&&h===prevHeight&&header===prevHeader)return;
+      prevWidth=w;prevHeight=h;prevHeader=header;
+      if(home){
+        const css=root.getComputedStyle(map);
+        const insets={top:parseFloat(css.paddingTop),bottom:parseFloat(css.paddingBottom),
+          left:parseFloat(css.paddingLeft),right:parseFloat(css.paddingRight)};
+        const measure=heights=>atlas(w,h,insets,heights);
+        const widths=measure(nodes.map(()=>0));
+        targets.forEach(({button},i)=>{button.style.width=widths.spots[i].hit+'px'});
+        layout=measure(targets.map(t=>t.name.offsetHeight));
+      }else{
+        const {cols,unit,label}=bounds(w,nodes.length,h-header);
+        map.dataset.columns=cols;
+        map.style.setProperty('--mcs-ship',clamp(Math.min(w*.29,unit*.82),88,144)+'px');
+        targets.forEach(({button})=>{button.style.width=label+'px'});
+        layout=system(w,cols,unit,targets.map(t=>t.name.offsetHeight),arts,h,header);
+        map.style.height=Math.ceil(layout.h)+'px';
+      }
+      layout.spots.forEach(({x,y,d,half},i)=>{
         const style=targets[i].button.style;
         style.setProperty('--mcs-d',d+'px');
         style.left=x+'px';
-        style.top=(y-d/2)+'px';
+        style.top=(y-(half??d/2))+'px';
       });
-      chart.innerHTML=paths(w,layout);
-      if(flight)plan();
-      else park();
-      drawSky(w,layout.h);
+      if(home){
+        prepareSky(w,h);
+      }else{
+        chart.innerHTML=paths(w,layout);
+        if(flight)plan();
+        else park();
+        drawSky(w,layout.h);
+        preparePlanets();
+      }
     }
 
     // A long chart can scroll well past the ship's berth. Begin at the
@@ -219,7 +277,7 @@
       for(const p of [course,wake])p.setAttribute('d',path);
       skip.style.left=b.x<rect.width/2?'auto':'16px';
       skip.style.right=b.x<rect.width/2?'16px':'auto';
-      render(flight.elapsed/1200);
+      render(flight.elapsed/duration);
     }
     function render(t){
       const {a,b,q}=flight.arc;
@@ -235,8 +293,8 @@
       if(!active||paused||!flight)return;
       if(flight.last!==null)flight.elapsed+=now-flight.last;
       flight.last=now;
-      if(flight.elapsed>=1200||reduced?.matches)return finish();
-      render(flight.elapsed/1200);
+      if(flight.elapsed>=duration||still())return finish();
+      if(!home)render(flight.elapsed/duration);
       raf=root.requestAnimationFrame(animate);
     }
     function reset(){
@@ -254,6 +312,7 @@
       if(!active||!flight||paused)return;
       const id=nodes[flight.i].id;
       cooldown=Date.now()+340;
+      if(!still()&&flight.elapsed>=duration)root.VGRadio?.cue?.('dock');
       reset();
       select(id);
     }
@@ -262,14 +321,15 @@
       if(!layout)arrange(true);
       if(!layout)return;
       flight={i,elapsed:0,last:null};
-      if(reduced?.matches)return finish();
+      if(still())return finish();
       map.dataset.flying=nodes[i].id;
       targets[i].button.classList.add('mcs-destination');
       status.textContent='Flying to '+nodes[i].title;
       skip.hidden=false;
-      plan();
+      if(home)galaxies?.enter(i,duration);
+      else plan();
       skip.focus({preventScroll:true});
-      root.VGRadio?.cue?.('launch',1.2);
+      root.VGRadio?.cue?.(home?'warp':'launch',duration/1000);
       raf=root.requestAnimationFrame(animate);
     }
     function click(e){
@@ -300,16 +360,25 @@
     }
     function back(){
       if(!flight||!active)return false;
+      galaxies?.cancel?.();
       reset();return true;
     }
     function pause(value){
       if(!active||paused===!!value)return;
       paused=!!value;
       map.classList.toggle('mcs-paused',paused);
+      if(home&&!paused&&!galaxies)arrange(true);
+      galaxies?.setActive(!paused);
+      if(!home&&layout)preparePlanets();
       if(!flight)return;
       root.cancelAnimationFrame(raf);
       flight.last=null;
       if(!paused)raf=root.requestAnimationFrame(animate);
+    }
+    function preferences(){
+      map.classList.toggle('mcs-still',still());
+      if(!home&&layout)preparePlanets();
+      if(flight&&still())finish();
     }
     const resize=()=>arrange();
     const observer=root.ResizeObserver?new root.ResizeObserver(resize):null;
@@ -318,16 +387,23 @@
       active=false;
       if(flight)reset();
       root.cancelAnimationFrame(skyFrame);
+      galaxies?.destroy();galaxies=null;
+      planets?.destroy();planets=null;
+      root.removeEventListener('mc-display',preferences);
+      reduced?.removeEventListener?.('change',preferences);
       observer?.disconnect();
       root.removeEventListener('resize',resize);
       map.removeEventListener('click',click);
       map.removeEventListener('keydown',key);
       map.remove();
     }
+    root.addEventListener('mc-display',preferences);
+    reduced?.addEventListener?.('change',preferences);
     map.addEventListener('click',click);
     map.addEventListener('keydown',key);
     root.addEventListener('resize',resize);
     observer?.observe(map);
+    if(heading)observer?.observe(heading);
     arrange(true);
     doc.fonts?.ready.then(()=>{if(active)arrange(true);});
     return {destroy,pause,back};

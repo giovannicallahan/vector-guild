@@ -246,6 +246,7 @@ const skyColors=[
 function ground(index) {
   return shared + (index===1?rings:'') + `
 uniform vec3 sky;
+uniform mat3 hue;
 void main() {
   vec3 N=normalize(vN), E=isOrthographic?vec3(0.,0.,1.):normalize(vEye), L=normalize(vSun), p=normalize(vPoint);
   float mu=dot(N,L);
@@ -259,7 +260,7 @@ void main() {
   float exposed=${index===4?'.92':'.18+.88*smoothstep(-.31,.43,mu)'};
   col+=sky*(.26*rim*rim+.83*pow(rim,5.))*exposed;
   col+=vec3(.73,.89,1.)*pow(rim,10.)*.61*exposed;
-  gl_FragColor=vec4(clamp(col,0.,1.),1.);
+  gl_FragColor=vec4(hue*clamp(col,0.,1.),1.);
 }`;
 }
 
@@ -363,7 +364,16 @@ void main() {
   gl_FragColor=vec4(color,alpha*core*wave);
 }`;
 
-function build(T,index) {
+// Preserve luminance in the same way as CSS hue-rotate on the offline
+// thumbnails. Only repeated terrain types need a colour shift.
+function palette(T,angle) {
+  const c=Math.cos(angle),s=Math.sin(angle),a=1-c;
+  return new T.Matrix3().set(
+    .213*a+c-.213*s,.715*a-.715*s,.072*a+.928*s,
+    .213*a+.143*s,.715*a+c+.140*s,.072*a-.283*s,
+    .213*a-.787*s,.715*a+.715*s,.072*a+c+.072*s);
+}
+function build(T,index,variant=0) {
   if (!Number.isInteger(index) || index<0 || index>=surfaces.length) index=0;
   const object=new T.Group(), axis=new T.Group();
   object.add(axis);
@@ -376,7 +386,7 @@ function build(T,index) {
   map.minFilter=T.LinearMipmapLinearFilter;
   map.generateMipmaps=true;
   map.needsUpdate=true;
-  const uniforms={atlas:{value:map},time:{value:0},
+  const uniforms={atlas:{value:map},time:{value:0},hue:{value:palette(T,variant*137.51*Math.PI/180)},
     sky:{value:new T.Vector3(...skyColors[index])},strength:{value:index===4?1:0}};
   function mesh(geometry, fragmentShader, options, vertexShader=vertex) {
     const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,...options});
