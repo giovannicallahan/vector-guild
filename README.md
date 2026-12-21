@@ -1,8 +1,14 @@
 # MathCosmos for Android
 
-**MathCosmos 4.8.2 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.8.3 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.8.3
+
+Look for the gold star inside a blue and violet crystal on your home screen. The app drawer, Android splash screen and web install icons share the same design. With themed icons enabled, Android uses a simplified star and twelve facets in your phone’s colors.
+
+[Artwork and launcher checks](docs/INSTALL.md#phone-icons)
 
 ## MathCosmos 4.8.2
 

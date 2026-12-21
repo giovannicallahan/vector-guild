@@ -8,7 +8,7 @@ plays offline. The Android app loads the same files from `file://`, where none o
 | File | Job |
 | --- | --- |
 | `game/manifest.webmanifest` | Name, icons, colours, `start_url` `./index.html`, `scope` `./`, `display` `standalone`. All paths are relative, so the site can live in any folder. |
-| `game/icons/*.png` | 192 and 512 icons, a maskable 512 (the mark sits inside the safe middle), and a 180 icon for iPhone. Drawn by `python3 tools/make-icons.py` (needs Pillow, no network). |
+| `game/icons/*.png` | 192 and 512 icons, a maskable 512 (the mark sits inside the safe middle), and a 180 icon for iPhone. Built from the same crystal as the Android launcher. |
 | `game/sw.js` | The service worker. |
 | `game/install.js` | Registers the service worker and shows the install button. Loaded at the end of `index.html` and `realm.html`. |
 | `tools/build-sw.js` | Writes the precache list and the cache version into `game/sw.js`. |
@@ -95,3 +95,9 @@ the network set to Offline.
   `syncGame` (a `Sync`, so removed files leave the assets too) excludes them, and the service worker skips them.
 - Checked 2026-12-19: build-tools 37.0.0 still ships `aapt`, and `javac -source 8 -target 8` works on JDK 25 (with an
   "obsolete" warning). `qa/android.test.js` checks these settings.
+
+## Phone icons
+
+The master artwork is `tools/artwork/mathcosmos-crystal.png`. Keep the transparent margin when replacing it. Run `node tools/make-icons.js` with `cwebp` and `rsvg-convert` installed to package the Android WebP, themed vector, and web install assets. Then run `node tools/build-sw.js`, `node qa/launcher.test.js` and `node qa/install.test.js`. Normal app builds use the checked-in files.
+
+Android 8 and later use the inset foreground in `drawable-v26`. Android 13 and later also get a separate monochrome mask. The pre-adaptive launchers draw the crystal directly over a square or round background. Check the actual launcher, themed mask and splash when changing the artwork or its padding. For a phone installed from the browser, the maskable icon has a separate margin.

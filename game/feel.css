@@ -97,7 +97,7 @@ html[data-node] .next-up-list li:first-child button:active{transform:translateY(
  .outpost .op3-toggle{order:6}
 }
 
-/* The logo (icons/logo.svg, drawn by tools/make-icons.py). */
+/* The logo (icons/logo.svg, drawn by tools/make-icons.js). */
 .brandmark,.vg-mark{border:0!important;background:none!important}
 .brandmark{width:48px;height:48px;min-width:48px}.vg-mark{width:42px;height:42px;min-width:42px}
 @media (max-width:650px){.brandmark{width:36px;height:36px;min-width:36px}}

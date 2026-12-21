@@ -1,0 +1,6 @@
+<!-- The transparent master already includes a margin. 68% of 108 dp
+     leaves the entire jewel inside the adaptive mask's center circle. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16%">
+    <bitmap android:src="@drawable/mathcosmos_crystal"
+        android:gravity="fill" android:filter="true"/>
+</inset>
