@@ -1,8 +1,17 @@
 # MathCosmos for Android
 
-**MathCosmos 4.8.1 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.8.2 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.8.2
+
+- **Move a galaxy** with one finger, or drag empty space to pan. Pinch to zoom from 1× to 3× around your fingers. You can also pan with two fingers. Tap a galaxy to fly to it.
+- **Find your way back.** Tap **Reset** to restore the original layout. Android Back closes an open panel or cancels a flight before resetting the view. The map remembers your view when you return from a system on the same screen. Rotating the phone restores the overview.
+- **On a computer**, drag with the mouse, zoom with the wheel or the plus and minus keys, and press 0 to reset. Arrow keys move focus between galaxies. Press Enter to fly.
+- **Six new recordings** bring the [soundtrack](game/music/README.md) to 24 pieces. Hear *Velvet Transit* on the map, *Fibonacci Snow* in Mathematics, *Probability Café* in Likelihood, *Stellar Nursery* in Science, *Recursive Lantern* in Logic and *Through Both Slits* in Quantum.
+
+Run `node qa/atlas-view.test.js`, `node qa/system-map.test.js` and `node qa/radio.test.js` to check the map and soundtrack.
 
 ## MathCosmos 4.8.1
 

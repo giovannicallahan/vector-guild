@@ -44,6 +44,7 @@ function mount(main,hero,{save}){
  bookHead.append(bookTitle,close);drawer.append(bookHead,log);
  drawer.onclick=e=>{if(e.target===drawer)drawer.close()};
  atlas.append(dock);main.append(atlas,drawer);
+ const atlasView={};
  let chart,scene,info,system=-1,planet='',cache='',alive=true;
  const dialog=el('dialog','mc-welcome');
  main.append(dialog);
@@ -156,7 +157,7 @@ function mount(main,hero,{save}){
      id?worlds[i][1]+'  /  Orbit '+(ids.indexOf(id)+1):ids.length+' planets';
    title.textContent=home?'Choose a universe':id?H.name(id):worlds[i][1];
    if(id)land(i,id);
-   else chart=w.MCSystemMap.mount(display,{nodes:data,index:i,paused:obscured(),select:key=>move((home?'system/':'planet/')+key)});
+   else chart=w.MCSystemMap.mount(display,{atlasView,nodes:data,index:i,paused:obscured(),select:key=>move((home?'system/':'planet/')+key)});
    if(focus){
      const scroll=main.closest('.vgh-scroll');if(scroll)scroll.scrollTop=0;
      title.focus({preventScroll:true});
@@ -174,10 +175,10 @@ function mount(main,hero,{save}){
  }
  function back(){
    if(dialog.open){dialog.close();return true}
+   if(drawer.open){drawer.close();return true}
    if(chart?.back())return true;
    if(planet){move('system/'+worlds[system][0],true);return true}
    if(system>=0){move('',true);return true}
-   if(drawer.open){drawer.close();return true}
    return false;
  }
  const change=()=>render(true);
@@ -191,7 +192,7 @@ function mount(main,hero,{save}){
      logButton.classList.toggle('mc-backup-due',due);
      logButton.setAttribute('aria-label',due?'Flight log, backup due':'Flight log');
    },
-   isOpen:()=>dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying]'),
+   isOpen:()=>dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying],[data-adjusted]'),
    destroy(){
      alive=false;covers.disconnect();film?.destroy();film=null;
      chart?.destroy();scene?.destroy();w.removeEventListener('hashchange',change);

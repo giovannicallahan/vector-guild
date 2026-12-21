@@ -162,11 +162,11 @@
       }
       scene.add(group);return {group,disc,stream,gas,halo,tilt,roll,dist};
     });
-    const rand=rng(835),field=new Float32Array(5500*8);
+    const fieldCount=8500,rand=rng(835),field=new Float32Array(fieldCount*8);
     for(let i=0;i<field.length;i+=8){
       const depth=.12+rand()**.48*2.18;
       const g=(.145+.955*rand()**4)*min(1,depth*1.4),warm=rand()>.78;
-      field.set([(rand()-.5)*depth*1.26,(rand()-.5)*depth*1.26,1-depth,
+      field.set([(rand()-.5)*depth*1.58,(rand()-.5)*depth*1.58,1-depth,
         (warm?1:.68)*g,.85*g,(warm ? 0.63:1)*g,(rand()>.987?9+22*rand():.87+2.18*rand()**3)*Math.pow(depth,.73),rand()*6],i);
     }
     const background=cloud(field);scene.add(background);
@@ -221,17 +221,18 @@
       camera.far=z*6;camera.updateProjectionMatrix();
       sky.position.z=-2.1*z; sky.scale.set(max(w*1.93,h*1.54),max(h*1.93,w*1.25),1);
       background.scale.set(w,h,z);
-      background.geometry.setDrawRange(0,Math.floor(budget*5500));
+      background.geometry.setDrawRange(0,Math.floor(budget*fieldCount));
       makeChart();chartGroup.visible=settings.constellations;
       for(const body of groups)body.stream.geometry.setDrawRange(0,Math.floor(body.stream.geometry.attributes.position.count*budget));
     }
     const target=new T.Vector3(),destination=new T.Vector3();
-    function render(t,sway,focus,flight){
+    function render(t,sway,focus,flight,nav){
       clock.value=t;
       const f=flight?.progress||0,p=ease(f),pull=Math.sin(p*PI),idx=flight?.index;
+      const layout=nav?.spots||spots;
       const sx=sway.x*min(30,w*.049),sy=sway.y*min(30,h*.034);
       for(const [i,g] of groups.entries()){
-        const q=spots[i===5?4:i];
+        const q=layout[i===5?4:i];
         const d=q.d*g.dist,interact=i>=4;
         const scale=(interact?i===4 ? 0.79:.57:1.105)*(1+.115*focus[i===5?4:i]);
         const dx=interact?i===4?-.128:.22:0,dy=interact?i===4 ? 0.093:-.108:0;
@@ -252,14 +253,21 @@
       camera.position.set(sx,sy,z);target.set(0,0,0);
       if(flight){
         const dest=groups[idx].group.position;
-        destination.copy(dest);destination.z+=max(4,spots[idx].d*.04);
+        destination.copy(dest);destination.z+=max(4,layout[idx].d*.04);
         camera.position.lerp(destination,p);
         camera.position.x+=min(w,h)*.069*pull;
         target.set(dest.x*p,dest.y*p,dest.z*p);
       }
       transit(p);
       camera.fov=46+9*pull;
-      camera.updateProjectionMatrix();camera.lookAt(target);
+      // Ease the off-axis view back to center as the flight takes over.
+      const x=(nav?.dx||0)*(1-p),y=(nav?.dy||0)*(1-p);
+      camera.zoom=1+((nav?.zoom||1)-1)*(1-p);
+      camera.setViewOffset(w,h,-x,-y,w,h);
+      pixel.value=dpr*Math.sqrt(camera.zoom);
+      sky.position.x=-x*2.5/camera.zoom;
+      sky.position.y=y*2.5/camera.zoom;
+      camera.lookAt(target);
       renderer.render(scene,camera);
     }
     function destroy(){
@@ -275,18 +283,24 @@
     const ctx=canvas.getContext('2d');
     if(!ctx)return null;
     let w,h,spots,settings,dpr;
-    const rand=rng(87),field=Array.from({length:1500},()=>[rand(),rand(),rand(),rand()]);
+    const rand=rng(87),field=Array.from({length:3100},()=>[rand()*1.5-.25,rand()*1.5-.25,rand(),rand()]);
     function resize(width,height,layout,prefs){
       w=width;h=height;spots=layout;settings=prefs;dpr=min(1.5,root.devicePixelRatio||1);
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     }
-    function render(t,sway,focus,flight){
+    function render(t,sway,focus,flight,nav){
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#030615';ctx.fillRect(0,0,w,h);
       if(images.interstellar)ctx.drawImage(images.interstellar,0,0,w,h);
       ctx.save();
+      const layout=nav?.spots||spots,e=ease(flight?.progress||0);
+      if(nav){
+        const k=1+(nav.zoom-1)*(1-e);
+        ctx.translate(w/2+nav.dx*(1-e),h/2+nav.dy*(1-e));
+        ctx.scale(k,k);ctx.translate(-w/2,-h/2);
+      }
       if(flight){
-        const p=spots[flight.index],e=ease(flight.progress),zoom=1/(1-.98*e);
+        const p=layout[flight.index],zoom=1/(1-.98*e);
         ctx.translate((w*.5-p.x)*e+p.x,(h*.5-p.y)*e+p.y);
         ctx.scale(zoom,zoom);ctx.translate(-p.x,-p.y);
       }
@@ -301,7 +315,7 @@
           ([x,y])=>{ctx.globalAlpha=.92;ctx.beginPath();ctx.arc(x,y,1.65,0,TAU);ctx.fill()});
       }
       for(const [i,[name,tilt,roll]] of bodies.entries()){
-        const k=min(4,i),{x,y,d}=spots[k],pic=images['galaxy-'+name];
+        const k=min(4,i),{x,y,d}=layout[k],pic=images['galaxy-'+name];
         const diameter=d*(i===4 ? 0.78:i===5 ? 0.59:1.12)*(1+focus[k]*.13);
         const a=x+d*(i===4?-.13:i===5 ? 0.22:0),b=y+d*(i===4?-.09:i===5 ? 0.11:0);
         ctx.save();ctx.translate(a,b);ctx.rotate(-roll);
@@ -321,7 +335,7 @@
     if(!canvas?.getContext)return null;
     const doc=canvas.ownerDocument,T=root.THREE;
     let active=true,dead=false,ready=false,lost=false,handle=0,renderer,view;
-    let size,selected=-1,flight=null,now=0,t=0;
+    let size,nav,dirty=false,selected=-1,flight=null,now=0,t=0;
     const settings=()=>root.VGRadio?.display?.()||{
       reduced:!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,detail:'auto',constellations:true
     };
@@ -340,7 +354,7 @@
       handle=0;
       if(!active||dead||lost||doc.hidden)return;
       const dt=now?min(.07,(time-now)*.001):.016;
-      if(!flight&&now&&dt<(prefs.detail==='low' ? 0.047:.029)){wake();return}
+      if(!flight&&!dirty&&now&&dt<(prefs.detail==='low' ? 0.047:.029)){wake();return}
       now=time;
       if(!prefs.reduced)t+=dt;
       const damp=1-Math.exp(-dt*6);
@@ -348,7 +362,8 @@
       tilt.y=prefs.reduced?0:tilt.y+(aim.y+.33*Math.sin(t*.159)-tilt.y)*damp;
       focus.forEach((f,i)=>focus[i]=prefs.reduced?0:f+((i===selected?1:0)-f)*damp);
       if(flight)flight.progress=limit((time-flight.start)/flight.duration,0,1);
-      view.render(t,tilt,focus,prefs.reduced?null:flight);
+      view.render(t,tilt,focus,prefs.reduced?null:flight,nav);
+      dirty=false;
       if(!prefs.reduced&&(!flight||flight.progress<1))wake();
     }
     function resize(w,h,spots){
@@ -357,7 +372,7 @@
       if(ready&&!lost){view.resize(...size,prefs);wake()}
     }
     function pointer(e){
-      if(flight||prefs.reduced||!size)return;
+      if(flight||prefs.reduced||!size||e.pointerType==='touch')return;
       const r=canvas.getBoundingClientRect();
       aim.x=limit((e.clientX-r.left)/r.width*2-1,-1,1);
       aim.y=limit(1-(e.clientY-r.top)/r.height*2,-1,1);
@@ -393,6 +408,7 @@
     });
     return {
       resize,
+      setView(next){nav=next;dirty=true;wake()},
       focus(i){selected=i;wake()},
       enter(index,duration){flight={index,duration,start:root.performance.now(),progress:0};wake()},
       cancel(){selected=-1;flight=null;wake()},

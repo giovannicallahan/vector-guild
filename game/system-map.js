@@ -7,6 +7,17 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const radians=Math.PI/180;
   const mix=(a,b,t)=>a+(b-a)*t;
+  // The first frame of a system uses local stills while terrain and shaders
+  // initialize. Decode them during the flight, without delaying navigation.
+  function prepareArrival(view){
+    if(view.posters||!root.Image)return;
+    view.posters=[...Object.keys(artSize),'surveyor'].map(art=>{
+      const image=new root.Image();
+      image.src='orbit/'+art+'.webp';
+      image.decode?.().catch(()=>{});
+      return image;
+    });
+  }
   function bounds(width,count,available=Infinity) {
     const short=available<485&&width>=555;
     const cols=Math.max(1,Math.min(count,width>=900||short?4:width>=565?3:2));
@@ -104,7 +115,7 @@
     return `<g class="mcs-arcs">${svg}</g><g class="mcs-glints">${stars}</g>`;
   }
 
-  function mount(host,{nodes,index=-1,select,paused=false}) {
+  function mount(host,{nodes,index=-1,select,paused=false,atlasView={}}) {
     const doc=host.ownerDocument;
     const home=index===-1&&nodes.length===5;
     const create=(tag,cls,parent)=>{
@@ -182,9 +193,29 @@
     skip.type='button';skip.hidden=true;skip.textContent='Skip flight';
     const status=create('span','mcs-status',map);
     status.setAttribute('role','status');
-    let active=true,layout,flight=null,raf=0,skyFrame=0,canvas,plateWidth=0;
+    let active=true,layout,flight=null,raf=0,skyFrame=0,arrivalFrame=0,canvas,plateWidth=0;
     const heading=home?null:host.previousElementSibling;
     let prevWidth=0,prevHeight=0,prevHeader=0,cooldown=0;
+    const camera=home?root.MCAtlasView?.mount(map,targets.map(t=>t.button),
+      ()=>active&&!flight&&!paused,project,atlasView):null;
+    function project(view,{w,h,insets,heights}){
+      view.spots.forEach((p,i)=>{
+        const {button,name}=targets[i],{x,y}=root.MCAtlasView.project(view,p,w,h);
+        const half=p.half*view.zoom;
+        button.style.left=x+'px';
+        button.style.top=(y-half)+'px';
+        button.style.width=Math.min(p.hit*view.zoom,Math.max(p.hit,w*.66))+'px';
+        button.style.setProperty('--mcs-d',p.d*view.zoom+'px');
+        // At high zoom the disc can fill the screen. Keep the name of a
+        // visible core above the dock, even when its outer arms extend past it.
+        const limit=h-insets.bottom-heights[i];
+        const shift=y<=limit?Math.min(0,limit-y-half):0;
+        name.style.transform=shift?'translateY('+shift+'px)':'';
+        button.toggleAttribute('data-clipped',y+half<insets.top-4||
+          y>limit+4||x<32||x>w-32);
+      });
+      galaxies?.setView?.(view);
+    }
 
     function pose(x,y,angle=0,s=1) {
       ship.style.transform=`translate3d(${x}px,${y}px,0) rotate(${angle}deg) scale(${s})`;
@@ -235,7 +266,14 @@
         const measure=heights=>atlas(w,h,insets,heights);
         const widths=measure(nodes.map(()=>0));
         targets.forEach(({button},i)=>{button.style.width=widths.spots[i].hit+'px'});
-        layout=measure(targets.map(t=>t.name.offsetHeight));
+        const heights=targets.map(t=>t.name.offsetHeight);
+        layout=measure(heights);
+        prepareSky(w,h);
+        if(camera){
+          const {left,top}=map.getBoundingClientRect();
+          camera.resize(layout.spots,{w,h,insets,heights,left,top});
+          return;
+        }
       }else{
         const {cols,unit,label}=bounds(w,nodes.length,h-header);
         map.dataset.columns=cols;
@@ -250,14 +288,18 @@
         style.left=x+'px';
         style.top=(y-(half??d/2))+'px';
       });
-      if(home){
-        prepareSky(w,h);
-      }else{
+      if(!home){
         chart.innerHTML=paths(w,layout);
         if(flight)plan();
         else park();
-        drawSky(w,layout.h);
-        preparePlanets();
+        // Give the browser one paint with the decoded posters before
+        // starting both the procedural sky and the 3D planet renderer.
+        root.cancelAnimationFrame(arrivalFrame);
+        arrivalFrame=root.requestAnimationFrame(()=>{
+          if(!active)return;
+          drawSky(w,layout.h);
+          preparePlanets();
+        });
       }
     }
 
@@ -320,6 +362,8 @@
       if(!active||flight||paused||Date.now()<cooldown)return;
       if(!layout)arrange(true);
       if(!layout)return;
+      camera?.stop();
+      if(home)prepareArrival(atlasView);
       flight={i,elapsed:0,last:null};
       if(still())return finish();
       map.dataset.flying=nodes[i].id;
@@ -347,9 +391,9 @@
       const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0],ArrowLeft:[-1,0]};
       const dir=directions[e.key],i=targets.findIndex(t=>t.button===e.target);
       if(!dir||i<0||!layout||flight)return;
-      const p=layout.spots[i];
+      const spots=camera?.spots||layout.spots,p=spots[i];
       let best=-1,minimum=Infinity;
-      layout.spots.forEach(({x,y},j)=>{
+      spots.forEach(({x,y},j)=>{
         const dx=x-p.x,dy=y-p.y;
         const ahead=dx*dir[0]+dy*dir[1];
         if(ahead<1)return;
@@ -359,7 +403,8 @@
       if(best>=0){e.preventDefault();targets[best].button.focus();}
     }
     function back(){
-      if(!flight||!active)return false;
+      if(!active||paused)return false;
+      if(!flight)return camera?.reset()||false;
       galaxies?.cancel?.();
       if(home)root.VGRadio?.arrive?.(null);
       reset();return true;
@@ -367,6 +412,7 @@
     function pause(value){
       if(!active||paused===!!value)return;
       paused=!!value;
+      if(paused)camera?.stop();
       map.classList.toggle('mcs-paused',paused);
       if(home&&!paused&&!galaxies)arrange(true);
       galaxies?.setActive(!paused);
@@ -388,6 +434,8 @@
       active=false;
       if(flight)reset();
       root.cancelAnimationFrame(skyFrame);
+      root.cancelAnimationFrame(arrivalFrame);
+      camera?.destroy();
       galaxies?.destroy();galaxies=null;
       planets?.destroy();planets=null;
       root.removeEventListener('mc-display',preferences);

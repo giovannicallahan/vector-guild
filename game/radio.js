@@ -22,6 +22,7 @@
   const available = !!songs.length && typeof W.Audio === 'function';
   const themed = songs.some(song => song.universe);
   const groupName = key => systems[key] || 'Universe map';
+  const lastKey = key => KEY + '-last-' + (key || 'home');
 
   // A player who already turned off sound should get a quiet first launch.
   // Once chosen, music and effects have independent switches.
@@ -101,10 +102,12 @@
     let pos;
     try { pos = JSON.parse(W.localStorage.getItem(POSITION)); } catch (e) {}
     if (!pos) return;
-    // In 4.8.0 the first ten entries were generated. Old positions in
-    // those tracks start at the first recording with no stale seek.
-    const id = typeof pos.file === 'string' ? songs.findIndex(s => s.file === pos.file) :
-      Number.isInteger(pos.track) ? pos.track - 10 : -1;
+    // Only slots 10–12 were recordings in 4.8.0. Even an index-only save
+    // needs the original filename before looking up its new position.
+    const old = ['light-between-galaxies.mp3','midnight-telemetry.mp3','celesta-drift.mp3'];
+    const file = typeof pos.file === 'string' ? pos.file :
+      Number.isInteger(pos.track) ? old[pos.track - 10] : null;
+    const id = songs.findIndex(song => song.file === file);
     track = songs[id] ? id : 0;
     fileAt = songs[id] && Number.isFinite(pos.seconds) && pos.seconds > 0 ? pos.seconds : 0;
     if (pos.track !== track || pos.file !== songs[track].file) remember();
@@ -193,8 +196,8 @@
       try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
     }
   }
-  // On automatic advance try the current universe first. A damaged trio can
-  // borrow from the rest of the library. Stop when every file has failed.
+  // Exhaust the current group before borrowing from the rest of the
+  // library. Stop when every file has failed.
   function nextIndex() {
     let fallback = -1;
     for (let offset = 1; offset <= songs.length; offset++) {
@@ -242,8 +245,8 @@
         // Count only songs that really started. A muted visit or a failed
         // autoplay attempt must not advance a universe's rotation.
         const song = songs[track];
-        if (prefs.follow && song.universe) {
-          try { W.localStorage.setItem(KEY + '-last-' + song.universe, song.file); } catch (e) {}
+        if (prefs.follow && song.universe === universe) {
+          try { W.localStorage.setItem(lastKey(universe), song.file); } catch (e) {}
         }
       };
       timeout = W.setTimeout?.(fail, 8000);
@@ -269,8 +272,8 @@
     const group = songs.map((_, i) => i).filter(i => songs[i].universe === universe && !failed.has(i));
     if (!group.length) return;
     let previous;
-    if (arriving && universe) {
-      try { previous = W.localStorage.getItem(KEY + '-last-' + universe); } catch (e) {}
+    if (arriving) {
+      try { previous = W.localStorage.getItem(lastKey(universe)); } catch (e) {}
     }
     const index = group.findIndex(i => songs[i].file === previous);
     selectTrack(group[(index + 1) % group.length]);
@@ -311,7 +314,10 @@
     paint();
   }
   function gesture(event) {
-    if (event.isTrusted === false || hidden()) return;
+    // The map cancels clicks synthesized at the end of drags and pinches.
+    // Its camera buttons must also stay silent after a background pause.
+    if (event.defaultPrevented || event.isTrusted === false || hidden() ||
+        event.target?.closest?.('.mcs-view-controls')) return;
     const start = event.type === 'click' && !armed && starts(event.target);
     if (start) {
       // Use the first trusted tap to start the destination's music directly.

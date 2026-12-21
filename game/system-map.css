@@ -164,3 +164,43 @@
  from{opacity:0;transform:translate(-50%,10%) scale(.65)}
  to{opacity:1;transform:translateX(-50%)}
 }
+
+/* Only the universe map captures gestures. Long charts, lessons and the
+   flight log keep native scrolling and accessibility zoom. */
+.mc-system.mcs-atlas,.mcs-atlas .mcs-planet{
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.mc-system.mcs-atlas{overflow:clip;overscroll-behavior:contain;cursor:grab}
+.mcs-atlas[data-adjusted]:not([data-flying]) .mcs-sky::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(#020618ea,transparent calc(var(--mc-top) + 68px)),
+   linear-gradient(to top,#020618ed,transparent calc(var(--mc-bottom) + 88px));
+}
+.mcs-atlas[data-moving],.mcs-atlas[data-moving] .mcs-planet{cursor:grabbing}
+.mcs-atlas .mcs-zone{pointer-events:none}
+.mcs-atlas .mcs-planet[data-clipped] .mcs-name{opacity:0;pointer-events:none}
+.mc-atlas:has(.mcs-atlas[data-adjusted]) .mc-system-head{opacity:0}
+.mcs-atlas[data-flying] .mcs-view-controls{display:none}
+.mcs-view-controls{
+ position:absolute;top:var(--mc-heading);left:50%;transform:translateX(-50%);
+ z-index:3;display:flex;align-items:center;border-radius:26px;
+ background:linear-gradient(#12223be8,#070f20eb);box-shadow:0 3px 17px #01051399,inset 0 0 0 1px #9acaff54;
+}
+.mcs-view-controls button{
+ border:0;background:none;color:#d8edff;font:500 22px/1 var(--display);
+ cursor:pointer;min-width:44px;height:44px;padding:0;border-radius:22px;
+ display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.mcs-view-controls .mcs-reset{font-size:14px;padding-inline:6px}
+.mcs-reset span{font:21px/1 sans-serif;color:#9fdfff}
+.mcs-reset b{font:600 13px/1 var(--display);color:#a0e0ff;font-variant-numeric:tabular-nums;min-width:38px}
+.mcs-view-controls button:is(:active,:focus-visible){background:#9fdfff2e;outline:1px solid #a4dfff}
+.mcs-view-controls button:disabled{opacity:.38;cursor:default}
+.mcs-hint{display:none}
+@media(pointer:coarse) and (min-height:620px){
+ .mcs-atlas:not([data-flying]) .mcs-hint{
+  display:block;position:absolute;top:calc(var(--mc-heading) + 34px);left:0;right:0;
+  pointer-events:none;text-align:center;white-space:pre;
+  font:500 12px/1.25 var(--body);letter-spacing:.025em;color:#becfe6;text-shadow:0 1px 4px #030613;
+ }
+}

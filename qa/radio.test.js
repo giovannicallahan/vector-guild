@@ -10,12 +10,15 @@ assert.equal(songs.length,0,'only the loaded recordings are music');
 const musicPath = path.resolve(__dirname, '../game/music'), manifest = {};
 vm.runInNewContext(fs.readFileSync(path.join(musicPath,'tracks.js'),'utf8'),{window:manifest});
 const recordings = manifest.MCMusic;
+const systems = ['math','chance','science','proof','quantum'];
+const groups = [undefined,...systems];
+const perGroup = 4;
 assert.ok(Array.isArray(recordings));
-assert.equal(recordings.length,18);
-assert.equal(new Set(recordings.map(t=>t.file)).size,18);
-assert.equal(new Set(recordings.map(t=>t.name)).size,18);
-for (const key of [undefined,'math','chance','science','proof','quantum'])
-  assert.equal(recordings.filter(t=>t.universe===key).length,3);
+assert.equal(recordings.length,24);
+assert.equal(new Set(recordings.map(t=>t.file)).size,recordings.length);
+assert.equal(new Set(recordings.map(t=>t.name)).size,recordings.length);
+for (const key of groups)
+  assert.equal(recordings.filter(t=>t.universe===key).length,perGroup);
 assert.deepEqual(Array.from(recordings.slice(0,3),s=>s.file),
   ['light-between-galaxies.mp3','midnight-telemetry.mp3','celesta-drift.mp3']);
 for (const item of recordings) assert.ok(fs.statSync(path.join(musicPath,item.file)).size > 0);
@@ -248,17 +251,52 @@ for (const [i,song] of originals.entries()) {
   migrated.emit('click');
   assert.equal(migrated.clips.length,0);
   assert.equal(migrated.api.get().volume,59);
+  const reordered = player(new Map([[POSITION,JSON.stringify({track:i+10, seconds:13.4})]]),
+    true,new Map(),[...recordings].reverse());
+  assert.equal(reordered.api.get().title,song.name,'numeric 4.8.0 position follows its original filename');
   const shuffled = player(store,true,new Map(),[...originals].reverse());
   assert.equal(shuffled.api.get().track,2-i);
   shuffled.emit('click');shuffled.api.set({enabled:true});
   shuffled.clips[0].onloadedmetadata();
   assert.equal(shuffled.clips[0].currentTime,13.4);
 }
-for(const old of [{track:9,bar:8,step:1},{track:10,file:'deleted.mp3',seconds:34},{track:-10},{track:99999}]){
+for(const old of [{track:9,bar:8,step:1},{track:10,file:'deleted.mp3',seconds:34},{track:13,seconds:23},{track:-10},{track:99999}]){
   const migrated=player(new Map([[POSITION,JSON.stringify(old)]]));
   migrated.emit('click');migrated.clips[0].onloadedmetadata();
   assert.equal(migrated.api.get().track,0);
   assert.equal(migrated.clips[0].currentTime,0);
+}
+
+// In 4.8.1 the six groups contained three tracks each. Test every saved
+// filename as well as the previous three-file release against today's list.
+const v481 = [
+  'light-between-galaxies','midnight-telemetry','celesta-drift',
+  'glass-orrery','archimedes-at-dawn','euclid-in-rain',
+  'lucky-constellations','starlight-roll','monte-carlo-at-midnight',
+  'red-giant-observatory','asterism','lagrange-lanterns',
+  'circuit-garden','proof-by-moonlight','golden-thread',
+  'ghosts-of-the-wave','silver-superposition','entangled-tides'
+].map(name=>name+'.mp3');
+for (const [i,file] of v481.entries()) {
+  const index=recordings.findIndex(t=>t.file===file);
+  assert.notEqual(index,-1);
+  const group=recordings[index].universe;
+  const elsewhere=group==='quantum' ? 'math' : 'quantum';
+  for (const track of i<3 ? [i,i+10] : [i]) {
+    for (const follow of [true,false]) {
+      const store = new Map([[KEY,JSON.stringify({follow})],[POSITION,JSON.stringify({track,file,seconds:18.125})]]);
+      const actual = player(store);
+      // Automatic playback continues in the same group. A manual choice
+      // continues even when we arrive in a different universe.
+      actual.api.arrive(follow ? group : elsewhere);
+      actual.emit('click');
+      const media = actual.clips.at(-1);
+      media.onloadedmetadata();
+      assert.equal(media.src,'music/'+file);
+      assert.equal(media.currentTime,18.125);
+      assert.deepEqual(JSON.parse(store.get(POSITION)),{track:index,file,seconds:18.125});
+    }
+  }
 }
 
 // The gear and inline controls follow the same file across a page change.
@@ -282,6 +320,8 @@ const continued = nextPage.clips[0];
 continued.onloadedmetadata();
 assert.equal(continued.currentTime,23.5);
 continued.onended();
+assert.equal(nextPage.api.get().track,3);
+nextPage.clips.at(-1).onended();
 assert.equal(nextPage.api.get().track,0);
 continued.reject();
 assert.equal(nextPage.api.get().track,0,'stale rejection ignored');
@@ -295,66 +335,111 @@ assert.equal(restricted.clips.length,1);
 restricted.emit('click');
 assert.ok(restricted.api.get().playing);
 
-// All tracks appear in labelled groups. Automatic travel loops a trio.
-// The picker overrides travel across reloads until Follow universe is enabled.
-const systems=['math','chance','science','proof','quantum'];
-const themes=[...originals,...systems.flatMap(universe=>[1,2,3].map(n=>({
-  universe,name:universe+' '+n,file:universe+'-'+n+'.mp3',style:'Ambient'
-})))];
+// Both the map and the five universes loop their four real recordings.
 const tripStore=new Map();
-const trip=()=>player(tripStore,true,new Map(),themes);
+const trip=()=>player(tripStore);
 const a=trip(), panel=a.mount(false), picker=panel.querySelector('.mcr-choose');
-assert.equal(a.api.get().count,18);
+assert.equal(a.api.get().count,24);
 assert.deepEqual(picker.options.map(g=>g.label),['Universe map','Mathematics','Likelihood','Science','Logic','Quantum']);
-for (const [i,key] of systems.entries()){
-  a.api.arrive(key);a.emit('click');
-  const start=3*(i+1);
-  assert.equal(a.api.get().track,start);
-  for(let j=0;j<3;j++){
+for (const [i,key] of groups.entries()) {
+  const tracks=recordings.filter(s=>s.universe===key);
+  assert.equal(picker.options[i].options.length,perGroup);
+  a.api.arrive(key);
+  a.emit('click');
+  for (const song of tracks) {
     const clip=a.clips.at(-1);
-    assert.equal(clip.src,'music/'+key+'-'+(j+1)+'.mp3');
+    assert.equal(clip.src,'music/'+song.file);
+    clip.onplaying();
     a.api.arrive(key);
     assert.equal(clip,a.clips.at(-1),'same universe continues playback');
     clip.onended();
   }
-  assert.equal(a.api.get().track,start);
+  assert.equal(a.clips.at(-1).src,'music/'+tracks[0].file);
 }
+
+// A manual selection still follows the recording through navigation and
+// page changes until the player opts back into automatic travel.
 a.api.arrive(null);
 assert.equal(a.api.get().track,0);
-picker.value='7';picker.onchange();
+const manualIndex=recordings.findLastIndex(s=>s.universe==='chance');
+picker.value=String(manualIndex);picker.onchange();
 const manual=a.clips.at(-1);
+manual.currentTime=21.25;
+manual.onplaying();
 a.api.arrive('science');
 assert.equal(a.clips.at(-1),manual);
 assert.ok(!panel.querySelector('[data-mcr-follow]').checked);
 a.emit('pagehide');
 const b=trip();
 b.api.arrive('proof');b.emit('click');
-assert.equal(b.api.get().track,7);
+assert.equal(b.api.get().track,manualIndex);
+b.clips[0].onloadedmetadata();
+assert.equal(b.clips[0].currentTime,21.25);
 b.mount(true).querySelector('[data-mcr-follow]').onchange({target:{checked:true}});
-assert.equal(b.api.get().track,12);
+assert.equal(b.api.get().track,recordings.findIndex(s=>s.universe==='proof'));
 b.api.set({enabled:false});b.api.arrive('chance');
-assert.ok(!b.api.get().playing&&b.api.get().track===6);
+assert.ok(!b.api.get().playing&&b.api.get().track===recordings.findIndex(s=>s.universe==='chance'));
 assert.equal(b.clips.length,2);
 
-// Short visits should not always replay the opening bars of the first song.
+// A drag, pinch or camera control cannot act like a tap on a galaxy. In
+// particular, a camera reset must not resume a suspended player's audio.
+const mathButton={
+  dataset:{musicStart:'math'},
+  closest:sel=>sel.includes('[data-music-start]')?mathButton:null
+};
+const reset={closest:sel=>sel==='.mcs-view-controls'?reset:null};
 const firstFlight=player();
-firstFlight.emit('click',{target:{closest:()=>({dataset:{musicStart:'math'}})}});
+function moveMap() {
+  for (const type of ['pointerdown','pointermove','pointerup','touchstart','touchend'])
+    firstFlight.emit(type,{target:mathButton});
+  firstFlight.emit('click',{target:mathButton,defaultPrevented:true});
+  firstFlight.emit('keydown',{key:'Enter',target:reset});
+  firstFlight.emit('click',{target:reset});
+}
+moveMap();
+assert.equal(firstFlight.clips.length,0);
+assert.equal(firstFlight.api.get().track,0);
+firstFlight.emit('click',{target:mathButton});
 assert.equal(firstFlight.clips.length,1);
 assert.equal(firstFlight.clips[0].src,'music/glass-orrery.mp3');
 firstFlight.api.arrive('math');
 assert.equal(firstFlight.clips.length,1);
+firstFlight.api.pause();firstFlight.api.resume();
+moveMap();
+assert.equal(firstFlight.clips.length,1);
+assert.equal(firstFlight.api.get().playing,false);
+firstFlight.emit('click',{target:mathButton});
+assert.equal(firstFlight.clips.length,2);
 firstFlight.api.arrive(null);
 assert.equal(firstFlight.api.get().track,0);
-const hops=player();
-hops.emit('click');
-for (const index of [3,4,5,3]) {
-  hops.api.arrive('math');
-  assert.equal(hops.api.get().track,index);
-  hops.clips.at(-1).onplaying();
-  hops.api.arrive('math');
-  assert.equal(hops.api.get().track,index);
-  hops.api.arrive(null);
+
+// Count visits only after playback starts. Short visits to home should
+// advance just like visits to a galaxy, even after a page handoff.
+for (const key of groups) {
+  const store=new Map(), tracks=recordings.filter(song=>song.universe===key);
+  const other=key?'home':'math';
+  for (const song of [...tracks, tracks[0]]) {
+    const hops=player(store);
+    hops.api.arrive(key);
+    hops.emit('click');
+    const clip=hops.clips.at(-1);
+    assert.equal(clip.src,'music/'+song.file);
+    clip.onplaying();
+    hops.api.arrive(key);
+    assert.equal(clip,hops.clips.at(-1));
+    hops.api.arrive(other);
+    hops.emit('pagehide');
+  }
 }
+const damaged=player();
+damaged.api.arrive('quantum');
+damaged.emit('click');
+for (const song of recordings.filter(s=>s.universe==='quantum')) {
+  assert.equal(damaged.clips.at(-1).src,'music/'+song.file);
+  damaged.clips.at(-1).onerror();
+}
+assert.equal(damaged.clips.at(-1).src,'music/'+originals[0].file);
+
 
 const files=[
   null,{name:'Remote',file:'https://example.org/sound.mp3'},{name:'Outside',file:'../track.mp3'},
