@@ -6,7 +6,7 @@
 
   // Prefer the whole group and prompt. For a long question keep the active
   // label, input and adjacent controls in view, leaving the rest scrollable.
-  function correction(top, bottom, field, label, group, prompt, action) {
+  function correction(top, bottom, field, label, group, prompt, action, reveal) {
     const room = bottom - top;
     if (room <= 0) return 0;
     let a = field.top, b = field.bottom;
@@ -15,6 +15,8 @@
       a = group.top;
       b = group.bottom;
     }
+    // After a wrong answer, fit the newly offered help with the field first.
+    if (reveal && reveal.bottom > b && reveal.bottom - a <= room) b = reveal.bottom;
     if (prompt && prompt.top <= a && b - prompt.top <= room) a = prompt.top;
     if (action && action.bottom > b && action.bottom - a <= room) b = action.bottom;
     if (b > bottom) return Math.ceil(b - bottom);
@@ -61,7 +63,7 @@
     restoreViewport = restore;
     root.requestAnimationFrame(() => root.requestAnimationFrame(restore));
   }
-  root.VGReading = {correction, start, resetZoom};
+  root.VGReading = {correction, start, resetZoom, fitAnswer:schedule};
   if (!doc) return;
   root.addEventListener('pagehide', () => restoreViewport?.());
   // Back can restore the previous entry's scale after popstate returns.
@@ -105,7 +107,8 @@
     const sibling = group?.previousElementSibling;
     const prompt = sibling?.matches('p') ? sibling : panel?.querySelector(':scope > .mc-shipment,:scope > .mc-sim,:scope > p');
     const action = panel?.querySelector('.modal-actions button,.vgd-actions button');
-    const dy = correction(ceiling + pad, floor - pad, rect, bounds(label), bounds(group), bounds(prompt), bounds(action));
+    const reveal = panel?.querySelector('.reveal:not([hidden])');
+    const dy = correction(ceiling + pad, floor - pad, rect, bounds(label), bounds(group), bounds(prompt), bounds(action), bounds(reveal));
     if (dy) scroller.scrollBy({top:dy,behavior:'instant'});
     // Resizing can move an input even when no scrolling was needed.
     root.VGSignKey?.place?.();

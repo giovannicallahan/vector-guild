@@ -33,6 +33,8 @@ assert.equal(fit(box(292,345)),25);
 assert.equal(fit(box(305,350),box(273,303),box(270,390),box(213,266),box(410,463)),143);
 assert.equal(fit(box(140,193),box(95,135),box(50,570),box(-130,45),box(580,630)),0);
 assert.equal(fit(box(86,143),box(52,80),box(50,192),box(13,46)), -47);
+assert.equal(fit(box(255,307),box(222,251),box(220,307),box(90,195),box(255,307),box(380,430)),110,
+  'show the answer and solution together when a long prompt must scroll');
 assert.equal(correction(110,100,box(0,55)),0);
 listeners.focusin({target:fields[0]});
 assert.equal(fields[0].enterkeyhint,'next');

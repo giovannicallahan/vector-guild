@@ -52,6 +52,14 @@ t(() => {
   assert.deepEqual(placed, ['afterend'], 'the key goes right after its box');
   listeners.focusin({ target: box }); assert.equal(placed.length, 1, 'and is not moved again while it is already there');
   assert.equal(button.style.display, 'block');
+  const inline = {...box,
+    getAttribute: name => name==='data-sign-inline' ? 'true' : box.getAttribute(name),
+    getBoundingClientRect(){throw Error('inline keys must not track screen coordinates');}
+  };
+  listeners.focusin({target:inline});
+  assert.equal(button.style.position, 'static', 'key shares the field’s grid cell during reflow');
+  listeners.focusin({target:box});
+  assert.equal(button.style.position, 'fixed', 'other fields keep their floating key');
 });
-for (const page of ['index.html', 'realm.html']) t(() => assert.match(fs.readFileSync(path.join(__dirname, '..', 'game', page), 'utf8'), /<script src="signkey\.js"><\/script>/));
+for (const page of ['index.html', 'realm.html', 'voyage.html']) t(() => assert.match(fs.readFileSync(path.join(__dirname, '..', 'game', page), 'utf8'), /<script src="signkey\.js"><\/script>/));
 console.log('sign key: ' + n + ' checks passed');

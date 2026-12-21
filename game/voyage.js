@@ -1,6 +1,6 @@
 /* Mission map, practice and guided checks for the short planet campaigns.
-   The shared engine owns the grades and the save. Only the last question
-   number is kept with this tab so practice can always change the numbers. */
+   The shared engine saves pending retries. Practice keeps the last draw
+   with this tab so replays can change the numbers without changing XP. */
 (function (w) {
   'use strict';
   const params=new URLSearchParams(location.search), id=params.get('realm');
@@ -36,8 +36,6 @@
   let mira=null;
   let sky=null, active=-1, historyReady=false;
   const memory=new Map();
-  // Missions whose solution was shown. New numbers can still be solved, without the first-try mark.
-  const assisted=new Set();
   function button(label,cls,action) {
     const b=el('button',cls,label);
     b.type='button';
@@ -131,12 +129,13 @@
     plan.append(el('h2','','Flight plan'),el('span','','6 lessons'));
     show('map',p,head,welcome,launch,plan,list,el('p','goal',route.goal));
   }
-  function draw(n,fresh) {
+  function draw(n,fresh,pending) {
     const key='mc-voyage-roll:'+id+':'+w.VGSave.seed(id)+':'+n;
-    let previous=memory.get(key)??0;
-    try {
+    // Retain the in-memory draw if the browser rejected a storage write.
+    let previous=Math.max(pending,memory.get(key)??0);
+    if(fresh&&!memory.has(key))try {
       const stored=Number(w.sessionStorage.getItem(key));
-      if(Number.isSafeInteger(stored)&&stored>=0&&stored<1e9)previous=stored;
+      if(Number.isSafeInteger(stored)&&stored>previous&&stored<1e9)previous=stored;
     } catch(e) { /* Session storage is optional in the WebView. */ }
     let roll=previous, task=V.draw(id,n,roll);
     if(fresh) {
@@ -156,7 +155,7 @@
       } catch(e) { historyReady=false; }
     }
     active=n;
-    const {task,roll}=draw(n,replay);
+    const {task,roll}=draw(n,replay,p.retry(n));
     const head=heading(route.name+' · '+(replay?'Practice':stageName(n)),lesson.title,p);
     const panel=el('form','mission-panel');
     panel.dataset.slot=n;
@@ -170,6 +169,7 @@
     input.type='text';
     input.autocomplete='off';
     input.inputMode='decimal';
+    input.setAttribute('data-sign-inline','true');
     input.enterKeyHint='done';
     input.placeholder='Your answer';
     input.setAttribute('aria-describedby','question feedback');
@@ -186,7 +186,7 @@
       if(submitted || !panel.isConnected)return;
       submitted=true;
       input.blur();
-      solution(n,task);
+      solution(n,task,roll);
     });
     reveal.hidden=true;
     panel.append(prompt,fields,actions,feedback,reveal);
@@ -194,7 +194,7 @@
     summary.append(el('span','','Mira’s method'),el('span','arrow','⌄'));
     guide.append(summary,el('p','tip',lesson.tip),el('div','kicker','Worked example'),el('p','example',lesson.example));
     guide.open=n%3===0&&!replay;
-    let clean=!assisted.has(n), submitted=false;
+    let clean=roll===0, submitted=false;
     guide.ontoggle=()=>{ if(guide.open && n%3!==0)clean=false; };
     input.oninput=()=>{
       feedback.textContent='';
@@ -214,11 +214,13 @@
         input.setAttribute('aria-invalid','true');
         input.focus({preventScroll:true});
         input.select();
+        w.VGReading?.fitAnswer?.();
         return;
       }
       submitted=true;
       input.blur();
-      const result=V.complete(id,n,clean);
+      const result=V.complete(id,n,clean,w.VGSave,roll);
+      if(result.stale){ play(n); return; }
       if(!result.saved) {
         submitted=false;
         feedback.textContent='Correct, but the device could not save progress. Free some storage and check again.';
@@ -239,15 +241,16 @@
     if(!mira&&!mentor.childElementCount)mentor.remove();
     if(!fromHistory)radio?.cue('launch');
   }
-  function solution(n,task) {
-    assisted.add(n);
-    // Move on at once, so leaving and returning cannot offer the numbers just explained.
-    draw(n,true);
+  function solution(n,task,roll) {
     const p=V.read(id), lesson=route.lessons[Math.floor(n/3)];
+    // Reserve fresh numbers for unfinished missions before showing the answer.
+    // Practice already advances on entry, so never advance it a second time.
+    const saved=p.has(n)||V.setRetry(id,n,draw(n,true,roll).roll);
     const head=heading(route.name+' · '+stageName(n),'Here’s how',p);
     const proof=el('section','proof'), title=el('div','result');
     title.append(el('span','',task.label+' · '+task.answer));
     proof.append(el('p','',task.prompt),title,el('p','',task.solution));
+    if(!saved)proof.append(el('p','error','This device couldn’t save the retry. Keep this page open to try the new numbers.'));
     show('win',p,head,proof,button('Try new numbers','primary',()=>play(n)),briefing(lesson.tip));
   }
   function win(n,task,award) {

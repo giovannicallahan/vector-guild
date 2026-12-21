@@ -34,6 +34,9 @@ function make(){
 function place(){
   if(!btn||!target)return;
   if(!target.isConnected){hide();return}
+  // Inline fields share a grid cell with the key. Layout moves both together,
+  // including when the narration above them collapses without a resize.
+  if(btn.style.position==='static')return;
   var r=target.getBoundingClientRect(),w=btn.offsetWidth||44,h=44;
   /* Answer grids reserve space on the right. On other narrow fields keep the key outside. */
   var inside=r.width>=150||(r.width>=108&&target.closest?.('.answer-grid')),top=inside?r.top+(r.height-h)/2:r.top-h-4,left=r.right-w-(inside?4:0);
@@ -48,6 +51,7 @@ function show(input){
      above the page). A box without a parent to hold it falls back to the dialog or the page. */
   if(input.parentNode&&input.insertAdjacentElement){if(btn.previousSibling!==input)input.insertAdjacentElement('afterend',btn)}
   else{var host=(input.closest&&input.closest('dialog'))||doc.body;if(btn.parentNode!==host)host.appendChild(btn)}
+  btn.style.position=input.getAttribute('data-sign-inline')==='true'?'static':'fixed';
   btn.style.display='block';place();
 }
 function hide(){if(btn)btn.style.display='none';target=null}

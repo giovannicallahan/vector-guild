@@ -1,8 +1,12 @@
 # MathCosmos for Android
 
-**MathCosmos 4.8.6 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.8.7 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.8.7
+
+On the 11 shorter voyages, the ± key stays inside your answer box when Mira finishes speaking. After **See solution**, you get a different question, even if you reopen the lesson. Solving it earns the usual 10 XP once. A revealed solution no longer counts toward a first-try star. Practising a completed mission keeps the stars you earned.
 
 ## MathCosmos 4.8.6
 

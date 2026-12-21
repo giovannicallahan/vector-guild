@@ -93,8 +93,10 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
 .mission-panel{display:grid;gap:12px 9px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
 .prompt,.error{grid-column:1/-1}
 .prompt{font-size:1.08rem;line-height:1.46;color:#f0f6ff;overflow-wrap:anywhere}
-.answer-grid{min-width:0;display:grid;gap:6px}
+.answer-grid{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;isolation:isolate}
 .answer-grid label{color:var(--accent);font-size:.92rem;font-weight:650}
+.answer-grid input,.answer-grid #vg-signkey{grid-area:2/1}
+.answer-grid #vg-signkey{place-self:center end;margin-right:4px}
 .answer-grid input{
   background:#070e1e;border:1px solid #627ea5;border-radius:12px;
   padding:0 58px 0 10px;display:block;width:100%;height:52px;min-width:0;
