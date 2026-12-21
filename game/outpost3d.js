@@ -19,12 +19,12 @@ const STAGES = ['Not started', 'Foundation', 'Frame rising', 'Nearly built', 'On
 const RISE = [0, 0.38, 0.62, 0.84, 1];
 /* The outpost palette (docs/PACK-SPEC.md §5) and the page's custom properties (styles.css :root). */
 const PAL = {
-  plate: '#203a3d', pad: '#3f6a5a', padEmpty: '#29444b', body: '#496866', body2: '#607669', trim: '#93b6a0',
-  light: '#b4cead', glass: '#82b8b2', water: '#73c6d2', lit: '#d4f36a', warm: '#f3c37b', outline: '#91a99a',
-  cyan: '#8cddd4', dark: '#203a3d', text: '#edf0dd', muted: '#91a29f'
+  plate: '#1d3550', pad: '#36736e', padEmpty: '#2b4964', body: '#55b8a8', body2: '#87debd', trim: '#b0ffe2',
+  light: '#e0ffe6', glass: '#42dedb', water: '#73c6d2', lit: '#e1ff70', warm: '#ffd084', outline: '#80cce8',
+  cyan: '#91fcff', dark: '#112845', text: '#f2f9ff', muted: '#91a29f'
 };
 /* Plots not started are drawn as dim silhouettes of the finished building, so the first view shows what is being built (visual-7). */
-const GHOST = {...PAL, body: '#2a4853', body2: '#31525e', trim: '#4d7283', light: '#3c6273', glass: '#36596a', dark: '#1b3036', lit: '#4d7283'};
+const GHOST = {...PAL, body: '#547baf', body2: '#737ac9', trim: '#91bbfa', light: '#84aadd', glass: '#48bddc', lit: '#769fc9'};
 const PAINTS = {
   jade: {name:'Jade', price:'', palette:PAL},
   ember: {name:'Ember', price:'', palette:{...PAL, body:'#d57147', body2:'#f59a56', trim:'#ffe5a7', light:'#ffc67d', glass:'#a74442', pad:'#754e42'}},
@@ -99,7 +99,7 @@ function layout(o) {
     gold: plots.reduce((n,p) => n+p.gold,0), badges: plots.filter(p => p.beacon).length,
     online: plots.filter(p => p.online).length, solved: plots.reduce((a, p) => a + p.n, 0), total: plots.reduce((a, p) => a + p.total, 0),
     plate: [halfW, halfD],
-    view: { yaw: 0.72, pitch: 0.62, zoom: 1, center: [0, 0, 0.7], radius: Math.max(2.4, Math.hypot(halfW, halfD, top) * 0.92) }
+    view: { yaw: 0.84, pitch: 0.56, zoom: 1, center: [0, 0, 0.7], radius: Math.max(2.4, Math.hypot(halfW, halfD, top) * 0.92) }
   };
   for (const p of plots) {
     const paint = style[p.index]?.paint;
@@ -108,6 +108,88 @@ function layout(o) {
   return L;
 }
 const stages = L => L.plots.map(p => p.stage);
+
+/* A static vista lives behind the transparent 3D canvas. Two small vector layers:
+   the ridges stretch to any viewport, but the ringed planet always stays round.
+   No network, motion loop or second drawing context. Each realm keeps its own stars. */
+function sky(canvas, L) {
+  if (!canvas?.style?.setProperty) return;
+  const layer = (name, w, h, art) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none">${art}</svg>`;
+    canvas.style.setProperty('--op3-' + name, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  };
+  const world=window.VGHacks?.worlds?.find(row=>row[3].includes(L.realm))?.[0];
+  if(world)canvas.style.setProperty('--op3-world','url("orbit/'+world+'.webp")');
+  const light={
+    math:['#32609a','#295784','#80dbff'],chance:['#673966','#a54635','#ffbb8e'],
+    proof:['#17445e','#2f7881','#6bfad9'],science:['#552936','#913c2e','#ff9a64'],
+    quantum:['#3c267a','#693a93','#ac91ff']
+  }[world];
+  let seed = hash(L.realm);
+  const rand = n => Math.floor(n * ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296));
+  const tint = light?.[2]||['#b398ff','#72d7fb','#ffac96','#65efd3'][rand(4)];
+  const stars = Array.from({length:110}, (_, i) => {
+    const x = rand(800), y = rand(205);
+    if (i % 24 === 0) return `<path d="M${x} ${y-6}l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>`;
+    return `<circle cx="${x}" cy="${y}" r="${[.55,.8,1,1.35][rand(4)]}" opacity=".${3+rand(7)}"/>`;
+  }).join('');
+  /* A string of distant settlement lights comes on one sector at a time. */
+  const lights = L.plots.map((p, i) => {
+    const x = 24 + i % 4 * 26 + (i >= 4 ? 640 : 0);
+    return p.online ? `<path d="M${x} ${323+rand(15)}h7m4 0h3m4 0h2"/>` : '';
+  }).join('');
+  layer('land', 800, 500, `
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1">
+        <stop stop-color="#090f2b"/><stop offset=".33" stop-color="${light?.[0]||'#233672'}" />
+        <stop offset=".49" stop-color="${light?.[1]||'#6553a4'}" /><stop offset=".595" stop-color="${tint}"/>
+      </linearGradient>
+      <radialGradient id="halo"><stop stop-color="${tint}" stop-opacity=".8"/><stop offset="1" stop-color="${tint}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="floor" x2="0" y2="1">
+        <stop stop-color="#392c60"/><stop offset=".47" stop-color="#17254d"/><stop offset="1" stop-color="#08142c"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="500" fill="url(#sky)"/>
+    <ellipse cx="680" cy="241" rx="362" ry="230" fill="url(#halo)"/>
+    <ellipse cx="115" cy="90" rx="152" ry="134" fill="url(#halo)" opacity=".45"/>
+    <g fill="#f0fbff">${stars}</g>
+    <path fill="#bbfaff" opacity=".8" d="M598 113l133-60-128 63-9 1Z"/>
+    <circle cx="598" cy="115" r="3" fill="#fff"/>
+    <path fill="#ffdddb" d="M702 107a24 24 0 1 1-32 32 23 23 0 1 0 32-32"/>
+    <path fill="#463f84" d="M0 208l52 38 54-60 30 37 36-22 74 56 88-24 93 18 89-34 50 16 100-69 45 53 42-30 47 22V350H0Z"/>
+    <path fill="${tint}" opacity=".65" d="M106 186l30 37 36-22-41 39Zm560-22-100 69 92-43-15 23Zm87 23-42 30 25-10Z"/>
+    <path fill="#252961" d="M0 222l43-22 22 61 24 3 13-22 12 34 55-10 65 33 280-8 51-33 68 2 91-41 15 33 19-67 42-10v176H0Z"/>
+    <path fill="#8576cf" opacity=".6" d="M43 200l22 61-23-16Zm681 19-91 41 81-23-6 26Zm34-34-19 67 25-44Z"/>
+    <path fill="url(#floor)" d="M0 260l30 13 13 24 68-12 55 19 123-12 175 16 132-8 81 8 76-24 47-15v231H0Z"/>
+    <path fill="${tint}" opacity=".32" d="M0 278l67 23-35-5 95 18-127-13Zm800 19-105 15 51 2-70 7 124-11Z"/>
+    <g stroke="#fff4bc" stroke-width="3">${lights}</g>
+    <path fill="#354481" opacity=".6" d="M0 353l203 16-106-2 68 40-165-21Zm800 7-168 18 70 9-48 26 146-17Z"/>
+    <ellipse cx="403" cy="398" rx="268" ry="48" fill="#050d27" opacity=".66"/>
+    <ellipse cx="403" cy="386" rx="255" ry="62" fill="url(#halo)" opacity=".35"/>
+    <path fill="#0d1936" d="M0 325l46 43 38 13 68 95 133 24H0Zm800 27-49 19-45 59-92 16-45 54h231Z"/>
+    <path fill="#313665" d="M0 325l46 43-27-8 27 44Zm800 27-49 19-45 59 58-44Z"/>
+    <path fill="${tint}" opacity=".65" d="M0 325l46 43 38 13-36-6Zm800 27-49 19-45 59 46-53Z"/>
+  `);
+  layer('orbit', 284, 180, `
+    <defs>
+      <radialGradient id="planet" cx=".24" cy=".16" r=".85">
+        <stop stop-color="#fff6df"/><stop offset=".32" stop-color="${L.accent}"/>
+        <stop offset=".68" stop-color="${tint}"/><stop offset="1" stop-color="#353268"/>
+      </radialGradient>
+      <clipPath id="disc"><circle r="70"/></clipPath>
+    </defs>
+    <g transform="translate(142 90) rotate(-23)">
+      <ellipse rx="136" ry="24" fill="none" stroke="#d9ceff" stroke-width="6" opacity=".5"/>
+      <circle r="70" fill="url(#planet)" stroke="#e1e2ff" stroke-width="1.5"/>
+      <g clip-path="url(#disc)">
+        <path fill="#402d71" opacity=".28" d="M-72-29Q0 6 72-29v16Q0 23-72-9Zm0 46Q0 48 72 17v39H-72Z"/>
+        <path fill="none" stroke="#fff" stroke-width="4" opacity=".42" d="M-65-42Q0-10 65-42M-73-6Q0 25 73-6"/>
+      </g>
+      <path d="M-136 0a136 24 0 0 0 272 0" fill="none" stroke="#ffeddb" stroke-width="7" opacity=".88"/>
+      <ellipse rx="144" ry="31" fill="none" stroke="#fff7ec" opacity=".72" stroke-width="2" stroke-dasharray="305 305"/>
+    </g>
+  `);
+}
 
 /* ---------- the model ---------- */
 /* A ring of k points of radius r at height z around (cx, cy). */
@@ -134,7 +216,14 @@ const DRAW = {
   },
   tower(s, x, y, f, lit, PAL) {
     const h = 2.3 * f; frustum(s, x, y, 0.5, 0.3, 0, h, 4, { color: PAL.body, stroke: PAL.trim, strokeAlpha: 0.4 }, { color: PAL.body2 }, Math.PI / 4);
-    for (let z = 0.5; z < h - 0.2; z += 0.55) s.line([x - 0.42 + z * 0.08, y - 0.43 + z * 0.08, z], [x + 0.42 - z * 0.08, y - 0.43 + z * 0.08, z], { color: PAL.trim, width: 1, segments: 1 });
+    for (let z = 0.36; z < h - 0.1; z += 0.48) {
+      const w = (0.5 - z / h * 0.2) * Math.SQRT1_2;
+      for (const side of [-w, w]) {
+        const stripe = { color: lit ? PAL.warm : PAL.glass, width: 1.6, segments: 1 };
+        s.line([x-w, y+side, z], [x+w, y+side, z], stripe);
+        s.line([x+side, y-w, z], [x+side, y+w, z], stripe);
+      }
+    }
     if (f >= 0.99) { block(s, x, y, 0.42, 0.42, h, h + 0.28, { color: lit ? PAL.lit : PAL.glass }); }
   },
   hall(s, x, y, f, lit, PAL) {
@@ -146,18 +235,21 @@ const DRAW = {
       s.polygon([[x - e, y - d, h], [x - e, y + d, h], [x - e, y, r]], { color: PAL.trim });
       s.polygon([[x + e, y - d, h], [x + e, y + d, h], [x + e, y, r]], { color: PAL.trim });
     }
-    s.polygon([[x - 0.5, y - 0.505, 0.18 * f], [x + 0.5, y - 0.505, 0.18 * f], [x + 0.5, y - 0.505, 0.5 * f], [x - 0.5, y - 0.505, 0.5 * f]], { color: lit ? PAL.lit : PAL.glass, shade: false, bias: 0.01 });
+    for (const side of [y - 0.51, y + 0.51]) for (const dx of [-0.49, 0, 0.49]) {
+      const a = x + dx - 0.19, b = x + dx + 0.19;
+      s.polygon([[a, side, 0.21*f], [b, side, 0.21*f], [b, side, 0.55*f], [a, side, 0.55*f]], {color: lit ? PAL.warm : PAL.glass, shade: false, bias: 0.015});
+    }
   },
   dish(s, x, y, f, lit, PAL) {
     const h = 1.1 * f; frustum(s, x, y, 0.42, 0.18, 0, h, 8, { color: PAL.body }, false);
     if (f >= 0.6) {
       /* The bowl: two rings in a plane tilted by `tilt` about the y axis, the rim raised above the middle. */
-      const c = [x + 0.12, y + 0.12, h + 0.15], tilt = 0.55, rim = ring(0, 0, 0.82, 0, 12), mid = ring(0, 0, 0.42, 0, 12);
+      const c = [x + 0.12, y + 0.12, h + 0.15], tilt = -0.57, rim = ring(0, 0, 0.82, 0, 12), mid = ring(0, 0, 0.42, 0, 12);
       const place = (p, lift) => [c[0] + p[0] * Math.cos(tilt), c[1] + p[1], c[2] + p[0] * Math.sin(tilt) + lift];
       const R = rim.map(p => place(p, 0.25)), M = mid.map(p => place(p, 0.08));
       band(s, M, R, { color: PAL.light, stroke: PAL.dark, strokeAlpha: 0.3 }); s.polygon(M, { color: PAL.glass });
-      s.line(c, [c[0] - 0.35, c[1], c[2] + 0.75], { color: PAL.trim, width: 2, segments: 2 });
-      if (lit) s.point([c[0] - 0.35, c[1], c[2] + 0.78], { color: PAL.lit, size: 5 });
+      s.line(c, [c[0] + 0.45, c[1], c[2] + 0.75], { color: PAL.trim, width: 2, segments: 2 });
+      if (lit) s.point([c[0] + 0.45, c[1], c[2] + 0.78], { color: PAL.lit, size: 4 });
     }
   },
   tank(s, x, y, f, lit, PAL) {
@@ -203,25 +295,57 @@ function upgrades(scene, p) {
 function preview(L, i) {
   return {...L, cols:1, rows:1, plate:[1.18,1.18], plots:[{...L.plots[i], x:0, y:0, stage:4}]};
 }
+/* A bevel, a lit rim and dark undercarriage give the deck depth as it turns.
+   These layers sort below the floor irrespective of the camera angle. */
+function deck(scene, L) {
+  const [hw, hd] = L.plate, a = hw + .31, b = hd + .31;
+  const edge = (x,y,z) => [[-x+.35,-y,z],[x-.35,-y,z],[x,-y+.35,z],[x,y-.35,z],
+    [x-.35,y,z],[-x+.35,y,z],[-x,y-.35,z],[-x,-y+.35,z]];
+  const top = edge(a,b,0), lip = edge(a,b,-.16), base = edge(a-.12,b-.12,-.5);
+  band(scene, base, lip, {color:'#384d86',bias:-12});
+  band(scene, lip, top, {color:'#8a99d9',bias:-10});
+  scene.polygon(top, {color:PAL.plate,stroke:'#87d6ff',strokeAlpha:.75,bias:-8});
+  for (let k=0;k<8;k++) {
+    const j=(k+1)%8;
+    scene.line(top[k],top[j],{color:k%2 ? PAL.warm : PAL.outline, width:k%2?2.4:1,segments:1,bias:-6});
+    if (k%2) continue;
+    const A = top[k], B = top[j], n = k%4 ? L.rows : L.cols;
+    const at = t => [A[0]+(B[0]-A[0])*t/n, A[1]+(B[1]-A[1])*t/n, -.12];
+    for (let i=0;i<n;i++) scene.line(at(i+.24),at(i+.76),{color:L.online ? PAL.lit : PAL.cyan, width:1.6,segments:1,bias:-9});
+  }
+  /* Four hovering engines. Recess them inside the lip to keep them below
+     the deck from every viewing angle, including the editor close-up. */
+  for (const x of [a-.53,.53-a]) for (const y of [b-.53,.53-b]) {
+    const cone = ring(x,y,.31,-.65,8);
+    band(scene, cone, ring(x,y,.46,-.26,8), {color:'#6072ba',bias:-14});
+    band(scene, ring(x,y,.14,-1.16,8), cone, {color:PAL.cyan,alpha:.32,shade:false,bias:-15});
+    scene.polygon(cone,{color:'#ccffff',shade:false,bias:-14});
+  }
+}
 /* opts: { fracs: [height share per plot] (an animation frame), selected: plot index or -1 } */
 function build(scene, L, opts) {
   opts = opts || {};
-  const [hw, hd] = L.plate, m = 0.5;
-  /* Ground first (a big negative bias keeps it behind everything), then the plots on it, then the buildings. */
-  scene.surface((u, v) => [u, v, 0], { u: [-hw - m, hw + m], v: [-hd - m, hd + m], nu: Math.max(2, L.cols * 2), nv: Math.max(2, L.rows * 2), color: PAL.plate, stroke: '#29444b', strokeAlpha: 0.5, bias: -6 });
+  deck(scene, L);
   for (const p of L.plots) {
     const f = opts.fracs && Number.isFinite(opts.fracs[p.index]) ? opts.fracs[p.index] : RISE[p.stage], x = p.x, y = p.y, P = PLOT;
     const pad = [[x - P, y - P, 0.02], [x + P, y - P, 0.02], [x + P, y + P, 0.02], [x - P, y + P, 0.02]];
     const palette = PAINTS[p.paint]?.palette || PAL;
-    scene.polygon(pad, { color: p.stage ? palette.pad : PAL.padEmpty, shade: false, bias: -4 });
     const sel = opts.selected === p.index;
     const next = !sel && L.focus === p.index && !p.online;
+    scene.polygon(pad, {color:p.stage ? palette.pad : next ? '#40617b' : PAL.padEmpty, shade:false, stroke:PAL.outline, strokeAlpha:.55, bias:-4});
+    scene.polygon(ring(x+.12,y+.08,.84,.03,12), {color:'#070f35',alpha:.52,shade:false,bias:-3});
+    /* Each solve lights one runway tile, even between height upgrades. */
+    const tick = 1.82 / Math.max(1,p.total);
+    for (let k=0;k<p.total;k++) {
+      const left=x-.91+tick*k;
+      scene.line([left,y+.96,.05],[left+tick*.7,y+.96,.05], {color:k<p.n ? (p.online ? PAL.lit : PAL.warm) : '#6286a5',width:2,segments:1,bias:-1.5});
+    }
     if (sel || p.online || next) for (let k = 0; k < 4; k++) scene.line(pad[k], pad[(k + 1) % 4], { color: sel ? PAL.cyan : PAL.lit, width: sel ? 2.5 : next ? 2 : 1.2, segments: 3, alpha: sel ? 1 : next ? 0.95 : 0.7, dash: next ? [6, 4] : undefined });
     if (f <= 0.001) {
       /* Not started: a dashed footprint and the finished building as a dim silhouette. */
       const q = 0.62, fp = [[x - q, y - q, 0.03], [x + q, y - q, 0.03], [x + q, y + q, 0.03], [x - q, y + q, 0.03]];
       for (let k = 0; k < 4; k++) scene.line(fp[k], fp[(k + 1) % 4], { color: PAL.outline, dash: [4, 4], width: 1.2, segments: 2 });
-      if (!opts.fracs) DRAW[p.shape](scene, x, y, 1, false, GHOST);
+      if (!opts.fracs || (opts.keepGhosts && !p.stage)) DRAW[p.shape](scene, x, y, 1, false, GHOST);
     } else DRAW[p.shape](scene, x, y, Math.min(1, f), p.online && f >= 0.99, palette);
     upgrades(scene,p);
     /* A bought landmark: a tall spire at the back corner of its plot, in the realm's colour. */
@@ -291,6 +415,53 @@ function picture(L, mode, flat) {
   const show = mode !== 'flat';
   return `<div class="op3 op3-hero" data-op3${show ? '' : ' hidden'}><canvas class="op3-canvas" tabindex="0" role="img" aria-label="${esc(canvasLabel(L))}"></canvas>${L.solved === 0 ? '<p class="op3-caption" aria-hidden="true">Preview · your finished outpost</p>' : ''}${blueprint(L)}</div><div class="op3-flat" data-op3-flat${show ? ' hidden' : ''}>${flat}</div>`;
 }
+/* The win card has a separate, short-lived scene. Its original picture remains
+   visible until the renderer succeeds, and its sector list stays accessible. */
+function winPicture(L, flat) {
+  flat = String(flat || '');
+  if (!available() || !L?.plots.length || pref() === 'flat') return flat;
+  const end = flat.indexOf('<ul class="outpost-status"');
+  const pic = end < 0 ? flat : flat.slice(0,end), list = end < 0 ? '' : flat.slice(end);
+  return `<div class="op3-win" data-op3-win hidden><canvas class="op3-canvas" tabindex="0" role="img" aria-label="Your outpost in 3D"></canvas><p data-op3-built></p></div><div data-op3-win-flat>${pic}</div>${list}`;
+}
+function mountWin(container, L, sector) {
+  const host = container?.querySelector('[data-op3-win]'), flat = container?.querySelector('[data-op3-win-flat]');
+  const canvas = host?.querySelector('canvas'), caption = host?.querySelector('[data-op3-built]');
+  let scene;
+  const cleanup = () => {
+    scene?.destroy();
+    scene = null;
+    if (host) host.hidden = true;
+    if (flat) flat.hidden = false;
+  };
+  if (!canvas || !flat || !L?.plots.length || !available()) return cleanup;
+  try {
+    const selected = L.plots.findIndex(p => p.name === sector), p = L.plots[selected];
+    const summary = p ? `Plot ${p.index+1} · ${p.name} · ${p.stageName} · ${p.n}/${p.total}` : upgradesText(L);
+    if (caption) caption.textContent = summary;
+    host.hidden = false;
+    sky(canvas,L);
+    scene = root.Scene3D.create(canvas, {view:L.view, transparent:true, pitch:[.18,1.3], aspect:.64,
+      label:`Your outpost in 3D. ${summary}. Drag sideways or use the arrow keys to turn it. Use plus and minus to zoom.`});
+    if (!scene?.ok) { cleanup(); return cleanup; }
+    flat.hidden = true;
+    const model = {...L, focus:-1};
+    const draw = fracs => build(scene.clear(), model, {selected, fracs, keepGhosts:true}).render();
+    const prev = p && RISE[stageOf(p.n-1,p.total)], target = p && RISE[p.stage];
+    if (p && prev < target && !root.Scene3D.reducedMotion()) {
+      const fracs = L.plots.map(plot => RISE[plot.stage]);
+      fracs[selected] = prev;
+      draw(fracs);
+      scene.whenVisible(() => {
+        if (!scene.play(.75, t => {
+          fracs[selected] = target - (target-prev) * (1-t)**3;
+          draw(fracs);
+        }, () => draw())) draw();
+      });
+    } else draw();
+  } catch (e) { cleanup(); }
+  return cleanup;
+}
 function controls(L, mode) {
   if (!available() || !L || !L.plots || !L.plots.length) return '';
   mode = mode || pref();
@@ -338,14 +509,15 @@ function mount(rootEl, L, opts) {
     if (!scene) return;
     scene.clear();
     if (editing) build(scene,preview(L,selected),{selected});
-    else build(scene,L,{fracs,selected});
+    else build(scene,L,{fracs,selected,keepGhosts:true});
     scene.render();
   };
   function draw() {
     if (scene) { if (scene.resize) scene.resize(); redraw(); return; }
     try {
       const hero = !!(host.classList && host.classList.contains && host.classList.contains('op3-hero'));
-      scene = root.Scene3D.create(canvas, { view: L.view, pitch: [0.18, 1.3], aspect: canvas && canvas.clientWidth >= 560 ? (hero ? 0.6 : 0.56) : (hero ? 0.72 : 0.86), label: canvas && canvas.getAttribute('aria-label') });
+      sky(canvas,L);
+      scene = root.Scene3D.create(canvas, { view: L.view, transparent:true, pitch: [0.18, 1.3], aspect: canvas && canvas.clientWidth >= 560 ? (hero ? 0.6 : 0.56) : (hero ? 0.72 : 0.86), label: canvas && canvas.getAttribute('aria-label') });
     } catch (e) { scene = null; }
     if (!scene || !scene.ok) { scene = null; setMode('flat', false); buttons.forEach(b => { b.disabled = b.dataset.op3View === '3d'; }); return; }
     /* A stage that went up since the last drawing rises once, briefly; with reduced motion play() runs nothing. */
@@ -450,7 +622,7 @@ function hit(scene, L, x, y) {
   return bestD < 36 ? best : -1;
 }
 
-const Outpost3D = { layout, build, wrap, panel, picture, controls, mount, unmount, hit, pref, setPref, stageOf, shapeOf, plotText, available, KEY, SHAPES, STAGES, RISE, PAL, PAINTS, cleanStyle, availablePaint };
+const Outpost3D = { layout, build, wrap, panel, picture, controls, mount, unmount, winPicture, mountWin, hit, pref, setPref, stageOf, shapeOf, plotText, available, KEY, SHAPES, STAGES, RISE, PAL, PAINTS, cleanStyle, availablePaint };
 if (typeof module !== 'undefined' && module.exports) module.exports = Outpost3D;
 if (root) root.Outpost3D = Outpost3D;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this);

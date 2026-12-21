@@ -548,7 +548,7 @@ function draw(dt){
     if(ic.more&&!ic.more.open)return;
     /* The deck shows the current realm's shape a second time, large. */
     var turned=false;
-    (S.deckArt&&ic.node===S.deckNode?[S.deckArt,ic.el]:[ic.el]).forEach(function(host){
+    (!S.sky&&S.deckArt&&ic.node===S.deckNode?[S.deckArt,ic.el]:[ic.el]).forEach(function(host){
     var b=host.getBoundingClientRect();
     /* Off screen: not drawn. */
     if(!b.width||!b.height||b.bottom<=cr.top||b.top>=cr.bottom||b.right<=cr.left||b.left>=cr.right)return;
@@ -615,7 +615,7 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');logo.setAttribute('src','icons/logo.svg');logo.setAttribute('alt','');mark.appendChild(logo);brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(el('span','vgh-version','4.4'));brand.appendChild(xp);root.VGRadio?.mount(brand);
+  brand.appendChild(el('span','vgh-version','4.7'));brand.appendChild(xp);root.VGRadio?.mount(brand);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
@@ -663,6 +663,7 @@ function mount(container,opts){
     S.detours=[stations,methods];
   }
 
+  if(root.VGWorlds)S.sky=root.VGWorlds.mount(main,S.hero,extras);
   buildPractice(main,extras);
 
   var pick=el('section','vgh-pick'),h2=el('h2',null,'Choose a realm');h2.id='vgh-pick-title';pick.setAttribute('aria-labelledby','vgh-pick-title');
@@ -752,6 +753,7 @@ function refresh(){
   if(root.VGRun&&typeof root.VGRun.refresh==='function'){try{root.VGRun.refresh()}catch(e){}}
   updatePractice();
   updateHero();
+  if(S.sky)S.sky.refresh();
   updateBackup();
   if(S.finder)S.finder.refresh();
   }finally{if(S)S.memo=null}
@@ -766,6 +768,7 @@ function back(){if(!S||!S.open)return false;closePanel();return true}
 function unmount(){
   if(!S)return;
   stop();
+  if(S.sky)S.sky.destroy();
   if(S.finder)S.finder.destroy();
   if(S.review)S.review.destroy();
   S.off.forEach(function(f){try{f()}catch(e){}});

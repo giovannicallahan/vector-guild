@@ -1,0 +1,49 @@
+/* Techniques share the existing dialog, number pad and reading position helper. */
+.tk-link,.tk-tools,.tk-row,.tk-track,.tk-flex,.tk-help,.tk-dial{display:flex;align-items:center;gap:10px}
+.tk-link,.tk-tools,.tk-dial{justify-content:space-between;flex-wrap:wrap}
+.tk-link{width:100%;background:linear-gradient(110deg,#203544,#163336);border:1px solid #407073;border-radius:14px;color:#f4fbf3;min-height:54px;padding:10px 16px;margin:12px 0;font:600 1rem "Space Grotesk",sans-serif}
+.tk-link span,.tk-tools,.tk-picture,.tk-dial output,.tk-shift{color:#8fe2de}
+.tk-link span{font-size:.88rem}
+.tk{max-width:34rem;margin:auto;overflow-wrap:anywhere}
+.tk-tools{font:600 .79rem "Space Grotesk",sans-serif;letter-spacing:.04em;margin-bottom:10px}
+.tk-tools span{flex:1}
+.tk h2:focus,.tk h3:focus{outline:none}
+.tk :is(h2,h3,p){margin:8px 0;line-height:1.38}
+.tk h2{font:700 clamp(1.27rem,5.5vw,1.8rem)/1.14 "Space Grotesk",sans-serif}
+.tk button,.tk-pin,.tk a,.tk summary{min-height:44px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.tk .tk-back,.tk button.tk-pin,.guide-body .tk-pin,.build-payoff .tk-pin{padding:8px 10px;background:#172c34;color:#bbe0e6;border:1px solid #46747b;border-radius:12px;font-size:.87rem}
+.tk-pin[aria-pressed=true]{color:#fbe184!important;background:#453922!important}
+.tk-row{border-bottom:1px solid #25414a;padding:8px 0}
+.tk-item,.tk-options button{color:#f0f9f1;text-align:left;display:grid;gap:4px;flex:1;padding:10px 12px;background:#1a323e;border-radius:12px;border:1px solid #39616f;font-size:1rem}
+.tk-item small,.tk-rank,.tk p.tk-hint,.tk-question h3 span{color:#a5d9d6;font-size:.87rem}
+.tk-rank,.tk-reward{color:#dcf881;font-weight:700;margin:8px 0}
+.tk-home{display:flex;align-items:center;color:#a9e0ff;margin-top:12px}
+.tk-picture{display:grid;place-items:center;max-width:26rem;margin:12px auto}
+.tk-picture svg{max-width:100%;height:auto}
+.tk-dial{font-weight:bold}
+.tk-track input{accent-color:#a7f6d5;min-width:0;flex:1;min-height:44px;margin:0;background:none;border:0;box-shadow:none;padding:0}
+.tk-track button{min-width:44px;font-size:1.25rem;padding:4px}
+.tk-flex,.tk-help{flex-wrap:wrap;margin-top:10px}
+.tk-flex button{flex:1 1 7rem;padding:10px}
+.tk .tk-correct:disabled{background:#215737;opacity:1;border-color:#d4f36a;color:#f0ffea}
+.tk .tk-miss:disabled{background:#5c362b;opacity:1;border-color:#fc8564;color:#ffdfbc}
+.tk-explain:not(:empty){padding:10px 12px;background:#12232d;border-left:3px solid #6bcddc;margin:10px 0}
+.tk summary,.tk .text-link{color:#a3dfed;cursor:pointer;display:flex;align-items:center;text-decoration:underline;background:none;border:0}
+.tk-prompt,.tk-question p{font-size:1.08rem;color:#fff}
+.tk-options{display:grid;gap:10px;margin:10px 0}
+.tk-question h3{font-size:1rem;margin-top:0}
+.tk-shift{display:block;font-size:.9rem}
+.tk-question .answer-grid{display:block}
+.tk-question .modal-actions{margin:8px 0}
+.tk-question .modal-actions button{width:100%;margin:0}
+.tk-question .tk-status{color:#ffdc93}
+.tk button:focus-visible,.tk-link:focus-visible{outline:3px solid #ffe3a1;outline-offset:1px}
+@media(max-width:370px),(max-height:560px){
+ .tk .tk-tools{gap:6px}
+ .tk .tk-track{gap:5px}
+ .tk .tk-question{padding:9px}
+ .tk .tk-question :is(h3,p){margin:4px 0}
+ .tk-question .answer-grid{margin:5px 0}
+ .tk .tk-flex{gap:6px}
+ .tk .tk-options{gap:6px}
+}

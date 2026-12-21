@@ -335,6 +335,7 @@
       else if (k.role === 'func' || k.role === 'diff' || k.role === 'fact' || k.role === 'vars') speak = set = true;
       else if (k.t === 'word' && k.role === 'var') { set = true; if (barred(k.v) || hatted(k.v)) speak = true; }
       else if (k.t === 'op' && (k.v === '/' || k.v === '·' || k.v === '*')) speak = true;
+      else if (k.t === 'close' && k.v === ')' && toks[i + 1]?.v === '(') speak = true;
       else if (k.t === 'bar') speak = true;
       else if (k.t === 'open' && k.v === '⟨') speak = set = true;
     }
@@ -545,7 +546,10 @@
           }
           say(k.v); break;
         }
-        case 'close': say(k.v === '⟩' ? 'close angle bracket' : k.v); break;
+        case 'close':
+          say(k.v === '⟩' ? 'close angle bracket' : k.v);
+          if (k.v === ')' && toks[nextSolid(i)]?.v === '(') say('times');
+          break;
         case 'op': {
           if (k.v === '·') {
             /* Between numbers it is a product: 3·5, 2·(−2). Between vectors or letters it is the dot product. */

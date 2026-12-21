@@ -1,7 +1,7 @@
 window.VG_METHODS = window.VG_METHODS || {};
 window.VG_METHODS.stats = {
   q01: ['Keep a running tally', 'Add frequencies through the requested value for a cumulative count. Divide once by the full sample size to avoid rounding individual shares.', 'Frequencies 3, 5, 2 for values 0, 1, 2 give a share of (3 + 5)/10 = 0.8 at or below 1.'],
-  q02: ['Average the offsets', 'Choose a round number near the data. Average the differences from it, then add it back.', 'For 98, 101, 107, the mean is 100 + (−2 + 1 + 7)/3 = 102.'],
+  q02: ['Average the offsets', 'Choose a round number near the data. Average the differences from it, then add it back.', 'For 98, 101, 107, the mean is 100 + (−2 + 1 + 7)/3 = 102. Check the new offsets. They should cancel, and −4 − 1 + 5 = 0.'],
   q03: ['Mark the middle positions', 'Sort the data and average the two middle values for an even count. The most frequent value is a mode.', 'In 2, 2, 4, 6, 8, 9 the median is (4 + 6)/2 = 5 and the mode is 2.'],
   q04: ['Weight the table rows', 'Multiply each value by its frequency. Divide the sum by the total frequency, counting every observation.', 'Three 4s and two 9s give (3 × 4 + 2 × 9)/5 = 6.'],
   q05: ['Halve the sorted list', 'For median-of-halves quartiles, find the median of each half. With an even sample size, split between the two middle readings.', 'In 1, 3, 6, 8, 9, 12, the halves have medians 3 and 9, so Q₁ = 3 and Q₃ = 9.'],

@@ -179,7 +179,42 @@ function stats(){/* A new player sees less: the counters wait for a first solve,
    dimmed area around the dialog does nothing, and Close, Escape and Back ask before the answers are thrown away.
    skipDraft is set while a check is open and not handed in; it says whether any field has text. */
 function mayClose(how){let typed=false;try{typed=!!skipDraft&&skipDraft()}catch(e){}if(!typed)return true;if(how==='backdrop')return false;const msg='Leave the check? The answers you typed will be cleared.';return !!(window.confirm?window.confirm(msg):confirm(msg))}
+let activity=null,winCleanup=null;
+function stopActivity(){
+ activity?.destroy();activity=null;
+ winCleanup?.();winCleanup=null;
+}
+function toolkit(id='all',realm=realmId,recall=false){
+ if(!window.VGToolkit||!window.VGHacks?.list(realm).length)return;
+ open('<section class="tk" id="toolkit"></section>', '<div class="eyebrow mission-label">Mira’s Toolkit</div>');
+ dialog.removeAttribute?.('aria-labelledby');
+ activity=window.VGToolkit.mount($('#toolkit'),{
+   realm,solved:state.solved,id,recall,readNumber,
+   avoid:currentMission?.answer?.filter?.(Number.isFinite)||[],
+   notify:ok=>{dirty=true;if(!ok)banner('save');chip()},
+   lesson:key=>byId.get(key)?.topic||key
+ });
+}
+function courier(){
+ if(!window.VGCourier)return;
+ open('<section id="courier"></section>', '<div class="eyebrow mission-label">Flight school</div>');
+ activity=window.VGCourier.mount($('#courier'),{store});
+}
+function toolkitLink(){
+ const n=window.VGHacks?.list(realmId).length;
+ return n?`<button type="button" data-toolkit="all" class="tk-link"><strong>Mira’s Toolkit</strong><span>${n} hands-on ${n===1?'lab':'labs'} →</span></button>`:'';
+}
+function learnPin(id){
+ return window.VGToolkit?.pin(realmId,id)||'';
+}
+content.addEventListener?.('click',event=>{
+ const b=event.target.closest?.('button');
+ if(b?.dataset.toolkit)toolkit(b.dataset.toolkit);
+ if(b?.dataset.tkPin)window.VGToolkit.toggle(realmId,b);
+ if(b?.dataset.tkDrill)review(b.dataset.tkDrill);
+});
 function open(html,label=''){
+ stopActivity();
  // Dismiss the previous mission's transient rewards on deliberate navigation.
  // Its persisted XP, collection and combo stay in the save.
  dialog.querySelectorAll?.('.feel-float,.feel-flash,.feel-badge,.vgc-toast').forEach(el=>el.remove());
@@ -238,7 +273,7 @@ function bossOptions(){
 /* The campaign view (visual-4, design-5): the outpost hero with one big button for the next mission, then the chapter list
    (each chapter shows its boss as one row), then one collapsed "Outpost and progress" section with everything else. */
 function campaign(){const bosses=bossItems();
- return `${hero(bosses)}<section class="chapters" aria-labelledby="chapters-title"><div class="section-head"><h2 id="chapters-title">Chapters</h2><p>${esc(SP?C.chaptersNote:String(C.chaptersNote||'').replace(/to unlock a landmark for the (\w+)/,'to build its landmark in the $1'))}</p></div>${chapters.map((c,i)=>{const p=chapterProgress(i);return dropdown('campaign:'+i,chapterHead(i,'campaign',bosses[i]),`${skipOffer(i)}${practicePlanned?`<div class="concept-list">${p.qs.map(conceptRow).join('')}</div>`:`<div class="quest-list">${p.qs.map(questCard).join('')}</div>`}${p.qs.length?'':'<p class="chapter-empty">The missions for this chapter are still being written.</p>'}${p.done&&landmarkDefs[i]?`<p class="chapter-note">${state.landmarks.includes(i)?'<span aria-hidden="true">✦</span> '+esc(landmarkDefs[i].name)+' built.':'Chapter complete. The '+esc(landmarkDefs[i].name)+' blueprint is available in the skill tree.'}</p>`:''}${p.mastered?'<p class="chapter-note chapter-mastered"><span aria-hidden="true">★</span> Chapter mastered. Every practice mission here is solved.</p>':''}${bossRow(i,bosses[i])}`)}).join('')}</section>${moreSection()}`}
+ return `${hero(bosses)}${toolkitLink()}<section class="chapters" aria-labelledby="chapters-title"><div class="section-head"><h2 id="chapters-title">Chapters</h2><p>${esc(SP?C.chaptersNote:String(C.chaptersNote||'').replace(/to unlock a landmark for the (\w+)/,'to build its landmark in the $1'))}</p></div>${chapters.map((c,i)=>{const p=chapterProgress(i);return dropdown('campaign:'+i,chapterHead(i,'campaign',bosses[i]),`${skipOffer(i)}${practicePlanned?`<div class="concept-list">${p.qs.map(conceptRow).join('')}</div>`:`<div class="quest-list">${p.qs.map(questCard).join('')}</div>`}${p.qs.length?'':'<p class="chapter-empty">The missions for this chapter are still being written.</p>'}${p.done&&landmarkDefs[i]?`<p class="chapter-note">${state.landmarks.includes(i)?'<span aria-hidden="true">✦</span> '+esc(landmarkDefs[i].name)+' built.':'Chapter complete. The '+esc(landmarkDefs[i].name)+' blueprint is available in the skill tree.'}</p>`:''}${p.mastered?'<p class="chapter-note chapter-mastered"><span aria-hidden="true">★</span> Chapter mastered. Every practice mission here is solved.</p>':''}${bossRow(i,bosses[i])}`)}).join('')}</section>${moreSection()}`}
 /* The path adapts (design-3). A concept is shaky when its learn mission was solved after two or more wrong checks or with
    help: not on the first try, and either two or more misses are logged or none at all (then help was used). "None at all"
    is read only from a solve made since 4.4, which starts the review record at step 0: an older save has no first-try
@@ -356,8 +391,8 @@ function teachingHTML(q,withMethod=true){let t=q.teaching;if(!t)return `<p>${mt(
   +(src?part('lesson-source','STUDY THE SOURCE','',src.replace('<h4>STUDY THE SOURCE</h4>','')):'')}
 function notebook(){const rows=Object.entries(state.errors).sort((a,b)=>b[1].last-a[1].last);
  return `<section class="notebook" aria-label="Error notebook"><div class="eyebrow">YOUR ERROR NOTEBOOK</div><h2>Where you slipped, and why</h2>${rows.length?`<p>Every missed check is logged here with the pitfall you marked. Open entries come up first in review drills; an entry closes when you pass a drill on that concept.</p><div class="notebook-list">${rows.map(([id,e])=>{const q=byId.get(id),pits=q?.teaching?.pitfalls||[],marked=Object.entries(e.pit).sort((a,b)=>b[1]-a[1]).map(([k,c])=>pits[k]?`<li>${esc(pits[k])} <span class="nb-count">×${c}</span></li>`:'').join('');return `<article class="nb-entry ${openError(id)?'is-open':'is-closed'}"><div class="nb-head"><b>${esc(q?.topic||id)}</b><span class="badge">${openError(id)?'OPEN':'CLOSED BY REVIEW'}</span></div><p>Missed ${e.n} time${e.n===1?'':'s'}, last ${ago(e.last)}.</p>${marked?`<ul>${marked}</ul>`:'<p class="nb-none">No pitfall marked yet. After a miss, tap the one that applied.</p>'}<div class="modal-actions">${state.solved.includes(id)&&window.Variants?.has(id)?`<button class="secondary" data-drill="${esc(id)}">Drill this <span aria-hidden="true">↗</span></button>`:''}<button class="secondary" data-quest="${esc(id)}">Open mission</button></div></article>`}).join('')}</div>`:'<p>Nothing logged yet. When a check misses, the mission is recorded here together with the pitfall you mark, so you can see your own patterns.</p>'}</section>`}
-function guide(){const entry=q=>`<details><summary><span class="guide-id">${learnQuests.indexOf(q)+1}</span><span><b>${esc(q.topic)}</b> <span style="color:var(--muted)"> / ${esc(q.title)}</span></span></summary><div class="guide-body">${teachingHTML(q)}</div></details>`,rest=learnQuests.filter(q=>!chapters.some(c=>c.ids.includes(q.id)));
- return notebook()+pageHead('EVERY LESSON','Field guide',`Browse introductory missions across ${learnQuests.length} ${C.guideNoun}. Study the lesson and worked example for any mission, even before it is unlocked. ${window.CURRICULUM_SCOPE||''}`)+chapters.map((c,i)=>dropdown('guide:'+i,{number:i+1,name:c.name,blurb:c.blurb,count:`${c.ids.length} topic${c.ids.length===1?'':'s'}`,open:i===currentChapter(),level:'h2'},`<div class="guide-list">${c.ids.map(id=>entry(byId.get(id))).join('')}</div>`)).join('')+(rest.length?`<div class="guide-list">${rest.map(entry).join('')}</div>`:'')}
+function guide(){const entry=q=>`<details><summary><span class="guide-id">${learnQuests.indexOf(q)+1}</span><span><b>${esc(q.topic)}</b> <span style="color:var(--muted)"> / ${esc(q.title)}</span></span></summary><div class="guide-body">${learnPin(q.id)}${solved(q)&&window.Variants?.has(q.id)?`<button class="secondary" data-tk-drill="${esc(q.id)}">Try new numbers</button>`:''}${teachingHTML(q)}</div></details>`,rest=learnQuests.filter(q=>!chapters.some(c=>c.ids.includes(q.id)));
+ return notebook()+pageHead('EVERY LESSON','Field guide',`Browse introductory missions across ${learnQuests.length} ${C.guideNoun}. Study the lesson and worked example for any mission, even before it is unlocked. ${window.CURRICULUM_SCOPE||''}`)+toolkitLink()+chapters.map((c,i)=>dropdown('guide:'+i,{number:i+1,name:c.name,blurb:c.blurb,count:`${c.ids.length} topic${c.ids.length===1?'':'s'}`,open:i===currentChapter(),level:'h2'},`<div class="guide-list">${c.ids.map(id=>entry(byId.get(id))).join('')}</div>`)).join('')+(rest.length?`<div class="guide-list">${rest.map(entry).join('')}</div>`:'')}
 
 /* The concept chooser lists one experiment per concept: a practice mission uses its parent's and has none of its own. */
 function visual(){return pageHead(C.visual.eyebrow,'Visual lab',C.visual.text)+(depotLab?depotLab.labHTML(station,rivet):rivet?.demoHTML?.()||'')+labsHTML().replace(/<option value="([^"]+)">[^<]*<\/option>/g,(m,id)=>byId.get(id)?.parent?'':m)}
@@ -475,7 +510,7 @@ function mission(id,fromHome=false){
  const label=`<div class="eyebrow mission-label" data-mission="${esc(q.id)}">${practice?`Practice · ${esc(bench?'Bench mission':PRACTICE_KIND[base.kind]||'More practice')}`:`Lesson ${learnQuests.indexOf(concept)+1}`}${blind?' · Choose your method':` · ${esc(q.topic)}`}</div>`;
  const depotHTML=locked?'':rivet?.html?.(q)||'', simHTML=locked?'':depotLab?.html(q)||'', interactive=!!(depotHTML||simHTML);
  const pref=!practice&&TF?`<label class="lesson-pref"><input type="checkbox" id="lesson-pref"${TF.get(store)==='learn'?' checked':''}> Show the lesson first next time</label>`:'';
- const lessonPanel=`<details class="lesson-review"${lessonOpen?' open':''}><summary>${practice?'Need a reminder? Read the lesson':'Need the idea first? Read the lesson'}</summary><div class="teaching">${q.teaching&&q.lesson===q.teaching.intuition?'':`<p>${mt(q.lesson)}</p>`}${teachingHTML(q)}<details class="mission-visual"><summary>Visual lab</summary>${labsHTML(practice?concept:q)}</details>${pref}${locked?'':'<button type="button" class="primary lesson-done" id="ready">Go to the problem <span aria-hidden="true">↓</span></button>'}</div></details>`;
+ const lessonPanel=`<details class="lesson-review"${lessonOpen?' open':''}><summary>${practice?'Need a reminder? Read the lesson':'Need the idea first? Read the lesson'}</summary><div class="teaching">${q.teaching&&q.lesson===q.teaching.intuition?'':`<p>${mt(q.lesson)}</p>`}${teachingHTML(q,!blind)}<details class="mission-visual"><summary>Visual lab</summary>${labsHTML(practice?concept:q)}</details>${pref}${locked?'':'<button type="button" class="primary lesson-done" id="ready">Go to the problem <span aria-hidden="true">↓</span></button>'}</div></details>`;
  open(`<h2 id="mission-title" tabindex="-1">${esc(q.title)}</h2><div class="mentor-card mission-mentor">${Outpost.portrait()}<div class="mira-text"><p id="mira-brief" class="mira-line">${esc(blind?BLIND_LINE:Outpost.mentor(q))}</p><div class="mira-actions"><button type="button" class="text-link brief-more" aria-expanded="false" aria-controls="mira-brief">Read more</button><button type="button" class="secondary" id="narrate">${hearHTML}</button></div><p class="narration-status" aria-live="polite"></p></div></div><div id="mission-stage" class="problem-first">${lessonPanel}${locked?`<p class="locked-note"><span aria-hidden="true">◇</span> Locked. Complete ${esc((q.prereqs||[]).map(x=>quests.find(y=>y.id===x)?.title||x).join(', '))} first. You can study this lesson now.</p>`:''}</div>`,label);
  /* The dialog is named by the mission title. */
  dialog.setAttribute?.('aria-labelledby','mission-title');
@@ -576,10 +611,15 @@ function mission(id,fromHome=false){
    const rewards=`+${q.xp} XP${showPoints()?' · +1 skill point':''}${stardust?` · +${stardust} stardust`:''}`;
    const chips=[`<li class="win-chip chip-xp">+${Number(q.xp)||0} XP</li>`,showPoints()?'<li class="win-chip">+1 skill point</li>':'',stardust?`<li class="win-chip chip-dust"><span aria-hidden="true">✧</span> +${stardust} stardust</li>`:'',star?'<li class="win-chip chip-star"><span aria-hidden="true">★</span> First try</li>':'',combo?.n>=2?`<li class="win-chip chip-combo">Combo ×${combo.n}</li>`:'',up?`<li class="win-chip chip-level">Level ${level()}</li>`:''].join('');
    const extra=q.artifact?`New artifact: ${esc(q.artifact.name)}`:achievement?`Achievement: ${esc(achievement.name)}`:chapterNow&&!practice?`Chapter ${chapter+1} complete`:masteredNow?`Chapter ${home+1} mastered`:promoted?`Promoted to ${esc(rank())}`:'';
+   const tech=!practice&&window.VGHacks?.list(realmId).find(e=>e.lesson===cid&&!window.VGHacks.get(realmId,e.id).got);
+   const winScene=()=>{
+     const flat=Outpost.scene(quests,state.solved,q.sector,state.landmarks);
+     try{return o3()?.winPicture?.(o3layout(),flat)||flat}catch(e){return flat}
+   };
    const tunable=(()=>{try{return !!window.VGTune?.can?.(cid)&&!(state.tuned||[]).includes(cid)}catch(e){return false}})();
-   const card=(eyebrow,title,line,after,actions)=>`<section class="build-payoff" data-win="${esc(q.id)}" aria-labelledby="win-title"><div class="win-burst" aria-hidden="true">${'<i></i>'.repeat(12)}</div><div class="eyebrow win-eyebrow">${eyebrow}</div><h3 class="win-title" id="win-title" tabindex="-1">${title}</h3><ul class="win-chips" aria-label="Rewards">${chips}</ul>${extra?`<p class="win-extra"><span aria-hidden="true">✦</span> ${extra}</p>`:''}<p class="win-mira">${line}</p>${tunable?'<div class="win-tune" id="win-tune"><button type="button" class="secondary tune-start" id="tune-start">Bonus: Tune it <span class="tune-pay">+10 stardust</span></button></div>':''}<div class="win-actions">${actions}</div>${after}</section>`;
+   const card=(eyebrow,title,line,after,actions)=>`<section class="build-payoff" data-win="${esc(q.id)}" aria-labelledby="win-title"><div class="win-burst" aria-hidden="true">${'<i></i>'.repeat(12)}</div><div class="eyebrow win-eyebrow">${eyebrow}</div><h3 class="win-title" id="win-title" tabindex="-1">${title}</h3><ul class="win-chips" aria-label="Rewards">${chips}</ul>${extra?`<p class="win-extra"><span aria-hidden="true">✦</span> ${extra}</p>`:''}<p class="win-mira">${line}</p>${tech?`<div class="win-tune"><button class="secondary" id="tk-win">Try ${esc(tech.title)} →</button></div>`:tunable?'<div class="win-tune" id="win-tune"><button type="button" class="secondary tune-start" id="tune-start">Bonus: Tune it <span class="tune-pay">+10 stardust</span></button></div>':''}<div class="win-actions">${actions}</div>${after}${learnPin(cid)}</section>`;
    if(practice){const all=practiceOf(cid),target=()=>more()||next();feedback.insertAdjacentHTML('beforeend',card(`Practice complete · ${esc(PRACTICE_KIND[base.kind]||'Practice')}`,'Solved!',`${esc(M.name)}: “That is ${esc(q.topic.toLowerCase())} again, in a new place.”`,`<details class="win-more"><summary>See the worked solution</summary><p>${mt(benchSolution()||q.solution)}</p><p class="win-count">Practice for this concept: ${all.filter(solved).length} / ${all.length} · ${rewards}</p></details>`,`<button class="primary" id="next-mission">${more()?'Next practice: '+esc(more().title):next()?'Next: '+esc(next().title):'Back to the campaign'} <span aria-hidden="true">→</span></button><button class="secondary" id="see-outpost">Back to the campaign</button>`));$('#next-mission').onclick=()=>{let n=target();dialog.close();if(n)mission(n.id);else{view='campaign';render()}}}
-   else{/* After a struggle the big button is the practice the campaign recommends (the same pick as the hero), not the next lesson. */const top=nextList()[0]||null,rec=fixFirst(top)?top:shaky(q.id)?more():null,fix=!!rec&&available(rec);feedback.insertAdjacentHTML('beforeend',card(`${esc(Outpost.heading(q))}`,'Solved!',`${esc(M.name)}: “${esc(Outpost.consequence(q))} Look at our outpost now!”`,`<details class="win-more"><summary>See what you built</summary>${Outpost.scene(quests,state.solved,q.sector,state.landmarks)}<p class="win-count">${learnQuests.filter(solved).length} / ${learnQuests.length} installations · ${rewards}</p></details>${sceneAfter(q,chapterNow?chapter:-1)}`,`<button class="primary" id="next-mission">${fix?'Practise this first: '+esc(rec.title):next()?'Next: '+esc(next().title):'See your completed outpost'} <span aria-hidden="true">→</span></button>${fix&&next()?`<button class="secondary" id="skip-next">Skip to: ${esc(next().title)}</button>`:''}${!fix&&more()?`<button class="secondary" id="practice-next">Practise this skill: ${esc(more().title)}</button>`:''}<button class="secondary" id="see-outpost">Visit outpost</button>`));$('#next-mission').onclick=()=>{let n=fix?rec:next();dialog.close();if(n)mission(n.id,interactive)};{const skip=$('#skip-next');if(skip)skip.onclick=()=>{let n=next();dialog.close();if(n)mission(n.id,interactive)}}const again=$('#practice-next');if(again&&more())again.onclick=()=>{let n=more();dialog.close();if(n)mission(n.id)}}
+   else{/* After a struggle the big button is the practice the campaign recommends (the same pick as the hero), not the next lesson. */const top=nextList()[0]||null,rec=fixFirst(top)?top:shaky(q.id)?more():null,fix=!!rec&&available(rec);feedback.insertAdjacentHTML('beforeend',card(`${esc(Outpost.heading(q))}`,'Solved!',`${esc(M.name)}: “${esc(Outpost.consequence(q))} Look at our outpost now!”`,`<details class="win-more"><summary>See what you built</summary>${winScene()}<p class="win-count">${learnQuests.filter(solved).length} / ${learnQuests.length} installations · ${rewards}</p></details>${sceneAfter(q,chapterNow?chapter:-1)}`,`<button class="primary" id="next-mission">${fix?'Practise this first: '+esc(rec.title):next()?'Next: '+esc(next().title):'See your completed outpost'} <span aria-hidden="true">→</span></button>${fix&&next()?`<button class="secondary" id="skip-next">Skip to: ${esc(next().title)}</button>`:''}${!fix&&more()?`<button class="secondary" id="practice-next">Practise this skill: ${esc(more().title)}</button>`:''}<button class="secondary" id="see-outpost">Visit outpost</button>`));$('#next-mission').onclick=()=>{let n=fix?rec:next();dialog.close();if(n)mission(n.id,interactive)};{const skip=$('#skip-next');if(skip)skip.onclick=()=>{let n=next();dialog.close();if(n)mission(n.id,interactive)}}const again=$('#practice-next');if(again&&more())again.onclick=()=>{let n=more();dialog.close();if(n)mission(n.id)}}
    if(chapterNow && !practice && window.VGExpedition?.list({chapters,state})[chapter]?.ready){
      const boss=document.createElement('button');
      boss.type='button';boss.className='primary';
@@ -590,6 +630,10 @@ function mission(id,fromHome=false){
    }
    /* The screen shows the card; the sentence above is kept for screen readers only. */
    try{const t=feedback.firstChild;if(t&&t.nodeType===3&&document.createElement){const sr=document.createElement('p');sr.className='vg-sr-only';feedback.insertBefore(sr,t);sr.appendChild(t)}}catch(e){}
+   if(tech)$('#tk-win').onclick=()=>toolkit(tech.id);
+   const winPin=dc.querySelector('[data-tk-pin]');
+   if(winPin)winPin.onclick=()=>window.VGToolkit.toggle(realmId,winPin);
+   if(!practice&&o3()?.mountWin)try{winCleanup=o3().mountWin(dc,o3layout(),q.sector)}catch(e){}
    const tuneStart=$('#tune-start');if(tuneStart&&tunable)tuneStart.onclick=()=>tuneIt();
    $('#submit-answer').disabled=true;
    $('#help-btn')&&($('#help-btn').disabled=true);
@@ -664,10 +708,10 @@ function pickReview(){const pool=state.solved.filter(id=>window.Variants?.has(id
  const unseen=pool.filter(id=>!state.reviews[id]);if(unseen.length)return {id:any(unseen),why:'First review'};
  return {id:pool.slice().sort((a,b)=>reviewDue(a)-reviewDue(b))[0],why:'Ahead of schedule'}}
 function review(forceId){const choice=typeof forceId==='string'&&state.solved.includes(forceId)&&window.Variants?.has(forceId)?{id:forceId,why:'Your choice'}:pickReview();if(!choice)return;const q=byId.get(choice.id),v=Variants.make(q.id);activeVariant=v;
- open(`<div class="eyebrow">REVIEW DRILL · ${esc(q.topic)} · ${esc(choice.why.toUpperCase())}</div><h2>${esc(q.title)}, with new numbers</h2><div class="mission-panel">${methodHTML({id:q.id})}<p>${esc(v.setup)}</p><p><b>${esc(v.prompt)}</b> ${esc(v.note||'Answers within 2% are accepted.')}</p><div class="answer-grid"><div><label for="review-answer">${esc(v.label)}</label><input id="review-answer" type="text" inputmode="decimal" autocomplete="off"></div></div><div class="modal-actions"><button class="primary feel-check" id="review-check">Check <span aria-hidden="true">↗</span></button><button class="secondary" id="review-lesson">Open the lesson</button><button class="secondary" id="review-next">Another drill</button></div><div class="feedback" id="review-feedback" aria-live="polite"></div><p style="font-size:12px">Drills give no XP${coll()?'; a pass on the first check gives a little stardust':''}. A pass lengthens the gap before this concept returns (1, 3, 7, 16, 35, then 90 days); a miss brings it back tomorrow and logs it in your notebook.</p></div>`);
+ open(`<div class="eyebrow">REVIEW DRILL · ${esc(q.topic)} · ${esc(choice.why.toUpperCase())}</div><h2>${esc(q.title)}, with new numbers</h2><div class="mission-panel"><p>${esc(v.setup)}</p><p><b>${esc(v.prompt)}</b> ${esc(v.note||'Answers within 2% are accepted.')}</p><div class="answer-grid"><div><label for="review-answer">${esc(v.label)}</label><input id="review-answer" type="text" inputmode="decimal" autocomplete="off"></div></div><div class="modal-actions"><button class="primary feel-check" id="review-check">Check <span aria-hidden="true">↗</span></button><button class="secondary" id="review-lesson">Open the lesson</button><button class="secondary" id="review-next">Another drill</button></div><div class="feedback" id="review-feedback" aria-live="polite"></div><p style="font-size:12px">Drills give no XP${coll()?'; a pass on the first check gives a little stardust':''}. A pass lengthens the gap before this concept returns (1, 3, 7, 16, 35, then 90 days); a miss brings it back tomorrow and logs it in your notebook.</p></div>`);
  activeVariant=v;let settled=false,stardust=0;$('#review-check').onclick=()=>{const input=$('#review-answer'),out=$('#review-feedback'),raw=readNumber(input.value,x=>Variants.check(v,x));if(!Number.isFinite(raw)){out.textContent='Enter a number first.';return}const ok=Variants.check(v,raw);if(!settled){if(!ok)recordError(q.id);recordReview(q.id,ok);/* A drill passed on its first check pays stardust, once. */if(ok)stardust=dustIn(drillDust());
    window.VGFeel?.[ok?'hit':'miss'](ok?$('#review-check'):input);
-  }settled=true;const days=REVIEW_DAYS[Math.min(Math.max(reviewCount(q.id),1),REVIEW_DAYS.length)-1];out.textContent=(ok?'Correct. ':'Not quite: '+v.label+' = '+Variants.show(v.target)+'. ')+v.formula+(ok?` Next review in ${days} day${days===1?'':'s'}.`:' Logged in your notebook; it returns tomorrow.')+(ok&&stardust?` +${stardust} stardust.`:'');$('#review-check').disabled=true};
+  }settled=true;const days=REVIEW_DAYS[Math.min(Math.max(reviewCount(q.id),1),REVIEW_DAYS.length)-1];out.textContent=(ok?'Correct. ':'Not quite: '+v.label+' = '+Variants.show(v.target)+'. ')+v.formula+(ok?` Next review in ${days} day${days===1?'':'s'}.`:' Logged in your notebook; it returns tomorrow.')+(ok&&stardust?` +${stardust} stardust.`:'');out.insertAdjacentHTML?.('beforeend',methodHTML({id:q.id}));$('#review-check').disabled=true};
  $('#review-lesson').onclick=()=>mission(q.id);$('#review-next').onclick=review}
 
 function help(){open(REALM.help)}
@@ -699,7 +743,7 @@ document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.view;
 /* Called by the Android host on Back. It returns true while it handled something; the star map's own handler returns false to let the host exit. */
 window.addEventListener?.('pagehide',stopMira);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stopMira()});
-window.VectorGuildBack=()=>{if(window.VGRadio?.back())return true;/* An open word definition closes first. */try{if(window.VGGlossary?.close?.())return true}catch(e){}if(dialog.open){if(mayClose())dialog.close();return true}if(closeMenu())return true;if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0);return true}starMap();return true};
+window.VectorGuildBack=()=>{if(window.VGRadio?.back())return true;/* An open word definition closes first. */try{if(window.VGGlossary?.close?.())return true}catch(e){}if(dialog.open&&activity?.back?.())return true;if(dialog.open){if(mayClose())dialog.close();return true}if(closeMenu())return true;if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0);return true}starMap();return true};
 $('#help').onclick=help;for(const sel of ['#settings','#settings-mobile']){const b=document.querySelector(sel);if(b)b.onclick=settings}
 /* The section menu (tablets) closes on a tap anywhere else. */document.addEventListener?.('click',e=>{if(menu?.getAttribute?.('aria-expanded')==='true'&&!e?.target?.closest?.('#realm-nav,#realm-menu'))setMenu(false)});
 /* When the keyboard or the +/− key moves during focus, the press and release
@@ -718,7 +762,11 @@ dialog.addEventListener('click',e=>{
  backdropPress=false;
  if(startedOutside&&onBackdrop(e)&&mayClose('backdrop'))dialog.close();
 });
-/* Escape, and the Back gesture in a browser. */dialog.addEventListener('cancel',e=>{/* glossary.js has already used this Escape to close a definition */if(e?.defaultPrevented)return;if(!mayClose())e?.preventDefault?.()});dialog.addEventListener('close',()=>{if(dialog.open)return;skipDraft=null;stopDialogLabs();try{window.VGGlossary?.close?.()}catch(e){}missionSession++;flightController?.destroy();flightController=null;handsController?.destroy();handsController=null;stopMira();
+// Repeated Escapes can produce a non-cancelable dialog cancel event in Chromium.
+document.addEventListener?.('keydown',e=>{
+ if(e.key==='Escape'&&!e.defaultPrevented&&dialog.open&&activity?.back?.())e.preventDefault();
+});
+/* Escape, and the Back gesture in a browser. */dialog.addEventListener('cancel',e=>{/* glossary.js has already used this Escape to close a definition */if(e?.defaultPrevented)return;if(activity?.back?.()||!mayClose())e?.preventDefault?.()});dialog.addEventListener('close',()=>{if(dialog.open)return;stopActivity();skipDraft=null;stopDialogLabs();try{window.VGGlossary?.close?.()}catch(e){}missionSession++;flightController?.destroy();flightController=null;handsController?.destroy();handsController=null;stopMira();
  /* Re-render only when progress changed, then put focus back on the control that opened the dialog. */
  /* A finished chapter is no longer the current one, so its drop-down would close over the mission that was just solved:
     focus would have nowhere to go and the practice missions it unlocked would be out of sight. Keep it open. */
@@ -733,7 +781,19 @@ dialog.addEventListener('click',e=>{
 settleDust();
 /* A free-play link never opens a scored lesson or changes its bookmark. */
 const methodLink=/(?:^|[?&])method=(q11|q31)(?:&|$)/.exec(window.location?.search||'')?.[1];
-if(REALM.id==='found' && methodLink && methodHTML(byId.get(methodLink))){
+const tourQuery=window.location?.search||'';
+const hackLink=/[?&]hack=([A-Za-z0-9-]{1,40})(?:&|$)/.exec(tourQuery)?.[1];
+const labRealm=/[?&]world=(chem|quantum)(?:&|$)/.exec(tourQuery)?.[1];
+// A standalone lab shares the number pad with the realm page. Close to its
+// departure world so Chemistry and Quantum never strand a pilot in Foundations.
+if((labRealm&&hackLink&&window.VGToolkit)||(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)){
+ if(labRealm)try{window.sessionStorage.setItem('mc-orbit',labRealm==='chem'?'science':'quantum')}catch(e){}
+ document.title=(labRealm?window.VGHacks.name(labRealm):'Orbital Courier')+' · MathCosmos';
+ dialog.addEventListener('close',()=>{if(!dialog.open)window.location.replace('index.html#worlds')},{once:true});
+}
+if(hackLink&&window.VGToolkit)toolkit(hackLink,labRealm||realmId,/[?&]recall=1(?:&|$)/.test(tourQuery));
+else if(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)courier();
+else if(REALM.id==='found' && methodLink && methodHTML(byId.get(methodLink))){
  const roots=methodLink==='q31';
  open(`<h2>${roots?'Estimate a square root':'Find a percentage'}</h2>
    <p class="mc-methods-intro">${roots?'If your guess is too high, the quotient is too low. Average them to get closer.':'Choose an example to see which mental shortcut saves the most work.'}</p>

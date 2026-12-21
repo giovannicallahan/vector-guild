@@ -127,7 +127,14 @@ window.VGSave = (() => {
   /* The collection: a normalised copy (an empty collection when the save has none yet). */
   const meta = () => tidyMeta(current().meta);
   /* Stores the collection and leaves everything else untouched. Returns false if it could not be stored. */
-  function putMeta(m) { const d = current(); d.meta = tidyMeta(m); cache = d; return write(d); }
+  function putMeta(m, options) {
+    // Publish both the payment marker and the balance only after storage accepts them.
+    const d = Object.assign({}, current(), { meta: tidyMeta(m) });
+    const ok = write(d);
+    // Ordinary progress can still be played in memory if a browser blocks storage.
+    if (ok || !options?.durable) cache = d;
+    return ok;
+  }
   const exportAll = () => clone(current());
   /* Accepts a v2 backup (replaces the whole save) or a 1.x backup (replaces the linear algebra slice and
      gives that realm the backup's seed, so it keeps the numbers it had). For a 1.x file every other realm,

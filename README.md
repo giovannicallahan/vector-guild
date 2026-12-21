@@ -1,8 +1,19 @@
 # MathCosmos for Android
 
-**Current: version 4.4.1, 3,152 missions in nineteen realms** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**Version 4.7.0 includes 3,152 missions in nineteen realms.** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
 
 Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+
+## MathCosmos 4.7.0
+
+[Play MathCosmos](https://giovannicallahan.github.io/vector-guild/) on the web or open the [Android releases](https://github.com/giovannicallahan/vector-guild/releases).
+
+- **Five worlds.** Tap a destination to fly there, drag to rotate the planet, or use the left and right arrow keys. Pause the view or skip a flight. Mathematics, Likelihood, Science, Logic and Quantum each have their own models, sky and activities. The 19 campaigns and their saves carry forward. Chemistry and quantum physics each start with three independent labs.
+- **Mira’s Toolkit.** [Rearrange 484 rivets](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&hack=F01) and compare two ways to square 22. Explore 47 activities, pin techniques and lessons, and practise with new numbers. On a campaign technique, solve the linked lesson to unlock mastery. Two first-try checks without hints earn 10 stardust once. Reviews use the local calendar and gaps of 1, 3, 7, 16, 35 and 90 days.
+- **[Orbital Courier](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&flight=1).** Plan four deliveries using velocity, gravity and moving targets. A missed delivery shows the trajectory so you can change one setting and try again.
+- **Lesson and save fixes.** Challenges hold back the live method until help is requested. Drills explain methods after the attempt. Keyboard and Android Back controls work within activities. A failed Toolkit write leaves its previous reward state intact.
+
+The spacecraft and five globes are generated locally in Three.js. The game uses the same geometry for the fallback images in `game/orbit/`. To regenerate them after a model change, run `node tools/render-orbit.js` with Playwright and Chromium installed, then `node tools/build-sw.js`. Set `CHROME_PATH` to use an existing Chrome installation. See [Android releases](docs/ANDROID-RELEASE.md) for protected signing.
 
 ## MathCosmos 4.4.1
 

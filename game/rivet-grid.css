@@ -1,0 +1,98 @@
+/* Mira’s rivet grid, contained inside the toolkit dialog. */
+.rg-lab {
+  --rg-ink:#eaf4e9; --rg-note:#c1d7d6; --rg-lime:var(--lime,#d4f36a); --rg-cyan:var(--cyan,#8cddd4);
+  width:100%; max-width:32rem; min-width:0; margin:0 auto; display:grid;
+  grid-template-columns:minmax(0,1fr); gap:10px; color:var(--rg-ink);
+  font:normal .91rem/1.4 'Instrument Sans',sans-serif; font-variant-numeric:tabular-nums;
+}
+.rg-lab .rg-track {
+  display:flex; align-items:center; gap:12px; font:700 .72rem/1.25 ui-monospace,monospace;
+  text-transform:uppercase; color:var(--rg-cyan); letter-spacing:.05em;
+}
+.rg-track i {
+  height:5px; flex:1; border-radius:6px;
+  background:linear-gradient(to right,var(--rg-cyan) var(--done),#354d53 var(--done));
+  -webkit-mask:repeating-linear-gradient(to right,black 0,black calc(12.5% - 3px),transparent calc(12.5% - 3px),transparent 12.5%);
+}
+.rg-lab h3 {margin:0; font:700 1.21rem/1.12 'Space Grotesk',sans-serif; letter-spacing:-.015em; color:var(--rg-ink)}
+.rg-lab h3:focus {outline:none}
+.rg-lab p {margin:0; padding:0; font:inherit; color:var(--rg-note)}
+.rg-lab :is(p,h3,button,.rg-math){overflow-wrap:anywhere}
+.rg-board {
+  overflow:hidden; border-radius:14px; border:1px solid #41616a; position:relative;
+  background:
+    radial-gradient(1px 1px at 11px 11px,#40718299 90%,transparent) 0 0 / 17px 17px,
+    radial-gradient(ellipse at 55% 34%,#1a4150,transparent 74%),
+    linear-gradient(135deg,#102432,#0d1e27);
+  box-shadow:inset 0 2px 12px #061019a8;
+}
+.rg-board::after {
+  content:""; position:absolute; inset:6px; pointer-events:none;
+  background:
+    radial-gradient(circle at 3px 3px,#82a3a6 1.1px,#0e2027 1.8px,#3f5a65 2.5px,transparent 3px);
+  background-size:calc(100% - 6px) calc(100% - 6px);
+}
+.rg-board svg {
+  display:block; width:100%; height:auto; aspect-ratio:340 / 226;
+  min-height:142px; max-height:clamp(155px,36vh,244px);
+  font:700 17px 'Space Grotesk',sans-serif; font-variant-numeric:tabular-nums;
+}
+.rg-lab .rg-choices,.rg-lab .rg-actions,.rg-lab .rg-adjust,.rg-lab .rg-presets {display:flex; flex-wrap:wrap; align-items:stretch; gap:8px}
+.rg-lab button {
+  min-width:48px; max-width:100%; min-height:48px; padding:10px 9px; margin:0;
+  background:#213a42; border:1px solid #5c8088; color:var(--rg-ink); border-radius:10px;
+  font:700 .9rem/1.25 'Instrument Sans',sans-serif; white-space:normal;
+  touch-action:manipulation; cursor:pointer; box-shadow:0 2px 0 #081519;
+}
+.rg-choices button {flex:1 1 auto}
+.rg-lab button:hover,.rg-lab button[aria-pressed=true] {color:#ebfff9; border-color:var(--rg-cyan); background:#2c5655}
+.rg-lab button.rg-primary {flex:1 1 56%; color:#192612; background:var(--rg-lime); border-color:transparent}
+.rg-lab button.rg-primary:hover {background:#e5ff91}
+.rg-lab button:active {box-shadow:none}
+.rg-lab :is(button,input):focus-visible {outline:3px solid var(--rg-cyan); outline-offset:2px}
+.rg-lab .rg-hint {
+  border-left:3px solid #f8ca8f; background:#292f2b; border-radius:3px 8px 8px 3px;
+  padding:8px 12px; font-size:.87rem; color:#ffdfb8;
+}
+.rg-lab .rg-hint:empty {display:none}
+.rg-lab .rg-math {
+  font:600 1.08rem/1.35 'Space Grotesk',sans-serif; font-variant-numeric:tabular-nums;
+  text-align:center; color:var(--rg-lime); letter-spacing:-.02em;
+}
+.rg-lab .rg-adjust {flex-wrap:nowrap; align-items:center}
+.rg-adjust button {padding:6px; font-size:1.25rem}
+.rg-lab .rg-adjust input {
+  appearance:none; -webkit-appearance:none; background:transparent;
+  min-width:0; width:0; flex:1 1 0; height:48px; padding:0; margin:0; cursor:pointer; touch-action:pan-y;
+}
+.rg-adjust input::-webkit-slider-runnable-track {height:7px; border-radius:10px; background:#50737a}
+.rg-adjust input::-webkit-slider-thumb {
+  -webkit-appearance:none; height:30px; width:30px; margin-top:-11.5px;
+  border:3px solid #daf779; border-radius:50%; background:radial-gradient(circle,#243729 24%,#caee74 27%);
+  box-shadow:0 2px 5px #08141b;
+}
+.rg-adjust input::-moz-range-track {height:7px; border-radius:10px; background:#50737a}
+.rg-adjust input::-moz-range-thumb {height:28px; width:28px; border-radius:50%; background:var(--rg-lime)}
+.rg-lab .rg-presets {align-items:center}
+.rg-presets b {margin-right:auto; color:var(--rg-cyan); font-size:.96rem}
+.rg-presets button {padding:6px 14px}
+.rg-lab[data-step="compare"] .rg-choices {display:grid; grid-template-columns:minmax(0,1fr)}
+.rg-lab[data-step="compare"] button {font:600 1.06rem/1.4 'Space Grotesk',sans-serif; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:18px 12px; text-align:left}
+.rg-lab[data-step="compare"] small {display:block; color:var(--rg-cyan); font-size:.82rem}
+@keyframes rg-move {from{transform:var(--rg-start)}}
+@media(prefers-reduced-motion:no-preference) {
+  .rg-board .rg-motion {animation:rg-move .38s cubic-bezier(.28,.65,.32,1)}
+}
+@media(max-height:690px) {
+  .rg-lab {gap:7px}
+  .rg-lab[data-step="slide"] .rg-board svg {max-height:clamp(146px,28vh,188px)}
+  .rg-lab[data-step="slide"] p:not(.rg-hint) {display:none}
+}
+@media(max-height:610px) {
+  .rg-lab {gap:6px}
+  .rg-lab[data-step="slide"] .rg-board svg {max-height:149px}
+  .rg-lab[data-step="ending"] .rg-board svg {max-height:158px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .rg-board .rg-motion {animation:none}
+}

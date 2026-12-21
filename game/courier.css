@@ -1,0 +1,106 @@
+/* Orbital Courier runs inside the realm page’s modal. Keep the controls usable
+   on phones, including when a scaled system font pushes the panel below the fold. */
+.cf-flight {
+  --cf-light:#8cddd4;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:12px;
+  width:100%; max-width:540px; margin:0 auto; min-width:0; color:#f5f7ea;
+  font:normal .92rem/1.4 'Instrument Sans',sans-serif; font-variant-numeric:tabular-nums;
+}
+.cf-flight h2,.modal .cf-flight h2 {
+  font:700 clamp(1.26rem,5.5vw,1.7rem)/1.1 'Space Grotesk',sans-serif;
+  letter-spacing:-.035em; margin:0; color:#f7f7ea; overflow-wrap:anywhere;
+}
+.cf-flight h2:focus {outline:none}
+.cf-flight p,.modal .cf-flight p {font:inherit; color:#d9e8e6; margin:0; overflow-wrap:anywhere}
+.cf-flight .cf-route {
+  display:flex; align-items:center; gap:6px; color:#b5ccc8; font-size:.7rem;
+  line-height:1.3; flex-wrap:wrap; text-transform:none; font-weight:600;
+}
+.cf-route i {
+  flex:1 1 auto; text-align:center; font-style:normal; color:#b5ccc8;
+  border-top:3px solid #41565b; padding-top:5px;
+}
+.cf-route .cf-now {border-color:var(--cf-light); color:var(--cf-light)}
+.cf-route .cf-lit {border-color:var(--lime); color:var(--lime)}
+.cf-route span {color:var(--cf-light); font-weight:700}
+.cf-flight .cf-scene {
+  position:relative; overflow:hidden; isolation:isolate; background:#0c1626;
+  border:1px solid #476070; border-radius:16px; box-shadow:0 4px 18px #0b141a44;
+}
+.cf-flight svg {width:100%; height:auto; display:block; border-radius:14px}
+.cf-flight .cf-tick {
+  position:absolute; top:7px; left:9px; font:600 .7rem/1.35 'Instrument Sans',sans-serif;
+  padding:3px 7px; border-radius:6px; color:#e6f4ec; background:#091422bb;
+}
+.cf-flight .cf-dial label {
+  display:flex; align-items:baseline; justify-content:space-between; gap:3px 10px; flex-wrap:wrap;
+  color:#d7e5df; font-weight:600;
+}
+.cf-dial label b {color:var(--cf-light); font:700 1.07rem/1.15 'Space Grotesk',sans-serif}
+.cf-flight button,.cf-flight summary {
+  min-height:48px; min-width:48px; max-width:100%; margin:0; padding:10px;
+  color:#f1f7ed; background:#243b43; border:1px solid #577781; border-radius:11px;
+  font:700 .91rem/1.3 'Instrument Sans',sans-serif; white-space:normal; cursor:pointer;
+  touch-action:manipulation; overflow-wrap:anywhere;
+}
+.cf-flight button:hover {border-color:var(--cf-light)}
+.cf-flight button:focus-visible,.cf-flight summary:focus-visible,.cf-flight input:focus-visible {
+  outline:3px solid var(--cf-light); outline-offset:2px;
+}
+.cf-flight .cf-control {display:flex; align-items:center; gap:10px; margin-top:4px}
+.cf-control button {padding:6px; font-size:1.22rem}
+.cf-flight input[type=range] {
+  flex:1 1 0; min-width:0; width:0; margin:0; padding:0; height:48px;
+  appearance:none; -webkit-appearance:none; background:transparent; border:none; cursor:pointer; touch-action:pan-y;
+}
+.cf-flight input::-webkit-slider-runnable-track {height:8px; background:#4d6975; border-radius:7px}
+.cf-flight input::-webkit-slider-thumb {
+  appearance:none; -webkit-appearance:none; width:30px; height:30px; margin-top:-11px;
+  border-radius:50%; border:3px solid var(--cf-light); background:radial-gradient(#243847 25%,var(--cf-light) 28%);
+  box-shadow:0 0 0 3px #0d172651,0 2px 5px #0d172687;
+}
+.cf-flight input::-moz-range-track {height:8px; background:#4d6975; border-radius:7px}
+.cf-flight input::-moz-range-thumb {width:28px; height:28px; border-radius:50%; background:var(--cf-light)}
+.cf-row {display:flex; flex-wrap:wrap; gap:8px}
+.cf-row button {flex:1 1 auto}
+.cf-flight button.cf-go {
+  flex:2 1 auto; border-color:transparent; color:#19241b; background:var(--lime);
+  box-shadow:inset 0 -3px 0 #122f2f2b; font-weight:800;
+}
+.cf-flight button.cf-go:hover {background:#e3ff8e}
+.cf-flight button.cf-go:active {box-shadow:inset 0 2px 3px #122f2f40}
+.cf-teach,.cf-score,.cf-warning {
+  padding:10px 12px; border-radius:10px; background:#233943;
+  color:#d6eeeb; font-size:.87rem; overflow-wrap:anywhere;
+}
+.cf-score {background:#263e33; color:#e2f6b9}
+.cf-score b {display:block}
+.cf-telemetry {color:var(--cf-light); text-align:center; font:600 1rem 'Space Grotesk',sans-serif}
+.cf-warning {color:#ffce97}
+.cf-flight details p {padding:8px 2px}
+.cf-flight details p b {color:var(--cf-light)}
+.cf-flight .cf-ship image {filter:brightness(1.32) saturate(1.12)}
+.cf-flight:not([data-state="fly"]) .cf-plume {display:none}
+.cf-flight[data-state="hit"] .cf-ship {opacity:.15}
+.cf-flight[data-state="miss"] .cf-ship {opacity:.73}
+.cf-flight[data-state="hit"] h2 {color:var(--lime)}
+.cf-flight[data-state="miss"] h2 {color:#ffd7aa}
+.cf-flight[data-state="miss"] .cf-trace {stroke:#ffb589}
+@media(max-height:700px) {
+  .cf-flight {gap:8px}
+  .cf-flight .cf-dial {font-size:.88rem}
+  .cf-flight .cf-control {margin-top:1px}
+}
+@media(max-height:610px) {
+  .cf-flight {gap:6px}
+  .cf-flight[data-leg="1"][data-state="aim"] .cf-scene svg {margin:-4% 0}
+  .cf-flight[data-leg="1"] .cf-tick {top:auto; bottom:4px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cf-plume {animation:cf-burn .13s ease-in-out infinite alternate; transform-origin:-30px 0}
+  .cf-flight[data-state="fly"] .cf-stars {animation:cf-drift 5s linear both}
+  .cf-flight[data-state="hit"] .cf-position circle:first-child {animation:cf-dock .8s ease-out}
+}
+@keyframes cf-burn {to{transform:scaleX(.7)}}
+@keyframes cf-drift {to{transform:translateX(-13px)}}
+@keyframes cf-dock {0%{opacity:.3}40%{opacity:1}100%{opacity:.6}}

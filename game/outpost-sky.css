@@ -1,0 +1,31 @@
+/* Static SVG layers behind the projected model. Dragging repaints only the
+   structures. Keep the planet's aspect ratio even on tall, narrow phones. */
+.op3 .op3-canvas, .rh-pic .op3-canvas, .op3-win .op3-canvas {
+  background:
+    var(--op3-world,var(--op3-orbit,none)) 5% 4% / auto 35% no-repeat,
+    var(--op3-land,none) center / 100% 100% no-repeat,
+    linear-gradient(#101836, #303a70 52%, #101a32);
+  border-color: #526b97;
+  box-shadow: 0 8px 24px -16px #000;
+}
+.op3 .op3-canvas:focus-visible, .op3-win .op3-canvas:focus-visible {
+  outline: 3px solid var(--cyan,#91fcff);
+  outline-offset: 2px;
+}
+.op3-hero .op3-caption {
+  left: 7px;
+  bottom: 7px;
+  padding: 4px 8px;
+  background: #0b142deb;
+  font-size: 11px;
+}
+.op3-hero:has(.op3-blueprint:not([hidden])) .op3-caption,
+.op3-win[hidden], [data-op3-win-flat][hidden] { display: none; }
+.op3-win { margin: 10px 0; }
+.op3-win [data-op3-built] {
+  color: #a4f9ff;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  margin: 8px 0;
+}

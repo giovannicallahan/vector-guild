@@ -142,7 +142,7 @@ const reducedMotion = () => { try { return !!(root.matchMedia && root.matchMedia
 /* ---------- the scene ---------- */
 /* create(canvas, opts): canvas may be null (Node, tests): everything is built and sorted, nothing is painted.
    opts: { view: { yaw, pitch, zoom, center: [x,y,z], radius }, label: text for aria-label, interactive: true,
-           onChange(): called after the camera moves }. */
+           transparent: true to show a CSS backdrop, onChange(): called after the camera moves }. */
 function create(canvas, opts) {
   opts = opts || {};
   /* opts.pitch: [min, max] for a scene that should not be seen from below (the outpost); within LIMITS. */
@@ -314,7 +314,8 @@ function create(canvas, opts) {
     if (canvas.clientWidth === 0 && opts.autosize !== false) return; // hidden (a closed drop-down): drawn once shown
     layout();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, view.width, view.height);
+    if (opts.transparent) ctx.clearRect(0, 0, view.width, view.height);
+    else { ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, view.width, view.height); }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (let o = 0; o < order.length; o++) {
       const it = items[order[o]], vi = it.vi;
