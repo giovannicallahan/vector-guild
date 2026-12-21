@@ -111,7 +111,7 @@ function mount(main,hero,{save}){
    if(!scene){
      info=el('div','mc-info');
      display.append(info);
-     scene=w.MCFlightDeck?.mount(display,worlds,theme,variant);
+     scene=w.MCFlightDeck?.mount(display,worlds,theme,variant,i);
    }else scene.fly(theme,variant);
    const meter=el('progress');meter.max=total;meter.value=done;
    meter.setAttribute('aria-label',H.name(id)+' progress');

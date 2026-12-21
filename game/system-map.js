@@ -9,7 +9,12 @@
   const mix=(a,b,t)=>a+(b-a)*t;
   // The first frame of a system uses local stills while terrain and shaders
   // initialize. Decode them during the flight, without delaying navigation.
-  function prepareArrival(view){
+  function prepareArrival(view,index){
+    if(root.Image&&root.MCSkyfield){
+      view.destination=new root.Image();
+      view.destination.src=root.MCSkyfield.source(index);
+      view.destination.decode?.().catch(()=>{});
+    }
     if(view.posters||!root.Image)return;
     view.posters=[...Object.keys(artSize),'surveyor'].map(art=>{
       const image=new root.Image();
@@ -93,7 +98,7 @@
   }
 
   function paths(w,layout) {
-    const {spots,arcs,h}=layout;
+    const {arcs}=layout;
     let svg='';
     arcs.forEach((row,i)=>{
       const points=row.slice().sort((a,b)=>a.x-b.x);
@@ -105,14 +110,9 @@
         line+=`C${p.x+dx} ${p.y} ${q.x-dx} ${q.y} ${q.x} ${q.y}`;
       }
       line+=`Q${(w+last.x)/2} ${last.y} ${w+24} ${last.y-bulge}`;
-      svg+=`<path d="${line}"/><path d="${line}" transform="translate(0,6)" stroke-opacity=".26"/>`;
+      svg+=`<path d="${line}"/>`;
     });
-    let stars='';
-    for(let i=1;i<Math.min(220,w*h/2800);i++){
-      const x=w*((i*i*19+i*524)%1103)/1103,y=h*((i*i*61+i*399)%991)/991;
-      stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i%6?.78:1.3}"/>`;
-    }
-    return `<g class="mcs-arcs">${svg}</g><g class="mcs-glints">${stars}</g>`;
+    return `<g class="mcs-arcs">${svg}</g>`;
   }
 
   function mount(host,{nodes,index=-1,select,paused=false,atlasView={}}) {
@@ -132,6 +132,9 @@
     sky.setAttribute('aria-hidden','true');
     if(!home)sky.innerHTML='<svg class="mcs-chart"></svg>';
     const chart=sky.firstElementChild;
+    const field=home?null:root.MCSkyfield?.mount(sky,index);
+    field?.pause(paused);
+    map.classList.toggle('mcs-paused',paused);
     const space=home?create('canvas','mcs-cosmos',sky):null;
     let galaxies,planets;
 
@@ -193,9 +196,9 @@
     skip.type='button';skip.hidden=true;skip.textContent='Skip flight';
     const status=create('span','mcs-status',map);
     status.setAttribute('role','status');
-    let active=true,layout,flight=null,raf=0,skyFrame=0,arrivalFrame=0,canvas,plateWidth=0;
+    let active=true,layout,flight=null,raf=0,arrivalFrame=0;
     const heading=home?null:host.previousElementSibling;
-    let prevWidth=0,prevHeight=0,prevHeader=0,cooldown=0;
+    let prevWidth=0,prevHeight=0,prevHeader=0,prevDpr=0,cooldown=0;
     const camera=home?root.MCAtlasView?.mount(map,targets.map(t=>t.button),
       ()=>active&&!flight&&!paused,project,atlasView):null;
     function project(view,{w,h,insets,heights}){
@@ -223,16 +226,8 @@
     function park(){
       if(!home)pose(layout.park.x,layout.park.y);
     }
-    function drawSky(w,h) {
-      if(!root.MCDeepSpace||Math.abs(plateWidth-w)<35&&canvas)return;
-      root.cancelAnimationFrame(skyFrame);
-      skyFrame=root.requestAnimationFrame(()=>{
-        if(!active)return;
-        const scale=Math.min(1.5,Math.sqrt(390000/(w*h)));
-        const next=root.MCDeepSpace.build(index,Math.round(w*scale),Math.round(h*scale));
-        if(canvas)canvas.remove();
-        sky.prepend(next);canvas=next;plateWidth=w;
-      });
+    function drawSky(){
+      field?.resize(prevWidth,prevHeight,layout.h,root.VGRadio?.display?.().detail,still());
     }
     function prepareSky(w,h){
       if(!galaxies&&!paused){
@@ -256,9 +251,9 @@
     }
     function arrange(force=false) {
       const w=map.clientWidth,h=home?map.clientHeight:root.innerHeight;
-      const header=heading?.offsetHeight||0;
-      if(!active||!w||!force&&w===prevWidth&&h===prevHeight&&header===prevHeader)return;
-      prevWidth=w;prevHeight=h;prevHeader=header;
+      const header=heading?.offsetHeight||0,dpr=root.devicePixelRatio||1;
+      if(!active||!w||!force&&w===prevWidth&&h===prevHeight&&header===prevHeader&&dpr===prevDpr)return;
+      prevWidth=w;prevHeight=h;prevHeader=header;prevDpr=dpr;
       if(home){
         const css=root.getComputedStyle(map);
         const insets={top:parseFloat(css.paddingTop),bottom:parseFloat(css.paddingBottom),
@@ -293,11 +288,11 @@
         if(flight)plan();
         else park();
         // Give the browser one paint with the decoded posters before
-        // starting both the procedural sky and the 3D planet renderer.
+        // allocating the high-density stars and 3D planet renderer.
         root.cancelAnimationFrame(arrivalFrame);
         arrivalFrame=root.requestAnimationFrame(()=>{
           if(!active)return;
-          drawSky(w,layout.h);
+          drawSky();
           preparePlanets();
         });
       }
@@ -363,7 +358,7 @@
       if(!layout)arrange(true);
       if(!layout)return;
       camera?.stop();
-      if(home)prepareArrival(atlasView);
+      if(home)prepareArrival(atlasView,i);
       flight={i,elapsed:0,last:null};
       if(still())return finish();
       map.dataset.flying=nodes[i].id;
@@ -416,6 +411,7 @@
       map.classList.toggle('mcs-paused',paused);
       if(home&&!paused&&!galaxies)arrange(true);
       galaxies?.setActive(!paused);
+      field?.pause(paused);
       if(!home&&layout)preparePlanets();
       if(!flight)return;
       root.cancelAnimationFrame(raf);
@@ -424,7 +420,7 @@
     }
     function preferences(){
       map.classList.toggle('mcs-still',still());
-      if(!home&&layout)preparePlanets();
+      if(!home&&layout){drawSky();preparePlanets()}
       if(flight&&still())finish();
     }
     const resize=()=>arrange();
@@ -433,7 +429,7 @@
       if(!active)return;
       active=false;
       if(flight)reset();
-      root.cancelAnimationFrame(skyFrame);
+      field?.destroy();
       root.cancelAnimationFrame(arrivalFrame);
       camera?.destroy();
       galaxies?.destroy();galaxies=null;

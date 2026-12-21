@@ -13,12 +13,36 @@
 .mc-system .mcs-sky .mcs-models {opacity:1}
 .mcs-rendered .mcs-body {visibility:hidden}
 .mc-system .mcs-rendered .mcs-globe {animation:none!important}
-.mcs-chart {
-  background:linear-gradient(180deg,#050c1955,transparent 16%,transparent 80%,#04091c66);
+/* Clip the chart without changing the sticky sky's scroll container. */
+.mc-system:not(.mcs-atlas) {overflow:clip;background:#040815}
+.mcs-depth {
+  position:sticky; top:0; width:100%; overflow:hidden; background:#020510;
+  pointer-events:none;
 }
-.mcs-arcs {fill:none; stroke:#a2cfe877; stroke-width:1}
-.mcs-arcs circle {fill:#d9f5fe; stroke:#6deaff38; stroke-width:3}
-.mcs-glints {fill:#e3f9ff; opacity:.67}
+.mcs-depth .mcs-cloud,.mcs-depth .mcs-stars {
+  position:absolute; display:block; max-width:none; max-height:none; object-fit:cover;
+  transform:translate3d(0,var(--sky-offset,0px),0);
+}
+.mcs-depth .mcs-cloud {opacity:.81}
+.mcs-depth .mcs-cloud[hidden] {display:none}
+.mcs-chart {
+  background:linear-gradient(180deg,#040a193b,transparent 16%,transparent 88%,#03061752);
+}
+.mcs-arcs {fill:none; stroke:#aed9fd47; stroke-width:.8}
+@media (prefers-reduced-motion:no-preference) {
+  .mcs-drift .mcs-stars {animation:mcs-near 19s ease-in-out infinite alternate}
+  .mcs-drift .mcs-cloud {animation:mcs-far 29s ease-in-out infinite alternate}
+  .mc-system[data-flying] .mcs-drift {animation:mcs-approach 1.2s ease-in both}
+}
+@keyframes mcs-near {
+  from {transform:translate3d(-13px,calc(var(--sky-offset,0px) + 9px),0)}
+  to {transform:translate3d(13px,calc(var(--sky-offset,0px) - 9px),0)}
+}
+@keyframes mcs-far {
+  from {transform:translate3d(-4px,calc(var(--sky-offset,0px) + 3px),0)}
+  to {transform:translate3d(4px,calc(var(--sky-offset,0px) - 3px),0)}
+}
+@keyframes mcs-approach {to {transform:scale(1.12)}}
 .mc-system .mcs-planet {
   appearance:none; position:absolute; z-index:1; display:flex; flex-direction:column;
   align-items:center; justify-content:flex-start; transform:translateX(-50%);
@@ -94,7 +118,6 @@
   .mc-system .mcs-planet:hover .mcs-name {color:#e9ffbf}
 }
 @media (prefers-reduced-motion:no-preference) {
-  .mcs-glints {animation:mcs-shine 4.8s ease-in-out infinite alternate}
   .mc-system:not([data-flying]) .mcs-globe {
     animation:mcs-drift 5.5s var(--mcs-phase) ease-in-out infinite alternate;
   }

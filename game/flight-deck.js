@@ -16,6 +16,19 @@ function createRenderer(T,canvas,antialias){
  if(!context)throw Error('3D unavailable');
  return new T.WebGLRenderer({canvas,context,...opts});
 }
+// Budget the physical drawing buffer, not the CSS layout. The landing view
+// also uses multisampling, so it gets a smaller pixel budget than the chart.
+function fitPixels(renderer,width,height,detail,quality,landing){
+ const limit=Math.min(4096,renderer.capabilities?.maxTextureSize||2048);
+ const high=detail==='high',light=detail==='low';
+ const budget=landing?(high?1800000:1150000):
+   limit<=2048?1400000:high?4600000:3100000;
+ // Supersample a 1x screen to keep ring edges smooth without MSAA on the chart.
+ const dpr=light?1:Math.min(Math.max(w.devicePixelRatio||1,high?2:1.5),high?4:3);
+ const scale=Math.min(dpr,Math.sqrt(budget/(width*height)),
+   (light?640:limit)/Math.max(width,height))*quality;
+ return [Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale))];
+}
 function dispose(node){
  if(!node)return;
  const assets=new Set();
@@ -38,7 +51,8 @@ function system(canvas,targets){
  if(!T?.WebGLRenderer||!w.MCPlanet)return;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(0,1,1,0,1,900);
  camera.position.z=400;
- const models=new Map();
+ const models=new Map(),chart=canvas.parentElement||canvas;
+ let margin=0,quality=1,detail;
  let renderer,layout,width,raf=0,time=0,last=0,paused=true,dead=false,slow=0;
  function destroy(){
    if(dead)return;
@@ -56,14 +70,19 @@ function system(canvas,targets){
    raf=0;
    if(dead||paused)return;
    if(last&&now-last<58){wake();return}
-   // On slow devices, switch to the original posters rather than trapping
-   // input behind expensive GPU work.
-   if(last&&now-last>170){if(++slow>8){destroy();return}}
-   else slow=0;
+   const requested=w.VGRadio?.display?.().detail||'auto';
+   if(detail!==requested){detail=requested;quality=1;slow=0}
+   // Degrade resolution before falling back to posters on a slow GPU.
+   if(last&&now-last>(quality>.56?105:170)){
+     if(++slow>=5){
+       if(quality<=.56){destroy();return}
+       quality=Math.max(.56,quality*.74);slow=0;
+     }
+   }else slow=0;
    if(last)time+=Math.min(.12,(now-last)/1000);
    last=now;
    try{
-     const rect=canvas.getBoundingClientRect();
+     const rect=chart.getBoundingClientRect();
      if(!rect.width||!rect.height){wake();return}
      if(!renderer){
        renderer=createRenderer(T,canvas,false);
@@ -71,11 +90,18 @@ function system(canvas,targets){
        renderer.setClearColor(0,0);
      }
      const h=layout.h;
-     const high=w.VGRadio?.display?.().detail==='high';
-     const scale=Math.min(Math.max(w.devicePixelRatio||1,1.5),high?2:1.7,Math.sqrt((high?2300000:1400000)/(width*h)),3072/Math.max(width,h));
-     const pw=Math.round(width*scale),ph=Math.round(h*scale);
+     // Keep a rolling strip behind the buttons. The CSS and camera offsets
+     // move together inside the chart, so native scroll stays in sync even
+     // between frames. Overscan includes the widest rings and polar jets.
+     const height=Math.min(h,w.innerHeight+2*margin);
+     const top=Math.max(0,Math.min(h-height,Math.round(-rect.top)-margin));
+     if(canvas.style){
+       canvas.style.top=top+'px';
+       canvas.style.height=height+'px';
+     }
+     const [pw,ph]=fitPixels(renderer,width,height,detail,quality,false);
      if(canvas.width!==pw||canvas.height!==ph)renderer.setSize(pw,ph,false);
-     camera.right=width;camera.top=h;camera.updateProjectionMatrix();
+     camera.right=width;camera.top=h-top;camera.bottom=h-top-height;camera.updateProjectionMatrix();
      for(const [i,{x,y,d}] of layout.spots.entries()){
        let model=models.get(i);
        const visible=rect.top+y+d>0&&rect.top+y-d<w.innerHeight;
@@ -95,7 +121,11 @@ function system(canvas,targets){
    wake();
  }
  return {
-   resize(cssWidth,positions){width=cssWidth;layout=positions;wake()},
+   resize(cssWidth,positions){
+     width=cssWidth;layout=positions;
+     margin=Math.ceil(2*Math.max(0,...positions.spots.map(p=>p.d)));
+     wake();
+   },
    setActive(value){
      paused=!value;
      if(paused){w.cancelAnimationFrame(raf);raf=last=0}
@@ -104,7 +134,7 @@ function system(canvas,targets){
    destroy
  };
 }
-function mount(parent,worlds,initial,variant=0){
+function mount(parent,worlds,initial,variant=0,systemIndex=initial){
  const T=w.THREE,doc=w.document,mq=w.matchMedia('(prefers-reduced-motion: reduce)');
  const view=doc.createElement('div');view.className='mc-view';parent.prepend(view);
  view.tabIndex=0;view.setAttribute('role','group');
@@ -114,15 +144,17 @@ function mount(parent,worlds,initial,variant=0){
    else{n.setAttribute('aria-hidden','true');if(tag==='img'){n.alt='';n.draggable=false}}
    view.append(n);return n;
  };
- const backgrounds=new Map();
- const deep=make('canvas','mc-deep'),still=make('img','mc-still'),scout=make('img','mc-scout');
+ const deep=make('img','mc-deep'),still=make('img','mc-still'),scout=make('img','mc-scout');
+ // Carry the same sky into orbit even when the next planet has different terrain.
+ deep.onerror=()=>{deep.hidden=true};
+ if(w.MCSkyfield)deep.src=w.MCSkyfield.source(systemIndex);
  scout.src='orbit/surveyor.webp';
  const canvas=make('canvas','mc-model'),motion=make('button','mc-motion'),skip=make('button','mc-skip','Skip flight');
  skip.hidden=true;
  const settings=()=>w.VGRadio?.display?.()||{reduced:mq.matches,detail:'auto'};
  let {reduced,detail}=settings();
  let alive=true,id=initial,pause=reduced,first=true,flyAt=null,clock=0,raf=0,previous=0;
- let drag=null,spin=0,renderer=null,scene=null,camera=null,ship=null,world=null,departing=null,skyIndex=-1;
+ let drag=null,spin=0,renderer=null,scene=null,camera=null,ship=null,world=null,departing=null;
  let slow=0,quality=1;
  function cleanup(){
    if(!scene)return;
@@ -140,18 +172,6 @@ function mount(parent,worlds,initial,variant=0){
    view.setAttribute('aria-label',worlds[id][1]+'. '+label[id]+'. Drag sideways or use the left and right arrow keys to rotate.');
    motion.textContent=pause?'▶':'Ⅱ';
    motion.setAttribute('aria-label',pause?'Play space animation':'Pause space animation');
- }
- function backdrop(index){
-   if(skyIndex===index)return;
-   skyIndex=index;
-   if(!w.MCDeepSpace)return;
-   if(!backgrounds.has(index)){
-     if(backgrounds.size>=2)backgrounds.delete(backgrounds.keys().next().value);
-     backgrounds.set(index,w.MCDeepSpace.build(index,936,528));
-   }
-   const bg=backgrounds.get(index);
-   deep.width=bg.width;deep.height=bg.height;
-   deep.getContext('2d').drawImage(bg,0,0);
  }
  function body(index){
    const model=w.MCPlanet.build(T,index,variant),pivot=new T.Group();
@@ -184,15 +204,13 @@ function mount(parent,worlds,initial,variant=0){
      if(departing){dispose(departing.pivot);departing=null}
      w.VGRadio?.cue('dock');
    }
-   if(first||u>.37)try{backdrop(id)}catch(e){/* The CSS sky remains in use. */}
    try{
      if(first){first=false;init()}
      if(!renderer)return;
      const width=rect.width,height=rect.height;
-     if(dt>.085&&++slow>10){quality=Math.max(.56,quality*.8);slow=0}
-     const pixels=detail==='high'?1440:detail==='low'?640:1024;
-     const resolution=Math.min(w.devicePixelRatio||1,detail==='low'?1:2,pixels/width)*quality;
-     const pw=Math.round(width*resolution),ph=Math.round(height*resolution);
+     slow=dt>.085&&!pause?slow+1:0;
+     if(slow>=6){quality=Math.max(.56,quality*.8);slow=0}
+     const [pw,ph]=fitPixels(renderer,width,height,detail,quality,true);
      if(canvas.width!==pw||canvas.height!==ph){
        renderer.setSize(pw,ph,false);
        camera.top=4*height/width;camera.bottom=-camera.top;camera.updateProjectionMatrix();
@@ -242,7 +260,7 @@ function mount(parent,worlds,initial,variant=0){
    fly(next,nextVariant=0){
      if(next===id&&nextVariant===variant)return;
      id=next;variant=nextVariant;spin=0;refresh();
-     if(!renderer){backdrop(id);if(!first)useStatic();wake();return}
+     if(!renderer){if(!first)useStatic();wake();return}
      if(departing)dispose(departing.pivot);
      departing=world;
      try{world=body(id)}catch(e){useStatic();return}
@@ -251,7 +269,7 @@ function mount(parent,worlds,initial,variant=0){
      previous=0;wake();
    },
    destroy(){
-     alive=false;cancelAnimationFrame(raf);cleanup();backgrounds.clear();
+     alive=false;cancelAnimationFrame(raf);cleanup();
      doc.removeEventListener('scroll',wake,true);doc.removeEventListener('visibilitychange',wake);
      w.removeEventListener('resize',wake);w.removeEventListener('mc-display',preference);mq.removeEventListener?.('change',preference);
    }

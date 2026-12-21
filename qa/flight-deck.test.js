@@ -43,9 +43,9 @@ const canvas={
   remove(){this.removed=true}
 };
 class TestRenderer {
-  constructor(){created++}
+  constructor(options){created++;this.canvas=options.canvas}
   setClearColor(){}
-  setSize(width,height){Object.assign(canvas,{width,height})}
+  setSize(width,height){Object.assign(this.canvas,{width,height})}
   render(scene,camera){last={scene,camera}}
   dispose(){disposed++}
   forceContextLoss(){}
@@ -77,4 +77,34 @@ lose();system.destroy();
 assert.equal(disposed,1);assert.equal(next,null);
 assert.deepEqual(targets.map(t=>t.button.classList.live),[false,false]);
 assert.ok(canvas.removed);
+
+// A tall map on a recent phone spends its pixel budget on the visible
+// portion. The CSS strip and the orthographic camera must never drift apart.
+let detail='auto';
+w.VGRadio={display:()=>({detail})};
+w.THREE.WebGLRenderer=class extends TestRenderer {
+  constructor(opts){super(opts);this.capabilities={maxTextureSize:8192}}
+};
+const chart={getBoundingClientRect:()=>({top:-scroll,width:390,height:3000})};
+const strip={style:{},parentElement:chart,getContext:()=>({}),
+  addEventListener(){},removeEventListener(){},remove(){this.removed=true}};
+const rolling=w.MCFlightDeck.system(strip,targets);
+rolling.resize(390,{h:3000,spots:[{x:200,y:165,d:130},{x:98,y:1100,d:100}]});
+rolling.setActive(true);next(100);
+assert.ok(strip.width>900&&strip.width*strip.height<=3102000);
+assert.ok(parseFloat(strip.style.top)>0&&parseFloat(strip.style.height)<3000);
+assert.equal(parseFloat(strip.style.top)+last.camera.top-last.scene.children[0].position.y,1100);
+assert.equal(last.camera.top-last.camera.bottom,parseFloat(strip.style.height));
+detail='high';next(180);
+assert.equal(strip.width,390*3);
+assert.equal(strip.height,parseFloat(strip.style.height)*3);
+scroll=0;next(260);
+assert.equal(strip.style.top,'0px');
+scroll=2300;next(340);
+assert.equal(parseFloat(strip.style.top)+parseFloat(strip.style.height),3000);
+for(let i=1;i<=5;i++)next(340+200*i);
+assert.ok(strip.width<390*3&&!strip.removed,'step down before switching off');
+for(let i=6;i<=15;i++)next(340+200*i);
+assert.ok(strip.removed);
+assert.deepEqual(targets.map(t=>t.button.classList.live),[false,false]);
 console.log('Surveyor, lights, five worlds, six offline renders and the shared 3D selector passed.');
