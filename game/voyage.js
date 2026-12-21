@@ -32,6 +32,8 @@
   const palettes=['#8cdeff','#ffcf92','#ffad89','#82f5c6','#c7adff'];
   document.documentElement.style.setProperty('--accent',palettes[system]);
   radio?.mount(header);
+  radio?.arrive?.(worlds[system][0]);
+  let mira=null;
   let sky=null, active=-1, historyReady=false;
   const memory=new Map();
   function button(label,cls,action) {
@@ -72,6 +74,8 @@
     return card;
   }
   function show(kind,progress,...nodes) {
+    mira?.destroy();
+    mira=null;
     const inFlight=active>=0;
     back.href=inFlight?mapUrl:planetUrl;
     back.textContent=inFlight?'‹ Mission map':'‹ Back to planet';
@@ -176,7 +180,7 @@
     feedback.setAttribute('role','alert');
     panel.append(prompt,fields,actions,feedback);
     const guide=el('details','guide'), summary=el('summary');
-    summary.append(badge(),el('span','','Mira’s method'),el('span','arrow','⌄'));
+    summary.append(el('span','','Mira’s method'),el('span','arrow','⌄'));
     guide.append(summary,el('p','tip',lesson.tip),el('div','kicker','Worked example'),el('p','example',lesson.example));
     guide.open=n%3===0&&!replay;
     let clean=true, submitted=false;
@@ -212,7 +216,16 @@
       radio?.cue('dock');
       win(n,task,result.award);
     };
-    show('flight',p,head,panel,guide);
+    const mentor=el('aside','voyage-mentor');
+    show('flight',p,head,mentor,panel,guide);
+    // Each lesson spans three stages. Save the spoken introduction for
+    // Learn and leave it available on request for the remaining questions.
+    mira=w.MCMiraBriefing?.lesson?.(mentor,{
+      realm:id,id:'q'+number(Math.floor(n/3)),title:lesson.title,
+      autoplay:n%3===0&&!replay&&!fromHistory,
+      onListen:()=>{if(n%3!==0)clean=false;}
+    });
+    if(!mira&&!mentor.childElementCount)mentor.remove();
     if(!fromHistory)radio?.cue('launch');
   }
   function win(n,task,award) {
@@ -246,6 +259,7 @@
     if(Number.isInteger(n)&&n>=0&&n<route.lessons.length*3)play(n,true);
     else map();
   });
+  w.addEventListener('pagehide',()=>mira?.stop());
   w.addEventListener('pageshow',e=>{if(e.persisted&&active<0)map();});
   try {
     history.scrollRestoration='manual';

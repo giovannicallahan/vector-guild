@@ -1,8 +1,8 @@
 # Mira’s lesson recordings and animation
 
-In MathCosmos 4.7.2, **Hear Mira** plays a lesson-specific recording on each of the 788 learn missions in the original campaigns. The 66 short lessons added in 4.7.1 have their own written instructions. Practice and unseen challenges use the existing device narration where available.
+Mira introduces new lessons aloud in MathCosmos 4.8.1. The 19 original campaigns have 788 recorded briefings. The other 11 planets have 66, each shared across Learn, Apply and Challenge. Use **Voice off** to stop automatic introductions. **Hear Mira** and **Replay Mira** play an individual lesson on request. The gear stores the same voice preference separately from the music volume and sound effects.
 
-The game reads AAC files at `game/voice/<pack>/<id>.m4a`. Android includes them in the APK. On the web the browser requests one recording when the learner presses play. If the recording cannot play, the game offers the device voice or text. The film, portrait and voice are of Mira, the game's fictional navigator.
+The game reads AAC files at `game/voice/<pack>/<id>.m4a` and `game/voice/voyages/<planet>/<id>.m4a`. Android includes all 854 recordings. The web edition requests individual recordings as lessons open. When a browser requires a tap, use **Hear Mira**. A missing recording can fall back to the device voice. The written lesson remains available.
 
 ## How the animation works
 
@@ -33,6 +33,16 @@ node qa/mira-motion.test.js
 ```
 
 The converter writes SHA-256 digests for the input, reference and output, then checks the decoded AAC’s duration, peak and volume envelope. These checks detect large timing changes or lost speech. Listen to samples as well, especially formulas. The protected APK build keeps the synchronized files unchanged.
+
+## Rebuild the short voyages
+
+The 66 scripts live in `tools/voice/voyage-lines.json`. From the OpenVoice environment, point `--kokoro` at the directory containing `kokoro-v1.0.onnx`, `voices-v1.0.bin` and `venv/bin/python`. The installer writes the audio and the separate `game/voice/voyage-frames.js` timing and transcript index.
+
+```sh
+python3 tools/voice/voyages.py --kokoro /path/to/kokoro --device mps --install
+node qa/voyage-voice.test.js
+node tools/build-sw.js
+```
 
 ## Changing a script
 

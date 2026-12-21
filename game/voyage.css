@@ -109,7 +109,6 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
 .guide{padding:0 15px;background:#0d172ace}
 .guide summary{min-height:65px;font-weight:650;color:#cddff8;list-style:none}
 .guide summary::-webkit-details-marker{display:none}
-.guide summary .mira{width:39px;height:39px}
 .guide[open] .arrow{transform:rotate(180deg)}
 .guide p{padding-bottom:15px;color:#e4efff}
 .guide .kicker{padding-top:12px;border-top:1px solid var(--edge)}

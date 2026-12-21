@@ -139,6 +139,7 @@ function mount(main,hero,{save}){
    const fingerprint=JSON.stringify([i,id,data]);
    if(cache===fingerprint)return;
    cache=fingerprint;
+   w.VGRadio?.arrive?.(home?null:worlds[i][0]);
    chart?.destroy();chart=null;
    if(!id||system!==i||!scene){
      scene?.destroy();scene=null;display.replaceChildren();

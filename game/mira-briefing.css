@@ -2,7 +2,7 @@
    It stays in normal flow, so learners can scroll it away while listening. */
 .mission-mentor.mb-playing {
   --mb-color: 103,237,220;
-  --mb-face: clamp(92px,25vw,116px);
+  --mb-face: clamp(100px,28vw,138px);
   padding: 0;
   border: 1px solid rgba(var(--mb-color),.42);
   border-radius: 16px;
@@ -12,6 +12,7 @@
 .mb-playing[data-mb-world="chance"] { --mb-color: 255,202,128 }
 .mb-playing[data-mb-world="science"] { --mb-color: 255,161,136 }
 .mb-playing[data-mb-world="proof"] { --mb-color: 151,205,255 }
+.mb-playing[data-mb-world="quantum"] { --mb-color: 255,182,233 }
 #mission-title.mb-heading {
   position: absolute;
   width: 1px;
@@ -111,15 +112,11 @@
   line-height: 1.3;
 }
 .mb-name {
-  display: grid;
   font: 700 clamp(17px,4.5vw,23px)/1.14 "Space Grotesk",sans-serif;
   margin: 6px 0;
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
 }
-.mb-name > span { grid-area: 1 / 1; align-self: center }
-.mb-greeting, .mb-intro .mb-lesson { opacity: 0 }
-.mb-intro .mb-greeting { opacity: 1 }
 .mb-time {
   display: flex;
   align-items: center;
@@ -147,7 +144,7 @@
 }
 .mb-playing .mira-actions {
   display: grid;
-  grid-template-columns: 1.12fr 1fr .95fr 1.12fr;
+  grid-template-columns: 1.16fr .85fr 1.07fr .82fr 1fr;
   gap: 6px;
   padding: 7px;
   margin: 0;
@@ -182,16 +179,16 @@
   color: #dfebfa;
 }
 @media (max-width:650px) {
-  .mb-stage { padding: 12px; gap: 14px }
+  .mb-stage { padding: 10px 12px; gap: 13px }
   .mb-world { width: 200px; height: 200px; top: -50px; right: -100px; opacity: .35 }
   .mb-channel { font-size: 12px; letter-spacing: .06em }
   .mb-playing .mira-actions { gap: 4px; padding: 6px }
   .mb-playing .mira-actions button, .mb-playing .mira-actions #narrate { font-size: 13px; padding: 2px }
 }
 @media (max-width:355px), (max-height:465px) {
-  .mission-mentor.mb-playing { --mb-face: 70px }
+  .mission-mentor.mb-playing { --mb-face: 78px }
   .mb-name { font-size: 16px; margin: 4px 0 }
-  .mb-playing .mira-actions button, .mb-playing .mira-actions #narrate { font-size: 12px }
+  .mb-playing .mira-actions button, .mb-playing .mira-actions #narrate { font-size: 12px; padding: 0 }
 }
 .mc-short-entry .mission-mentor.mb-playing { --mb-face: 58px }
 .mc-short-entry .mb-name { font-size: 15px; margin: 2px 0 }
@@ -200,12 +197,130 @@
   .mb-stage { animation: mb-open .38s ease-out }
   .mb-ring::before { animation: mb-orbit 15s linear infinite }
   .mb-world { animation: mb-rise 2.3s ease-out }
-  .mb-greeting, .mb-lesson { transition: opacity .18s ease-out, transform .22s ease-out }
-  .mb-lesson { transition-delay: .18s }
-  .mb-intro .mb-lesson { transition-delay: 0s; transform: translateY(5px) }
   .mb-paused .mb-ring::before, .mb-paused .mb-world { animation-play-state: paused }
   .mb-fill { transition: transform .22s linear }
 }
 @keyframes mb-open { from { opacity: .4; transform: translateY(5px) } }
 @keyframes mb-orbit { to { transform: rotate(360deg) } }
 @keyframes mb-rise { from { transform: translate(16px,17px) rotate(-8deg); opacity: .1 } }
+
+/* One persistent preference, next to the transport or in the compact card. */
+.mission-mentor .mb-voice {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  border: 1px solid #638294;
+  border-radius: 24px;
+  padding: 4px 10px;
+  font: 650 13px/1.2 "Instrument Sans",sans-serif;
+  white-space: nowrap;
+  background: #0b1827;
+  color: #d4e1eb;
+  cursor: pointer;
+}
+.mission-mentor .mb-voice[hidden] { display: none }
+.mission-mentor .mb-voice[aria-pressed=true] {
+  border-color: #478981;
+  color: #94f8e1;
+  background: #10343a;
+}
+.mission-mentor .mb-voice:focus-visible {
+  outline: 2px solid #b5fff4;
+  outline-offset: 1px;
+}
+.mb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: -5px 0 -2px;
+}
+.mb-playing .mb-voice {
+  margin-right: -3px;
+  padding: 2px 8px;
+}
+.mb-playing .mb-name { margin: 3px 0 7px }
+.mb-voyage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: #0c1928;
+  border-radius: 16px;
+  border: 1px solid #40556b;
+}
+.mb-voyage > .mira-portrait {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  object-position: center 25%;
+  border-radius: 50%;
+}
+.mb-voyage > .mira-text { flex: 1; min-width: 0 }
+.mb-voyage:not(.mb-playing) .mira-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mb-voyage:not(.mb-playing) #narrate {
+  border-radius: 12px;
+  background: #214356;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 6px 12px;
+}
+.mb-voyage:not(.mb-playing) .narration-status {
+  font-size: 14px;
+  color: #dfebfa;
+}
+.mb-voyage .vg-sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mb-reduced *, .mb-reduced .mb-ring::before {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width:465px) {
+  .mb-place { display: none }
+  .mission-mentor:not(.mb-playing) .mira-actions { gap: 4px }
+  .mission-mentor:not(.mb-playing) .mira-actions .mb-voice,
+  .mission-mentor:not(.mb-playing) .mira-actions #narrate { padding: 4px 8px }
+}
+@media (max-width:375px) {
+  .mission-mentor:not(.mb-playing) .mira-actions .brief-more { font-size: 13px }
+  .mission-mentor:not(.mb-playing) .mira-actions .mb-voice,
+  .mission-mentor:not(.mb-playing) .mira-actions #narrate { padding: 4px 6px }
+  .mb-playing .mira-actions { padding: 5px; gap: 3px }
+}
+
+
+.mission-mentor .mira-actions #narrate.mb-needs-tap {
+  color: #062526;
+  border-color: #9af6e3;
+  background: #77ebd8;
+}
+@media (max-width:425px) {
+  .mentor-card.mission-mentor:not(.mb-playing) {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    gap: 4px 9px;
+  }
+  .mentor-card.mission-mentor:not(.mb-playing) > .mira-text { display: contents }
+  .mentor-card.mission-mentor:not(.mb-playing) .mira-portrait { min-width: 0 }
+  .mentor-card.mission-mentor:not(.mb-playing) .mira-actions,
+  .mentor-card.mission-mentor:not(.mb-playing) .narration-status { grid-column: 1 / -1 }
+  .mentor-card.mission-mentor:not(.mb-playing) .mira-actions {
+    justify-content: space-between;
+    margin: 0;
+  }
+  .mentor-card.mission-mentor:not(.mb-playing) .mira-actions #narrate,
+  .mentor-card.mission-mentor:not(.mb-playing) .mira-actions .brief-more { min-height: 44px }
+  .mentor-card.mission-mentor:not(.mb-playing) #mira-brief.mira-line { grid-column: 2 }
+}

@@ -133,7 +133,7 @@
       const button=create('button','mcs-planet',map);
       button.type='button';
       button.dataset.planet=node.id;
-      button.dataset.musicStart='';
+      button.dataset.musicStart=home?node.id:'';
       button.setAttribute('aria-label',node.title+(p===1?', complete':p?`, ${Math.min(99,Math.max(1,Math.round(p*100)))}% complete`:''));
       if(home){
         button.style.setProperty('--tint',node.tint);
@@ -361,6 +361,7 @@
     function back(){
       if(!flight||!active)return false;
       galaxies?.cancel?.();
+      if(home)root.VGRadio?.arrive?.(null);
       reset();return true;
     }
     function pause(value){

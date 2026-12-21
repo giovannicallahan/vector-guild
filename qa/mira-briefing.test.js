@@ -20,7 +20,7 @@ function harness(realm) {
   console.log = () => {};
   try { return require(file); } finally { process.argv = argv; console.log = log; }
 }
-function launch(h, extra = {}) {
+function launch(h, extra = {}, auto = false) {
   const media = [], cards = [], ducked = [];
   const state = { v:2, seed:324, intro:true, realms:{found:{solved:['q01'],tools:[]}} };
   const run = h.boot(new Map([['vector-guild-save-v2',JSON.stringify(state)]]), {
@@ -29,10 +29,16 @@ function launch(h, extra = {}) {
       pause() { this.paused = true; this.onpause?.(); }
       play() { this.paused = false; this.onplaying?.(); return {catch:fn => {this.reject = fn;}}; }
     },
-    MCMiraBriefing:{ mount(card) { cards.push(card); return {destroy() {card.destroyed = true;}}; } },
+    MCMiraVoice:{get:()=>auto,set:v=>{auto=v;}},
+    VG_VOICE:data.VG_VOICE,
     VGRadio:{ back(){}, cue(){}, mount(){}, duck(active) {ducked.push(active);} },
     ...extra
   });
+  vm.runInNewContext(read('mira-briefing.js'), {window:run.window});
+  run.window.MCMiraBriefing.mount = card => {
+    cards.push(card);
+    return {destroy() {card.destroyed = true;}};
+  };
   const button = run.el('#narrate');
   return {run, media, cards, ducked, button, click:() => button.onclick()};
 }
@@ -50,7 +56,7 @@ for (const [realm, ids] of Object.entries(data.VG_VOICE)) {
   for (const {id,title} of lessons) {
     const before = media.length;
     run.qa.mission(id);
-    assert.equal(media.length,before,'Opening a lesson is silent');
+    assert.equal(media.length,before,'Stored voice-off is respected');
     click();
     const audio = media.at(-1), card = cards.at(-1);
     assert.equal(audio.src, 'voice/' + realm + '/' + id + '.m4a');
@@ -64,7 +70,7 @@ for (const [realm, ids] of Object.entries(data.VG_VOICE)) {
     audio.onended();
     assert.ok(card.destroyed && audio.paused);
     assert.equal(ducked.at(-1),false);
-    assert.match(button.innerHTML,/Hear Mira/);
+    assert.match(button.innerHTML,/Replay Mira/);
     count++;
   }
 }
@@ -87,7 +93,7 @@ assert.equal(count,788);
   media[2].onerror();
   media[2].reject();
   assert.deepEqual(native.spoken,[cards[2].transcript]);
-  assert.ok(cards[2].destroyed && !ducked.at(-1));
+  assert.ok(cards[2].destroyed && ducked.at(-1));
   click();
   assert.equal(native.stopped,true);
   run.qa.mission('q01d'); // A blind challenge must never announce a method.
@@ -108,7 +114,7 @@ assert.equal(count,788);
   run.window.MCMiraSpeechDone(1,false);
   assert.match(button.innerHTML,/Stop/);
   run.window.MCMiraSpeechDone(2,false);
-  assert.match(button.innerHTML,/Hear Mira/);
+  assert.match(button.innerHTML,/Replay Mira/);
   assert.equal(run.window.MCMiraSpeechDone,null);
   click(); media[2].onerror();
   run.window.MCMiraSpeechDone(3,true);
@@ -125,7 +131,7 @@ assert.equal(count,788);
   media[0].reject();
   assert.equal(said.text,cards[0].transcript);
   said.onend();
-  assert.match(button.innerHTML,/Hear Mira/);
+  assert.match(button.innerHTML,/Replay Mira/);
   assert.equal(ducked.at(-1),false);
   click();
   run.fire('pagehide');
@@ -134,6 +140,99 @@ assert.equal(count,788);
   run.closeDialog();
   assert.ok(cards.at(-1).destroyed && media.at(-1).paused);
 }
+// The page introduces a new unlocked concept once. A solved lesson,
+// its follow-up questions and a locked preview stay under player control.
+{
+  const {run, media, button, cards} = launch(found, {}, true);
+  const voice = run.el('.mb-voice');
+  run.qa.mission('q01');
+  run.qa.mission('q01d');
+  run.qa.mission('q40');
+  assert.equal(media.length, 0);
+  run.qa.mission('q02');
+  assert.equal(media.length, 1);
+  assert.equal(media[0].src, 'voice/found/q02.m4a');
+  run.window.MCMiraVoice.set(false);
+  run.fire('mc-mira-voice');
+  assert.equal(voice.textContent, 'Voice off');
+  assert.ok(media[0].paused && cards[0].destroyed);
+  voice.onclick();
+  assert.equal(run.window.MCMiraVoice.get(), true);
+  assert.equal(media.length, 2);
+  run.qa.mission('q02');
+  assert.ok(media[1].paused);
+  assert.equal(media.length, 2, 'Re-entering the same concept does not replay it automatically');
+  button.onclick();
+  assert.equal(media.length, 3);
+  run.closeDialog();
+  assert.ok(media[2].paused);
+  assert.equal(button.onclick, null);
+}
+{
+  // Blocked browser autoplay must not spend the user's language fallback.
+  const attempts = [], spoken = [];
+  const {run, click, cards} = launch(found, {
+    AndroidSpeech:{speak:text => spoken.push(text)},
+    Audio:class {
+      constructor(url) { this.src = url; attempts.push(this); }
+      pause() { this.paused = true; }
+      play() {
+        if (attempts.length === 1) return { catch:fail => fail({name:'NotAllowedError'}) };
+        this.onplaying();
+      }
+    }
+  }, true);
+  run.window.location.protocol = 'https:';
+  run.qa.mission('q02');
+  assert.equal(attempts.length, 1);
+  assert.equal(spoken.length, 0);
+  assert.equal(cards[0].destroyed, true);
+  assert.match(run.el('.narration-status').textContent, /Tap Hear Mira/);
+  click();
+  assert.equal(attempts[1].src, 'voice/found/q02.m4a?mira=2');
+  assert.equal(spoken.length, 0);
+  assert.ok(!cards[1].destroyed);
+  run.closeDialog();
+}
+{
+  // The separate voyage index and paths must never select campaign clips.
+  const w = {};
+  for (const path of ['voice/voyage-frames.js','voyages/science.js','voyages/applied.js','mira-briefing.js']) {
+    vm.runInNewContext(read(path), {window:w});
+  }
+  let playing, heard = 0, count = 0;
+  w.Audio = class {
+    constructor(url) {this.src = url;}
+    play() {this.onplaying();}
+    pause() {this.paused = true;}
+  };
+  w.MCMiraBriefing.mount = state => {
+    playing = state;
+    return {destroy() {state.destroyed = true;}};
+  };
+  for (const [realm, journey] of Object.entries(w.MCVoyages)) {
+    journey.lessons.forEach((lesson, n) => {
+      const id = 'q' + String(n + 1).padStart(2,'0');
+      const controls = { '#narrate':{classList:{toggle(){}}}, '.mb-voice':{setAttribute(){}}, '.narration-status':{} };
+      const host = {classList:{add(){}},querySelector:selector=>controls[selector]};
+      const options = {realm, id, title:lesson.title, autoplay:true, onListen:()=>{heard++;}};
+      const card = w.MCMiraBriefing.lesson(host, options);
+      assert.ok(card,realm + '/' + id);
+      assert.equal(playing.audio.src, 'voice/voyages/' + realm + '/' + id + '.m4a');
+      assert.equal(playing.transcript, w.MCVoyageLines[realm + '/' + id]);
+      assert.ok(w.MCMiraFrames.tracks[realm + '/' + id]);
+      assert.ok(fs.existsSync(path.join(game, playing.audio.src)));
+      card.destroy();
+      assert.ok(playing.destroyed && playing.audio.paused);
+      const apply = w.MCMiraBriefing.lesson(host, {...options, autoplay:false});
+      assert.equal(heard,++count);
+      apply.destroy();
+    });
+  }
+  assert.equal(count,66);
+}
+
+
 // Run the inline player itself without an AudioContext, network or real DOM.
 {
   const motion = [], pref = new EventTarget();
@@ -173,7 +272,10 @@ assert.equal(count,788);
     transcript:'Test transcript',onStop:()=>{stopped=true;},onError:()=>assert.fail()});
   assert.equal(card.dataset.mbWorld,'science');
   assert.equal(motion[0].audio,audio);
-  const [pause,skip,readText] = actions.children;
+  const info = body.children[0].children.find(el => el.className === 'mb-info');
+  const title = info.children.find(el => el.className === 'mb-name');
+  assert.deepEqual(title.children.map(el => el.textContent), ['SI units']);
+  const [pause,skip,replay,readText] = actions.children;
   pause.click();
   assert.equal(pause.textContent,'Resume');
   skip.click();
@@ -182,6 +284,9 @@ assert.equal(count,788);
   readText.click();
   assert.equal(readText['aria-expanded'],'true');
   assert.equal(body.children.at(-1).textContent,'Test transcript');
+  replay.click();
+  assert.equal(audio.currentTime,0);
+  assert.equal(audio.paused,false);
   pref.matches = true;
   pref.dispatchEvent(new Event('change'));
   assert.equal(motion[0].freed,true);
@@ -199,4 +304,4 @@ assert.equal(count,788);
   pref.dispatchEvent(new Event('change'));
   assert.equal(motion.length,1,'All listeners released');
 }
-console.log('PASS ' + count + ' lesson briefings, device fallback, challenge privacy, interruption and player controls');
+console.log('PASS ' + count + ' campaign and 66 voyage briefings, autoplay and voice controls, device fallback, challenge privacy, interruption and player controls');

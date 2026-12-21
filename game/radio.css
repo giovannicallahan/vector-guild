@@ -165,8 +165,16 @@
   font-size: 16px;
 }
 .mc-radio .mcr-song b { font: 700 18px/1.1 "Space Grotesk",sans-serif; letter-spacing: -.025em }
-.mc-radio .mcr-meta { display: block; margin-top: 2px; color: var(--mcr-sub); font-size: 13px }
-.mc-radio .mcr-style:not(:empty)::after { content: " · " }
+.mc-radio .mcr-style { display: block; margin-top: 2px; color: var(--mcr-sub); font-size: 13px }
+.mc-radio .mcr-index {
+  color: var(--mcr-sub);
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  margin-right: auto;
+}
 .mc-radio .mcr-record {
   position: relative;
   display: block;

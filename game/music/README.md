@@ -1,26 +1,20 @@
-# Add local tracks to MathCosmos
+# MathCosmos soundtrack
 
-MathCosmos 4.8.0 includes ten Web Audio arrangements and three original instrumentals created for the game in Google Flow Music with Lyria 4. The Android app bundles all thirteen. The web app stores them for offline use when its cache finishes loading.
+MathCosmos 4.8.1 includes 18 instrumental recordings made with Google Flow Music and Lyria 4. All the songs are bundled with Android and included in the website’s offline cache. The launch, dock and other short effects still use Web Audio.
 
-| Recording | Style |
+| Destination | Recordings |
 | --- | --- |
-| Light Between Galaxies | Classical |
-| Midnight Telemetry | Lo-fi |
-| Celesta Drift | Classical |
+| Universe map | Light Between Galaxies, Midnight Telemetry, Celesta Drift |
+| Mathematics | Glass Orrery, Archimedes at Dawn, Euclid in Rain |
+| Likelihood | Lucky Constellations, Starlight Roll, Monte Carlo at Midnight |
+| Science | Red Giant Observatory, Asterism, Lagrange Lanterns |
+| Logic | Circuit Garden, Proof by Moonlight, Golden Thread |
+| Quantum | Ghosts of the Wave, Silver Superposition, Entangled Tides |
 
-## Add a recording
+Open the gear to pause, skip, change the volume or choose any recording. **Follow universe** plays the local trio and rotates the opening track when you return. Choosing a song manually turns that option off so you can take a favorite to another universe. Mira’s voice lowers the music during a lesson. You can mute her independently.
 
-1. Put each MP3 beside this file in `game/music/`. Use short file names with letters, digits, hyphens and underscores. Begin with a letter or digit. Keep the case identical in the file name and the track list.
-2. Edit `game/music/tracks.js`. Append your entries to the existing array. Keep the current order so returning players retain their track numbers. These are two example entries.
+## Maintaining the playlist
 
-```js
-{ name: 'Quiet Orbit', file: 'quiet-orbit.mp3', style: 'Lo-fi' },
-{ name: 'Piano Study', file: 'piano_02.mp3', style: 'Classical' }
-```
+Keep each MP3 alongside this file. Use filenames beginning with a letter or digit, followed by letters, digits, hyphens or underscores and the `.mp3` extension. In `tracks.js`, each entry specifies a unique `name` and `file`, a `style`, and an optional `universe` key from `VGHacks.worlds`. Omit the key for the main map. Keep filenames stable to preserve playback positions across upgrades. Bundle only music you have permission to distribute.
 
-3. From the repository root, run `node tools/build-sw.js` to refresh the web app's offline cache list. Then run `node qa/radio.test.js`. Rebuild the APK to include the songs on Android. The website needs the updated game files too.
-4. Tap the gear and use the track selector to choose a track. New songs follow the ten built-in tracks. Try a song with the device offline after the update has loaded.
-
-Keep files small. Every song adds to the app and offline cache size. Use music you can distribute with the game. A public release makes bundled files public.
-
-The player accepts local file names only. It skips duplicate names for the same file, ignores invalid paths and returns to the first built-in song if a track cannot play. To remove a song, remove its entry and file, then refresh the cache list and rebuild.
+After changing the playlist, run `node tools/build-sw.js` to refresh the web cache and `node qa/radio.test.js` to check the groups, saved settings and playback. Update the expected group counts in that test if the size of the soundtrack changes. Rebuild the APK and publish the same game files to the website.
