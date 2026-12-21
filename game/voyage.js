@@ -74,6 +74,7 @@
     return card;
   }
   function show(kind,progress,...nodes) {
+    w.VGReading?.resetZoom?.();
     mira?.destroy();
     mira=null;
     const inFlight=active>=0;

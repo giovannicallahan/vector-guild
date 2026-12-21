@@ -240,6 +240,7 @@
         '</svg><span><small>Shift '+a+'</small>'+math+'</span>';
     }
     function render(motion = false) {
+      root.VGReading?.resetZoom?.();
       const [chapter, title, prompt, diagram, controls] = frame(motion);
       host.innerHTML = `<section class="rg-lab" data-step="${step}">
         <div class="rg-track"><span>Rivet lab</span><i aria-hidden="true" style="--done:${chapter / 8 * 100}%"></i>${chapter} / 8</div>

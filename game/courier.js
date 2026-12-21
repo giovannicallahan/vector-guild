@@ -222,6 +222,7 @@
       if(mode==='fly')find('.cf-telemetry').textContent=position(probe.x,probe.y);
     }
     function top() {
+      root.VGReading?.resetZoom?.();
       const dialog=host.closest('dialog');
       if(dialog)dialog.scrollTop=0;
       find('h2').focus({preventScroll:true});

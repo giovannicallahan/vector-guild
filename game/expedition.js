@@ -290,6 +290,7 @@ function battle(options, i) {
   }
   function finish() {
     if (!live()) return;
+    root.VGReading?.resetZoom?.();
     stopDial();
     const first = award(run, options, i), paid = pay(i, options.realmId);
     const left = run.hearts, badge = first ? `<span class="xp-chip is-badge"><span aria-hidden="true">✦</span> Chapter ${i+1} badge</span>` : '';
@@ -324,6 +325,7 @@ function battle(options, i) {
   }
   function defeat() {
     if (!live()) return;
+    root.VGReading?.resetZoom?.();
     stopDial();
     view.innerHTML = `<div class="xp-defeat">
       <div class="xp-foe is-away">${drone(i, run.index)}</div>
@@ -376,6 +378,7 @@ function battle(options, i) {
   }
   function renderRound() {
     if (!live()) return;
+    root.VGReading?.resetZoom?.();
     stopDial();
     const round = run.index;
     if (run.round.kind === 'tune') { renderTune(round); return; }

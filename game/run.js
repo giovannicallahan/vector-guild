@@ -203,6 +203,7 @@
     });
   }
   function drawProblem(focus) {
+    if (focus) root.VGReading?.resetZoom?.();
     var s = M.session, item = s.items[s.i], lib = s.libs[item.realm], v = null, L = D().logic;
     try { v = lib.make(item.id); } catch (e) { v = null; }
     if (!v || !Number.isFinite(v.target)) { s.items.splice(s.i, 1); if (s.i >= s.items.length) { end(); return; } drawProblem(focus); return; }
@@ -267,6 +268,7 @@
     finishRun({ right: sum.right, total: sum.total, ms: s.ms }, function (events, stored, out) { if (M && M.session === s) ended(s, events, stored, out || {}); });
   }
   function ended(s, events, stored, out) {
+    root.VGReading?.resetZoom?.();
     var sum = summary(s.results);
     M.session = null;
     /* The daily card's week row on this page shows the day just played (a storage event only reaches other tabs). */

@@ -399,6 +399,7 @@
     }
   }
   function drawProblem(focus) {
+    if (focus) root.VGReading?.resetZoom?.();
     var s = M.session, R = rules(), item = s.items[s.i], lib = s.libs[item.realm], v = null;
     /* Spoken maths follows the problem's own realm, not the home page (|A| is a set's size in one, a magnitude in another). */
     try { if (root.VGMath && typeof root.VGMath.realm === 'function') root.VGMath.realm(item.realm); } catch (e) { /* ignore */ }
@@ -457,6 +458,7 @@
     try { if (typeof C.finishDaily === 'function') C.finishDaily(s.day, show, how); else show(C.onDailyDone(s.day, how)); } catch (e) { show([]); }
   }
   function finished(s, events) {
+    root.VGReading?.resetZoom?.();
     M.session = null;
     var st = status(dailyNow(), s.day, rules().unlock), body = frame(st), paid = events.filter(function (e) { return e && (e.type === 'daily' || e.type === 'streak'); });
     var right = Math.max(0, Math.min(s.items.length, s.right | 0)), score = right + ' of ' + s.items.length + ' right';

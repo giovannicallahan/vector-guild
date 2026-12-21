@@ -69,7 +69,9 @@
       const label=+view.zoom.toFixed(2)+'×';
       if(level.textContent!==label)level.textContent=label;
       out.disabled=view.zoom<=1;plus.disabled=view.zoom>=3;
-      memory.view=adjusted?view:null;
+      // A rearranged galaxy belongs to the map. Magnification and pan
+      // belong only to this visit, even when the next visit fits exactly.
+      memory.spots=view.spots===base?null:view.spots;
       change(view,box);
     }
     function stop(){
@@ -88,13 +90,13 @@
     function resize(spots,metrics){
       stop();
       base=spots;box=metrics;
-      // A rotation changes the arrangement from rows to columns. Keep a
-      // moved layout on return from a system only with matching geometry.
+      // A font or layout refresh can repeat the same geometry mid-gesture.
+      // Rotation changes the layout and starts a fresh camera.
       const key=JSON.stringify(spots);
-      const saved=key===memory.key&&memory.view;
+      const match=key===memory.key;
       memory.key=key;
-      update(saved?{...saved,spots:saved.spots===memory.base?base:saved.spots}:initial(base));
-      memory.base=base;
+      const layout=match&&memory.spots||base;
+      update(match&&view?{...view,spots:layout}:initial(layout));
     }
     function rebase(i=-1){
       const [a,b]=points.values();
@@ -168,6 +170,9 @@
     listen(map,'pointermove',track);
     for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(map,event,end);
     listen(root,'blur',stop);
+    listen(root,'pageshow',e=>{
+      if(e.persisted&&view){stop();update(initial(view.spots))}
+    });
     listen(root,'click',suppress,true);
     listen(root,'keydown',key);
     listen(map,'focusin',reveal);

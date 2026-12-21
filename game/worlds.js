@@ -139,6 +139,7 @@ function mount(main,hero,{save}){
      ids.map((key,j)=>({id:key,title:H.name(key),art:worlds[art(i,j)][0],progress:fraction([key])}));
    const fingerprint=JSON.stringify([i,id,data]);
    if(cache===fingerprint)return;
+   if(system!==i||planet!==id)w.VGReading?.resetZoom?.();
    cache=fingerprint;
    w.VGRadio?.arrive?.(home?null:worlds[i][0]);
    chart?.destroy();chart=null;

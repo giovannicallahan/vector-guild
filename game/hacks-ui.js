@@ -35,6 +35,7 @@ function mount(host,opts){
   const eligible=()=>entry.lesson==='free'||solved.includes(entry.lesson);
   const tick=()=>{if(host.closest('dialog'))host.closest('dialog').scrollTop=0;find('h2,h3')?.focus({preventScroll:true})};
   function show(title,body,state){
+    w.VGReading?.resetZoom?.();
     page=state;stageBack=null;
     grid?.destroy();grid=null;
     const head=state==='list'?'':button('back','‹ Back','tk-back');

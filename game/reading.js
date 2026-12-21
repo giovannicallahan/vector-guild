@@ -30,9 +30,53 @@
     element.focus({preventScroll:true});
     element.scrollIntoView({block:'start',behavior:'instant'});
   }
-  root.VGReading = {correction, start};
-  if (!doc) return;
   const vp = root.visualViewport;
+  // Hash navigation and replacing a mission leave the browser's visual
+  // viewport intact. Constrain it just for the first paint of a new screen,
+  // then restore the page's own viewport (including keyboard and inset rules).
+  let restoreViewport;
+  function resetZoom() {
+    if (restoreViewport || !(vp?.scale > 1.01)) return;
+    const meta = doc?.querySelector('meta[name="viewport"]');
+    if (!meta) return;
+    const original = meta.content;
+    const fitted = original + ',maximum-scale=1';
+    // Chromium applies both the limit and its removal on layout. Closing
+    // a dialog may only repaint, so measure an empty, out-of-flow element
+    // without changing the map width or the player's scroll position.
+    const probe = doc.createElement('span');
+    probe.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:1px';
+    function apply(content) {
+      meta.content = content;
+      doc.body.appendChild(probe);
+      void probe.offsetWidth;
+      probe.remove();
+    }
+    apply(fitted);
+    const restore = () => {
+      if (restoreViewport !== restore) return;
+      if (meta.content === fitted) apply(original);
+      restoreViewport = null;
+    };
+    restoreViewport = restore;
+    root.requestAnimationFrame(() => root.requestAnimationFrame(restore));
+  }
+  root.VGReading = {correction, start, resetZoom};
+  if (!doc) return;
+  root.addEventListener('pagehide', () => restoreViewport?.());
+  // Back can restore the previous entry's scale after popstate returns.
+  const afterHistory = () => root.requestAnimationFrame(resetZoom);
+  root.addEventListener('popstate', afterHistory);
+  root.addEventListener('pageshow', e => {
+    if (e.persisted || root.performance?.getEntriesByType?.('navigation')[0]?.type === 'back_forward') afterHistory();
+  });
+  // Dialogs are also screens (flight log, settings, missions). Do not
+  // mistake expanding a details element or focusing an answer for navigation.
+  if (root.MutationObserver) {
+    new root.MutationObserver(changes => {
+      if (changes.some(change => change.target.tagName === 'DIALOG')) resetZoom();
+    }).observe(doc, {subtree:true, attributes:true, attributeFilter:['open']});
+  }
   const bounds = el => el?.getBoundingClientRect();
   const editable = el => el?.matches?.('.answer-grid input, .vgd-input, .vector-edit input, .tool-form input') && !el.readOnly && !el.disabled;
   const siblings = el => Array.from((el.closest('#skip-list') || el.closest('.answer-grid'))?.querySelectorAll('input') || []).filter(editable);

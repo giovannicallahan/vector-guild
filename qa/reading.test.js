@@ -19,6 +19,7 @@ const doc={activeElement:fields[0],addEventListener:on,querySelector:()=>null,
   documentElement:{style:{setProperty:(k,v)=>styles.set(k,v),removeProperty:k=>styles.delete(k),
     getPropertyValue:k=>styles.get(k)}}};
 const window={document:doc,innerWidth:360,innerHeight:660,addEventListener:on,
+  MutationObserver:class {constructor(fn){listeners.change=fn;} observe(){}},
   VGSignKey:{place(){placed++;}},getComputedStyle:()=>({position:'sticky'}),
   visualViewport:{addEventListener:on,height:320,offsetTop:0,scale:1},
   requestAnimationFrame(fn){frames.set(++clock,fn);return clock;},cancelAnimationFrame:k=>frames.delete(k)};
@@ -59,4 +60,43 @@ let atTop=false;
 start({setAttribute(){},focus(opts){assert.ok(opts.preventScroll);},
   scrollIntoView(opts){atTop=opts.block==='start' && opts.behavior==='instant';}});
 assert.ok(atTop);
+// A navigation may restore the old viewport just after dispatching popstate.
+// Keep device insets and the keyboard mode when restoring pinch controls.
+const original='width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content';
+const meta={content:original};
+doc.querySelector=s=>s==='meta[name="viewport"]'?meta:null;
+let attached=false;
+doc.body={appendChild(){attached=true;}};
+doc.createElement=()=>({style:{},get offsetWidth(){
+  assert.ok(attached);
+  if(meta.content.includes('maximum-scale=1'))window.visualViewport.scale=1;
+  return 1;
+},remove(){attached=false;}});
+const paint=()=>{
+  const work=[...frames.values()];frames.clear();
+  work.forEach(fn=>fn());
+};
+const pinch=()=>{window.visualViewport.scale=2.5;};
+const normal=()=>{
+  paint();paint();
+  assert.equal(window.visualViewport.scale,1);
+  assert.equal(meta.content,original);
+  assert.equal(attached,false);
+};
+paint(); // Finish the pending answer-field positioning above.
+window.VGReading.resetZoom();
+assert.equal(frames.size,0,'no work at natural size');
+pinch();
+listeners.change([{target:{tagName:'DETAILS'}}]);
+listeners.resize();
+assert.equal(window.visualViewport.scale,2.5,'reading and resizing preserve pinch');
+listeners.change([{target:{tagName:'DIALOG'}}]);
+window.VGReading.resetZoom();
+normal();
+listeners.popstate();pinch();paint();normal();
+pinch();listeners.pageshow({persisted:true});paint();normal();
+pinch();window.VGReading.resetZoom();listeners.pagehide();
+assert.equal(meta.content,original,'never cache a page with a zoom restriction');
+pinch();window.VGReading.resetZoom();normal();
+console.log('PASS zoom reset on navigation, dialog changes and history restoration');
 console.log('PASS keyboard resizing, active answer, manual scrolling, next field and question start');
