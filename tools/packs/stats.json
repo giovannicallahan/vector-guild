@@ -1,9 +1,9 @@
 {
  "id": "stats",
- "name": "Data and inference",
+ "name": "Statistics",
  "short": "Data & inference",
  "description": "Summaries of data, samples, confidence intervals, hypothesis tests, regression and ANOVA, taught at the Kepler outpost.",
- "about": "Data and inference realm (\"Data and inference\"): summaries of data, samples, estimates, tests and the straight-line model, for an adult who has finished Foundations and Probability and nothing more. Same Kepler outpost, where the records now pile up and Mira wants every decision backed by evidence. The concept plan is docs/plans/STATS-PLAN.md.",
+ "about": "Statistics realm (\"Statistics\"): summaries of data, samples, estimates, tests and the straight-line model, for an adult who has finished Foundations and Probability and nothing more. Same Kepler outpost, where the records now pile up and Mira wants every decision backed by evidence. The concept plan is docs/plans/STATS-PLAN.md.",
  "registry": {"part":"stats"},
  "achievements": {"done":"Beyond reasonable doubt","master":"Significant at every level"},
  "chapters": [
@@ -41,7 +41,7 @@
  "help": {
   "eyebrow": "WELCOME BACK",
   "title": "Data, read honestly.",
-  "intro": "Data and inference starts where Probability ends. It teaches how to summarise a data set, how a sample stands in for a population, and how to test a claim against it. Every new word and symbol is explained before you are asked to use it, with a worked example first.",
+  "intro": "Statistics teaches how to summarise a data set, how a sample stands in for a population, and how to test a claim against it. Every new word and symbol is explained before you are asked to use it, with a worked example first.",
   "answers": "A decision is 1 (reject H₀) or 0; a tail is 1, 2 or 3; a choice of test or interval is the number from the list in the prompt."
  },
  "glossaryRequired": ["sample","median","quartile","outlier","sample standard deviation","confidence interval","margin of error","degrees of freedom","null hypothesis","p-value","significance level","chi-square","correlation coefficient","residual"],

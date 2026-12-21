@@ -18,13 +18,20 @@ for (let bar = 0; bar < 128; bar++) {
 }
 assert.ok(bars.size > 30, 'music varies across repetitions');
 assert.deepEqual([...tracks].sort(), ['bass','bell','hat','keys','kick','rim']);
-assert.equal(songs.length, 5);
+assert.equal(songs.length, 10);
+assert.equal(new Set(songs.map(s => s.name)).size, songs.length);
 assert.equal(new Set(songs.map(s => s.bpm)).size, songs.length);
 const grooves = new Set(), tunes = new Set();
 for (const [id, song] of songs.entries()) {
   const beats = Array.from({length:song.sequence.length * song.steps}, (_, i) =>
     score(Math.floor(i/song.steps), i%song.steps, id));
-  assert.ok(beats.flat().every(n => Number.isFinite(n.midi) && n.duration > 0));
+  assert.ok(beats.flat().every(n => n.part && Number.isFinite(n.midi) &&
+    n.duration > 0 && n.level > 0 && n.level <= .4 && n.offset >= 0 && n.offset < .25));
+  if (song.style === 'piano') {
+    assert.ok(beats.flat().every(n => n.part === 'felt'), 'solo nocturne has no rhythm machine');
+    assert.equal(song.steps,6);
+    assert.ok(new Set(beats.flat().map(n => n.midi)).size > 15);
+  }
   grooves.add(JSON.stringify(beats.slice(0, 16).map(rows => rows.filter(n => !n.midi).map(n => n.part))));
   tunes.add(JSON.stringify(beats.slice(0, 16).map(rows => rows.filter(n => n.midi).map(n => n.midi))));
 }
@@ -32,7 +39,7 @@ assert.equal(grooves.size, songs.length);
 assert.equal(tunes.size, songs.length);
 
 const PLAY = {closest: sel => sel.includes('.vgh-cta') ? PLAY : null}, ELSEWHERE = {closest: () => null};
-function player(storage = new Map(), supported = true, session = new Map(), blocked = false) {
+function player(storage = new Map(), supported = true, session = new Map(), blocked = false, files = []) {
   const events = {}, timers = new Set(), instances = [], started = [], views = [];
   /* A click lands on the home page's Play button unless the test says otherwise: music starts only on Play, a mission
      or the radio (4.4), so every other tap is given a target outside them. */
@@ -68,11 +75,22 @@ function player(storage = new Map(), supported = true, session = new Map(), bloc
       isConnected:true, offsetHeight:120, offsetWidth:260, style:{}, classList:{toggle() {}},
       getBoundingClientRect() { return {top:8, right:320, bottom:52}; },
       querySelector(k) { if (!parts.has(k)) parts.set(k, el()); return parts.get(k); },
+      options:[], appendChild(option) { this.options.push(option); },
       setAttribute(k, v) { this[k] = v; }, focus() {}, contains() { return true; }
     };
   };
   const document = {addEventListener:on, createElement:el, querySelectorAll:() => views};
+  const clips = [], timeouts = new Set();
+  class Recording {
+    constructor() { this.currentTime = 0; this.duration = 90; clips.push(this); }
+    play() { this.paused = false; return {catch:fn => {this.reject = fn;}}; }
+    pause() { this.paused = true; }
+    removeAttribute(key) { delete this[key]; }
+    load() {}
+  }
   const window = {
+    MCMusic:files, Audio:Recording,
+    setTimeout(fn) { timeouts.add(fn); return fn; }, clearTimeout(fn) { timeouts.delete(fn); },
     document, innerWidth:320, innerHeight:600, AudioContext:supported ? Context : null, addEventListener:on,
     sessionStorage:{getItem:k => session.get(k),setItem:(k,v) => session.set(k,v),removeItem:k => session.delete(k)},
     location:{origin:'https://example.test'},
@@ -81,7 +99,7 @@ function player(storage = new Map(), supported = true, session = new Map(), bloc
     VGFeel:{sound:true,get() { return {sound:this.sound}; }}
   };
   vm.runInNewContext(source, {window,URL});
-  return {api:window.VGRadio, document, emit, timers, instances, started, feel:window.VGFeel,
+  return {api:window.VGRadio, document, emit, timers, instances, started, feel:window.VGFeel,clips,timeouts,
     mount:settings => window.VGRadio.mount({appendChild(v) { views.push(v); }}, {settings})};
 }
 
@@ -159,7 +177,7 @@ small.querySelector('.mcr-play').onclick();
 assert.equal(p.timers.size, 0);
 assert.equal(wide.querySelector('.mcr-play')['aria-checked'], 'false');
 assert.match(source, /class="mcr-play" role="switch"/, 'the radio panel\'s music button is an on/off switch');
-assert.match(source, /STARTERS = '\[data-music-start\],\.vgh-cta,\.mcr-toggle,\.mcr-play,\[data-quest\]'/);
+assert.match(source, /STARTERS = '\[data-music-start\],\.vgh-cta,\.mcr-toggle,\.mcr-play,\.mcr-choose,\[data-quest\]'/);
 p.feel.sound = true;
 p.api.cue('launch');
 assert.ok(fx.value > 0 && !p.api.get().playing);
@@ -184,7 +202,7 @@ const pop = first.mount(false), settings = first.mount(true);
 first.emit('click');
 pop.querySelector('.mcr-next').onclick();
 assert.equal(settings.querySelector('.mcr-title').textContent, 'Sunlit Bay');
-assert.equal(settings.querySelector('.mcr-index').textContent, '2 of 5');
+assert.equal(settings.querySelector('.mcr-index').textContent, '2 of 10');
 settings.querySelector('.mcr-next').onclick();
 assert.equal(pop.querySelector('.mcr-title').textContent, 'Red Moon');
 assert.equal(first.timers.size, 1);
@@ -233,4 +251,81 @@ for (let i = 0; i < songs.length; i++) {
   assert.equal(loop.api.get().track, (i+1)%songs.length);
 }
 assert.equal(loop.instances.length, 1);
-console.log('Radio OK · five tracks, full rotation, both skip buttons, handoff, 8 cues, mix and mobile lifecycle');
+// Always check the actual manifest as well as the simulated failure cases.
+const musicPath = path.resolve(__dirname, '../game/music'), manifest = {};
+vm.runInNewContext(fs.readFileSync(path.join(musicPath,'tracks.js'),'utf8'),{window:manifest});
+assert.ok(Array.isArray(manifest.MCMusic));
+const library = player(new Map(), true, new Map(), false, manifest.MCMusic);
+assert.equal(library.api.get().count, songs.length + manifest.MCMusic.length, 'valid, distinct local files');
+for (const item of manifest.MCMusic) assert.ok(fs.statSync(path.join(musicPath,item.file)).size > 0);
+
+const files = [
+  null, {name:'Remote',file:'https://example.org/sound.mp3'}, {name:'Outside',file:'../track.mp3'},
+  {name:'Nested',file:'music/track.mp3'}, {name:'Missing'}, {name:' ',file:'space.mp3'},
+  {name:'Quiet Orbit',file:'quiet-orbit.mp3'}, {name:'Duplicate',file:'quiet-orbit.mp3'},
+  {name:'Piano Study',file:'piano_02.mp3'}
+];
+const withFiles = (data=new Map(), list=files) => player(data,true,new Map(),false,list);
+const positions = new Map(), custom = withFiles(positions);
+const panel = custom.mount(false), menu = panel.querySelector('.mcr-choose');
+assert.equal(custom.api.get().count,12);
+assert.deepEqual(menu.options.map(o=>o.textContent),[...songs.map(s=>s.name),'Quiet Orbit','Piano Study']);
+assert.equal(custom.clips.length,0,'no MP3 touched at launch');
+custom.emit('click');
+menu.value='6';
+menu.onchange();
+assert.equal(custom.api.get().title,'Nocturne');
+assert.equal(custom.timers.size,1);
+menu.value='10';
+menu.onchange();
+assert.equal(custom.timers.size,0,'synth clock stops during a file');
+const firstFile=custom.clips[0];
+assert.equal(firstFile.src,'music/quiet-orbit.mp3');
+assert.equal(firstFile.paused,false);
+firstFile.onplaying();
+assert.equal(custom.timeouts.size,0);
+const originalVolume=firstFile.volume;
+custom.api.duck(true);
+assert.ok(firstFile.volume<originalVolume/3);
+custom.api.duck(false);
+custom.api.set({volume:65});
+assert.ok(firstFile.volume>originalVolume);
+firstFile.currentTime=23.5;
+custom.emit('pagehide');
+assert.equal(firstFile.paused,true);
+assert.equal(firstFile.src,undefined);
+const resumed=withFiles(positions);
+assert.equal(resumed.api.get().title,'Quiet Orbit');
+resumed.emit('click');
+const continued=resumed.clips[0];
+continued.onloadedmetadata();
+assert.equal(continued.currentTime,23.5);
+continued.onended();
+assert.equal(resumed.api.get().title,'Piano Study');
+continued.reject();
+assert.equal(resumed.api.get().title,'Piano Study','a stale callback cannot skip a later song');
+resumed.clips[1].onended();
+assert.equal(resumed.api.get().track,0);
+assert.equal(resumed.timers.size,1);
+
+// Exercise the automatic transition on the last synth bar, both media error
+// paths and the startup timeout. A stale event must not create a second clock.
+for (const failure of ['onerror','reject','timeout']) {
+  const last=songs.at(-1);
+  const test=withFiles(new Map([['mathcosmos-radio-bar',JSON.stringify({
+    track:songs.length-1, bar:last.sequence.length-1, step:last.steps-1
+  })]]));
+  test.emit('click');
+  assert.equal(test.api.get().title,'Quiet Orbit');
+  assert.equal(test.timers.size,0);
+  const clip=test.clips[0];
+  if (failure==='timeout') [...test.timeouts][0]();
+  else clip[failure]();
+  assert.ok(clip.paused);
+  assert.equal(test.api.get().track,0);
+  assert.ok(test.api.get().playing);
+  assert.equal(test.timeouts.size,0);
+  assert.equal(test.timers.size,1);
+  assert.ok(test.started.length>10);
+}
+console.log('Radio OK · ten original tracks, picker, local MP3 rotation and recovery, handoff, 8 cues and mobile lifecycle');

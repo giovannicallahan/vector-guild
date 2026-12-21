@@ -1,0 +1,106 @@
+/* Sky, orbits and accessible controls share a single scrolling coordinate space. */
+.mc-system {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; min-width:0;
+  color:#f5f9ff; font:600 16px/1.18 "Space Grotesk",sans-serif;
+  background:radial-gradient(ellipse at 60% 36%,#1b3854,#0c172e 47%,#030714);
+}
+.mc-system * {box-sizing:border-box}
+.mc-system .mcs-sky,.mc-system .mcs-route,.mc-system .mcs-sky canvas,
+.mc-system .mcs-sky svg,.mc-system .mcs-route svg {
+  position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none;
+}
+.mc-system .mcs-sky canvas {opacity:.9}
+.mcs-chart {
+  background:linear-gradient(180deg,#050c1955,transparent 16%,transparent 80%,#04091c66);
+}
+.mcs-arcs {fill:none; stroke:#a2cfe877; stroke-width:1}
+.mcs-arcs circle {fill:#d9f5fe; stroke:#6deaff38; stroke-width:3}
+.mcs-glints {fill:#e3f9ff; opacity:.67}
+.mc-system .mcs-planet {
+  appearance:none; position:absolute; z-index:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-start; transform:translateX(-50%);
+  min-height:48px; padding:0; margin:0; border:0; border-radius:0;
+  background:none; box-shadow:none; cursor:pointer; text-align:center;
+  font:inherit; color:inherit; white-space:normal; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent; scroll-margin-block:64px;
+}
+.mc-system .mcs-planet:focus-visible {outline:none; z-index:2}
+.mcs-globe {
+  display:block; position:relative; width:var(--mcs-d); height:var(--mcs-d); flex:none;
+  border-radius:50%; pointer-events:none;
+}
+.mc-system .mcs-body {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  display:block; max-width:none; height:auto; aspect-ratio:1; user-select:none;
+}
+.mc-system .mcs-moon {
+  position:absolute; right:-9%; top:4%; width:13%; aspect-ratio:1;
+  border-radius:50%; box-shadow:-1px -1px 3px #d8edf860;
+  background:radial-gradient(circle at 24% 25%,#e6e2d6,#767e88 38%,#212433 68%,#070c19 83%);
+}
+.mcs-meter {
+  position:absolute; border-radius:50%; inset:-7px;
+  background:conic-gradient(#d9ff88 var(--mcs-done),#c5edff47 var(--mcs-done));
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+}
+.mcs-complete {background:#d9ff88}
+.mc-system .mcs-name {
+  position:relative; display:block; width:100%; margin-top:12px; font-weight:700;
+  font-size:clamp(.94rem,3.9vw,1.14rem); line-height:1.22; letter-spacing:-.012em;
+  text-wrap:balance; overflow-wrap:anywhere; color:#fff;
+  text-shadow:0 1px 2px #01050f,0 1px 4px #030719,0 0 10px #000,0 0 18px #020714;
+}
+.mc-system .mcs-name:before {
+  content:""; position:absolute; z-index:-1; inset:-9px -5px;
+  background:radial-gradient(ellipse,#030819ce 16%,transparent 73%);
+}
+.mc-system .mcs-planet:focus-visible .mcs-globe:after,.mcs-destination .mcs-globe:after {
+  content:""; position:absolute; inset:-12px; border:2px dashed #e3ff98; border-radius:50%;
+  box-shadow:0 0 16px #92e8ff8c;
+}
+.mc-system .mcs-planet:focus-visible .mcs-name,
+.mc-system .mcs-planet:active .mcs-name,.mc-system .mcs-destination .mcs-name {color:#dcff85}
+.mc-system .mcs-route {z-index:3}
+.mcs-course,.mcs-wake {fill:none;stroke-linecap:round}
+.mcs-course {stroke:#fff7; stroke-dasharray:2 6; stroke-width:1.5}
+.mcs-wake {stroke:#82eaff; stroke-width:2.5}
+.mc-system:not([data-flying]) .mcs-route svg {display:none}
+.mcs-ship {position:absolute; width:var(--mcs-ship); top:0; left:0; height:0; transform-origin:0 0}
+.mcs-vehicle {
+  position:relative; width:100%; aspect-ratio:1; top:0; left:0;
+  transform:translate(-50%,-50%); filter:brightness(1.28) saturate(1.12);
+}
+.mc-system .mcs-vehicle img {position:relative; display:block; width:100%; height:auto; max-width:none}
+.mcs-vehicle span {
+  position:absolute; width:29%; height:7%; top:67%; left:-6%;
+  transform:rotate(-26.93deg); background:linear-gradient(90deg,transparent,#1965ff 50%,#7bfaff 87%,white);
+  clip-path:polygon(0 50%,100% 0,100% 100%);
+}
+.mc-system:not([data-flying]) .mcs-vehicle span {display:none}
+.mc-system .mcs-skip {
+  position:fixed; bottom:calc(18px + env(safe-area-inset-bottom,0px)); z-index:4;
+  padding:0 16px; min-height:46px; margin:0;
+  font:700 .95rem/1.2 "Instrument Sans",sans-serif;
+  color:#eef8ff; border:1px solid #83cbd8; background:#091628f0; border-radius:23px;
+  box-shadow:0 4px 12px #0004; cursor:pointer; touch-action:manipulation;
+}
+.mc-system .mcs-skip:focus-visible {outline:2px solid #d4f36a; outline-offset:3px}
+.mcs-status {position:absolute; height:1px; width:1px; clip-path:inset(50%); overflow:hidden}
+@media (hover:hover) {
+  .mc-system .mcs-planet:hover .mcs-name {color:#e9ffbf}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .mcs-glints {animation:mcs-shine 4.8s ease-in-out infinite alternate}
+  .mc-system:not([data-flying]) .mcs-globe {
+    animation:mcs-drift 5.5s var(--mcs-phase) ease-in-out infinite alternate;
+  }
+  .mc-system:not([data-flying]) .mcs-vehicle {animation:mcs-float 4.6s ease-in-out infinite alternate}
+  .mc-system[data-flying] .mcs-planet {opacity:.72;transition:opacity .24s}
+  .mc-system[data-flying] .mcs-destination {opacity:1}
+  .mc-system[data-flying] .mcs-vehicle span {animation:mcs-shine .16s ease-in-out infinite alternate}
+}
+.mc-system.mcs-paused * {animation-play-state:paused!important}
+@keyframes mcs-shine {from{opacity:.35}to{opacity:.94}}
+@keyframes mcs-drift {from{transform:translateY(-2px)}to{transform:translateY(2px)}}
+@keyframes mcs-float {from{transform:translate(-50%,-52%) rotate(-3deg)}to{transform:translate(-46%,-47%) rotate(2deg)}}

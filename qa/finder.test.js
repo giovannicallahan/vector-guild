@@ -117,3 +117,64 @@ VGFinder.mount(host, { realms, catalog: {} }).destroy();
 assert.equal(host.children.length, 0);
 assert.doesNotMatch(read('shell/finder.js'), /\bfetch\s*\(|XMLHttpRequest|innerHTML|localStorage/);
 console.log('Mission finder checks passed across ' + Object.keys(catalog).length + ' realms.');
+
+// The launcher loads the voyage routes after finder.js, before mount().
+for (const file of ['voyages/science.js','voyages/applied.js']) {
+  vm.runInNewContext(read(file),ctx,{filename:file});
+}
+{
+  const routes=ctx.window.MCVoyages, entered=[];
+  const all=VGFinder.mount(host,{catalog,realms,save,onEnter:href=>entered.push(href)});
+  const input=get('input'), filter=get('realm'), results=get('results');
+  const search=(text,realm='')=>{
+    filter.value=realm;
+    input.value=text;
+    input.send('input');
+    while(!get('more').hidden)get('more').send('click');
+    return nodes('vgf-link');
+  };
+  const hrefs=new Set();
+  assert.equal(input.placeholder,'Search all 854 lessons');
+  assert.equal(filter.children.length,31);
+  for (const [realm,rows] of Object.entries(catalog)) {
+    const links=search('',realm);
+    assert.deepEqual(links.map(a=>a.href),Array.from(rows,r=>'realm.html?realm='+realm+'&mission='+r[0]));
+    links.forEach(a=>hrefs.add(a.href));
+  }
+  assert.equal(hrefs.size,788);
+  for (const [realm,route] of Object.entries(routes)) {
+    const links=search('',realm);
+    assert.equal(links.length,6);
+    assert.equal(get('count').textContent,'6 lessons');
+    assert.ok(filter.children.some(opt=>opt.value===realm&&opt.textContent===route.name));
+    route.lessons.forEach((lesson,i)=>{
+      const url='voyage.html?realm='+realm+'&lesson='+(i+1);
+      assert.equal(links[i].href,url);
+      const hit=search(lesson.title)[0];
+      assert.equal(hit.href,url,lesson.title+' should lead to its own lesson');
+      assert.equal(get('topic').textContent,lesson.title);
+      assert.equal(get('state').textContent,'Ready');
+      assert.ok(results.send('click',{target:get('topic')}));
+      assert.equal(entered.at(-1),url);
+      hrefs.add(url);
+    });
+  }
+  assert.equal(hrefs.size,854);
+  assert.equal(entered.length,66);
+  assert.equal(search('q01').length,19,'voyages do not displace old mission IDs');
+  assert.equal(search('crates rivet')[0].href,'realm.html?realm=found&mission=q01');
+  assert.equal(search('carnot','heat')[0].href,'voyage.html?realm=heat&lesson=6','the model in a tip is searchable');
+  assert.equal(search('molar','astro').length,0);
+  const row=search('Weigh a molecular cargo','chem')[0];
+  assert.equal(row.href,'voyage.html?realm=chem&lesson=2');
+  slices.chem={solved:['v1','v2','v3','v4','v4','v6','q02']};
+  all.refresh();
+  assert.equal(get('state').textContent,'2 / 3','only the requested lesson’s stages count');
+  slices.chem.solved.push('v5');
+  all.refresh();
+  assert.equal(get('state').textContent,'Solved');
+  assert.equal(get('link'),row);
+  all.destroy();
+  assert.equal(host.children.length,0);
+}
+console.log('PASS 854 unique lesson links including all 66 voyage titles, filters, clicks and progress');

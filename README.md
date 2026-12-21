@@ -1,8 +1,17 @@
 # MathCosmos for Android
 
-**Version 4.7.0 includes 3,152 missions in nineteen realms.** — Linear algebra 272 (68 concepts, each with one learn and three practice missions), and 160 each for Foundations, Calculus 1, Calculus 2, Calculus 3, Probability, Data and inference, Logic and proof, Discrete mathematics, Number theory, Graph theory, Abstract algebra, Differential equations, Real analysis, Complex analysis, Topology, Mechanics, Electricity and magnetism, and Waves. Sections further down describe each version in turn; "68 missions" there means versions up to 1.4.1.
+**MathCosmos 4.7.1 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
-Offline Android WebView app. Game files live in `game/` and are copied into the APK on each build. JavaScript progress is stored on the device; Save & settings includes JSON backup import and export using Android's file picker.
+The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.7.1
+
+- **Meet Mira.** A skippable orbital approach opens her welcome transmission. Choose **Hear Mira** for sound or replay the intro from home.
+- **Explore one universe at a time.** Fly between planets from orbit. Use the flight log to search, practise or return to saved techniques.
+- **Eleven new campaigns.** Survey a building in Practical geometry, learn to spot misleading charts in Data literacy and weigh costs in Risk & decisions. Study Chemistry, Astronomy, Thermodynamics, Fluid mechanics, Logic circuits, Light & photons, Quantum measurement and Qubits. Each campaign has six lessons with three missions per lesson. A first solve earns 10 XP. Practice changes the numbers and preserves your score.
+- **Ten original tracks.** Choose a song from the radio or let the playlist advance. [Add your own tracks](game/music/README.md) before building.
+
+The original 19 campaigns retain their save IDs, 788 narrated lessons and 3,152 missions. The short campaigns in `game/voyages/` use the same backup file. They award XP separately from the outpost and collection.
 
 ## MathCosmos 4.7.0
 

@@ -738,7 +738,10 @@ if(menu&&nav){
  nav.classList.toggle('menu-ready',true);
  document.addEventListener?.('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&!e.defaultPrevented&&closeMenu())e.preventDefault()});
 }
-const starMap=()=>{try{window.location.href='index.html'}catch(e){}};
+const starMap=()=>{try{
+ const system=window.VGHacks?.worlds?.find(w=>w[3].includes(realmId));
+ window.location.href='index.html'+(system?'#system/'+system[0]:'');
+}catch(e){}};
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.view;setMenu(false);render();window.scrollTo(0,0);content.focus({preventScroll:true})});$('.brand').onclick=e=>{e?.preventDefault?.();setMenu(false);if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0)}else starMap()};
 /* Called by the Android host on Back. It returns true while it handled something; the star map's own handler returns false to let the host exit. */
 window.addEventListener?.('pagehide',stopMira);
@@ -787,9 +790,8 @@ const labRealm=/[?&]world=(chem|quantum)(?:&|$)/.exec(tourQuery)?.[1];
 // A standalone lab shares the number pad with the realm page. Close to its
 // departure world so Chemistry and Quantum never strand a pilot in Foundations.
 if((labRealm&&hackLink&&window.VGToolkit)||(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)){
- if(labRealm)try{window.sessionStorage.setItem('mc-orbit',labRealm==='chem'?'science':'quantum')}catch(e){}
  document.title=(labRealm?window.VGHacks.name(labRealm):'Orbital Courier')+' · MathCosmos';
- dialog.addEventListener('close',()=>{if(!dialog.open)window.location.replace('index.html#worlds')},{once:true});
+ dialog.addEventListener('close',()=>{if(!dialog.open)window.location.replace(labRealm?'index.html#planet/'+labRealm:'index.html')},{once:true});
 }
 if(hackLink&&window.VGToolkit)toolkit(hackLink,labRealm||realmId,/[?&]recall=1(?:&|$)/.test(tourQuery));
 else if(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)courier();

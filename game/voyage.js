@@ -1,0 +1,257 @@
+/* Mission map, practice and guided checks for the short planet campaigns.
+   The shared engine owns the grades and the save. Only the last question
+   number is kept with this tab so practice can always change the numbers. */
+(function (w) {
+  'use strict';
+  const params=new URLSearchParams(location.search), id=params.get('realm');
+  const main=document.querySelector('#content'), header=document.querySelector('#deck');
+  const back=document.querySelector('#back'), xp=document.querySelector('#xp');
+  const V=w.MCVoyage, routes=w.MCVoyages, worlds=w.VGHacks?.worlds;
+  const el=(tag,cls='',text='')=>{
+    const node=document.createElement(tag);
+    if(cls)node.className=cls;
+    node.textContent=text;
+    return node;
+  };
+  if (!V || !worlds || !routes || !w.VGSave || !w.Gen || w.VG_LOAD_FAILED?.length) {
+    main.append(el('p','error','The flight console could not load. Reload the page to try again.'));
+    return;
+  }
+  const system=worlds.findIndex(row=>row[3].includes(id));
+  if (system<0 || !Object.prototype.hasOwnProperty.call(routes,id)) {
+    location.replace(system<0?'index.html':'index.html#planet/'+id);
+    return;
+  }
+  const route=routes[id], radio=w.VGRadio;
+  const position=worlds[system][3].indexOf(id);
+  const art=worlds[(system+position*2)%worlds.length][0];
+  const planetUrl='index.html#planet/'+id, mapUrl='voyage.html?realm='+id;
+  const resume=params.get('resume')==='1';
+  const requested=params.get('lesson');
+  const direct=/^[1-6]$/.test(requested) && Number(requested)<=route.lessons.length;
+  const palettes=['#8cdeff','#ffcf92','#ffad89','#82f5c6','#c7adff'];
+  document.documentElement.style.setProperty('--accent',palettes[system]);
+  radio?.mount(header);
+  let sky=null, active=-1, historyReady=false;
+  const memory=new Map();
+  function button(label,cls,action) {
+    const b=el('button',cls,label);
+    b.type='button';
+    b.setAttribute('data-music-start','');
+    b.onclick=action;
+    return b;
+  }
+  function img(src,cls) {
+    const node=el('img',cls);
+    node.alt='';
+    node.src=src;
+    node.draggable=false;
+    return node;
+  }
+  const badge=()=>img('mira.jpg','mira');
+  const number=n=>String(n+1).padStart(2,'0');
+  const stageName=n=>V.stages[n%3];
+  const nextOf=p=>p.next<0?0:p.next;
+  const slotsFor=i=>[3*i,3*i+1,3*i+2];
+  const lessonStart=(i,p)=>slotsFor(i).find(n=>!p.has(n))??3*i;
+  function heading(kicker,title,p) {
+    const card=el('section','orbit'), label=el('div','orbit-copy');
+    const h=el('h1',/\S{14}/.test(title)?'long-word':'',title);
+    h.tabIndex=-1;
+    if(!sky && w.MCDeepSpace) {
+      sky=w.MCDeepSpace.build(system,792,308);
+      sky.setAttribute('aria-hidden','true');
+    }
+    if(sky)card.append(sky);
+    const meter=el('progress');
+    meter.max=p.total;
+    meter.value=p.solved.length;
+    meter.setAttribute('aria-label',route.name+' missions completed');
+    label.append(el('div','kicker',kicker),h,el('div','counts',p.solved.length+' / '+p.total+' missions'),meter);
+    card.append(img('orbit/'+art+'.webp','globe'),label);
+    return card;
+  }
+  function show(kind,progress,...nodes) {
+    const inFlight=active>=0;
+    back.href=inFlight?mapUrl:planetUrl;
+    back.textContent=inFlight?'‹ Mission map':'‹ Back to planet';
+    back.onclick=e=>{
+      e.preventDefault();
+      leave();
+    };
+    xp.textContent='✦ '+(progress.solved.length*10)+' XP';
+    xp.setAttribute('aria-label',route.name+' · '+xp.textContent);
+    document.title=route.name+' · '+(inFlight?'Mission '+(active+1):'Mission map')+' · MathCosmos';
+    main.className=kind;
+    main.replaceChildren(...nodes);
+    main.querySelector('h1').focus({preventScroll:true});
+    w.scrollTo({top:0,behavior:'instant'});
+  }
+  function briefing(text) {
+    const box=el('aside','brief');
+    box.append(badge(),el('p','',text));
+    return box;
+  }
+  function map() {
+    active=-1;
+    const p=V.read(id), done=p.next<0;
+    const head=heading(worlds[system][1]+' · Mission map',route.name,p);
+    const welcome=briefing(done?'All missions complete, traveller. Try a new set of numbers whenever you like.':route.brief);
+    const launch=button(done?'Practise with new numbers':p.solved.length?'Continue mission':'Start mission','primary launch',()=>play(nextOf(p)));
+    launch.append(el('span','','→'));
+    const list=el('ol','lessons');
+    list.setAttribute('aria-label','Choose a lesson and stage');
+    route.lessons.forEach((lesson,i)=>{
+      const row=el('li','lesson'), slots=slotsFor(i), completed=slots.filter(p.has).length;
+      const open=button('','open-lesson',()=>play(lessonStart(i,p)));
+      open.setAttribute('aria-label','Open lesson '+(i+1)+' · '+lesson.title+' · '+completed+' of 3');
+      open.append(el('span','station',completed===3?'✓':number(i)),el('span','topic',lesson.title),el('span','arrow','›'));
+      const phases=el('div','phases');
+      for(const n of slots) {
+        const solved=p.has(n);
+        const b=button((solved?'✓ ':'')+stageName(n),'stage',()=>play(n));
+        b.dataset.slot=n;
+        b.setAttribute('aria-label',stageName(n)+' · '+lesson.title+(solved?' · completed, practise':''));
+        if(solved)b.classList.add('checked');
+        if(n===p.next)b.setAttribute('aria-current','step');
+        phases.append(b);
+      }
+      if(completed===3)row.classList.add('done');
+      row.append(open,phases);
+      list.append(row);
+    });
+    const plan=el('div','plan');
+    plan.append(el('h2','','Flight plan'),el('span','','6 lessons'));
+    show('map',p,head,welcome,launch,plan,list,el('p','goal',route.goal));
+  }
+  function draw(n,solved) {
+    const key='mc-voyage-roll:'+id+':'+w.VGSave.seed(id)+':'+n;
+    let previous=memory.get(key)??0;
+    try {
+      const stored=Number(w.sessionStorage.getItem(key));
+      if(Number.isSafeInteger(stored)&&stored>=0&&stored<1e9)previous=stored;
+    } catch(e) { /* Session storage is optional in the WebView. */ }
+    let roll=previous, task=V.draw(id,n,roll);
+    if(solved) {
+      const last=task.prompt;
+      do { task=V.draw(id,n,++roll); } while(task.prompt===last && roll-previous<50);
+    }
+    memory.set(key,roll);
+    try { w.sessionStorage.setItem(key,String(roll)); } catch(e) { /* in-memory practice */ }
+    return {task,roll};
+  }
+  function play(n,fromHistory=false) {
+    const p=V.read(id), lesson=route.lessons[Math.floor(n/3)], replay=p.has(n);
+    if(historyReady && !fromHistory) {
+      try {
+        const suffix=direct?'&lesson='+(Math.floor(n/3)+1):'&resume=1';
+        history[active<0?'pushState':'replaceState']({slot:n},'',mapUrl+suffix);
+      } catch(e) { historyReady=false; }
+    }
+    active=n;
+    const {task,roll}=draw(n,replay);
+    const head=heading(route.name+' · '+(replay?'Practice':stageName(n)),lesson.title,p);
+    const panel=el('form','mission-panel');
+    panel.dataset.slot=n;
+    panel.dataset.roll=roll;
+    panel.noValidate=true;
+    const prompt=el('p','prompt',task.prompt);
+    prompt.id='question';
+    const label=el('label','',task.label), input=el('input'), fields=el('div','answer-grid');
+    input.id='answer';
+    label.htmlFor=input.id;
+    input.type='text';
+    input.autocomplete='off';
+    input.inputMode='decimal';
+    input.enterKeyHint='done';
+    input.placeholder='Your answer';
+    input.setAttribute('aria-describedby','question feedback');
+    fields.append(label,input);
+    const actions=el('div','modal-actions'), check=el('button','primary','Check');
+    check.type='submit';
+    check.setAttribute('data-music-start','');
+    actions.append(check);
+    const feedback=el('div','error');
+    feedback.id='feedback';
+    feedback.setAttribute('role','alert');
+    panel.append(prompt,fields,actions,feedback);
+    const guide=el('details','guide'), summary=el('summary');
+    summary.append(badge(),el('span','','Mira’s method'),el('span','arrow','⌄'));
+    guide.append(summary,el('p','tip',lesson.tip),el('div','kicker','Worked example'),el('p','example',lesson.example));
+    guide.open=n%3===0&&!replay;
+    let clean=true, submitted=false;
+    guide.ontoggle=()=>{ if(guide.open && n%3!==0)clean=false; };
+    input.oninput=()=>{
+      feedback.textContent='';
+      input.removeAttribute('aria-invalid');
+    };
+    // Handle Enter before the shared keyboard helper closes the final field.
+    input.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing) { e.preventDefault(); check.click(); }
+    };
+    panel.onsubmit=e=>{
+      e.preventDefault();
+      if(submitted || !panel.isConnected)return;
+      if(!V.check(input.value,task.answer)) {
+        const empty=!input.value.trim();
+        if(!empty)clean=false;
+        feedback.textContent=empty?'Enter a number first.':'Try again, traveller. Check the units or open Mira’s method.';
+        input.setAttribute('aria-invalid','true');
+        input.focus({preventScroll:true});
+        input.select();
+        return;
+      }
+      submitted=true;
+      input.blur();
+      const result=V.complete(id,n,clean);
+      if(!result.saved) {
+        submitted=false;
+        feedback.textContent='Correct, but the device could not save progress. Free some storage and check again.';
+        return;
+      }
+      radio?.cue('dock');
+      win(n,task,result.award);
+    };
+    show('flight',p,head,panel,guide);
+    if(!fromHistory)radio?.cue('launch');
+  }
+  function win(n,task,award) {
+    const p=V.read(id), done=p.next<0;
+    const head=heading(route.name+' · '+stageName(n),done&&award?'Voyage complete!':'Mission solved!',p);
+    const proof=el('section','proof'), title=el('div','result');
+    title.append(el('span','',task.label+' · '+task.answer),el('strong','award',award?'+'+award+' XP':'✓ Practice'));
+    proof.append(title,el('p','',task.solution));
+    // Continue along the chosen path before circling back to earlier gaps.
+    const next=Array.from({length:p.total},(_,i)=>(n+1+i)%p.total).find(k=>!p.has(k));
+    const forward=done?button('Back to planet →','primary',()=>location.replace(planetUrl)):
+      button('Next mission →','primary',()=>play(next));
+    const practice=button('Try new numbers','again',()=>play(n));
+    const note=done?'Every mission is checked, traveller. You can revisit any lesson for practice.':
+      'Next up · '+stageName(next)+' · '+route.lessons[Math.floor(next/3)].title;
+    show('win',p,head,proof,forward,practice,briefing(note));
+  }
+  function leave() {
+    if(radio?.back())return true;
+    if(active<0)location.replace(planetUrl);
+    else if(historyReady)history.back();
+    else map();
+    return true;
+  }
+  w.VectorGuildBack=leave;
+  w.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();leave();}
+  });
+  w.addEventListener('popstate',e=>{
+    const n=e.state?.slot;
+    if(Number.isInteger(n)&&n>=0&&n<route.lessons.length*3)play(n,true);
+    else map();
+  });
+  w.addEventListener('pageshow',e=>{if(e.persisted&&active<0)map();});
+  try {
+    history.scrollRestoration='manual';
+    history.replaceState({},'',mapUrl);
+    historyReady=true;
+  } catch(e) { /* Some file viewers do not support history state. */ }
+  if(direct)play(lessonStart(Number(requested)-1,V.read(id)));
+  else if(resume)play(nextOf(V.read(id)));else map();
+})(window);

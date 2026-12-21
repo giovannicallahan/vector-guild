@@ -7,7 +7,7 @@
     return text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '')
       .replace(/[\s,.:/‐-―-]+/g, ' ').trim();
   }
-  function index(catalog, realms) {
+  function index(catalog, realms, voyages) {
     const entries = [], parts = [];
     for (const realm of realms || []) for (const part of realm.parts || []) {
       const key = part.id;
@@ -20,6 +20,20 @@
         if (!/^q\d{2,4}$/.test(id) || typeof topic !== 'string' || typeof title !== 'string' || !Array.isArray(needs)) continue;
         entries.push({ key, name, id, topic, title, needs, context, subject: fold(topic), task: fold(title), order: entries.length });
       }
+      if (entries.length > start) parts.push({ key, name });
+    }
+    // The short campaigns expose one searchable lesson per trio of stages.
+    // Read the loaded titles and tips directly, without generating questions.
+    for (const [key, route] of Object.entries(voyages || {})) {
+      if (!/^[a-z0-9]+$/.test(key) || !Array.isArray(route?.lessons) || typeof route.name !== 'string') continue;
+      const name = route.name, start = entries.length;
+      route.lessons.forEach((lesson, i) => {
+        if (!lesson || typeof lesson.title !== 'string' || !lesson.title.trim()) return;
+        const topic = lesson.title, id = 'Lesson ' + (i + 1);
+        const context = fold([name, key, lesson.tip].join(' '));
+        entries.push({ key, name, id, topic, title: topic, context, subject: fold(topic), task: fold(id),
+          order: entries.length, lesson: i + 1, stages: [1, 2, 3].map(n => 'v' + (3 * i + n)) });
+      });
       if (entries.length > start) parts.push({ key, name });
     }
     return { entries, parts };
@@ -51,7 +65,7 @@
     return node;
   }
   function mount(host, opts) {
-    const { entries, parts } = index(opts.catalog || {}, opts.realms);
+    const { entries, parts } = index(opts.catalog || {}, opts.realms, root.MCVoyages);
     if (!host || !entries.length) return { refresh() {}, destroy() {} };
     const finder = element('div', 'vgf'), controls = element('div', 'vgf-controls');
     finder.setAttribute('role', 'search');
@@ -59,7 +73,7 @@
     const field = element('div', 'vgf-field'), input = element('input', 'vgf-input'), select = element('select', 'vgf-realm');
     input.type = 'search';
     input.maxLength = 100;
-    input.placeholder = 'Find a mission or topic';
+    input.placeholder = 'Search all ' + entries.length + ' lessons';
     input.setAttribute('aria-label', 'Find a mission by topic, title, realm or ID');
     input.autocomplete = 'off';
     select.setAttribute('aria-label', 'Filter missions by realm');
@@ -94,6 +108,12 @@
         progress.set(item.key, new Set(slice && Array.isArray(slice.solved) ? slice.solved : []));
       }
       const done = progress.get(item.key);
+      if (item.stages) {
+        const n = item.stages.filter(id => done.has(id)).length;
+        badge.textContent = n === 3 ? 'Solved' : n ? n + ' / 3' : 'Ready';
+        badge.className = 'vgf-state ' + (n === 3 ? 'vgf-solved' : 'vgf-ready');
+        return;
+      }
       const state = done.has(item.id) ? 'Solved' : item.needs.every(id => done.has(id)) ? 'Ready' : 'Preview';
       badge.textContent = state;
       badge.className = 'vgf-state vgf-' + state.toLowerCase();
@@ -102,7 +122,8 @@
       const start = shown.length;
       for (const item of hits.slice(start, start + PAGE)) {
         const li = element('li', 'vgf-row'), link = element('a', 'vgf-link'), body = element('span', 'vgf-body');
-        link.href = 'realm.html?realm=' + item.key + '&mission=' + item.id;
+        link.href = item.lesson ? 'voyage.html?realm=' + item.key + '&lesson=' + item.lesson :
+          'realm.html?realm=' + item.key + '&mission=' + item.id;
         body.append(element('span', 'vgf-id', item.name + ' · ' + item.id.toUpperCase()),
           element('strong', 'vgf-topic', item.topic));
         if (item.title !== item.topic) body.appendChild(element('span', 'vgf-title', item.title));
@@ -115,8 +136,9 @@
         shown.push(row);
       }
       const left = hits.length - shown.length;
+      const unit = hits.some(item => item.lesson) ? 'lesson' : 'mission';
       count.textContent = !hits.length ? 'No missions found. Try fewer words or another realm.' :
-        (left ? 'Showing ' + shown.length + ' of ' : '') + hits.length + (hits.length === 1 ? ' mission' : ' missions');
+        (left ? 'Showing ' + shown.length + ' of ' : '') + hits.length + ' ' + unit + (hits.length === 1 ? '' : 's');
       list.hidden = !hits.length;
       more.hidden = !left;
       more.textContent = 'Show ' + Math.min(PAGE, left) + ' more';

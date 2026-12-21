@@ -1,4 +1,4 @@
-/* Five original offline instrumentals and flight sounds.
+/* Ten original offline instrumentals, optional bundled music and flight sounds.
    This player owns its audio graph and preferences, independent of save data. */
 (function (W) {
   'use strict';
@@ -16,7 +16,16 @@
     Bm: [35, [57,62,66,73], [78,76,73,71]],
     Em: [40, [55,59,62,66], [71,67,66,64]],
     A:  [33, [55,59,61,66], [76,73,71,69]],
-    D6: [38, [54,59,64,69], [74,71,69,66]]
+    D6: [38, [54,59,64,69], [74,71,69,66]],
+    // New harmony for the second set, including the raised leading tones
+    // in B7 and E7 that pull the piano back to the minor home chords.
+    C:  [36, [55,59,64,67], [76,74,72,67]],
+    Am: [33, [52,55,60,64], [76,72,71,69]],
+    B7: [35, [54,57,63,66], [78,75,71,69]],
+    E7: [40, [56,59,62,68], [76,74,71,68]],
+    F:  [41, [53,57,60,64], [77,76,72,69]],
+    Dm: [38, [53,57,60,65], [77,74,72,69]],
+    G7: [43, [55,59,62,65], [77,74,71,67]]
   };
   const sequence = [
     'D','Fs','G','G','Em','A','D6','A',
@@ -39,8 +48,34 @@
       line:['2...10','1..2..','3.2...','..1.2.']},
     {name:'Star Atlas', bpm:92, steps:8, swing:.535, shift:-2, // C major, off-beat chords
       sequence:'D6 Em G Fs D6 Em G A Fs Bm Fs G Em Fs G A G Fs Em Bm G D Em A D6 Bm G A G A D D6'.split(' '),
-      line:['..01.2.3','2..1.0..','..3.21..','..2..1.0']}
+      line:['..01.2.3','2..1.0..','..3.21..','..2..1.0']},
+    {name:'Rain Glass', bpm:72, steps:8, swing:.58, shift:-2, style:'tape',
+      sequence:'Em C Am B7 Em G C B7 Am D G C Am Fs B7 B7 C G Am Em C B7 Em Em'.split(' '),
+      line:['..21...0','1..2.3..','...1..2.','..2.....','.321..0.','1....23.','2....3..','........']},
+    {name:'Nocturne', bpm:66, steps:6, swing:.5, shift:0, style:'piano',
+      sequence:'Em B7 C G Am Em B7 B7 Em B7 C G Am B7 Em Em G D Em C Am G C B7 Em C Am Em C B7 Em Em'.split(' '),
+      line:['2...10','1..2..','2...3.','2.....','3.2.1.','0...12','3..2.1','2.....']},
+    {name:'Honeydew', bpm:84, steps:8, swing:.54, shift:2, style:'guitar',
+      sequence:'C Am Dm G7 C E7 Am F Dm G7 Em Am F Em Dm G7 F G Em Am Dm G7 C C'.split(' '),
+      line:['.1.23...','..21..0.','.1....2.','3..2.1..','..0.12..','...21..3','..2..1..','0.......']},
+    {name:'Odd Hours', bpm:96, steps:10, swing:.5, shift:-3, style:'five',
+      sequence:'Am Em F G Am Em Dm E7 F G Em Am F C Dm E7 Am G F Em Dm E7 Am Am'.split(' '),
+      line:['0...12..3.','..1...2.1.','..2..3..1.','3...2.1...']},
+    {name:'Petal Dance', bpm:108, steps:6, swing:.5, shift:3, style:'chamber',
+      sequence:'C G7 C Em F C Dm G7 C Em Am E7 Am Dm G7 C F G Em Am Dm G7 C G7 C G7 Em Am F G7 C C'.split(' '),
+      line:['2..1.0','1..2..','..32.1','0.....','3.2.1.','0..1..','2...31','2.....']}
   ];
+  // Preserve the five legacy indices and the ten built-in positions. Only
+  // accept bare names in music/ so a manifest cannot request another origin.
+  const seenFiles = new Set();
+  if (Array.isArray(W.MCMusic)) for (const entry of W.MCMusic) {
+    const name = typeof entry?.name === 'string' && entry.name.trim();
+    const file = entry?.file;
+    if (!name || typeof file !== 'string' || !/^[a-z0-9][a-z0-9_-]*\.mp3$/i.test(file) ||
+        seenFiles.has(file)) continue;
+    seenFiles.add(file);
+    songs.push({name, file});
+  }
   // Eight swung eighth notes per bar. Alternate the lead and the electric
   // piano, leave space in the bridge and change the pickups on each repeat.
   const phrases = [
@@ -54,6 +89,69 @@
     const notes = [];
     function add(part, midi, offset, duration, level) {
       notes.push({part, midi:midi ? midi + song.shift : 0, offset, duration, level});
+    }
+    if (song.style) {
+      const breath = i % 8 === 7 || rest;
+      const phrase = song.line[(i + Math.floor(i/8)) % song.line.length];
+      const note = phrase[step];
+      const melody = (part, duration, level, lag) => {
+        if (!rest && note !== '.') add(part, lead[+note], lag, duration, level);
+      };
+      const chord = (part, length, gain, lag) =>
+        voicing.forEach((n,k) => add(part, n, lag + .012*k, length, gain));
+      switch (song.style) {
+        case 'tape':
+          // Late backbeat and short, slightly detuned electric-piano chops.
+          if (!step || (!breath && step === 5)) chord('keys', step ? .76 : 2.12, step ? .051 : .075, .037);
+          if (!step || (step === 6 && !breath)) add('bass', bass + (step ? 12 : 0), .013, step ? .5 : 2.08, .19);
+          melody('felt', 1.36, .101, .041);
+          if (breath) break;
+          if (!step || step === 3 || (!even && step === 7)) add('kick', 0, 0, .36, .24);
+          if (step === 4) add('rim', 0, .052, .22, .147);
+          if (step === 2 || step === 6) add('brush', 0, .023, .34, .116);
+          if (step % 2) add('hat', 0, .012, .09, .037);
+          break;
+        case 'piano': {
+          // Left-hand broken chords under a cantabile right hand in 3/4.
+          const fingers = even ? [bass,0,1,3,2,1] : [bass,1,2,3,1,0];
+          const strength = bridge ? 1.12 : breath ? .72 : .94;
+          if (!step || (!rest && (!breath || step < 4))) {
+            add('felt', step ? voicing[fingers[step]] : bass, step === 3 ? .021 : 0,
+              step ? 1.73 : 3.15, (step ? .076 : .174)*strength);
+          }
+          if (rest) add('felt', bass+24, .028, 2.8, .092);
+          melody('felt', step ? 1.83 : 2.68, (step ? .122 : .156)*strength, even ? .025 : .043);
+          break;
+        }
+        case 'guitar':
+          if (!step || step === 4) add('bass', bass+(step ? 7 : 0), .011, 1.21, .185);
+          if (step === 1 || step === 4 || (!breath && step === 7)) chord('pluck', .68, .073, .018);
+          melody('flute', 1.05, .106, .023);
+          if (breath) break;
+          if (!step || step === 5) add('kick', 0, .012, .33, .215);
+          if (step === 2 || step === 6) add('rim', 0, .019, .18, .12);
+          if (!step || step === 3 || step === 7) add('brush', 0, .01, .26, .12);
+          break;
+        case 'five':
+          // Five beats grouped as three plus two.
+          if (!step || step === 6) {
+            add('bass', bass+(step ? 7 : 0), 0, 1.29, .174);
+            chord('pad', step ? 1.37 : 1.9, .069, .01);
+            if (!breath) add('kick', 0, 0, .28, .196);
+          }
+          if (!breath && (step === 4 || step === 8)) add('wood', 0, .018, .16, .09);
+          if (!breath && step % 2) add('hat', 0, 0, .071, .049);
+          melody('mallet', 1.34, .123, .012);
+          break;
+        case 'chamber':
+          // Two groups of three eighths. The low strings answer the flute.
+          if (!step || (step === 3 && !rest)) add('bow', bass+(step ? 7 : 0), .004, 1.02, .137);
+          if (!rest || !step) add('pluck', voicing[[0,1,3,2,1,2][step]], .012, .72, .095);
+          if (!breath && (step === 2 || step === 5)) add('wood', 0, .005, .10, .044);
+          melody('flute', .97, .128, .015);
+          break;
+      }
+      return notes;
     }
     if (track) {
       const phrase = song.line[(i + Math.floor(i / 8)) % song.line.length];
@@ -130,12 +228,29 @@
   }
   let prefs = preferences();
   let track = 0, bar = 0, step = 0, due = 0, clock = 0;
+  let clip = null, fileAt = 0, timeout = 0;
   function remember() {
-    try { W.localStorage.setItem(POSITION, JSON.stringify({track,bar,step})); } catch (e) {}
+    try {
+      const position = {track,bar,step};
+      if (songs[track].file) {
+        position.file = songs[track].file;
+        position.seconds = clip?.currentTime || fileAt;
+      }
+      W.localStorage.setItem(POSITION, JSON.stringify(position));
+    } catch (e) {}
   }
   function restore() {
     try {
       const p = JSON.parse(W.localStorage.getItem(POSITION));
+      if (typeof p?.file === 'string') {
+        const id = songs.findIndex(s => s.file === p.file);
+        if (id >= 0) {
+          track = id;
+          bar = step = 0;
+          fileAt = Number.isFinite(p.seconds) && p.seconds > 0 ? p.seconds : 0;
+        }
+        return;
+      }
       if (p && Number.isInteger(p.track) && songs[p.track] &&
           Number.isInteger(p.bar) && p.bar >= 0 && p.bar < songs[p.track].sequence.length &&
           Number.isInteger(p.step) && p.step >= 0 && p.step < songs[p.track].steps) {
@@ -149,7 +264,7 @@
   // Music waits for a clear choice (4.4): the home page's Play, opening a mission, or the radio button and its
   // switch. Any other tap or key only unlocks the sound effects. A page can mark more starters with
   // data-music-start. Music that was playing carries on into the next page (the handoff below arms it there).
-  const STARTERS = '[data-music-start],.vgh-cta,.mcr-toggle,.mcr-play,[data-quest]';
+  const STARTERS = '[data-music-start],.vgh-cta,.mcr-toggle,.mcr-play,.mcr-choose,[data-quest]';
   let armed = false;
   const starts = target => { try { return !!(target && typeof target.closest === 'function' && target.closest(STARTERS)); } catch (e) { return false; } };
   const active = new Map();
@@ -229,6 +344,15 @@
     const t = when + offset, f = pitch(midi);
     const sound = (wave, hz, len, gain, to, attack, pan) => voice(channel, t, wave, hz, len, gain, to, attack, pan);
     switch (part) {
+      case 'felt':
+        sound('sine', f, duration, level, f*.9994, .012, midi < 60 ? -.24 : .18);
+        sound('triangle', f*2.001, duration*.54, level*.26, f*2, .007);
+        sound('sine', f*3.008, .26, level*.092, 0, .005);
+        break;
+      case 'bow':
+        sound('triangle', f*.994, duration, level, f, .083, -.2);
+        sound('sine', f*2.002, duration*.84, level*.42, f*2, .101, .16);
+        break;
       case 'keys':
         sound('triangle', f, duration, level, f * .999, .027, midi >= 64 ? .23 : -.23);
         sound('sine', f * 2.003, .37, level * .28);
@@ -280,19 +404,59 @@
     channel.connect(music);
     fade(channel, 1, .073);
   }
-  function next() {
-    track = (track + 1) % songs.length;
-    bar = step = 0;
-    remember();
-    if (playing) {
-      swapChannel();
-      due = ctx.currentTime + .045;
-      schedule();
+  // One optional file at a time. Stream through a local audio element so
+  // a phone never needs a full song decoded into an AudioBuffer. Invalidate
+  // callbacks first. A rejected play promise can arrive after a manual skip.
+  function releaseFile() {
+    W.clearTimeout?.(timeout);
+    const audio = clip;
+    clip = null;
+    if (audio) {
+      fileAt = audio.currentTime || fileAt;
+      audio.onloadedmetadata = audio.onplaying = audio.onended = audio.onerror = null;
+      try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
     }
+  }
+  function startFile() {
+    W.clearInterval(clock);
+    let audio;
+    const fail = () => { if (playing && clip === audio) selectTrack(0); };
+    try {
+      audio = clip = new W.Audio();
+      audio.volume = level() * .42;
+      audio.onended = () => { if (clip === audio) next(); };
+      audio.onerror = fail;
+      audio.onloadedmetadata = () => {
+        if (clip === audio && fileAt > 0 && fileAt < audio.duration) audio.currentTime = fileAt;
+      };
+      audio.onplaying = () => { if (clip === audio) W.clearTimeout?.(timeout); };
+      timeout = W.setTimeout?.(fail, 8000);
+      audio.src = 'music/' + songs[track].file;
+      audio.play()?.catch(fail);
+    } catch (e) {
+      if (!audio || audio === clip) selectTrack(0);
+    }
+  }
+  function startTrack(delay) {
+    W.clearInterval(clock);
+    swapChannel();
+    if (songs[track].file) { startFile(); return; }
+    due = ctx.currentTime + delay;
+    clock = W.setInterval(schedule, 82);
+    schedule();
+  }
+  function selectTrack(id) {
+    if (!Number.isInteger(id) || !songs[id]) return;
+    releaseFile();
+    track = id;
+    fileAt = bar = step = 0;
+    remember();
+    if (playing) startTrack(.045);
     paint();
   }
+  function next() { selectTrack((track + 1) % songs.length); }
   function schedule() {
-    if (!playing) return;
+    if (!playing || clip) return;
     // Skip missed time after a stalled frame so delayed notes never pile up.
     if (due < ctx.currentTime) due = ctx.currentTime + .016;
     while (due < ctx.currentTime + .22) {
@@ -307,6 +471,7 @@
           swapChannel();
           paint();
           remember();
+          if (songs[track].file) { startFile(); return; }
         }
         /* The bar within a track is stored when the music stops (pause, page hidden or left), not on every bar:
            fewer storage writes on a phone (4.4). */
@@ -318,6 +483,7 @@
     remember();
     playing = false;
     W.clearInterval(clock);
+    releaseFile();
     fade(music, 0, .065);
     cut(channel, immediate ? 0 : .34);
   }
@@ -327,12 +493,10 @@
       if (prefs.enabled && prefs.volume && unlocked && armed && !hidden()) {
         if (prepare()) {
           fade(music, level(), playing ? .06 : .14);
+          if (clip) clip.volume = level() * .42;
           if (!playing) {
-            swapChannel();
             playing = true;
-            due = ctx.currentTime + .025;
-            schedule();
-            clock = W.setInterval(schedule, 82);
+            startTrack(.025);
           }
         }
       } else stopMusic();
@@ -462,8 +626,9 @@
     const toggle = view.querySelector('.mcr-toggle');
     const status = !Audio ? 'Audio unavailable' : !prefs.enabled ? 'Paused' :
       !prefs.volume ? 'Muted' : playing ? 'Playing' : 'Ready';
-    if (toggle) toggle.title = 'Lo-fi radio · ' + songs[track].name + ' · ' + status;
+    if (toggle) toggle.title = 'Music radio · ' + songs[track].name + ' · ' + status;
     view.querySelector('.mcr-title').textContent = songs[track].name;
+    view.querySelector('.mcr-choose').value = String(track);
     view.querySelector('.mcr-index').textContent = (track + 1) + ' of ' + songs.length;
     play.setAttribute('aria-checked', String(prefs.enabled));
     play.title = prefs.enabled ? 'Pause music' : 'Play music';
@@ -480,14 +645,16 @@
     const view = D.createElement('div'), full = options.settings;
     view.className = 'mc-radio' + (full ? ' mcr-wide' : '');
     const id = 'mc-radio-panel-' + (++serial);
-    view.innerHTML = (full ? '' : `<button type="button" class="mcr-toggle" data-quiet aria-label="Lo-fi radio" aria-expanded="false" aria-controls="${id}">
+    view.innerHTML = (full ? '' : `<button type="button" class="mcr-toggle" data-quiet aria-label="Music radio" aria-expanded="false" aria-controls="${id}">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 3.8 21 2v14.2a3.75 3.15 0 1 1-2-2.8V7L11 8.2v10a3.75 3.15 0 1 1-2-2.8Z"/></svg>
       </button>`) + `
-      <div class="mcr-panel" role="group" aria-label="Lo-fi radio" id="${id}" ${full ? '' : 'hidden'}>
+      <div class="mcr-panel" role="group" aria-label="Music radio" id="${id}" ${full ? '' : 'hidden'}>
         <div class="mcr-song">
           <span class="mcr-record" aria-hidden="true"></span>
-          <span class="mcr-info" aria-live="polite" aria-atomic="true"><b class="mcr-title"></b>
+          <span class="mcr-info"><span aria-live="polite" aria-atomic="true"><b class="mcr-title"></b>
             <span class="mcr-detail"><span class="mcr-index"></span> · <span class="mcr-status"></span></span></span>
+            <select class="mcr-choose" aria-label="Choose track" data-quiet ${Audio ? '' : 'disabled'}></select>
+          </span>
           <button type="button" class="mcr-play" role="switch" data-quiet aria-label="Music" ${Audio ? '' : 'disabled'}>
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M7 4 20 12 7 20Z"/><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/>
@@ -502,6 +669,14 @@
         </label>
       </div>`;
     const box = view.querySelector('.mcr-panel'), toggle = view.querySelector('.mcr-toggle');
+    const picker = view.querySelector('.mcr-choose');
+    songs.forEach((song, i) => {
+      const option = D.createElement('option');
+      option.textContent = song.name;
+      option.value = String(i);
+      picker.appendChild(option);
+    });
+    picker.onchange = () => selectTrack(Number(picker.value));
     if (toggle) toggle.onclick = () => {
       const closing = open?.box === box;
       close();
@@ -526,6 +701,7 @@
     resume() { away = false; },
     duck(active) {
       ducked = !!active;
+      if (clip) clip.volume = level() * .42;
       if (playing) fade(music, level(), ducked ? .044 : .26);
     }
   };

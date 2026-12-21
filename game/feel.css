@@ -29,6 +29,7 @@
 html[data-node=found]{--realm:#ffbd55}
 html[data-node=alg]{--realm:#5fd9ff}
 html[data-node=calc]{--realm:#bda0ff}
+html[data-node=prob]{--realm:#71edfa}
 html[data-node=stat]{--realm:#ff93bd}
 html[data-node=logic]{--realm:#ffe066}
 html[data-node=disc]{--realm:#ff9c6b}

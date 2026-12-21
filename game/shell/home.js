@@ -83,7 +83,7 @@ function splitRealms(realms){
 }
 function moreTitle(n){return 'More realms on the way ('+n+')'}
 /* One short line under a card's name. A registry entry may carry its own `short`; unknown realms use the start of `learn`. */
-var SHORT={found:'Numbers, equations and graphs',alg:'Vectors and matrices',calc:'Change, and how it adds up',stat:'Chance and evidence',
+var SHORT={found:'Numbers, equations and graphs',alg:'Vectors and matrices',calc:'Change, and how it adds up',prob:'Chance and predictions',stat:'Samples and evidence',
   logic:'Valid arguments and proof',disc:'Counting and arrangements',diff:'How things evolve over time',num:'Primes and networks',
   anal:'Why calculus works',topo:'Shapes that stretch and bend',phys:'Motion, energy and fields'};
 function shortLine(node){
@@ -193,7 +193,7 @@ if(typeof window==='undefined'||typeof document==='undefined')return;
 var COLORS={amber:0xffbf5e,cyan:0x8cddd4,violet:0xb69cff,warn:0xff9466,lime:0xd4f36a},INK=0xedf0dd,TAU=Math.PI*2;
 function colorName(c){return Object.prototype.hasOwnProperty.call(COLORS,c)?c:'cyan'}
 /* Each realm has a colour of its own, the same as on its page (feel.css, html[data-node]); a realm not listed here keeps its registry colour. */
-var REALM_HEX={found:'#ffbd55',alg:'#5fd9ff',calc:'#bda0ff',stat:'#ff93bd',logic:'#ffe066',disc:'#ff9c6b',diff:'#66e8a6',num:'#8fb6ff',anal:'#57e6d2',topo:'#f29bf2',phys:'#ff8f86'};
+var REALM_HEX={found:'#ffbd55',alg:'#5fd9ff',calc:'#bda0ff',prob:'#71edfa',stat:'#ff93bd',logic:'#ffe066',disc:'#ff9c6b',diff:'#66e8a6',num:'#8fb6ff',anal:'#57e6d2',topo:'#f29bf2',phys:'#ff8f86'};
 function realmHex(r){return Object.prototype.hasOwnProperty.call(REALM_HEX,r.node)?REALM_HEX[r.node]:''}
 function realmCss(r){return realmHex(r)||'var(--'+colorName(r.color)+')'}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -204,6 +204,7 @@ var GLYPHS={
  found:'<path d="M24 4 41.3 14v20L24 44 6.7 34V14Z"/><path d="M24 4 12 30h24ZM6.7 14 12 30M41.3 14 36 30M24 44 12 30M24 44l12-14M6.7 34 12 30M41.3 34 36 30"/>',
  alg:'<path d="M8 38 16 10h24l-8 28ZM12 24h24M20 38l8-28"/>',
  calc:'<path d="M6 42V6M6 42h38" opacity=".6"/><path d="M6 34c8 0 8-22 16-22s8 18 20 12"/>',
+ prob:'<rect x="6" y="6" width="36" height="36" rx="6"/><circle cx="15" cy="15" r="2"/><circle cx="24" cy="24" r="2"/><circle cx="33" cy="33" r="2"/>',
  stat:'<path d="M4 40h40" opacity=".6"/><path d="M4 38c10 0 12-28 20-28s10 28 20 28"/><path d="M24 10v30" stroke-dasharray="2 3"/>',
  logic:'<path d="M24 5 44 40H4Z"/><path d="m24 19 7 9-7 9-7-9Z"/>',
  disc:'<path d="M10 12 30 8l10 18-18 14L8 30ZM10 12l12 28M30 8l-8 32M10 12l30 14"/><g fill="currentColor"><circle cx="10" cy="12" r="2.6"/><circle cx="30" cy="8" r="2.6"/><circle cx="40" cy="26" r="2.6"/><circle cx="22" cy="40" r="2.6"/><circle cx="8" cy="30" r="2.6"/></g>',
@@ -486,6 +487,7 @@ function buildIcons(T){
    alg:function(c){var m=wire(new T.BoxGeometry(1.7,1.7,1.7,2,2,2),c);var lean=new T.Matrix4().set(1,0.45,0,0, 0,1,0.3,0, 0,0,1,0, 0,0,0,1);m.geometry.applyMatrix4(lean);m.children[0].geometry.applyMatrix4(lean);return m},
    calc:function(c){var g=new T.PlaneGeometry(2.8,2.8,12,12),p=g.attributes.position;for(var i=0;i<p.count;i++){p.setZ(i,0.55*Math.sin(p.getX(i)*2)*Math.cos(p.getY(i)*2))}
      var m=wire(g,c);m.rotation.x=-1.1;var h=new T.Group();h.add(m);return h},
+   prob:function(c){return wire(new T.BoxGeometry(1.55,1.55,1.55,3,3,3),c)},
    stat:function(c){var R=rand(5),arr=[];for(var i=0;i<520;i++){var x=(R()+R()+R()-1.5)*1.3,z=(R()+R()+R()-1.5)*1.3;
      arr.push(x,R()*1.9*Math.exp(-(x*x+z*z)/0.9)-0.7,z)}return new T.Points(geomFrom(arr),ptsMat(c,1.3))},
    logic:function(c){var g=new T.Group();g.add(wire(new T.TetrahedronGeometry(1.4,0),c));g.add(wire(new T.OctahedronGeometry(0.6,0),INK));return g},
@@ -615,7 +617,7 @@ function mount(container,opts){
   mark.setAttribute('aria-hidden','true');logo.setAttribute('src','icons/logo.svg');logo.setAttribute('alt','');mark.appendChild(logo);brand.appendChild(mark);brand.appendChild(el('strong',null,'MATHCOSMOS'));
   var tools=el('div','vgh-tools'),xp=el('span','vg-xp'),star=el('i',null,'✦');star.setAttribute('aria-hidden','true');
   S.xp=el('b',null,'0');xp.appendChild(star);xp.appendChild(document.createTextNode(' '));xp.appendChild(S.xp);xp.appendChild(document.createTextNode(' XP'));
-  brand.appendChild(el('span','vgh-version','4.7'));brand.appendChild(xp);root.VGRadio?.mount(brand);
+  brand.appendChild(el('span','vgh-version','4.7.1'));brand.appendChild(xp);root.VGRadio?.mount(brand);
   actions.forEach(function(a){if(a.place==='top')tools.appendChild(actionButton(a))});
   top.appendChild(brand);top.appendChild(tools);page.appendChild(top);
 
@@ -664,6 +666,13 @@ function mount(container,opts){
   }
 
   if(root.VGWorlds)S.sky=root.VGWorlds.mount(main,S.hero,extras);
+  if(S.sky){
+    buildPractice(S.sky.log,extras);
+    if(root.VGFinder&&root.VG_CATALOG){
+      var search=el('div');S.sky.log.appendChild(search);
+      S.finder=root.VGFinder.mount(search,extras);
+    }
+  }else{
   buildPractice(main,extras);
 
   var pick=el('section','vgh-pick'),h2=el('h2',null,'Choose a realm');h2.id='vgh-pick-title';pick.setAttribute('aria-labelledby','vgh-pick-title');
@@ -684,6 +693,7 @@ function mount(container,opts){
     split.coming.forEach(function(r){g2.appendChild(makeCard(r));S.cards[r.node].more=more});
     more.appendChild(sum);more.appendChild(g2);main.appendChild(more);
     on(more,'toggle',requestDraw);
+  }
   }
   page.appendChild(main);
   /* The footer: quiet text links (Replay intro, Back up or restore save), and the backup reminder when it is due. */
@@ -718,7 +728,7 @@ function mount(container,opts){
 
   container.appendChild(rootEl);
   refresh();
-  setupGL();
+  if(!S.sky)setupGL();
   /* A review or run can move the grid into view without a scroll or a window resize. */
   if(S.renderer&&root.ResizeObserver){
     var layout=new root.ResizeObserver(requestDraw);
@@ -779,5 +789,5 @@ function unmount(){
 }
 
 root.VGHomeLogic=Logic;
-root.VGHome={setCombo:setCombo,mount:mount,unmount:unmount,refresh:refresh,back:back,isOpen:function(){return !!(S&&S.open)}};
+root.VGHome={setCombo:setCombo,mount:mount,unmount:unmount,refresh:refresh,back:function(){return back()||!!S?.sky?.back()},isOpen:function(){return !!(S&&(S.open||S.sky?.isOpen()))},welcome:function(){S?.sky?.welcome()}};
 })(this);

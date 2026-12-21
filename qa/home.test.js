@@ -49,7 +49,7 @@ check(() => {
   assert.deepEqual(s.ready.map(r => r.node), ['found', 'alg', 'calc'], 'realms with a ready part, in registry order');
   assert.equal(s.ready.length + s.coming.length, REALMS.length, 'every realm is in exactly one group');
   assert.ok(s.coming.every(r => !H.isReady(r)));
-  assert.equal(H.moreTitle(s.coming.length), 'More realms on the way (8)');
+  assert.equal(H.moreTitle(s.coming.length), 'More realms on the way (9)');
   assert.equal(H.isReady({ parts: [{ status: 'ready' }] }), false, 'a ready part needs a pack id');
   assert.equal(H.isReady({}), false);
   assert.equal(H.isReady(null), false);
@@ -368,7 +368,7 @@ check(() => {
   assert.match(homeSrc, /e\.key!=='Escape'/);
   assert.match(homeSrc, /S\.lastCard\.focus\(/, 'focus returns to the card');
   assert.match(homeSrc, /el\('details','vgh-more'\)/, 'unbuilt realms sit in a real drop-down');
-  assert.match(homeSrc, /isOpen:function\(\)\{return !!\(S&&S\.open\)\}/, 'the shell can ask whether the panel is open');
+  assert.match(homeSrc, /isOpen:function\(\)\{return !!\(S&&\(S\.open\|\|S\.sky\?\.isOpen\(\)\)\)\}/, 'the shell can ask whether the panel is open');
   /* Sizes: two realm tiles a row on a phone, a 12px gap or more and an icon of 90px or more; cards at least 150px tall; summary at least 44px. */
   assert.match(homeCss, /\.vgh-grid\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:16px\}/);
   const phone = homeCss.match(/@media\(max-width:559px\)\{([\s\S]*?)\n\}/);

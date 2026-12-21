@@ -3,17 +3,17 @@
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const window={};
-for(const file of ['realms/registry','shell/catalog','gen-core','mathtext','hacks/found','hacks/advanced','hacks/frontiers','hacks']){
+for(const file of ['realms/registry','shell/catalog','gen-core','mathtext','hacks/found','hacks/advanced','hacks/frontiers','voyages/science','voyages/applied','hacks']){
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/'+file+'.js'),'utf8'),{window});
 }
 const H=window.VGHacks,ids=H.worlds.flatMap(r=>r[3]);
-const packs=[...require('./pack-list.js').ids(),'chem','quantum'];
+const packs=[...require('./pack-list.js').ids(),...Object.keys(window.MCVoyages)];
 assert.deepEqual(Array.from(ids).sort(),packs.sort());
 assert.equal(H.worlds.length,5);
 let total=0;
 for(const id of ids){
  const entries=H.list(id);
- assert.ok(entries.length,id);
+ if(!window.MCVoyages[id]||['chem','quantum'].includes(id))assert.ok(entries.length,id);
  assert.equal(new Set(entries.map(e=>e.id)).size,entries.length);
  for(const entry of entries){
    total++;

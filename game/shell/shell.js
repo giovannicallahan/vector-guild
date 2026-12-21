@@ -263,6 +263,8 @@ function webglAvailable(){
 /* The saved intro flag survives a browser restart. Replay remains available on the home page and star map. */
 var hasThree=!!(THREE&&THREE.WebGLRenderer),
     choice=chooseMode({forceFlat:forceFlat,three:hasThree,webgl:hasThree&&!forceFlat&&webglAvailable(),introSeen:call('introSeen',true),reducedMotion:reduced});
+/* The atlas creates one on-demand renderer when the traveller reaches a planet. */
+if(root.VGWorlds&&root.VGHome)choice={mode:'flat',intro:false};
 var renderer=null,canvas=$('vg-gl');
 if(choice.mode==='3d'){
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:(root.devicePixelRatio||1)<2,powerPreference:'default'})}catch(e){renderer=null}
@@ -295,7 +297,8 @@ function showHome(arrive){
   /* The Collection button is drawn by collection/ui.js: emblem, the word and the stardust count. Pressing it opens the overlay. */
   if(hasColl)actions.push({label:'Collection',place:'top',className:'vg-coll',setup:function(b){CollUI.chip(b,{label:'Collection'})}});
   if(renderer)actions.push({label:'3D star map',place:'top',onClick:openMap,setup:function(b){mapBtn=b;syncReplay()}});
-  if(renderer)actions.push({label:'Replay intro',onClick:replayIntro,setup:function(b){replayBtn=b;syncReplay()}});
+  if(root.VGWorlds)actions.push({label:'Replay intro',onClick:function(){root.VGHome.welcome()}});
+  else if(renderer)actions.push({label:'Replay intro',onClick:replayIntro,setup:function(b){replayBtn=b;syncReplay()}});
   if(canBackup)actions.push({label:'Back up or restore save',kind:'backup',onClick:openBackup});
   try{root.VGHome.mount(homeHost,{realms:REALMS,save:Save,three:forceFlat?null:THREE,actions:actions})}
   catch(e){try{root.VGHome.unmount()}catch(err){}replayBtn=null;return false}
@@ -460,6 +463,7 @@ var SHAPES={
  alg:function(c){var m=wire(new THREE.BoxGeometry(1.7,1.7,1.7,2,2,2),c);m.geometry.applyMatrix4(new THREE.Matrix4().set(1,0.45,0,0, 0,1,0.3,0, 0,0,1,0, 0,0,0,1));return m},
  calc:function(c){var g=new THREE.PlaneGeometry(2.8,2.8,12,12),p=g.attributes.position;for(var i=0;i<p.count;i++){p.setZ(i,0.55*Math.sin(p.getX(i)*2)*Math.cos(p.getY(i)*2))}
    var m=wire(g,c);m.rotation.x=-1.1;var h=new THREE.Group();h.add(m);return h},
+ prob:function(c){return wire(new THREE.BoxGeometry(1.55,1.55,1.55,3,3,3),c)},
  stat:function(c){var R=rand(5),arr=[];for(var i=0;i<520;i++){var x=(R()+R()+R()-1.5)*1.3,z=(R()+R()+R()-1.5)*1.3;
    arr.push(x,R()*1.9*Math.exp(-(x*x+z*z)/0.9)-0.7,z)}return new THREE.Points(geomFrom(arr),ptsMat(c,0.07))},
  logic:function(c){var g=new THREE.Group();g.add(wire(new THREE.TetrahedronGeometry(1.4,0),c));g.add(wire(new THREE.OctahedronGeometry(0.6,0),C.ink));return g},
@@ -482,7 +486,7 @@ var nodes={},byNode={},edgeArr=[],centre=new THREE.Vector3();
    one has a row to itself, and they alternate left and right and in depth so no two sit on top of each other.
    The order follows what builds on what: Foundations at the bottom, Topology at the top. A realm not listed
    here keeps the place the registry gives it. */
-var SPOT={found:[0,-15,2],disc:[-12,-12,-1],stat:[10,-9,2],phys:[15,-6,4],alg:[-9,-3,-2],calc:[7,0,3],num:[-16,3,-4],logic:[-4,6,-2],diff:[14,9,2],anal:[4,12,0],topo:[-7,15,-4]};
+var SPOT={found:[0,-15,2],disc:[-12,-12,-1],prob:[5,-13,2],stat:[10,-9,2],phys:[15,-6,4],alg:[-9,-3,-2],calc:[7,0,3],num:[-16,3,-4],logic:[-4,6,-2],diff:[14,9,2],anal:[4,12,0],topo:[-7,15,-4]};
 REALMS=REALMS.map(function(r){if(!SPOT[r.node])return r;var c={};for(var k in r)c[k]=r[k];c.pos=SPOT[r.node];return c});
 REALMS.forEach(function(r){byNode[r.node]=r;centre.add(new THREE.Vector3(r.pos[0],r.pos[1],r.pos[2]))});
 if(REALMS.length)centre.multiplyScalar(1/REALMS.length);
