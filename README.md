@@ -1,8 +1,12 @@
 # MathCosmos for Android
 
-**MathCosmos 4.8.5 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.8.6 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.8.6
+
+Type large answers the way you write them. The 11 shorter voyages now accept commas, as in 32,400. After a wrong answer there, choose **See solution** for the worked steps, then try new numbers.
 
 ## MathCosmos 4.8.5
 
