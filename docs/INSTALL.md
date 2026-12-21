@@ -87,10 +87,9 @@ the network set to Offline.
   export waiting for the save picker is kept in the app's cache folder until the picker answers.
 - **Old WebView.** A system WebView older than Chrome 80 (the game needs optional chaining) gets a message with a link to
   update Android System WebView in the Play Store; `boot-guard.js` shows the same advice inside the page.
-- **Size.** `build-apk.sh` re-encodes Mira's clips in the build copy only (`tools/voice/compact.sh`: HE-AAC mono about
-  20 kbps with macOS `afconvert`; `VOICE_COMPACT=0` skips it). A 1-in-20 sample came to 53% of the stored size, so the
-  clips drop from about 340 MiB to about 180 MiB and the APK from about 343 MiB to about 190 MiB. `game/voice` is never
-  changed. Without `afconvert` the clips ship as stored.
+- **Size.** The APK carries all 788 timed AAC files at the same quality used for the web game. For smaller
+  local builds on macOS, `VOICE_COMPACT=1 bash build-apk.sh` re-encodes the build copy at about 20 kbit/s.
+  This can affect voice quality and mouth timing. The original files in `game/voice` stay intact.
 - **Dev pages.** The old `home-preview.html` and `collection/preview.html` were deleted from `game/` in 4.4 (nothing
   used them). Should a copy come back, it still never ships: `build-apk.sh` removes them from its copy, Gradle's
   `syncGame` (a `Sync`, so removed files leave the assets too) excludes them, and the service worker skips them.

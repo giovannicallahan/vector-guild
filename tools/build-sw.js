@@ -24,7 +24,7 @@ function listFiles() {
       if (e.name.startsWith('.')) continue;
       const r = rel ? rel + '/' + e.name : e.name;
       if (e.isDirectory()) walk(path.join(dir, e.name), r);
-      /* Mira's recorded clips (26 MB) are not stored for offline use: offline, the game falls back to the device voice. */
+      /* Stream lesson recordings on demand. Cache the shared animation and timing data for the installed game. */
       else if (e.isFile() && !EXCLUDE.has(r) && !/^voice\/[^/]+\//.test(r)) out.push(r);
     }
   })(game, '');

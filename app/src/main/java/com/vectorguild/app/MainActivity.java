@@ -82,16 +82,10 @@ public class MainActivity extends Activity {
             if (speechReady) { speech.setLanguage(Locale.US); chooseMiraVoice(); }
         });
         speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { duck(true); }
-            @Override public void onDone(String id) { duck(false); }
-            @Override public void onError(String id) { duck(false); }
-            @Override public void onStop(String id, boolean interrupted) { duck(false); }
-            private void duck(boolean talking) {
-                runOnUiThread(() -> {
-                    if (!isDestroyed()) webView.evaluateJavascript(
-                        "window.VGRadio && window.VGRadio.duck(" + talking + ")", null);
-                });
-            }
+            @Override public void onStart(String id) { speechState(id, true, false); }
+            @Override public void onDone(String id) { speechState(id, false, false); }
+            @Override public void onError(String id) { speechState(id, false, true); }
+            @Override public void onStop(String id, boolean interrupted) { speechState(id, false, false); }
         });
         webView.addJavascriptInterface(new SpeechBridge(), "AndroidSpeech");
         webView.addJavascriptInterface(new FeelBridge(), "AndroidFeel");
@@ -235,12 +229,33 @@ public class MainActivity extends Activity {
         speech.setPitch(1.08f);
         speech.setSpeechRate(0.92f);
     }
+    // An old completion can arrive after Stop, a new mission or a replay.
+    // Only use the numeric request ID we generated on this device in the WebView.
+    private int activeSpeech;
+    private void speechState(String id, boolean talking, boolean failed) {
+        runOnUiThread(() -> {
+            if (isDestroyed() || activeSpeech == 0 || !Integer.toString(activeSpeech).equals(id)) return;
+            String js = "window.VGRadio && window.VGRadio.duck(" + talking + ");";
+            if (!talking) {
+                js += "window.MCMiraSpeechDone && window.MCMiraSpeechDone(" + activeSpeech + "," + failed + ");";
+                activeSpeech = 0;
+            }
+            webView.evaluateJavascript(js, null);
+        });
+    }
     private class SpeechBridge {
-        @JavascriptInterface public void speak(String text) {
+        private int sequence;
+        @JavascriptInterface public int speak(String text) {
+            final int token = ++sequence;
             runOnUiThread(() -> {
-                if (speechReady) speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mira");
-                else Toast.makeText(MainActivity.this, "Speech is not available on this device", Toast.LENGTH_LONG).show();
+                activeSpeech = token;
+                String id = Integer.toString(token);
+                if (!speechReady || speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) {
+                    speechState(id, false, true);
+                    Toast.makeText(MainActivity.this, "Speech is not available on this device", Toast.LENGTH_LONG).show();
+                }
             });
+            return token;
         }
         @JavascriptInterface public void stop() { runOnUiThread(() -> { if (speech != null) speech.stop(); }); }
     }

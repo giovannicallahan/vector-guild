@@ -1,24 +1,39 @@
-# Mira's recorded voice (MathCosmos 2.4)
+# Mira’s lesson recordings and animation
 
-Mira's briefing on each learn mission is a recorded clip, `game/voice/<pack>/<id>.m4a` (AAC, mono, about 40 kbit/s).
-The game plays the clip when `game/voice/index.js` lists the mission, and falls back to the device's own speech
-(the best installed English female voice) when a clip is missing or will not play. Practice missions use the device voice.
+In MathCosmos 4.7.2, **Hear Mira** plays a lesson-specific recording on each of the 788 learn missions in the original campaigns. The 66 short lessons added in 4.7.1 have their own written instructions. Practice and unseen challenges use the existing device narration where available.
 
-## How the clips are made
-- Voice model: Kokoro v1.0 (open source, Apache 2.0), voice `af_heart`, speed 0.95, run locally with the
-  `kokoro-onnx` Python package. Nothing is sent to an outside service.
-- `node tools/voice-lines.js <pack> lines.json` writes the exact text the game speaks.
-- `tools/voice/speak.py` turns symbols into words (− to "minus", Aᵀ to "A transpose", ‖x‖ to "the length of x").
-- `tools/voice/render.py lines.json game/voice/<pack> af_heart` records every line (it skips clips that exist) and
-  writes `manifest.json`, a short hash of each line's text.
-- `node tools/voice-lines.js --index` rewrites `game/voice/index.js`; then `node tools/build-sw.js`.
+The game reads AAC files at `game/voice/<pack>/<id>.m4a`. Android includes them in the APK. On the web the browser requests one recording when the learner presses play. If the recording cannot play, the game offers the device voice or text. The film, portrait and voice are of Mira, the game's fictional navigator.
 
-## Smaller clips in the Android app
-`build-apk.sh` runs `tools/voice/compact.sh` on its own copy of `game/voice`: HE-AAC (aach) mono at about 20 kbit/s
-with macOS `afconvert`, about 53% of the stored size with no audible loss for speech. A clip is replaced only when the
-new file is smaller and readable. The script refuses the repo's own `game/voice`, and without `afconvert` it changes
-nothing.
+## How the animation works
 
-## Check
-`node tools/voice-lines.js --check` fails when a clip is missing or when a briefing's text has changed since it was
-recorded (delete that clip and record again).
+`game/mira-briefing.js` shows the speaker, current lesson, controls and optional transcript. `game/mira-motion.js` draws a sequence of whole frames from Mira’s eight-second welcome. The eight WebP sheets hold 193 poses. The motion follows the audio clock through pause, resume and seeking. The runtime needs no speech model, server, microphone or generation service. Reduced motion, device narration and failed animation loads use a still portrait.
+
+`tools/voice/prepare-motion.py` scores short windows of speech against annotated mouth shapes, penalizing large changes of pose. Each recording gets a separate path through the same frames at 24 fps. This approximates articulation and reuses gestures. It cannot reproduce every consonant exactly. The paths live in `game/voice/mira-frames.js`. A new source performance requires new pose annotations.
+
+## Rebuilding offline
+
+Use the **original recordings** as the source. Running voice conversion twice on the same recording degrades speech. The 4.7.2 build used Python 3.12, PyTorch 2.16.0, NumPy 2.5.5, SciPy 1.18.1, PyAV 19.1.0 and Pillow with WebP support. The audio and model stay on the build machine.
+
+1. Place the [OpenVoice source](https://github.com/myshell-ai/OpenVoice/tree/74a1d147b17a8c3092dd5430504bd83ef6c7eb23) under `build/mira/studio/OpenVoice`. Obtain `config.json` and `checkpoint.pth` from the [OpenVoice V2 converter](https://huggingface.co/myshell-ai/OpenVoiceV2/tree/main/converter). Store them as `build/mira/studio/config.json` and `build/mira/studio/converter.pth`. The renderer checks both file hashes. Keep these local dependencies outside the game.
+2. Export the original v4.7.1 files to a clean build folder. The converter reads the reference directly from `game/orbit/mira-welcome.mp4`. Set `--device cpu` for machines without Apple Metal.
+3. Inspect the recordings and the validation log. Installation refuses a partial set or a locally edited recording. Retain the original audio for future rebuilds.
+
+```sh
+mkdir -p build/mira/base
+git archive v4.7.1 game/voice | tar -x -C build/mira/base
+PYTHONPATH=build/mira/studio/OpenVoice python3 tools/voice/retimbre.py \
+  --model build/mira/studio --device mps \
+  --input build/mira/base/game/voice --output build/mira/audio
+python3 tools/voice/install-recordings.py --input build/mira/base/game/voice --output build/mira/audio --install
+python3 tools/voice/prepare-motion.py --jobs 3
+node tools/build-sw.js
+node tools/voice-lines.js --check
+node qa/mira-briefing.test.js
+node qa/mira-motion.test.js
+```
+
+The converter writes SHA-256 digests for the input, reference and output, then checks the decoded AAC’s duration, peak and volume envelope. These checks detect large timing changes or lost speech. Listen to samples as well, especially formulas. The protected APK build keeps the synchronized files unchanged.
+
+## Changing a script
+
+The original performance used Kokoro v1.0 with `af_heart` at 0.95 speed. `node tools/voice-lines.js <pack> lines.json` exports the actual lines. `tools/voice/speak.py` verbalizes notation. Use `tools/voice/render.py` with kokoro-onnx in a fresh staging directory, then run the converter with `--lesson found/q01` (for example) on the new source. Update the corresponding audio and text hash in the pack manifest together. Regenerate `node tools/voice-lines.js --index`, then the timing file with `--lesson found/q01`, the service worker and the checks above. Never record over the only copy of the source.

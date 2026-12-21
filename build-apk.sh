@@ -19,8 +19,8 @@ mkdir -p "$build/assets/game" "$build/classes" "$build/dex"
 cp -R game/. "$build/assets/game/"
 # Dev-only pages never ship (the same list as EXCLUDE in tools/build-sw.js and syncGame in app/build.gradle).
 rm -f "$build/assets/game/home-preview.html" "$build/assets/game/collection/preview.html"
-# Mira's clips as HE-AAC mono ~20 kbps in the build copy only (game/voice is never changed). VOICE_COMPACT=0 skips it.
-if [ "${VOICE_COMPACT:-1}" != "0" ]; then tools/voice/compact.sh "$build/assets/game/voice"; fi
+# Keep the exact AAC files used for lip sync. VOICE_COMPACT=1 opts into a smaller dev build.
+if [ "${VOICE_COMPACT:-0}" != "0" ]; then tools/voice/compact.sh "$build/assets/game/voice"; fi
 "$ANDROID_BUILD_TOOLS/aapt" package -f -M app/src/main/AndroidManifest.xml -S app/src/main/res -A "$build/assets" -I "$ANDROID_PLATFORM_JAR" -F "$build/unsigned.apk"
 "$JAVAC" -source 8 -target 8 -Xlint:-options -classpath "$ANDROID_PLATFORM_JAR" -d "$build/classes" app/src/main/java/com/vectorguild/app/MainActivity.java
 "$ANDROID_BUILD_TOOLS/d8" --min-api 23 --lib "$ANDROID_PLATFORM_JAR" --output "$build/dex" $(find "$build/classes" -name '*.class')

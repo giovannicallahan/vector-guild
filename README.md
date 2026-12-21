@@ -1,8 +1,14 @@
 # MathCosmos for Android
 
-**MathCosmos 4.7.1 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.7.2 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.7.2
+
+Open [Place value](https://giovannicallahan.github.io/vector-guild/realm.html?realm=found&mission=q01) and tap **Hear Mira**. She introduces the shipment of rivets while you work. Pause, skip ahead ten seconds, or open **Text** to follow along. Reduced motion keeps the portrait still.
+
+The 788 recorded lessons now use the voice from Mira’s welcome as a reference. Each lesson has its own animation timing, drawn from the same short performance. The APK includes the complete audio for offline play. The web edition loads each lesson on demand. [How the recordings and animation are made](docs/VOICE.md).
 
 ## MathCosmos 4.7.1
 

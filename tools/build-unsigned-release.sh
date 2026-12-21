@@ -25,7 +25,7 @@ trap 'rm -rf "$build"' EXIT
 mkdir -p "$build/assets/game" "$build/classes" "$build/dex"
 cp -R game/. "$build/assets/game/"
 rm -f "$build/assets/game/home-preview.html" "$build/assets/game/collection/preview.html"
-if [[ ${VOICE_COMPACT:-1} != 0 ]]; then
+if [[ ${VOICE_COMPACT:-0} != 0 ]]; then
   bash tools/voice/compact.sh "$build/assets/game/voice"
 fi
 

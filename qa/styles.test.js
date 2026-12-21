@@ -2,13 +2,13 @@
  * Run: node qa/styles.test.js
  * Guards the legibility and touch-target floors: 12 px text, 44 px controls; and the colour and life layer
  * (life.css, life.js): the palette exists and passes WCAG AA on the dark panels, motion can be switched off.
- * It reads the cascade in pack order (game/realms/packs.js): styles, docking, update, handson; then life.css,
+ * It reads the cascade in pack order (game/realms/packs.js): styles, docking, update, handson, Mira briefing, then life.css,
  * which realm.html loads last. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const game = path.resolve(__dirname, '../game');
-const FILES = ['styles.css', 'docking.css', 'update.css', 'handson.css', 'life.css'];
+const FILES = ['styles.css', 'docking.css', 'update.css', 'handson.css', 'mira-briefing.css', 'life.css'];
 const FLOOR = 12;
 
 /* Minimal CSS reader: flat rules plus one level of @media. Returns [{file, media, selectors, decls}]. */

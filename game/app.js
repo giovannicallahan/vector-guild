@@ -145,12 +145,11 @@ const nextRank=()=>{const r=ranks[rankIndex()+1];if(!r)return null;const byAll=r
 const rankGap=()=>{const u=nextRank();return u?`${u[0]} ${u[2]?'NEW CONCEPT':'MISSION'}${u[0]===1?'':'S'} TO ${esc(u[1])}`:'HIGHEST RANK REACHED'};/* Levels grow slower (design-4): level L needs 150·L·(L−1) XP in all (300 for level 2, 900 for 3, 1,800 for 4), so a whole realm is about 13 levels, not 80. */
 const levelAt=xp=>{const x=Math.max(0,Number(xp)||0);let L=Math.max(1,Math.floor((1+Math.sqrt(1+x/37.5))/2));while(150*(L+1)*L<=x)L++;while(L>1&&150*L*(L-1)>x)L--;return L},level=()=>levelAt(state.xp),toNextLevel=()=>{const L=level();return 150*(L+1)*L-state.xp};/* The next step on the main path is a learn mission; practice is offered once every concept is learned. */
 /* Mira's voice in a browser: the best installed English woman's voice, natural ones first. The Android app picks its own (MainActivity). */
-let miraAudio=null;
+let miraStop=null;
 function stopMira(){
- if(miraAudio){miraAudio.onended=miraAudio.onerror=null;miraAudio.pause();miraAudio=null}
- if(window.AndroidSpeech?.stop)window.AndroidSpeech.stop();
- if(window.speechSynthesis?.speaking)window.speechSynthesis.cancel();
- window.VGRadio?.duck(false);
+ const finish=miraStop;
+ miraStop=null;
+ finish?.();
 }
 function miraVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));if(!vs.length)return null;const woman=/samantha|ava|allison|susan|zoe|joelle|nicky|noelle|karen|moira|serena|tessa|fiona|victoria|kate|stephanie|martha|aria|jenny|michelle|sonia|libby|natasha|emma|zira|hazel|female|woman/i,man=/\b(alex|daniel|fred|tom|aaron|arthur|oliver|rishi|gordon|evan|nathan|reed|rocko|eddy|grandpa|ralph|albert|junior|guy|ryan|david|mark|george|james|male)\b/i,score=v=>(woman.test(v.name)?100:0)+(man.test(v.name)&&!/female/i.test(v.name)?-100:0)+(/natural|neural|premium|enhanced|siri/i.test(v.name)?40:0)+(/google us english/i.test(v.name)?60:0)+(/en[-_]us/i.test(v.lang)?10:0)+(v.localService?5:0)-(/compact|novelty|eloquence/i.test(v.name)?50:0);const best=vs.slice().sort((a,b)=>score(b)-score(a))[0];return score(best)>=60?best:null}catch(e){return null}}
 if('speechSynthesis' in window)try{speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{})}catch(e){}
@@ -435,6 +434,102 @@ function toolResult(kind,v){
 function calculate(form){const inputs=[...form.querySelectorAll('input')],out=form.querySelector('.result');if(inputs.some(i=>!Number.isFinite(parseNumber(i.value)))){out.textContent='Enter a number in each field. Fractions such as 3/4 work.';return}out.textContent=toolResult(form.dataset.calc,inputs.map(i=>parseNumber(i.value)))}
 /* The play and stop marks are drawn, not read: a screen reader hears "Hear Mira" and "Stop narration" (a11y-6). */
 const hearHTML='<span aria-hidden="true">▶</span> Hear '+esc(M.name),stopHTML='<span aria-hidden="true">■</span> Stop narration';
+/* No audio or portrait animation until the learner requests it. Each playback
+   owns its listeners so a late rejection cannot start speech on another page. */
+function bindMira(q,blindLine,session){
+ const button=$('#narrate'),status=$('.narration-status');
+ const recorded=!blindLine&&!q.parent&&window.VG_VOICE?.[REALM.id]?.[q.id]&&typeof window.Audio==='function';
+ const native=typeof window.AndroidSpeech?.speak==='function';
+ const browser=window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function';
+ if(!recorded&&!native&&!browser){
+  button.hidden=true;
+  status.textContent=M.name+'’s briefing is available as text on this device.';
+  return;
+ }
+ button.onclick=()=>{
+  if(session!==missionSession)return;
+  if(miraStop){stopMira();return}
+  const transcript=blindLine||Outpost.narration(q);
+  let audio=null,view=null,utterance=null,onDevice=false;
+  const current=()=>miraStop===finish&&session===missionSession;
+  function releaseClip(){
+   if(!audio)return;
+   const a=audio;
+   audio=null;
+   a.onended=a.onerror=a.onplaying=a.onpause=null;
+   try{view?.destroy()}catch(e){}
+   view=null;
+   a.pause();
+  }
+  function finish(){
+   status.textContent='';
+   releaseClip();
+   if(utterance){
+    utterance.onend=utterance.onerror=null;
+    window.speechSynthesis.cancel();
+   }
+   if(onDevice){
+    window.MCMiraSpeechDone=null;
+    try{window.AndroidSpeech?.stop?.()}catch(e){}
+   }
+   window.VGRadio?.duck(false);
+   button.innerHTML=hearHTML;
+  }
+  function ended(){if(current())stopMira()}
+  function unavailable(){
+   if(!current())return;
+   stopMira();
+   status.textContent='Narration unavailable on this device. Read '+M.name+'’s briefing above.';
+  }
+  function device(){
+   if(!current())return;
+   if(native)try{
+    const request=window.AndroidSpeech.speak(transcript);
+    onDevice=true;
+    window.MCMiraSpeechDone=(token,failed)=>{
+     if(token!==request||!current())return;
+     window.MCMiraSpeechDone=null;
+     onDevice=false;
+     if(failed)unavailable();else ended();
+    };
+    status.textContent='Using the device voice.';
+    return;
+   }catch(e){}
+   if(browser)try{
+    const u=utterance=new window.SpeechSynthesisUtterance(transcript),v=miraVoice();
+    u.rate=.93;u.pitch=1.06;
+    if(v){u.voice=v;u.lang=v.lang}
+    u.onend=ended;
+    u.onerror=unavailable;
+    window.VGRadio?.duck(true);
+    window.speechSynthesis.speak(u);
+    return;
+   }catch(e){}
+   unavailable();
+  }
+  miraStop=finish;
+  button.innerHTML=stopHTML;
+  status.textContent=M.name+' is explaining your mission.';
+  if(!recorded){device();return}
+  // Use a fresh HTTP cache key for the new performance. APK assets are local.
+  const revision=/^https?:$/.test(window.location?.protocol)?'?mira=2':'';
+  try{audio=new window.Audio('voice/'+REALM.id+'/'+q.id+'.m4a'+revision)}catch(e){device();return}
+  function fallback(){
+   if(!current()||!audio)return;
+   releaseClip();
+   window.VGRadio?.duck(false);
+   device();
+  }
+  audio.onended=ended;
+  audio.onerror=fallback;
+  audio.onplaying=()=>window.VGRadio?.duck(true);
+  audio.onpause=()=>window.VGRadio?.duck(false);
+  // A missing visual layer never prevents recorded playback.
+  try{view=window.MCMiraBriefing?.mount({audio,button,realm:REALM.id,id:q.id,title:q.title,
+   transcript,onStop:ended,onError:fallback})}catch(e){}
+  try{audio.play()?.catch(fallback)}catch(e){fallback()}
+ };
+}
 const rivet=REALM.id==='found'?window.VGRivet:null;
 const depotLab=rivet&&window.VGDepot;
 const stationLink=/(?:^|[?&])lab=([a-z]+)(?:&|$)/.exec(window.location?.search||'')?.[1];
@@ -514,7 +609,8 @@ function mission(id,fromHome=false){
  open(`<h2 id="mission-title" tabindex="-1">${esc(q.title)}</h2><div class="mentor-card mission-mentor">${Outpost.portrait()}<div class="mira-text"><p id="mira-brief" class="mira-line">${esc(blind?BLIND_LINE:Outpost.mentor(q))}</p><div class="mira-actions"><button type="button" class="text-link brief-more" aria-expanded="false" aria-controls="mira-brief">Read more</button><button type="button" class="secondary" id="narrate">${hearHTML}</button></div><p class="narration-status" aria-live="polite"></p></div></div><div id="mission-stage" class="problem-first">${lessonPanel}${locked?`<p class="locked-note"><span aria-hidden="true">◇</span> Locked. Complete ${esc((q.prereqs||[]).map(x=>quests.find(y=>y.id===x)?.title||x).join(', '))} first. You can study this lesson now.</p>`:''}</div>`,label);
  /* The dialog is named by the mission title. */
  dialog.setAttribute?.('aria-labelledby','mission-title');
- session=missionSession;{const mb=document.getElementById('mira-brief'),more=document.querySelector('.brief-more');if(mb&&more){more.onclick=()=>{const o=mb.classList.toggle('open');more.setAttribute('aria-expanded',String(o));more.textContent=o?'Show less':'Read more'};if(typeof requestAnimationFrame==='function'&&typeof getComputedStyle==='function')requestAnimationFrame(()=>{if(getComputedStyle(more).display!=='none'&&mb.scrollHeight<=mb.clientHeight+2)more.hidden=true})}}const narrate=$('#narrate');if(window.AndroidSpeech&&typeof window.AndroidSpeech.speak==='function'){narrate.onclick=()=>{try{window.AndroidSpeech.speak((blind?BLIND_LINE:Outpost.narration(q)));$('.narration-status').textContent=M.name+' is explaining your mission.'}catch(e){$('.narration-status').textContent='Narration unavailable. '+M.name+'’s full briefing is above.'}}}else if('speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'){narrate.onclick=()=>{if(speechSynthesis.speaking){stopMira();narrate.innerHTML=hearHTML;return}let u=new SpeechSynthesisUtterance((blind?BLIND_LINE:Outpost.narration(q)));u.rate=.93;u.pitch=1.06;{const v=miraVoice();if(v){u.voice=v;u.lang=v.lang}}u.onend=()=>{window.VGRadio?.duck(false);narrate.innerHTML=hearHTML};u.onerror=()=>{window.VGRadio?.duck(false);$('.narration-status').textContent='Narration unavailable on this device. '+M.name+'’s full briefing is above.';narrate.innerHTML=hearHTML};speechSynthesis.speak(u);window.VGRadio?.duck(true);narrate.innerHTML=stopHTML}}else{narrate.hidden=true;$('.narration-status').textContent=M.name+'’s briefing is available as text on this device.'}/* A recorded briefing (voice/index.js) is used when this mission has one; the device voice above stays as the fallback. */{const rec=!q.parent&&window.VG_VOICE&&window.VG_VOICE[REALM.id]&&window.VG_VOICE[REALM.id][q.id],device=narrate.onclick;if(rec&&typeof Audio!=='undefined'){narrate.hidden=false;narrate.onclick=()=>{if(miraAudio&&!miraAudio.paused){stopMira();narrate.innerHTML=hearHTML;return}stopMira();let failed=false;const fall=()=>{if(failed||session!==missionSession)return;failed=true;window.VGRadio?.duck(false);miraAudio=null;narrate.innerHTML=hearHTML;if(device)device();else $('.narration-status').textContent='Narration unavailable. '+M.name+'’s full briefing is above.'};try{const a=miraAudio=new Audio('voice/'+REALM.id+'/'+q.id+'.m4a');a.onended=()=>{if(miraAudio===a){narrate.innerHTML=hearHTML;miraAudio=null;window.VGRadio?.duck(false)}};a.onerror=fall;window.VGRadio?.duck(true);const p=a.play();if(p&&p.catch)p.catch(fall);narrate.innerHTML=stopHTML;$('.narration-status').textContent=M.name+' is explaining your mission.'}catch(e){fall()}}}}
+ session=missionSession;{const mb=document.getElementById('mira-brief'),more=document.querySelector('.brief-more');if(mb&&more){more.onclick=()=>{const o=mb.classList.toggle('open');more.setAttribute('aria-expanded',String(o));more.textContent=o?'Show less':'Read more'};if(typeof requestAnimationFrame==='function'&&typeof getComputedStyle==='function')requestAnimationFrame(()=>{if(getComputedStyle(more).display!=='none'&&mb.scrollHeight<=mb.clientHeight+2)more.hidden=true})}}
+ bindMira(q,blind?BLIND_LINE:null,session);
  const prefBox=$('#lesson-pref');if(prefBox&&TF)prefBox.onchange=()=>TF.set(store,prefBox.checked?'learn':'try');
  const settle=()=>{gloss($('#mission-stage'));clampCheck();dc.querySelector('.lesson-review')?.addEventListener?.('toggle',clampCheck);stopDialogLabs();dialogLabsOff=mountLabs(dc,practice?concept:q)};
  if(locked){settle();$('#mission-title')?.focus?.({preventScroll:true});return}
@@ -595,6 +691,7 @@ function mission(id,fromHome=false){
   /* The win card (4.4): one staged moment instead of a pile. A burst, "Solved", one row of reward chips and at most one
      highlighted extra, then the Tune it bonus and the way on. The full sentence stays for screen readers (and tests). */
   function award(){let feedback=dc.querySelector('.feedback'),xp0=state.xp,oldRank=rank(),oldLevel=level(),chapter=chapters.findIndex(c=>c.ids.includes(q.id)),star=!assisted;state.solved.push(q.id);autoBuild();state.xp+=Number(q.xp)||0;state.points++;state.revealed=state.revealed.filter(id=>id!==q.id);if(star)state.clean.push(q.id);
+   stopMira();
    /* Spaced review: the first drill of a newly learned concept is due a day later (Codex 4). */
    if(!practice&&!state.reviews[q.id])state.reviews[q.id]={n:0,last:Date.now()};
    save();
