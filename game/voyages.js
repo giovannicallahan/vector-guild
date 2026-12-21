@@ -30,8 +30,11 @@
   }
   function check(value,answer){
     if(!Number.isFinite(answer)||(typeof value!=='string'&&typeof value!=='number'))return false;
-    const str=String(value).trim().replace('−','-').replace(',','.');
-    return /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(str)&&Math.abs(Number(str)-answer)<1e-8;
+    const str=String(value).trim().replace(/[−–]/g,'-');
+    const matches=t=>/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(t)&&Math.abs(Number(t)-answer)<1e-8;
+    // A comma is a decimal point, or groups thousands as in 32,400 and 1,234.5.
+    return matches(str.replace(',','.'))||
+      (/^[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(str)&&matches(str.replace(/,/g,'')));
   }
   function complete(id,n,unaided,store=w.VGSave){
     const {total,solved,clean,has}=read(id,store);

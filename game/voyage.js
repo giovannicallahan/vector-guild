@@ -36,6 +36,8 @@
   let mira=null;
   let sky=null, active=-1, historyReady=false;
   const memory=new Map();
+  // Missions whose solution was shown. New numbers can still be solved, without the first-try mark.
+  const assisted=new Set();
   function button(label,cls,action) {
     const b=el('button',cls,label);
     b.type='button';
@@ -129,7 +131,7 @@
     plan.append(el('h2','','Flight plan'),el('span','','6 lessons'));
     show('map',p,head,welcome,launch,plan,list,el('p','goal',route.goal));
   }
-  function draw(n,solved) {
+  function draw(n,fresh) {
     const key='mc-voyage-roll:'+id+':'+w.VGSave.seed(id)+':'+n;
     let previous=memory.get(key)??0;
     try {
@@ -137,7 +139,7 @@
       if(Number.isSafeInteger(stored)&&stored>=0&&stored<1e9)previous=stored;
     } catch(e) { /* Session storage is optional in the WebView. */ }
     let roll=previous, task=V.draw(id,n,roll);
-    if(solved) {
+    if(fresh) {
       const last=task.prompt;
       do { task=V.draw(id,n,++roll); } while(task.prompt===last && roll-previous<50);
     }
@@ -179,12 +181,20 @@
     const feedback=el('div','error');
     feedback.id='feedback';
     feedback.setAttribute('role','alert');
-    panel.append(prompt,fields,actions,feedback);
+    // Offered after a wrong answer, so nobody is stuck on one set of numbers.
+    const reveal=button('See solution','again reveal',()=>{
+      if(submitted || !panel.isConnected)return;
+      submitted=true;
+      input.blur();
+      solution(n,task);
+    });
+    reveal.hidden=true;
+    panel.append(prompt,fields,actions,feedback,reveal);
     const guide=el('details','guide'), summary=el('summary');
     summary.append(el('span','','Mira’s method'),el('span','arrow','⌄'));
     guide.append(summary,el('p','tip',lesson.tip),el('div','kicker','Worked example'),el('p','example',lesson.example));
     guide.open=n%3===0&&!replay;
-    let clean=true, submitted=false;
+    let clean=!assisted.has(n), submitted=false;
     guide.ontoggle=()=>{ if(guide.open && n%3!==0)clean=false; };
     input.oninput=()=>{
       feedback.textContent='';
@@ -199,7 +209,7 @@
       if(submitted || !panel.isConnected)return;
       if(!V.check(input.value,task.answer)) {
         const empty=!input.value.trim();
-        if(!empty)clean=false;
+        if(!empty){clean=false;reveal.hidden=false;}
         feedback.textContent=empty?'Enter a number first.':'Try again, traveller. Check the units or open Mira’s method.';
         input.setAttribute('aria-invalid','true');
         input.focus({preventScroll:true});
@@ -228,6 +238,17 @@
     });
     if(!mira&&!mentor.childElementCount)mentor.remove();
     if(!fromHistory)radio?.cue('launch');
+  }
+  function solution(n,task) {
+    assisted.add(n);
+    // Move on at once, so leaving and returning cannot offer the numbers just explained.
+    draw(n,true);
+    const p=V.read(id), lesson=route.lessons[Math.floor(n/3)];
+    const head=heading(route.name+' · '+stageName(n),'Here’s how',p);
+    const proof=el('section','proof'), title=el('div','result');
+    title.append(el('span','',task.label+' · '+task.answer));
+    proof.append(el('p','',task.prompt),title,el('p','',task.solution));
+    show('win',p,head,proof,button('Try new numbers','primary',()=>play(n)),briefing(lesson.tip));
   }
   function win(n,task,award) {
     const p=V.read(id), done=p.next<0;

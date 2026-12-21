@@ -95,6 +95,9 @@ function page(storage=device()){
     for(const target of [0,10,12]) assert.equal(E.check(x,target),false);
   for(const x of [NaN,Infinity,'1',null,undefined,[1]]) assert.equal(E.check('1',x),false);
   for(const [value,answer] of [[' .25 ',.25],['−1,5',-1.5],['+8.00',8],[0,0]]) assert.ok(E.check(value,answer));
+  // Thousands separators, as the lessons themselves write them.
+  for(const [value,answer] of [['32,400',32400],['1,234,567',1234567],['1,234.5',1234.5],['−5,400',-5400],['1,875',1.875],['1,875',1875]]) assert.ok(E.check(value,answer),value);
+  for(const [value,answer] of [['32,40',3240],['3,2400',32400],['32,,400',32400],['0,400',400],['32,400',32401],['1,234,56',123456]]) assert.equal(E.check(value,answer),false,value);
   assert.deepEqual(backup(),before);
 }
 

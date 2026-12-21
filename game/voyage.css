@@ -106,6 +106,8 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
 .modal-actions button{min-height:52px}
 .error{color:#ffcdab;font-size:.96rem;font-weight:550}
 .error:empty{display:none}
+.reveal{grid-column:1/-1}
+.reveal[hidden]{display:none}
 .guide{padding:0 15px;background:#0d172ace}
 .guide summary{min-height:65px;font-weight:650;color:#cddff8;list-style:none}
 .guide summary::-webkit-details-marker{display:none}
