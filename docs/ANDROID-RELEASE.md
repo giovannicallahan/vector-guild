@@ -1,6 +1,6 @@
 # Android releases on GitHub
 
-Use [MathCosmos Android release](https://github.com/giovannicallahan/vector-guild/actions/workflows/android-release.yml) from the main branch. The workflow runs only on manual dispatch. It accepts an existing version tag such as `v4.4.1` whose commit is in the history of the selected main commit.
+Use [Mira’s Cosmos Android release](https://github.com/giovannicallahan/vector-guild/actions/workflows/android-release.yml) from the main branch. The workflow runs only on manual dispatch. It accepts an existing version tag such as `v5.0.0` whose commit is in the history of the selected main commit.
 
 ## Run a release
 

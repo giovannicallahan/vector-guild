@@ -8,7 +8,11 @@ Your [original game](https://giovannicallahan.github.io/vector-guild/) still wor
 
 The copy leaves the original in place and refuses to replace existing progress. For Android, blocked pop-ups or a different device, download a backup from the original game and restore that file on the destination. Export both saves first if you have played in both places. File restoration replaces progress. Keep your original files until you have verified the destination.
 
-The Android app works offline. The [published Android build](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.9.0) still carries the MathCosmos name. Keep the app installed to retain its local data. The v5.0 source keeps the package, WebView origin and save keys unchanged. Web deployments use [the standalone Pages project](https://github.com/giovannicallahan/miras-cosmos). Keep the original portfolio game directory accessible for returning players.
+**[Download Mira’s Cosmos 5.0.0 for Android](https://github.com/giovannicallahan/vector-guild/releases/download/v5.0.0/MirasCosmos-5.0.0.apk)** · [Release notes and SHA-256 checksum](https://github.com/giovannicallahan/vector-guild/releases/tag/v5.0.0)
+
+Already playing MathCosmos on Android? Back up your save in **Flight log**, open the APK and choose **Update**. Keep the existing app installed and leave its storage intact. If Android won’t update it, keep your original installation and backup. The app works offline and saves separately from the browser.
+
+The Android package, WebView origin and save keys are unchanged. Web deployments use [the standalone Pages project](https://github.com/giovannicallahan/miras-cosmos). Keep the original portfolio game directory accessible for returning players.
 
 ## MathCosmos 4.9.0
 
