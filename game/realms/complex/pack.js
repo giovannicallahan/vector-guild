@@ -10,7 +10,7 @@ window.REALM = {
  id: 'complex',
  name: 'Complex analysis: the plane of numbers',
  saveId: 'complex',
- pageTitle: 'MathCosmos — Complex analysis: the plane of numbers',
+ pageTitle: 'Mira’s Cosmos — Complex analysis: the plane of numbers',
  description: 'Complex numbers, analytic functions, contour integrals, series and residues, taught at the Kepler outpost\'s Wave Station.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

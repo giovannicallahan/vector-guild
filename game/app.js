@@ -850,7 +850,7 @@ const labRealm=/[?&]world=(chem|quantum)(?:&|$)/.exec(tourQuery)?.[1];
 // A standalone lab shares the number pad with the realm page. Close to its
 // departure world so Chemistry and Quantum never strand a pilot in Foundations.
 if((labRealm&&hackLink&&window.VGToolkit)||(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)){
- document.title=(labRealm?window.VGHacks.name(labRealm):'Orbital Courier')+' · MathCosmos';
+ document.title=(labRealm?window.VGHacks.name(labRealm):'Orbital Courier')+' · Mira’s Cosmos';
  dialog.addEventListener('close',()=>{if(!dialog.open)window.location.replace(labRealm?'index.html#planet/'+labRealm:'index.html')},{once:true});
 }
 if(hackLink&&window.VGToolkit)toolkit(hackLink,labRealm||realmId,/[?&]recall=1(?:&|$)/.test(tourQuery));

@@ -512,7 +512,7 @@
           <div class="mcr-version"></div>
         </div>
       ${full ? '</div>' : '</dialog>'}`;
-    if (version) view.querySelector('.mcr-version').textContent = 'MathCosmos ' + version;
+    if (version) view.querySelector('.mcr-version').textContent = 'Mira’s Cosmos ' + version;
     const box = view.querySelector('.mcr-panel'), toggle = full ? null : view.querySelector('.mcr-toggle');
     const picker = view.querySelector('.mcr-choose');
     const groups = new Map();

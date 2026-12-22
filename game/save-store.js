@@ -136,6 +136,51 @@ window.VGSave = (() => {
     return ok;
   }
   const exportAll = () => clone(current());
+  // The old origin is read-only during a site move. Do not call load() here:
+  // it could create a new save or migrate a 1.x save on the source device.
+  function transferSnapshot() {
+    try {
+      const s = storage();
+      if (!s) return {error: 'Storage is unavailable. Open the old game in your usual browser.'};
+      const raw = s.getItem(KEY);
+      if (raw !== null) {
+        const data = JSON.parse(raw);
+        if (!isV2Backup(data)) throw new Error();
+        return {data};
+      }
+      const legacy = s.getItem(V1_KEY);
+      if (legacy === null) return {};
+      const data = JSON.parse(legacy);
+      if (isV1(data) && isSlice(data)) return {data: fromV1(data)};
+    } catch (_) {}
+    return {error: 'Could not read the original save. It has been left untouched.'};
+  }
+  // Visiting the map creates an empty seed and marks the intro as seen. Only
+  // that empty shell may be replaced. Recheck on arrival, not just on click.
+  function emptyForTransfer() {
+    try {
+      const s = storage();
+      if (!s || s.getItem(V1_KEY) !== null || s.getItem(KEY+'-unreadable') !== null) return false;
+      const raw = s.getItem(KEY);
+      if (raw === null) return true;
+      const d = JSON.parse(raw);
+      return isV2(d) && !Object.keys(d.realms).length &&
+        Object.keys(d).every(k => ['v','seed','intro','realms'].includes(k));
+    } catch (_) { return false; }
+  }
+  function copyToEmpty(data) {
+    if (!isV2Backup(data)) return {error:'The save was incomplete. Nothing was copied.'};
+    if (!emptyForTransfer()) return {error:'This browser already has a save or storage is unavailable. No progress was replaced.'};
+    // One atomic localStorage write preserves every field, including per-realm
+    // seeds, daily rewards and progress fields from older game versions.
+    try {
+      const s = storage(), raw = JSON.stringify(data);
+      s.setItem(KEY, raw);
+      forget();
+      if (s.getItem(KEY) === raw) { cache = tidyV2(data); return {ok:true}; }
+    } catch (_) {}
+    return {error:'Could not verify the copy. The original save is safe on the old site.'};
+  }
   /* Accepts a v2 backup (replaces the whole save) or a 1.x backup (replaces the linear algebra slice and
      gives that realm the backup's seed, so it keeps the numbers it had). For a 1.x file every other realm,
      the collection, and the global seed their numbers come from, stay as they are.
@@ -218,5 +263,5 @@ window.VGSave = (() => {
   function forget() { parsedRaw = parsed = null; }
   if (typeof window.addEventListener === 'function') window.addEventListener('storage', e => { if (!e || !e.key || e.key === KEY) forget(); });
   return { KEY, V1_KEY, load, realm, putRealm, seed, totalXp, introSeen, setIntroSeen, meta, putMeta, exportAll, importAny, reset, resetAll,
-    totalSolved, backupInfo, markBackup, askPersist, forget };
+    transferSnapshot, emptyForTransfer, copyToEmpty, totalSolved, backupInfo, markBackup, askPersist, forget };
 })();

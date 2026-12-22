@@ -7,7 +7,7 @@ window.REALM = {
  id: 'logic',
  name: 'Logic and proof',
  saveId: 'logic',
- pageTitle: 'MathCosmos — Logic and proof',
+ pageTitle: 'Mira’s Cosmos — Logic and proof',
  description: 'Statements, truth tables, arguments, direct and indirect proof, and induction, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

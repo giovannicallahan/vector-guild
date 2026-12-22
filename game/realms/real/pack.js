@@ -9,7 +9,7 @@ window.REALM = {
  id: 'real',
  name: 'Real analysis',
  saveId: 'real',
- pageTitle: 'MathCosmos — Real analysis',
+ pageTitle: 'Mira’s Cosmos — Real analysis',
  description: 'Bounds, limits, continuity, integrals and convergence made exact, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

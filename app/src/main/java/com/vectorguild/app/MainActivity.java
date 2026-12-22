@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
         if (major == 0 || major >= MIN_WEBVIEW) return;
         new AlertDialog.Builder(this)
             .setTitle("Please update Android System WebView")
-            .setMessage("MathCosmos needs a newer version of Android System WebView to run. Update it in the Play Store, then open the game again.")
+            .setMessage("Mira’s Cosmos needs a newer version of Android System WebView to run. Update it in the Play Store, then open the game again.")
             .setPositiveButton("Open Play Store", (d, w) -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); }
                 catch (Exception e) {

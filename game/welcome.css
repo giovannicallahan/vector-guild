@@ -134,6 +134,13 @@ dialog.mc-welcome.mc-cinema {
   background:linear-gradient(115deg,#ffefc8,#ffce8d);box-shadow:0 8px 26px #ffbf7721;
 }
 .mcw-script .mc-land span {font-size:1.2em}
+.mcw-script .mcw-recover {
+  display:block;justify-self:start;min-height:44px;color:#b7e7ff;background:#0a1429bf;
+  border:1px solid #99ccff60;border-radius:30px;padding:10px 18px;
+  font:600 15px/1.2 "Space Grotesk",sans-serif;touch-action:manipulation;
+}
+.mcw-script .mcw-recover:hover {background:#1e3453}
+@media (max-width:600px) {.mcw-script .mcw-recover{width:100%}}
 @media (orientation:portrait) {
   .mcw-title {top:15%}
   .mcw-title strong {font-size:10.6vw;letter-spacing:.055em;text-indent:.055em}
@@ -169,6 +176,7 @@ dialog.mc-welcome.mc-cinema {
   .mcw-title strong {font-size:8vw}
 }
 @media (orientation:portrait) and (max-height:620px) {
+  .mcw-script:has(.mcw-recover){max-height:64%;gap:8px;padding-bottom:var(--foot)}
   .mcw-title {top:12%}
   .mcw-title strong {font-size:9.5vw}
   .mc-cinema:not(.mcw-inflight):not(.mcw-linked) .mcw-audio {min-height:44px;padding:9px 16px;bottom:26px}

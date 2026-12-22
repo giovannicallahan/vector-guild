@@ -1,4 +1,4 @@
-/* MathCosmos home view: the page the wormhole intro leads into. A welcome, one "start/continue" button, a grid of
+/* Mira’s Cosmos home view: the page the wormhole intro leads into. A welcome, one "start/continue" button, a grid of
    realm cards with a turning 3D icon each, a closed drop-down for realms that are not built yet, and a details
    panel (bottom sheet on a phone, side panel on a wide screen) with the parts of a realm and its Enter buttons.
    Reads window.VG_REALMS (realms/registry.js) and window.VGSave (save-store.js). Classic script, no network.
@@ -349,7 +349,7 @@ function updateHero(){
     S.ctaNote.textContent=solvedText(voyage.count)+' in '+voyage.route.name;
     return;
   }
-  if(!t){S.title.textContent='Welcome to MathCosmos';S.lead.textContent='Learn maths by building an outpost.';return}
+  if(!t){S.title.textContent='Welcome to Mira’s Cosmos';S.lead.textContent='Learn maths by building an outpost.';return}
   updateDeck(t,meta);
   S.kicker.textContent=first?(t.inProgress?'Foundations · In progress':'Foundations · Place value'):'Kepler outpost';
   S.title.textContent=first?'Power the supply crane':t.inProgress?'Mission in progress':t.finished?'Outpost complete':'Your next mission';

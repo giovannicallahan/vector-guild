@@ -71,7 +71,7 @@
   var TEXT = {
     error: { title: 'Something went wrong', body: 'The game did not start properly. Reload to try again. Your progress is saved on this device.' },
     slow: { title: 'Still loading', body: 'This is taking longer than usual. You can wait, reload, or go back to the home page.' },
-    old: { title: 'Please update your browser', body: 'MathCosmos needs a newer browser engine. On Android, update "Android System WebView" (or Chrome) in the Play Store, then open the game again.' }
+    old: { title: 'Please update your browser', body: 'Mira’s Cosmos needs a newer browser engine. On Android, update "Android System WebView" (or Chrome) in the Play Store, then open the game again.' }
   };
 
   function el(tag, css, text) {

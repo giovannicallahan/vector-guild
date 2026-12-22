@@ -7,7 +7,7 @@ window.REALM = {
  id: 'prob',
  name: 'Probability',
  saveId: 'prob',
- pageTitle: 'MathCosmos — Probability',
+ pageTitle: 'Mira’s Cosmos — Probability',
  description: 'Chance, outcomes, random variables and the bell curve, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

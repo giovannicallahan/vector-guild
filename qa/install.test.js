@@ -142,7 +142,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
 (async () => {
   await check(() => {
     const m = JSON.parse(read('manifest.webmanifest'));
-    assert.equal(m.name, 'MathCosmos');
+    assert.equal(m.name, 'Mira’s Cosmos');
     assert.equal(m.start_url, './index.html');
     assert.equal(m.scope, './');
     assert.equal(m.display, 'standalone');
@@ -421,7 +421,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
     assert.equal(ev.prevented, true);
     let b = p.find();
     assert.ok(b && b.tagName === 'BUTTON' && b.type === 'button');
-    assert.equal(b.textContent, 'Install MathCosmos');
+    assert.equal(b.textContent, 'Install Mira’s Cosmos');
     assert.deepEqual(b.className.split(' '), ['vgh-quiet', 'vgh-action'], 'a quiet footer link like the other home footer actions (44px target)');
     assert.equal(b.parentNode.className, 'vgh-foot');
     assert.equal(b.parentNode.children.length, 2, 'added to the existing footer actions');

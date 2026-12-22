@@ -1,8 +1,14 @@
-# MathCosmos for Android
+# Mira’s Cosmos
 
-**MathCosmos 4.9.0 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**[Play Mira’s Cosmos v5.0](https://mirascosmos.space/)** · Five universes, 30 planets, 854 lessons and 3,350 missions.
 
-The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+## Returning from MathCosmos
+
+Your [original game](https://giovannicallahan.github.io/vector-guild/) still works at the same address. Keep using it or copy your progress once. Open the new site in the same browser profile and on the same device. Select **Copy my MathCosmos save** on Mira’s welcome screen or in **Flight log → Back up or restore save** (shown as **Back up now** when a reminder is due). Confirm the mission count in the original site’s tab. Wait for **Progress copied**, then continue on the new site. The two saves are independent.
+
+The copy leaves the original in place and refuses to replace existing progress. For Android, blocked pop-ups or a different device, download a backup from the original game and restore that file on the destination. Export both saves first if you have played in both places. File restoration replaces progress. Keep your original files until you have verified the destination.
+
+The Android app works offline. The [published Android build](https://github.com/giovannicallahan/vector-guild/releases/tag/v4.9.0) still carries the MathCosmos name. Keep the app installed to retain its local data. The v5.0 source keeps the package, WebView origin and save keys unchanged. Web deployments use [the standalone Pages project](https://github.com/giovannicallahan/miras-cosmos). Keep the original portfolio game directory accessible for returning players.
 
 ## MathCosmos 4.9.0
 

@@ -49,7 +49,7 @@ function normalize(raw) {
   for (const k of ['name', 'short', 'description']) need(isText(s[k]), k + ': required text');
   s.saveId = s.saveId === undefined ? s.id : s.saveId;
   need(typeof s.saveId === 'string' && /^[a-z][a-z0-9]{1,11}$/.test(s.saveId), 'saveId: like id (default: the id); it never changes once players have saves');
-  s.pageTitle = s.pageTitle === undefined ? 'MathCosmos — ' + s.name : s.pageTitle;
+  s.pageTitle = s.pageTitle === undefined ? 'Mira’s Cosmos — ' + s.name : s.pageTitle;
   need(isText(s.pageTitle), 'pageTitle: text');
   s.about = s.about === undefined ? null : s.about;
   need(s.about === null || isText(s.about), 'about: text for the comment at the top of pack.js');

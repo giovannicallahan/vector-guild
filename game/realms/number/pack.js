@@ -9,7 +9,7 @@ window.REALM = {
  id: 'number',
  name: 'Number theory: the hidden life of whole numbers',
  saveId: 'number',
- pageTitle: 'MathCosmos — Number theory: the hidden life of whole numbers',
+ pageTitle: 'Mira’s Cosmos — Number theory: the hidden life of whole numbers',
  description: 'Divisors, primes, remainders, congruences and codes, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

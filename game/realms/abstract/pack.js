@@ -10,7 +10,7 @@ window.REALM = {
  id: 'abstract',
  name: 'Abstract algebra: patterns of moves',
  saveId: 'abstract',
- pageTitle: 'MathCosmos — Abstract algebra: patterns of moves',
+ pageTitle: 'Mira’s Cosmos — Abstract algebra: patterns of moves',
  description: 'Groups, rings and fields: the rules behind clocks, hatches, tiles and codes, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

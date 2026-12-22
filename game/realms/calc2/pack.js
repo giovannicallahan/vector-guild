@@ -9,7 +9,7 @@ window.REALM = {
  id: 'calc2',
  name: 'Calculus 2: accumulation',
  saveId: 'calc2',
- pageTitle: 'MathCosmos — Calculus 2: accumulation',
+ pageTitle: 'Mira’s Cosmos — Calculus 2: accumulation',
  description: 'Accumulation, areas and volumes, integration techniques, infinite series and Taylor series, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

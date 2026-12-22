@@ -10,7 +10,7 @@ window.REALM = {
  id: 'topo',
  name: 'Topology: shape without size',
  saveId: 'topo',
- pageTitle: 'MathCosmos — Topology: shape without size',
+ pageTitle: 'Mira’s Cosmos — Topology: shape without size',
  description: 'Distance, open sets, continuity, surfaces and loops: the shape of things that can stretch and bend, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

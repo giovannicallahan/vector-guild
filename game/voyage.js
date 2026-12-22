@@ -106,7 +106,7 @@
     };
     xp.textContent='✦ '+(progress.solved.length*10)+' XP';
     xp.setAttribute('aria-label',route.name+' · '+xp.textContent);
-    document.title=route.name+' · '+(inFlight?'Mission '+(active+1):'Mission map')+' · MathCosmos';
+    document.title=route.name+' · '+(inFlight?'Mission '+(active+1):'Mission map')+' · Mira’s Cosmos';
     main.className=kind;
     main.replaceChildren(...nodes);
     main.querySelector('h1').focus({preventScroll:true});

@@ -82,7 +82,7 @@ test('plain words: no ids, console words or numbered menus on the realm page', (
     assert.doesNotMatch(html, /\bQ\d{2}[B-D]?\b|OPERATION|CONSOLE|SYSTEM ONLINE|ENGINEERING ACADEMY|UNDISCOVERED/, view + ': no mission ids or console words');
   }
   assert.doesNotMatch(realmHtml, /YOUR CONSOLE|SYSTEM ONLINE|ENGINEERING ACADEMY|class="nav-label"|<b>0\d<\/b>/, 'realm.html: no console header, no numbered menu');
-  assert.match(realmHtml, /<a class="brand"[^>]*><span class="brandmark" aria-hidden="true"><img src="icons\/logo.svg"[^>]*><\/span><span class="brand-word">MATHCOSMOS<\/span><\/a>/, 'the horizontal logo lock-up of the home page');
+  assert.match(realmHtml, /<a class="brand"[^>]*><span class="brandmark" aria-hidden="true"><img src="icons\/logo.svg"[^>]*><\/span><span class="brand-word">MIRA’S COSMOS<\/span><\/a>/, 'the horizontal logo lock-up of the home page');
   assert.match(appSource, /collUI\(\)\.chip\(el,\{label:'Collection',name:'Collection'\}\)/, 'the stardust chip is called Collection, as on the home page');
   assert.match(realmHtml, /data-view="visual" class="nav"><span aria-hidden="true">[^<]*<\/span> Visual lab<\/button>/);
   assert.match(p.qa.show('visual'), /<h1>Visual lab<\/h1>/, 'the visual lab tab and its heading have one name');

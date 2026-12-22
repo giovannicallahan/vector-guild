@@ -7,7 +7,7 @@ window.REALM = {
  id: 'calc1',
  name: 'Calculus 1: change',
  saveId: 'calc1',
- pageTitle: 'MathCosmos — Calculus 1: change',
+ pageTitle: 'Mira’s Cosmos — Calculus 1: change',
  description: 'Rates of change, limits, derivatives and a first look at integrals, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

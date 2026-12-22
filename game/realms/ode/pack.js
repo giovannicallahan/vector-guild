@@ -9,7 +9,7 @@ window.REALM = {
  id: 'ode',
  name: 'Differential equations',
  saveId: 'ode',
- pageTitle: 'MathCosmos — Differential equations',
+ pageTitle: 'Mira’s Cosmos — Differential equations',
  description: 'Equations that predict how machines, tanks, populations and springs change over time, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

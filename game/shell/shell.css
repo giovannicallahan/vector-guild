@@ -97,6 +97,14 @@ dialog.vg-dialog::backdrop{background:#091113cf}
 .vg-close{border:1px solid var(--line);background:none;color:var(--ivory);width:44px;height:44px;font-size:20px}
 .vg-feedback{min-height:22px;color:var(--cyan)!important}
 .vg-feedback.is-error{color:#ffc2a6!important}
+#mc-transfer{color:#e9f3ff;background:#101932;border:1px solid #a4ceff50;border-radius:22px}
+#mc-transfer h2{color:#fff}
+#mc-transfer p{color:#d0dded}
+#mc-transfer a{color:#afe6ff;text-decoration:underline}
+#mc-transfer .vg-eyebrow{color:#a5e7ff}
+#mc-transfer .vg-actions button{border-radius:24px;font-size:15px;padding:11px 17px}
+#mc-transfer .vg-primary,#mc-transfer .vg-primary[hidden]+button{background:#ffdc99;color:#112039;border-color:#ffdc99}
+#mc-transfer .vg-actions [hidden]{display:none}
 
 @media(max-width:950px){
   .vg-list-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

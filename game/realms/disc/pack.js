@@ -9,7 +9,7 @@ window.REALM = {
  id: 'disc',
  name: 'Discrete mathematics',
  saveId: 'disc',
- pageTitle: 'MathCosmos — Discrete mathematics',
+ pageTitle: 'Mira’s Cosmos — Discrete mathematics',
  description: 'Sets, functions, counting, sequences and recurrences, with a first look at remainders and networks, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

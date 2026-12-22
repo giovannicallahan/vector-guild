@@ -9,7 +9,7 @@ window.REALM = {
  id: 'mech',
  name: 'Mechanics: motion and force',
  saveId: 'mech',
- pageTitle: 'MathCosmos — Mechanics: motion and force',
+ pageTitle: 'Mira’s Cosmos — Mechanics: motion and force',
  description: 'Units, vectors, motion, forces, energy, momentum and rotation, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

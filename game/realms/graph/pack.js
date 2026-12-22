@@ -9,7 +9,7 @@ window.REALM = {
  id: 'graph',
  name: 'Graph theory: networks',
  saveId: 'graph',
- pageTitle: 'MathCosmos — Graph theory: networks',
+ pageTitle: 'Mira’s Cosmos — Graph theory: networks',
  description: 'Vertices, edges, trees, routes, colourings, flows and counting networks, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

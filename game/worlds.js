@@ -56,6 +56,10 @@ function mount(main,hero,{save}){
    pending=!seen||localStorage.getItem('mc-bridge-intro')!=='1';
  }catch(e){}
  pending=pending&&!location.hash;
+ if(location.hash==='#copy-save'&&w.MCCopySave){
+   history.replaceState(null,'',location.pathname+location.search);
+   document.getElementById('mc-transfer').showModal();
+ }
  function obscured(){return pending||document.hidden||!!document.querySelector('dialog[open]')}
  const visibility=()=>chart?.pause(obscured());
  const covers=new MutationObserver(visibility);

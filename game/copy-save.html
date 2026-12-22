@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#090d21">
+  <title>Copy your MathCosmos save · Mira’s Cosmos</title>
+  <link rel="stylesheet" href="fonts.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:20px;
+      background:radial-gradient(ellipse at 15% 0%,#223862,transparent 64%),#090d21;color:#f6f9ff;
+      font:17px/1.5 'Space Grotesk',system-ui,sans-serif}
+    main{width:min(100%,420px);padding:clamp(18px,6vw,32px);border-radius:24px;
+      border:1px solid #b9d7ff36;background:#101932ec;box-shadow:0 26px 80px #0307135e}
+    header{display:flex;align-items:center;gap:14px;color:#b1dffe;font-weight:600}
+    h1{font-size:clamp(26px,6vw,34px);line-height:1.1;letter-spacing:-.03em}
+    p{color:#ccd9ea} strong{color:#ffe1a3}
+    button,a{display:block;text-align:center;min-height:46px;padding:12px 10px;width:100%;font:inherit;
+      font-weight:600;cursor:pointer;border-radius:24px;color:#bceaff}
+    button{color:#12213c;background:#ffdc99;border:0;margin:22px 0 4px} [hidden]{display:none}
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="icons/logo.svg" width="42" height="42" alt="">Mira’s Cosmos</header>
+    <h1>Bring your progress along</h1>
+    <strong id="summary"></strong>
+    <p role="status" id="copy-status">Looking for your MathCosmos save in this browser…</p>
+    <button id="send-save" type="button" hidden>Copy to mirascosmos.space</button>
+    <a href="./" id="keep-save">Play here instead</a>
+  </main>
+  <script src="save-store.js"></script>
+  <script src="save-transfer.js"></script>
+</body>
+</html>

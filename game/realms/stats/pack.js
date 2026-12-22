@@ -7,7 +7,7 @@ window.REALM = {
  id: 'stats',
  name: 'Statistics',
  saveId: 'stats',
- pageTitle: 'MathCosmos — Statistics',
+ pageTitle: 'Mira’s Cosmos — Statistics',
  description: 'Summaries of data, samples, confidence intervals, hypothesis tests, regression and ANOVA, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

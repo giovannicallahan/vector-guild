@@ -10,7 +10,7 @@ window.REALM = {
  id: 'calc3',
  name: 'Calculus 3: many variables',
  saveId: 'calc3',
- pageTitle: 'MathCosmos — Calculus 3: many variables',
+ pageTitle: 'Mira’s Cosmos — Calculus 3: many variables',
  description: 'Vectors in space, functions of several variables, multiple integrals, vector fields and the great theorems, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

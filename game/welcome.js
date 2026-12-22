@@ -2,9 +2,12 @@
    is an orbital view of the Einstein–Rosen bridge, even without WebGL. */
 (function (w) {
   'use strict';
-  const hello='Welcome to MathCosmos, traveller.';
+  const hello='Welcome to Mira’s Cosmos, traveller.';
   const line='I’m Mira, your navigator. Pick a universe and let’s fly.';
   const message=hello+' '+line;
+  // Keep the original performance. Start in the pause after the old title,
+  // just before “I’m Mira”, on first playback and every replay.
+  const clipStart=2.8;
   const duration=5800,prelude=3200;
 
   function create(dialog,{finish,bridgeOnly=false}) {
@@ -14,14 +17,14 @@
     const effects=()=>w.VGFeel?.get?.().sound!==false;
     dialog.classList.add('mc-cinema');
     dialog.removeAttribute('aria-labelledby');
-    dialog.setAttribute('aria-label','Welcome to MathCosmos');
+    dialog.setAttribute('aria-label','Welcome to Mira’s Cosmos');
     dialog.innerHTML=`
       <div class="mcw-sky" aria-hidden="true"></div>
       <div class="mcw-orbit" aria-hidden="true">
         <div class="mcw-stills"><div class="mcw-rim"></div><img src="orbit/surveyor.webp" alt=""></div>
       </div>
       <div class="mcw-title" aria-hidden="true">
-        <div>Vector Guild</div><strong>MathCosmos</strong>
+        <div>Vector Guild</div><strong>Mira’s Cosmos</strong>
       </div>
       <div class="mcw-tools">
         <button type="button" class="mcw-audio" data-quiet>
@@ -43,6 +46,7 @@
         </div>
       </section>`}`;
     const find=s=>dialog.querySelector(s);
+    if(!bridgeOnly)w.MCCopySave?.offer(find('.mcw-script'),'mcw-recover');
     const sky=find('.mcw-sky'),host=find('.mcw-orbit'),still=find('.mcw-stills');
     const contact=find('.mcw-contact')||{hidden:true},feed=find('.mcw-feed'),sound=find('.mcw-audio');
     const progress=find('.mcw-arrival div');
@@ -138,7 +142,11 @@
       clip.onerror=fallback;
       feed.append(clip);
       timer=setTimeout(fallback,3500);
-      try {clip.src=source;clip.play()?.catch(fallback)} catch (error) {fallback()}
+      try {
+        clip.src=source;
+        clip.currentTime=clipStart;
+        clip.play()?.catch(fallback);
+      } catch (error) {fallback()}
     }
     function toggleFlight() {
       if (!valid() || !contact.hidden) return;

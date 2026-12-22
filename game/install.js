@@ -1,7 +1,7 @@
 /* Install from the website (docs/INSTALL.md). Classic script, loaded at the end of index.html and realm.html.
    Does nothing at all on file:// (the Android app) and in any browser without the needed features.
    1. Registers sw.js on https (or localhost), so the game works offline after one visit.
-   2. On the home page: an "Install MathCosmos" button when the browser offers an install prompt,
+   2. On the home page: an "Install Mira’s Cosmos" button when the browser offers an install prompt,
       or one line of instructions on iPhone and iPad Safari, which has no prompt. Hidden once installed. */
 (function(){
 'use strict';
@@ -37,7 +37,7 @@ try{
     if(installed||standalone())return null;
     if(promptEvent){
       var b=doc.createElement('button');b.type='button';b.className='vgh-quiet vgh-action';b.id='vg-install';
-      b.textContent='Install MathCosmos';
+      b.textContent='Install Mira’s Cosmos';
       b.addEventListener('click',function(){
         var ev=promptEvent;if(!ev)return;
         promptEvent=null; /* a prompt can be shown once */

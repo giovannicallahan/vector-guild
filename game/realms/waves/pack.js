@@ -9,7 +9,7 @@ window.REALM = {
  id: 'waves',
  name: 'Waves: sound and light',
  saveId: 'waves',
- pageTitle: 'MathCosmos — Waves: sound and light',
+ pageTitle: 'Mira’s Cosmos — Waves: sound and light',
  description: 'Oscillations, travelling waves, sound, light, interference and diffraction, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [

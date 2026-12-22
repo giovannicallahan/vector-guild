@@ -9,7 +9,7 @@ window.REALM = {
  id: 'em',
  name: 'Electricity and magnetism: fields',
  saveId: 'em',
- pageTitle: 'MathCosmos — Electricity and magnetism: fields',
+ pageTitle: 'Mira’s Cosmos — Electricity and magnetism: fields',
  description: 'Charges, fields, circuits, magnetism and light, taught at the Kepler outpost.',
  /* Declared chapters, in campaign order. Tiers: chapters 1–2 Basic (100 XP), 3–5 Intermediate (150 XP), 6–7 Advanced (200 XP). */
  chapters: [
