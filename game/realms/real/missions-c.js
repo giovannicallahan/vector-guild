@@ -287,7 +287,7 @@ window.QUESTS.push(
   id: 'q27', title: 'A guaranteed Taylor error', topic: 'Taylor’s theorem with remainder', tier: 'Intermediate', sector: 'Gauge Workshop',
   brief: 'The workshop’s converters replace exact functions by polynomials, and each converter needs a certificate for its worst error.',
   lesson: 'Taylor’s theorem writes the error of the degree-n Taylor polynomial as f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × (x − x₀)ⁿ⁺¹ for some c between x₀ and x; a bound on f⁽ⁿ⁺¹⁾ turns that into a guaranteed error.',
-  prompt: 'The gauge workshop approximates eˣ at x = 1 by its Taylor polynomial of degree n about 0. By Taylor’s theorem the error is the Lagrange form of the remainder, f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x. Every derivative of eˣ is eˣ, and eᶜ < 3 for every c between 0 and 1, so the error at x = 1 is at most 3 ÷ (n + 1)!. Enter this bound for degree 4 as a fraction in lowest terms, numerator then denominator (type them without commas), then the smallest degree n for which the bound is below 0.0001.',
+  prompt: 'The gauge workshop approximates eˣ at x = 1 by its Taylor polynomial of degree n about 0. By Taylor’s theorem the error is the Lagrange form of the remainder, f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x. Every derivative of eˣ is eˣ, and eᶜ < 3 for every c between 0 and 1, so the error at x = 1 is at most 3 ÷ (n + 1)!. Enter this bound for degree 4 as a fraction in lowest terms, numerator then denominator, then the smallest degree n for which the bound is below 0.0001.',
   answer: [1, 40, 7], labels: ['numerator', 'denominator', 'smallest degree'], tolerance: 0.01,
   hints: [
    'For degree n the bound has (n + 1)! underneath and the power n + 1 of x on top. Cancel common factors to reach lowest terms.',
@@ -329,7 +329,7 @@ window.QUESTS.push(
   brief: 'Operators read the gauge and need to know which dial position produced it, and how sensitive that answer is to a small error in the reading.',
   lesson: 'If f is strictly monotone and f′(x₀) ≠ 0, the inverse function f⁻¹ is differentiable at y₀ = f(x₀), and (f⁻¹)′(y₀) = 1 ÷ f′(x₀).',
   prompt: 'A gauge turns a dial position x into a reading f(x) = x³ + 2x + 1. Its derivative f′(x) = 3x² + 2 is positive, so f is strictly increasing and has an inverse function f⁻¹ that turns a reading back into a dial position. For the reading y = 13, enter x₀ = f⁻¹(13), then f′(x₀), then the derivative (f⁻¹)′(13), either as a fraction typed like 2/3 or as a decimal rounded to 5 decimal places.',
-  answer: [2, 14, 0.071428571], labels: ['x₀', 'f′(x₀)', '(f⁻¹)′(y)'], tolerance: 0.00005,
+  answer: [2, 14, 0.071428571], labels: ['x₀', 'f′(x₀)', '(f⁻¹)′(y)'], tolerance: 0.000005,
   hints: [
    'Try small whole numbers for x until f(x) equals the reading; that x is the dial position f⁻¹ gives.',
    'The inverse function theorem: (f⁻¹)′(f(x₀)) = 1 ÷ f′(x₀), provided f′(x₀) is not 0.'

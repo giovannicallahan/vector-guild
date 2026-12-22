@@ -127,7 +127,7 @@ add({
  id: 'q37b', parent: 'q37', kind: 'setting',
  title: 'The cleaner’s new contract',
  brief: 'The tower’s cleaner has a new contract, and the pay office needs the new weekly pay and the pay for a holiday week.',
- prompt: 'Pay office. A cleaner’s pay for a week with h hours of work follows the rule f(h) = 12h + 30 dollars; the 30 dollars is travel money. A new contract adds 25 dollars to every week’s pay, so the new rule is p(h) = f(h) + 25: its graph is the old graph lifted 25. In a holiday week the firm pays double: g(x) = 2x. Enter p(20), then g(p(20)), both in dollars. Type each number without commas.',
+ prompt: 'Pay office. A cleaner’s pay for a week with h hours of work follows the rule f(h) = 12h + 30 dollars; the 30 dollars is travel money. A new contract adds 25 dollars to every week’s pay, so the new rule is p(h) = f(h) + 25: its graph is the old graph lifted 25. In a holiday week the firm pays double: g(x) = 2x. Enter p(20), then g(p(20)), both in dollars.',
  answer: [295, 590], labels: ['new weekly pay (dollars)', 'holiday-week pay (dollars)'], tolerance: 0.001,
  hints: [
   'p(20) = f(20) + 25. The 25 is outside the bracket, so use the old rule on 20 first, then add 25 to the result.',
@@ -143,7 +143,7 @@ add({
  canonical: { m: 12, c: 30, r: 25, a: 20, k: 2 },
  draw: R => ({ m: R.pick([10, 11, 12, 14, 15]), c: 10 * R.int(2, 5), r: 5 * R.pick([3, 5, 7, 9]), a: 5 * R.int(2, 8), k: R.int(2, 3) }),
  build: ({ m, c, r, a, k }) => { const F = m * a + c, P = F + r, D = k * P, word = k === 2 ? 'double' : 'triple'; return {
-  prompt: `Pay office. A cleaner’s pay for a week with h hours of work follows the rule f(h) = ${n(m)}h + ${n(c)} dollars; the ${n(c)} dollars is travel money. A new contract adds ${n(r)} dollars to every week’s pay, so the new rule is p(h) = f(h) + ${n(r)}: its graph is the old graph lifted ${n(r)}. In a holiday week the firm pays ${word}: g(x) = ${n(k)}x. Enter p(${n(a)}), then g(p(${n(a)})), both in dollars. Type each number without commas.`,
+  prompt: `Pay office. A cleaner’s pay for a week with h hours of work follows the rule f(h) = ${n(m)}h + ${n(c)} dollars; the ${n(c)} dollars is travel money. A new contract adds ${n(r)} dollars to every week’s pay, so the new rule is p(h) = f(h) + ${n(r)}: its graph is the old graph lifted ${n(r)}. In a holiday week the firm pays ${word}: g(x) = ${n(k)}x. Enter p(${n(a)}), then g(p(${n(a)})), both in dollars.`,
   answer: [P, D],
   hints: [`p(${n(a)}) = f(${n(a)}) + ${n(r)}. The ${n(r)} is outside the bracket, so use the old rule on ${n(a)} first, then add ${n(r)} to the result.`, `g(p(${n(a)})) means: take the pay you found and feed it into g, which multiplies it by ${n(k)}.`],
   solution: `p(${n(a)}) = f(${n(a)}) + ${n(r)}. The old rule gives f(${n(a)}) = ${n(m)} × ${n(a)} + ${n(c)} = ${n(F)}, so p(${n(a)}) = ${n(F)} + ${n(r)} = ${n(P)} dollars. Then g(p(${n(a)})) = g(${n(P)}) = ${n(k)} × ${n(P)} = ${n(D)} dollars.`,
@@ -327,7 +327,7 @@ add({
  id: 'q39b', parent: 'q39', kind: 'setting',
  title: 'The germ count',
  brief: 'The tower galley’s cleaning cloth was tested for germs, and the medic needs to know how fast the count is growing.',
- prompt: 'Kitchen hygiene test. The germs on a damp cloth were counted each hour: 40 at the start, 120 after 1 hour and 360 after 2 hours. The count is multiplied by the same number every hour. Enter that number, then the count after 4 hours, then the number of hours after the start at which the count reaches 9720. Type each number without commas.',
+ prompt: 'Kitchen hygiene test. The germs on a damp cloth were counted each hour: 40 at the start, 120 after 1 hour and 360 after 2 hours. The count is multiplied by the same number every hour. Enter that number, then the count after 4 hours, then the number of hours after the start at which the count reaches 9720.',
  answer: [3, 3240, 5], labels: ['number it is multiplied by each hour', 'count after those hours', 'hours to reach the target'], tolerance: 0.001,
  hints: [
   'Divide one count by the count an hour before it, for example 120 ÷ 40. The result is the number the count is multiplied by each hour. It is not the gap between two counts: this count grows by multiplying, not by adding.',
@@ -343,7 +343,7 @@ add({
  canonical: { b: 3, S: 40, e: 4, T: 9720 },
  draw: R => { const b = R.pick([2, 3, 5]), top = { 2: 7, 3: 5, 5: 4 }[b], e = R.int(3, top), k = R.except(3, top, [e]), S = 10 * R.int(2, 5); return { b, S, e, T: S * b ** k }; },
  build: ({ b, S, e, T }) => { const be = b ** e, out = S * be, F = T / S, k = Math.round(Math.log(F) / Math.log(b)); return {
-  prompt: `Kitchen hygiene test. The germs on a damp cloth were counted each hour: ${n(S)} at the start, ${n(S * b)} after 1 hour and ${n(S * b * b)} after 2 hours. The count is multiplied by the same number every hour. Enter that number, then the count after ${n(e)} hours, then the number of hours after the start at which the count reaches ${n(T)}. Type each number without commas.`,
+  prompt: `Kitchen hygiene test. The germs on a damp cloth were counted each hour: ${n(S)} at the start, ${n(S * b)} after 1 hour and ${n(S * b * b)} after 2 hours. The count is multiplied by the same number every hour. Enter that number, then the count after ${n(e)} hours, then the number of hours after the start at which the count reaches ${n(T)}.`,
   answer: [b, out, k],
   hints: [`Divide one count by the count an hour before it, for example ${n(S * b)} ÷ ${n(S)}. The result is the number the count is multiplied by each hour. It is not the gap between two counts: this count grows by multiplying, not by adding.`, `After ${n(e)} hours the starting count has been multiplied by that number ${n(e)} times. For the last box, divide ${n(T)} by the starting count to get the growth factor, then count how many copies of the hourly number multiply together to make it.`],
   solution: `${n(S * b)} ÷ ${n(S)} = ${n(b)}, and ${n(S * b * b)} ÷ ${n(S * b)} = ${n(b)} too, so the count is multiplied by ${n(b)} every hour. After ${n(e)} hours: ${n(b)}${sup(e)} = ${times(b, e)} = ${n(be)}, and ${n(S)} × ${n(be)} = ${n(out)} germs. To reach ${n(T)} the count must grow by a factor of ${n(T)} ÷ ${n(S)} = ${n(F)}, and ${times(b, k)} = ${n(F)}, so log${sub(b)} ${n(F)} = ${n(k)}: it takes ${n(k)} hours.`,
@@ -359,7 +359,7 @@ add({
  id: 'q39c', parent: 'q39', kind: 'applied',
  title: 'The doubling bond',
  brief: 'The crew’s welfare fund is going into a long-term bond, and the treasurer wants its value later on and the wait for a target.',
- prompt: 'Savings bond. A long-term bond doubles the money in it every 8 years. Today 300 dollars are paid in and then left alone. Enter the bond’s value in dollars after 24 years. Then enter how many years after today it takes to be worth 9600 dollars. Type each number without commas.',
+ prompt: 'Savings bond. A long-term bond doubles the money in it every 8 years. Today 300 dollars are paid in and then left alone. Enter the bond’s value in dollars after 24 years. Then enter how many years after today it takes to be worth 9600 dollars.',
  answer: [2400, 40], labels: ['value after those years (dollars)', 'years to reach the target'], tolerance: 0.001,
  hints: [
   'Count the doublings first: 24 years hold 24 ÷ 8 doubling periods. Each period multiplies the money by 2, so that many copies of 2 are multiplied together.',
@@ -375,7 +375,7 @@ add({
  canonical: { P: 8, S: 300, Y: 24, T: 9600 },
  draw: R => { const P = R.pick([6, 8, 9, 10, 12]), S = 100 * R.int(1, 5), e = R.int(3, 5), k = R.except(3, 7, [e]); return { P, S, Y: e * P, T: S * 2 ** k }; },
  build: ({ P, S, Y, T }) => { const e = Y / P, be = 2 ** e, out = S * be, F = T / S, k = Math.round(Math.log2(F)), years = k * P; return {
-  prompt: `Savings bond. A long-term bond doubles the money in it every ${n(P)} years. Today ${n(S)} dollars are paid in and then left alone. Enter the bond’s value in dollars after ${n(Y)} years. Then enter how many years after today it takes to be worth ${n(T)} dollars. Type each number without commas.`,
+  prompt: `Savings bond. A long-term bond doubles the money in it every ${n(P)} years. Today ${n(S)} dollars are paid in and then left alone. Enter the bond’s value in dollars after ${n(Y)} years. Then enter how many years after today it takes to be worth ${n(T)} dollars.`,
   answer: [out, years],
   hints: [`Count the doublings first: ${n(Y)} years hold ${n(Y)} ÷ ${n(P)} doubling periods. Each period multiplies the money by 2, so that many copies of 2 are multiplied together.`, `For the second box, find the growth factor ${n(T)} ÷ ${n(S)}, count how many 2s multiply together to make it, and remember that each doubling takes ${n(P)} years.`],
   solution: `${n(Y)} ÷ ${n(P)} = ${n(e)} doubling periods. 2${sup(e)} = ${times(2, e)} = ${n(be)}, so after ${n(Y)} years the bond is worth ${n(S)} × ${n(be)} = ${n(out)} dollars. To reach ${n(T)} dollars the money must grow by a factor of ${n(T)} ÷ ${n(S)} = ${n(F)}, and ${times(2, k)} = ${n(F)}, so log₂ ${n(F)} = ${n(k)} doublings. Each one takes ${n(P)} years: ${n(k)} × ${n(P)} = ${n(years)} years.`,
@@ -391,7 +391,7 @@ add({
  id: 'q39d', parent: 'q39', kind: 'challenge', uses: 'q30',
  title: 'Two relay banks',
  brief: 'Two relay banks now stand in a row on the ridge, and the far station still needs a stronger signal than they give.',
- prompt: 'Relay banks. Every relay stage multiplies a signal’s strength by 2. The signal passes bank A, which has 2 stages, and then bank B, which has 4 stages, so the two banks together multiply it by 2² × 2⁴. Write that as one power of 2 and enter its exponent. A signal of 5 units goes in: enter its strength after both banks. The far station needs 5120 units: enter how many more stages must be added after bank B. Type each number without commas.',
+ prompt: 'Relay banks. Every relay stage multiplies a signal’s strength by 2. The signal passes bank A, which has 2 stages, and then bank B, which has 4 stages, so the two banks together multiply it by 2² × 2⁴. Write that as one power of 2 and enter its exponent. A signal of 5 units goes in: enter its strength after both banks. The far station needs 5120 units: enter how many more stages must be added after bank B.',
  answer: [6, 320, 4], labels: ['exponent of the one power', 'strength after both banks (units)', 'more stages needed'], tolerance: 0.001,
  hints: [
   'Multiplying powers of the same base adds the exponents: count all the 2s being multiplied together. Then work that power out one step at a time and multiply the starting strength by it.',
@@ -409,7 +409,7 @@ add({
  draw: R => { const b = R.pick([2, 3]), [e1, e2] = R.pick(b === 2 ? [[2, 3], [3, 2], [2, 4], [4, 2], [3, 3], [4, 4]] : [[2, 4], [4, 2], [3, 3]]), E = e1 + e2;
   const x = b === 2 ? R.int(3, 4) : 2, S = b === 2 ? R.int(3, 9) : R.int(2, 4); return { b, S, e1, e2, T: S * b ** (E + x) }; },
  build: ({ b, S, e1, e2, T }) => { const E = e1 + e2, bE = b ** E, out = S * bE, F = T / out, x = Math.round(Math.log(F) / Math.log(b)); return {
-  prompt: `Relay banks. Every relay stage multiplies a signal’s strength by ${n(b)}. The signal passes bank A, which has ${n(e1)} stages, and then bank B, which has ${n(e2)} stages, so the two banks together multiply it by ${n(b)}${sup(e1)} × ${n(b)}${sup(e2)}. Write that as one power of ${n(b)} and enter its exponent. A signal of ${n(S)} units goes in: enter its strength after both banks. The far station needs ${n(T)} units: enter how many more stages must be added after bank B. Type each number without commas.`,
+  prompt: `Relay banks. Every relay stage multiplies a signal’s strength by ${n(b)}. The signal passes bank A, which has ${n(e1)} stages, and then bank B, which has ${n(e2)} stages, so the two banks together multiply it by ${n(b)}${sup(e1)} × ${n(b)}${sup(e2)}. Write that as one power of ${n(b)} and enter its exponent. A signal of ${n(S)} units goes in: enter its strength after both banks. The far station needs ${n(T)} units: enter how many more stages must be added after bank B.`,
   answer: [E, out, x],
   hints: [`Multiplying powers of the same base adds the exponents: count all the ${n(b)}s being multiplied together. Then work that power out one step at a time and multiply the starting strength by it.`, `For the last box, divide ${n(T)} by the strength after both banks. That is the growth still needed. Count how many ${n(b)}s multiply together to make it. If the division is awkward, keep multiplying the strength by ${n(b)} until you reach ${n(T)}, and count the steps.`],
   solution: `${n(b)}${sup(e1)} × ${n(b)}${sup(e2)} is ${n(e1)} copies of ${n(b)} times ${n(e2)} more, ${n(E)} copies in all: ${n(b)}${sup(E)}, so the exponent is ${n(E)}. ${n(b)}${sup(E)} = ${times(b, E)} = ${n(bE)}, so the signal leaves bank B at ${n(S)} × ${n(bE)} = ${n(out)} units. It still has to grow by a factor of ${n(T)} ÷ ${n(out)} = ${n(F)}, and ${times(b, x)} = ${n(F)}, so log${sub(b)} ${n(F)} = ${n(x)}: ${n(x)} more stages are needed.`,

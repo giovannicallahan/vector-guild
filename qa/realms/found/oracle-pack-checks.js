@@ -41,9 +41,8 @@ for (const q of QUESTS) {
     /* 3a. "1" with a plural noun ("1 blocks", "1 minutes are left over", "1 tens"). Units that do not change (km) and
            a letter expression ending in 1 ("x + 1 dollars") are not counted. */
     for (const text of texts(m)) { const slip = text.match(ONE_PLURAL); if (slip) fail(`${where}: "${slip[0]}" in "${text}"`); }
-    /* 3b. An answer of 1000 or more needs the "without commas" note in the prompt: the answer boxes read a comma as a
-           decimal point, so "1,347" is taken as 1.347 and marked wrong. */
-    if (m.answer.some(a => Math.abs(a) >= 1000) && !/without commas/.test(m.prompt)) fail(`${where}: an answer reaches 1000 or more but the prompt does not say "without commas"`);
+    /* 3b. Entry guidance belongs to the shared fields, which accept grouped thousands and decimal commas. */
+    if (texts(m).some(text => /(?:without|no|omit|do not type) commas/i.test(text))) fail(`${where}: obsolete comma advice`);
     if (!roll) {
       /* Canonical numbers must not repeat what the lesson above the mission already works out. */
       const p0 = m.params;

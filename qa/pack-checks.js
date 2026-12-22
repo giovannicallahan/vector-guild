@@ -40,9 +40,8 @@ for (const q of QUESTS) {
     m.hints.forEach((hint, i) => { if (m.answer.some(a => !given(a) && states(hint, a))) leaks[i]++; });
     /* 3. "1" with a plural noun ("1 seconds", "1 metres"). Abbreviated units (km, m, s) are not counted. */
     for (const text of texts(m)) { const slip = text.match(ONE_PLURAL); if (slip) fail(`${where}: "${slip[0]}" in "${text}"`); }
-    /* 4. An answer of 1000 or more needs the "without commas" note in the prompt: the answer boxes read a comma as a
-          decimal point, so "1,347" is taken as 1.347. */
-    if (m.answer.some(a => Math.abs(a) >= 1000) && !/without commas/.test(m.prompt)) fail(`${where}: an answer reaches 1000 or more but the prompt does not say "without commas"`);
+    /* 4. Entry guidance belongs to the shared fields, which accept grouped thousands and decimal commas. */
+    if (texts(m).some(text => /(?:without|no|omit|do not type) commas/i.test(text))) fail(`${where}: obsolete comma advice`);
   }
   /* 5. A hint must not hand over an answer. The first hint is also shown automatically after a first wrong check.
         A number the prompt states is not counted. An answer can equal a number in a hint by chance, so only a

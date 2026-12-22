@@ -75,7 +75,7 @@ practice({ id: 'q26c', parent: 'q26', kind: 'applied', title: 'Tolerance on the 
  draw: R => { const s = R.pick([10, 20, 25, 40, 50]); const top = s === 10 ? 2 : s === 20 ? 4 : 5; return { s, ds: R.int(1, top) / 10 }; },
  build: ({ s, ds }) => { const k = 3 * s * s, dV = k * ds, V = s * s * s, pct = 100 * dV / V, ok = pct <= 4;
   return {
-  prompt: `A cube-shaped steel block for the gantry counterweight is cut with a side of ${n(s)} cm, but the saw can be off by up to ${n(ds)} cm. The volume of a cube with side s is V = s³. The counterweight spec allows the volume to be off by at most 4%. Use differentials to check the block. Enter the rate dV/ds at s = ${n(s)}, then the largest error in the volume, dV, in cm³, then that error as a percentage of the block’s volume (type the numbers without commas).`,
+  prompt: `A cube-shaped steel block for the gantry counterweight is cut with a side of ${n(s)} cm, but the saw can be off by up to ${n(ds)} cm. The volume of a cube with side s is V = s³. The counterweight spec allows the volume to be off by at most 4%. Use differentials to check the block. Enter the rate dV/ds at s = ${n(s)}, then the largest error in the volume, dV, in cm³, then that error as a percentage of the block’s volume.`,
   answer: [k, dV, pct],
   hints: ['The rate of change of V = s³ is dV/ds = 3s². The differential dV = (dV/ds) × ds estimates the change in volume.',
    'For the percentage, divide the error dV by the whole volume s³ and multiply by 100. Then compare it with the 4% the spec allows.'],
@@ -170,7 +170,7 @@ practice({ id: 'q27d', parent: 'q27', kind: 'challenge', uses: 'q18', title: 'Pe
  draw: R => ({ c: R.int(2, 6), a: 3 * R.int(2, 4) }),
  build: ({ c, a }) => { const k = a / 3, peak = c * k * (a - k) ** 2, q0 = c * a * a;
   return {
-  prompt: `At launch, a nozzle floods the pad with sound-suppression water. Its flow is Q(t) = ${n(c)}t(${n(a)} − t)² litres per second, t seconds after its valve opens, until the valve closes at t = ${n(a)}. Enter the time at which the flow peaks, then the peak flow in litres per second, then how fast the flow is growing at the moment the valve opens, Q′(0) (type the numbers without commas).`,
+  prompt: `At launch, a nozzle floods the pad with sound-suppression water. Its flow is Q(t) = ${n(c)}t(${n(a)} − t)² litres per second, t seconds after its valve opens, until the valve closes at t = ${n(a)}. Enter the time at which the flow peaks, then the peak flow in litres per second, then how fast the flow is growing at the moment the valve opens, Q′(0).`,
   answer: [k, peak, q0],
   hints: [`Q is a product of two factors, ${n(c)}t and (${n(a)} − t)². Expand the second as a quadratic to differentiate it.`,
    'After the product rule, take out the common bracket and set Q′(t) = 0. The flow rises where Q′ > 0 and falls where Q′ < 0.'],

@@ -277,7 +277,7 @@ mk({
  canonical: { x: 1105 },
  draw: R => ({ x: R.bool() ? R.pick(SOS_YES_BIG) : R.pick(SOS_NO_BIG) }),
  build: ({ x }) => { const t = sosParts(x); return {
-  prompt: `An estate block on the far side of the Survey Field covers ${n(x)} square metres, and the surveyor wants to know whether it splits into two square plots whose sides are whole numbers of metres, a and b with a ≤ b (a side of 0 means one single square plot). Enter 1 if the block splits this way and 0 if it does not, then the number of pairs a ≤ b with a² + b² = ${n(x)}. Type the numbers without commas.`,
+  prompt: `An estate block on the far side of the Survey Field covers ${n(x)} square metres, and the surveyor wants to know whether it splits into two square plots whose sides are whole numbers of metres, a and b with a ≤ b (a side of 0 means one single square plot). Enter 1 if the block splits this way and 0 if it does not, then the number of pairs a ≤ b with a² + b² = ${n(x)}.`,
   answer: [t.yes, t.w.length],
   hints: ['A whole number is a sum of two squares exactly when every prime in its factorisation that leaves remainder 3 on division by 4 has an even exponent.', 'Try each a from 0 upwards while 2a² is at most the number, and count the values of a for which the number minus a² is a perfect square.'],
   solution: `${n(x)} = ${factText(x)}. ${t.threeText} ${t.verdict} ${t.waysText}`,
@@ -346,11 +346,11 @@ mk({
  gl: [['2ⁿ⁻¹ mod n'], ['passes (1 or 0)'], ['smallest prime factor']]
 }, {
  /* An odd serial from 601 to 1999: a sixth of the draws a pseudoprime (645, 1105, 1387, 1729, 1905), a third a prime, half a composite that fails.
-    The answers can reach 1999 (the smallest prime factor of a prime is the number itself), so the prompt says "without commas". */
+    The answers can reach 1999 (the smallest prime factor of a prime is the number itself). */
  canonical: { x: 1105 },
  draw: R => ({ x: drawFermat(R, F_BIG) }),
  build: ({ x }) => { const t = fermatParts(x), spf = factor(x)[0][0], f = factor(x); return {
-  prompt: `A long serial turns up at the Survey Field’s permit desk. For the odd number n = ${n(x)}, enter 2ⁿ⁻¹ mod n, that is 2${sup(x - 1)} mod ${n(x)}, as a least residue, then 1 if ${n(x)} passes the Fermat test (the remainder is 1) and 0 if it fails, then the smallest prime that divides ${n(x)} (that is ${n(x)} itself when ${n(x)} is prime). Type the numbers without commas.`,
+  prompt: `A long serial turns up at the Survey Field’s permit desk. For the odd number n = ${n(x)}, enter 2ⁿ⁻¹ mod n, that is 2${sup(x - 1)} mod ${n(x)}, as a least residue, then 1 if ${n(x)} passes the Fermat test (the remainder is 1) and 0 if it fails, then the smallest prime that divides ${n(x)} (that is ${n(x)} itself when ${n(x)} is prime).`,
   answer: [t.r, t.pass, spf],
   hints: ['Use repeated squaring: write n − 1 as a sum of powers of 2, square 2 again and again mod n, and multiply the squares you need, reducing mod n after every step.', 'For the smallest prime factor, try dividing by 2, 3, 5, 7, … in turn, stopping at the square root of n. If nothing divides n, then n is prime and is its own smallest prime factor.'],
   solution: `${t.c.text} ${t.verdict} Trial division: ${f.length === 1 && f[0][1] === 1 ? `no prime up to the square root of ${n(x)} divides it, so the smallest prime that divides ${n(x)} is ${n(x)} itself.` : `the smallest prime that divides ${n(x)} is ${n(spf)}, since ${n(x)} = ${n(spf)} × ${n(x / spf)}.`}`,

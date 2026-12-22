@@ -21,7 +21,7 @@ add({
  id: 'q01b', parent: 'q01', kind: 'setting',
  title: 'The seed locker count',
  brief: 'Seed stock for the greenhouse has arrived in sacks, trays and packets, and the locker label needs one number for all of it.',
- prompt: 'Seed locker count: sacks of 1000 seeds, 7; trays of 100, 0; packets of 10, 5; loose seeds, 3. Enter the total number of seeds (type it without commas). Then enter how many seeds the tens digit of your total stands for.',
+ prompt: 'Seed locker count: sacks of 1000 seeds, 7; trays of 100, 0; packets of 10, 5; loose seeds, 3. Enter the total number of seeds. Then enter how many seeds the tens digit of your total stands for.',
  answer: [7053, 50], labels: ['total seeds', 'tens digit stands for'], tolerance: 0.01,
  hints: [
   'Write one digit for each place: thousands first, then hundreds, tens and ones. A place with nothing in it still needs a 0.',
@@ -39,7 +39,7 @@ add({
     the thousands, hundreds and tens of the worked example. */
  draw: R => { let p; do { p = { a: R.int(1, 9), b: R.int(0, 9), c: R.int(2, 9), d: R.int(0, 9) }; } while (p.a === 4 && p.b === 0 && p.c === 6); return p; },
  build: ({ a, b, c, d }) => { const total = 1000 * a + 100 * b + 10 * c + d, tens = 10 * c; return {
-  prompt: `Seed locker count: sacks of 1000 seeds, ${n(a)}; trays of 100, ${n(b)}; packets of 10, ${n(c)}; loose seeds, ${n(d)}. Enter the total number of seeds (type it without commas). Then enter how many seeds the tens digit of your total stands for.`,
+  prompt: `Seed locker count: sacks of 1000 seeds, ${n(a)}; trays of 100, ${n(b)}; packets of 10, ${n(c)}; loose seeds, ${n(d)}. Enter the total number of seeds. Then enter how many seeds the tens digit of your total stands for.`,
   answer: [total, tens],
   hints: ['Write one digit for each place: thousands first, then hundreds, tens and ones. A place with nothing in it still needs a 0.', 'The tens digit is the second digit from the right. Each ten is 10 seeds.'],
   solution: `Thousands ${n(a)}, hundreds ${n(b)}, tens ${n(c)}, ones ${n(d)}: written in that order the number is ${n(total)}. The tens digit is ${n(c)}, so it stands for ${n(c)} tens, which is ${n(tens)} seeds.`,
@@ -115,7 +115,7 @@ practice({
  /* 11 to 19 stacks of 100: exactly one thousand is traded and at least one stack stays. The total stays under 10000. */
  draw: R => ({ a: R.int(1, 7), b: R.int(11, 19), c: R.int(0, 9), d: R.int(0, 9) }),
  build: ({ a, b, c, d }) => { const th = a + 1, h = b - 10, total = 1000 * th + 100 * h + 10 * c + d; return {
-  prompt: `A builder's yard counts its floor tiles: pallets of 1000 tiles, ${n(a)}; stacks of 100, ${n(b)}; packs of 10, ${n(c)}; loose tiles, ${n(d)}. Take care: there are more than 9 stacks, and one place can hold only one digit. Enter the total number of tiles (type it without commas). Then enter how many tiles the thousands digit of your total stands for.`,
+  prompt: `A builder's yard counts its floor tiles: pallets of 1000 tiles, ${n(a)}; stacks of 100, ${n(b)}; packs of 10, ${n(c)}; loose tiles, ${n(d)}. Take care: there are more than 9 stacks, and one place can hold only one digit. Enter the total number of tiles. Then enter how many tiles the thousands digit of your total stands for.`,
   answer: [total, 1000 * th],
   hints: ['Ten hundreds make one thousand. So 10 of the stacks of 100 can be counted as one more pallet of 1000.', 'After that swap no place holds more than 9. Write one digit for each place: thousands, hundreds, tens, ones.'],
   solution: `${n(b)} stacks of 100 are 10 stacks and ${n(h)} more. Ten hundreds make one thousand, so there are ${n(th)} thousands and ${pl(h, 'hundred', 'hundreds')}. With ${pl(c, 'ten', 'tens')} and ${pl(d, 'one', 'ones')} the number is ${n(total)}. The thousands digit ${n(th)} stands for ${n(th)} thousands, which is ${n(1000 * th)} tiles.`,
@@ -206,7 +206,7 @@ practice({
  draw: R => until(() => { const u = R.int(1050, 2950); return { p: R.int(1200, 6800), u, h: R.int(350, Math.min(900, u - 200)) }; },
   ({ p, u, h }) => { const c = p + u; return [1, 10, 100].filter(k => digit(c, k) < digit(p, k)).length >= 2 && u % 10 < h % 10 && plainBorrow(c, p) && plainBorrow(u, h); }, { p: 4786, u: 1347, h: 648 }),
  build: ({ p, u, h }) => { const c = p + u, rest = u - h; return {
-  prompt: `An electricity meter counts the units of electricity a home has used. Three months ago it read ${n(p)}. Today it reads ${n(c)}. Enter how many units were used in the three months (type it without commas). The heating used ${n(h)} of those units. Then enter how many units everything else used.`,
+  prompt: `An electricity meter counts the units of electricity a home has used. Three months ago it read ${n(p)}. Today it reads ${n(c)}. Enter how many units were used in the three months. The heating used ${n(h)} of those units. Then enter how many units everything else used.`,
   answer: [u, rest],
   hints: ["The units used are what is left when the earlier reading is taken away from today's reading. Line up four columns: thousands, hundreds, tens and ones.", 'Borrow in the same way in every column: 1 taken from the column on the left is worth 10 in this column. Then take the heating units away from the units used.'],
   solution: `Units used: ${n(c)} − ${n(p)} = ${n(u)}. Check: ${n(u)} + ${n(p)} = ${n(c)}. Everything else: ${n(u)} − ${n(h)} = ${n(rest)} units. Check: ${n(rest)} + ${n(h)} = ${n(u)}.`,
@@ -227,7 +227,7 @@ practice({
  canonical: { k: 8, m: 14, r: 5 },
  draw: R => { const k = R.int(3, 9); return { k, m: R.except(12, 29, [20]), r: R.except(2, 6, [k]) }; },
  build: ({ k, m, r }) => { const o = m % 10, t = m - o, one = k * m, all = one * r; return {
-  prompt: `A video call uses ${n(m)} MB of phone data each minute (MB, short for megabytes, is how phone data is measured). One call home lasts ${n(k)} minutes. Enter the MB that one call uses, then the MB used by ${n(r)} calls of that length (type each number without commas).`,
+  prompt: `A video call uses ${n(m)} MB of phone data each minute (MB, short for megabytes, is how phone data is measured). One call home lasts ${n(k)} minutes. Enter the MB that one call uses, then the MB used by ${n(r)} calls of that length.`,
   answer: [one, all],
   hints: [`Each minute is one equal group of ${n(m)} MB, so one call is ${n(k)} × ${n(m)}. Split ${n(m)} into ${n(t)} and ${n(o)} and multiply each part by ${n(k)}.`, `Then multiply the MB for one call by the number of calls. ${one >= 100 ? 'A three-digit number splits into hundreds, tens and ones' : 'Split it into tens and ones again'}.`],
   solution: `One call: ${n(k)} × ${n(m)}. ${splitMul(k, m)} MB. All the calls: ${n(r)} × ${n(one)}. ${splitMul(r, one)} MB.`,

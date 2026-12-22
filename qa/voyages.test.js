@@ -152,6 +152,11 @@ for(const id of ids) {
     for(let roll=0;roll<16;roll++) {
       const q=E.draw(id,n,roll);
       assert.deepEqual(plain(q),plain(second.engine.draw(id,n,roll)),label+' reproducible across tabs');
+      const r=E.nextRoll(id,n,roll);
+      assert.ok(r>roll&&r<=roll+50,label+' bounded retry');
+      const next=E.draw(id,n,r);
+      assert.notEqual(next.prompt,q.prompt,label+' different retry prompt');
+      assert.notEqual(next.answer,q.answer,label+' different retry answer');
       if (roll===0) assert.deepEqual(q,E.draw(id,n),label+' default draw');
       assert.ok(E.check(String(q.answer),q.answer),label);
       assert.ok(E.check(String(q.answer).replace('.',','),q.answer),label);

@@ -160,8 +160,8 @@ A review drill (and the reward check after "Reveal solution") shows `VARIANT_SET
 
 How close the answer must be (`Variants.accept(target, model)` / `Variants.tolerance(target, model)`, used by the drill, the reward check and the concept bench):
 - An experiment model may return its own `tolerance` (a number > 0, absolute: `|typed − target| <= tolerance`). It wins in every pack.
-- Linear algebra without one: within 2% of the target, at least 0.02 (the 1.4.1 rule, unchanged).
-- Any other pack without one: a whole-number target, or a target with one to three decimal places, must be typed exactly (3507 does not accept 3570; 5.05 does not accept 5.15). Any other target (a repeating decimal, a root) is accepted within 2%, at least 0.02; for such a model choose numbers so that a typical mistake is more than 2% away, or give the model a `tolerance` and say in its `prompt` how to round.
+- Linear algebra without one requires an answer within 2% of the target. Enter zero exactly.
+- Any other pack without one: a whole-number target, or a target with one to three decimal places, must be typed exactly (3507 does not accept 3570; 5.05 does not accept 5.15). Any other target (a repeating decimal, a root) is accepted within 2%. For such a model choose numbers so that a typical mistake is more than 2% away, or give the model a `tolerance` and say in its `prompt` how to round.
 - The line under the question says which rule applies ("Type the exact whole number." / "Type the exact value." / "Answers within 2% are accepted."). `qa/harness.js` checks that a neighbouring whole number or decimal is rejected.
 
 ## 6. Oracle (`qa/realms/found/oracle-*.js`)
@@ -296,7 +296,7 @@ add({
  id: 'q01b', parent: 'q01', kind: 'setting',
  title: 'The seed locker count',
  brief: 'Seed stock for the greenhouse has arrived in sacks, trays and packets, and the locker label needs one number for all of it.',
- prompt: 'Seed locker count: sacks of 1000 seeds, 7; trays of 100, 0; packets of 10, 5; loose seeds, 3. Enter the total number of seeds (type it without commas). Then enter how many seeds the tens digit of your total stands for.',
+ prompt: 'Seed locker count: sacks of 1000 seeds, 7; trays of 100, 0; packets of 10, 5; loose seeds, 3. Enter the total number of seeds. Then enter how many seeds the tens digit of your total stands for.',
  answer: [7053, 50], labels: ['total seeds', 'tens digit stands for'], tolerance: 0.01,
  hints: [
   'Write one digit for each place: thousands first, then hundreds, tens and ones. A place with nothing in it still needs a 0.',
@@ -314,7 +314,7 @@ add({
     the thousands, hundreds and tens of the worked example. */
  draw: R => { let p; do { p = { a: R.int(1, 9), b: R.int(0, 9), c: R.int(2, 9), d: R.int(0, 9) }; } while (p.a === 4 && p.b === 0 && p.c === 6); return p; },
  build: ({ a, b, c, d }) => { const total = 1000 * a + 100 * b + 10 * c + d, tens = 10 * c; return {
-  prompt: `Seed locker count: sacks of 1000 seeds, ${n(a)}; trays of 100, ${n(b)}; packets of 10, ${n(c)}; loose seeds, ${n(d)}. Enter the total number of seeds (type it without commas). Then enter how many seeds the tens digit of your total stands for.`,
+  prompt: `Seed locker count: sacks of 1000 seeds, ${n(a)}; trays of 100, ${n(b)}; packets of 10, ${n(c)}; loose seeds, ${n(d)}. Enter the total number of seeds. Then enter how many seeds the tens digit of your total stands for.`,
   answer: [total, tens],
   hints: ['Write one digit for each place: thousands first, then hundreds, tens and ones. A place with nothing in it still needs a 0.', 'The tens digit is the second digit from the right. Each ten is 10 seeds.'],
   solution: `Thousands ${n(a)}, hundreds ${n(b)}, tens ${n(c)}, ones ${n(d)}: written in that order the number is ${n(total)}. The tens digit is ${n(c)}, so it stands for ${n(c)} tens, which is ${n(tens)} seeds.`,
@@ -403,7 +403,7 @@ Each stub exists with its boilerplate; add entries inside your two files and now
 
 An eigenvector, a null vector or any answer that is only fixed up to a scale needs the scale pinned in the prompt ("with last component 1", "of length 1 with positive x"), or the box would reject a correct answer.
 
-**Tolerance.** `tolerance` is absolute and applies to every box. All 68 learn missions use `0.01`; keep `0.01` for answers that are exact or short decimals (draw parameters so they are). Where an answer must be rounded (a square root, an angle), the prompt says how ("to 2 decimal places") and the tolerance still accepts the rounded value: `0.01` for two decimals. Never loosen it to hide a float error: fix the draw.
+**Tolerance.** `tolerance` is absolute and applies to every box unless a guided step supplies its own tolerance. All 68 learn missions use `0.01`; keep `0.01` for answers that are exact or short decimals (draw parameters so they are). Where an answer must be rounded (a square root, an angle), the prompt says how ("to 2 decimal places") and the tolerance still accepts the rounded value: `0.01` for two decimals. Never loosen it to hide a float error: fix the draw.
 
 **Text.** Plain short sentences; a term the parent's lesson did not teach gets a few words of explanation. Print numbers with `n()`, `plus()`, `par()`, `vec()` so every minus sign is `−` (U+2212). The harness fails a practice mission whose prompt, with its numbers removed, matches the parent's or a sibling's.
 
@@ -457,7 +457,7 @@ Load order is that of Foundations (§1): `pack.js`, `missions-*`, `gen-core.js`,
 
 - `tolerance` must reject the neighbour in the answer's last shown place, for the answers and the guided-step answers: 0.01 is right for whole numbers and one decimal; an answer shown with two decimals needs 0.005 or less; three decimals 0.0005.
 - no `+ 0` after a letter term, no written-out coefficient 1 (`1x`, `1t²`), no "1 seconds" / "1 metres" (draw so the count is at least 2, or use an abbreviated unit);
-- an answer of 1000 or more needs "without commas" in the prompt;
+- leave number entry advice to the shared fields, which accept grouped thousands and decimal commas.
 - a hint must not end a sentence with `= answer.` or `+ answer.` in more than 12% of builds;
 - a review drill must reject a slip of one and of ten steps in the target's last place (§5: give the model a `tolerance` when its target is not a whole number or a short decimal);
 - the last rank below the top is held by all 40 concepts.

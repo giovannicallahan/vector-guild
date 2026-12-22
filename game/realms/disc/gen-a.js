@@ -184,7 +184,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { L: 8, rule: 1 },
   draw: R => ({ L: R.except(4, 12, [5]), rule: R.int(0, 3) }),
   build: ({ L, rule }) => { const P = RULES[rule], free = L * 100, res = L * P.x * P.y; return {
-   prompt: `Crate codes in the labelling bay are one letter and then two digits, such as B47. The depot uses only ${n(L)} letters. Enter how many codes there are with no other rule (type it without commas). Then the rule changes: ${P.rule}. Enter how many codes follow the new rule.`,
+   prompt: `Crate codes in the labelling bay are one letter and then two digits, such as B47. The depot uses only ${n(L)} letters. Enter how many codes there are with no other rule. Then the rule changes: ${P.rule}. Enter how many codes follow the new rule.`,
    answer: [free, res],
    hints: [`Each place is a stage: ${n(L)} letters, then 10 digits, then 10 digits. Multiply the numbers of choices.`, 'Under the new rule, fill the most restricted digit first and count its choices, then count the choices left for the other digit.'],
    solution: `With no rule there are ${n(L)} × 10 × 10 = ${n(free)} codes. Under the new rule the letter still has ${n(L)} choices. ${P.why}. By the multiplicative principle there are ${n(L)} × ${n(P.x)} × ${n(P.y)} = ${n(res)} codes.`,

@@ -154,7 +154,7 @@ Object.assign(window.MISSION_GEN, {
    p => { const d = 1e6 / p.N, s = p.m * p.lam / d, l2 = d * Math.sin(p.th2); return s < 0.95 && !tie(Math.asin(s), 3) && !tie(l2, 1) && l2 > 390 && l2 < 710 && p.N !== 400; },
    { N: 500, m: 2, lam: 550, th2: 0.25 }),
   build: ({ N, m, lam, th2 }) => { const d = 1e6 / N, s = m * lam / d, th = Math.asin(s), l2 = d * Math.sin(th2); return {
-   prompt: `The Crystal Observatory’s spectrograph has a grating with ${n(N)} lines per millimetre. Enter the spacing d between neighbouring lines, in nanometres (type it without commas); then the angle of the order m = ${n(m)} bright line for light of wavelength ${n(lam)} nm, in radians to 3 decimal places; then the wavelength of a second lamp whose first-order line is seen at ${n(th2)} rad, in nanometres to 1 decimal place.`,
+   prompt: `The Crystal Observatory’s spectrograph has a grating with ${n(N)} lines per millimetre. Enter the spacing d between neighbouring lines, in nanometres; then the angle of the order m = ${n(m)} bright line for light of wavelength ${n(lam)} nm, in radians to 3 decimal places; then the wavelength of a second lamp whose first-order line is seen at ${n(th2)} rad, in nanometres to 1 decimal place.`,
    answer: [d, rd(th, 3), rd(l2, 1)],
    hints: ['N lines in 1 mm means the lines are 1 ÷ N mm apart, and 1 mm = 1000000 nm.', 'A grating sends bright lines where d sin θ = mλ. Solve for θ with arcsin, or for λ = d sin θ ÷ m.'],
    solution: `d = 1 mm ÷ ${n(N)} = 1000000 nm ÷ ${n(N)} = ${n(d)} nm. Order ${n(m)}: sin θ = mλ ÷ d = ${n(m * lam)} ÷ ${n(d)} ${val(s, 4)}, so θ = arcsin of that ${val(th, 3, 'rad')}. The second lamp in first order: λ = d sin θ = ${n(d)} × sin(${n(th2)}) ${val(l2, 1, 'nm')}.`,

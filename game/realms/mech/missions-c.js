@@ -36,7 +36,7 @@ window.QUESTS.push(
   id: "q21", title: "Sled on the loading ramp", topic: "The inclined plane: weight along and across a ramp", tier: "Intermediate", sector: "Crane Yard",
   brief: "The Crane Yard parks loaded sleds on a sloping ramp, and the riggers need to know how hard each sled pulls on its cable and presses on the deck.",
   lesson: "On a ramp at angle θ, the weight w splits into w sin θ down along the ramp and w cos θ pressing into it; the normal force balances the second part.",
-  prompt: "A cargo sled of mass 80 kg sits on the loading ramp of the Crane Yard, which rises at 0.4 radians above the horizontal. A cable laid along the ramp holds it still. The only forces across the ramp are the sled’s weight and the normal force from the ramp. Take g = 9.8 m/s². Enter the part of the sled’s weight that points down along the ramp, then the normal force, both in newtons to 2 decimal places. Type the numbers without commas.",
+  prompt: "A cargo sled of mass 80 kg sits on the loading ramp of the Crane Yard, which rises at 0.4 radians above the horizontal. A cable laid along the ramp holds it still. The only forces across the ramp are the sled’s weight and the normal force from the ramp. Take g = 9.8 m/s². Enter the part of the sled’s weight that points down along the ramp, then the normal force, both in newtons to 2 decimal places.",
   answer: [305.3, 722.11], labels: ["along the ramp (N)", "normal force (N)"], tolerance: 0.005,
   hints: [
    "Turn your axes to match the inclined plane: one axis points down along the ramp, the other straight out of its surface. The angle between the weight and the line straight into the ramp is the ramp’s own angle.",
@@ -75,7 +75,7 @@ window.QUESTS.push(
   id: "q22", title: "Will the crate slip?", topic: "Static and kinetic friction", tier: "Intermediate", sector: "Crane Yard",
   brief: "Crates are set down on the steel ramps of the Crane Yard, and before anyone lets go the riggers want to know whether each one stays put or slides.",
   lesson: "Static friction grips with whatever force is needed up to μs N; once a body slides, kinetic friction acts with the fixed size μk N.",
-  prompt: "A crate of mass 60 kg is set down at rest on a steel ramp in the Crane Yard that rises at 0.6 radians. Between the crate and the ramp the coefficient of static friction is μs = 0.6 and the coefficient of kinetic friction is μk = 0.45. Only gravity, the normal force and friction act on the crate. Take g = 9.8 m/s². Enter the size of the friction force on the crate in newtons, then the crate’s acceleration down the ramp in m/s² (enter 0 if it stays at rest), both to 2 decimal places. Type the numbers without commas.",
+  prompt: "A crate of mass 60 kg is set down at rest on a steel ramp in the Crane Yard that rises at 0.6 radians. Between the crate and the ramp the coefficient of static friction is μs = 0.6 and the coefficient of kinetic friction is μk = 0.45. Only gravity, the normal force and friction act on the crate. Take g = 9.8 m/s². Enter the size of the friction force on the crate in newtons, then the crate’s acceleration down the ramp in m/s² (enter 0 if it stays at rest), both to 2 decimal places.",
   answer: [218.38, 1.89], labels: ["friction force (N)", "acceleration (m/s²)"], tolerance: 0.005,
   hints: [
    "Find the normal force first, N = mg cos θ. Static friction can grip with any force up to μs N, and no more.",
@@ -157,7 +157,7 @@ window.QUESTS.push(
   id: "q24", title: "Grip on the test track", topic: "Centripetal force: what holds a body on a circle", tier: "Intermediate", sector: "Engine Hall",
   brief: "Rovers leaving the Engine Hall are tested on a flat circular track, and the engineers want the speed limit before a tyre lets go.",
   lesson: "A body moving on a circle needs a net force towards the centre of size mv² ÷ r; on a flat track only static friction can supply it.",
-  prompt: "A test rover of mass 600 kg drives at a steady 9 m/s round a flat circular track of radius 40 m beside the Engine Hall. Only static friction between the tyres and the track pulls the rover towards the centre of the circle, and the coefficient of static friction is μs = 0.5. Take g = 9.8 m/s². Enter the centripetal force the rover needs at this speed, in newtons, then the greatest speed at which it can go round this track without skidding, in metres per second, both to 2 decimal places. Type the numbers without commas.",
+  prompt: "A test rover of mass 600 kg drives at a steady 9 m/s round a flat circular track of radius 40 m beside the Engine Hall. Only static friction between the tyres and the track pulls the rover towards the centre of the circle, and the coefficient of static friction is μs = 0.5. Take g = 9.8 m/s². Enter the centripetal force the rover needs at this speed, in newtons, then the greatest speed at which it can go round this track without skidding, in metres per second, both to 2 decimal places.",
   answer: [1215, 14], labels: ["centripetal force (N)", "greatest speed (m/s)"], tolerance: 0.005,
   hints: [
    "A body moving on a circle at a steady speed needs a net force towards the centre of size F = mv² ÷ r: its mass times its centripetal acceleration.",
@@ -197,7 +197,7 @@ window.QUESTS.push(
   id: "q25", title: "The drop-shaft pod", topic: "Drag and terminal speed", tier: "Intermediate", sector: "Engine Hall",
   brief: "Supply pods are dropped down the test shaft beside the Engine Hall, and the landing crew needs to know the speed they will hit.",
   lesson: "Air drag grows with the square of the speed; a falling body speeds up until drag equals its weight, then falls at its terminal speed.",
-  prompt: "A supply pod of mass 90 kg is dropped down the test shaft beside the Engine Hall. The air drags on it with a force of size D = bv², where v is its speed and the drag constant is b = 0.25 kg/m. Take g = 9.8 m/s². Enter the drag force on the pod when it is falling at 30 m/s, in newtons; then its acceleration at that moment, in m/s² with downward positive; then its terminal speed, in m/s. Give all three to 2 decimal places, and type them without commas.",
+  prompt: "A supply pod of mass 90 kg is dropped down the test shaft beside the Engine Hall. The air drags on it with a force of size D = bv², where v is its speed and the drag constant is b = 0.25 kg/m. Take g = 9.8 m/s². Enter the drag force on the pod when it is falling at 30 m/s, in newtons; then its acceleration at that moment, in m/s² with downward positive; then its terminal speed, in m/s. Give all three to 2 decimal places.",
   answer: [225, 7.3, 59.4], labels: ["drag (N)", "acceleration (m/s²)", "terminal speed (m/s)"], tolerance: 0.005,
   hints: [
    "Drag points up, against the motion, and grows with the square of the speed. The net downward force is the weight mg minus the drag, and Newton’s second law turns it into an acceleration.",
@@ -237,7 +237,7 @@ window.QUESTS.push(
   id: "q26", title: "Work in the Engine Hall", topic: "Work by a constant force and by a varying force (an integral)", tier: "Intermediate", sector: "Engine Hall",
   brief: "The Engine Hall logs the energy every machine hands over, and it starts with a winch and a hydraulic ram.",
   lesson: "Work is force along the motion times distance, W = Fd cos θ; for a force that changes with position it is the integral of F(x) dx.",
-  prompt: "Two machines in the Engine Hall. First, a winch drags a sled 12 m across the level floor with a constant pull of 240 N along its cable, and the cable makes an angle of 0.5 radians with the floor; seen from above, the cable points straight along the sled’s path. Second, a hydraulic ram pushes a block along a straight track from x = 1 m to x = 4 m with a force along the track of F(x) = 6x² + 10x newtons. Enter the work done by the winch’s pull on the sled, in joules to 2 decimal places, then the work done by the ram on the block, in joules. Type the numbers without commas.",
+  prompt: "Two machines in the Engine Hall. First, a winch drags a sled 12 m across the level floor with a constant pull of 240 N along its cable, and the cable makes an angle of 0.5 radians with the floor; seen from above, the cable points straight along the sled’s path. Second, a hydraulic ram pushes a block along a straight track from x = 1 m to x = 4 m with a force along the track of F(x) = 6x² + 10x newtons. Enter the work done by the winch’s pull on the sled, in joules to 2 decimal places, then the work done by the ram on the block, in joules.",
   answer: [2527.44, 201], labels: ["work by the winch (J)", "work by the ram (J)"], tolerance: 0.005,
   hints: [
    "Only the part of a force along the motion does work. For a constant force at angle θ to the displacement, W = F · d = Fd cos θ.",
@@ -278,7 +278,7 @@ window.QUESTS.push(
   id: "q27", title: "Boost and brake", topic: "Kinetic energy and the work-energy theorem", tier: "Intermediate", sector: "Engine Hall",
   brief: "Sleds on the test track are boosted and braked, and the engineers want each sled’s speed after a stretch without timing it.",
   lesson: "Kinetic energy is K = ½mv²; the net work done on a body equals the change in its kinetic energy.",
-  prompt: "A cargo sled of mass 120 kg glides along the level test track at 6 m/s. Then a booster engine pushes it for a stretch, and the net work done on the sled over that stretch is 3240 J (positive, because the net force points along the motion). Enter the sled’s kinetic energy before the stretch, then after it, both in joules, then its speed after the stretch in metres per second to 2 decimal places. Type the numbers without commas.",
+  prompt: "A cargo sled of mass 120 kg glides along the level test track at 6 m/s. Then a booster engine pushes it for a stretch, and the net work done on the sled over that stretch is 3240 J (positive, because the net force points along the motion). Enter the sled’s kinetic energy before the stretch, then after it, both in joules, then its speed after the stretch in metres per second to 2 decimal places.",
   answer: [2160, 5400, 9.49], labels: ["kinetic energy before (J)", "kinetic energy after (J)", "speed after (m/s)"], tolerance: 0.005,
   hints: [
    "Kinetic energy is K = ½mv², in joules when the mass is in kilograms and the speed in metres per second.",
@@ -316,7 +316,7 @@ window.QUESTS.push(
   id: "q28", title: "The crane’s power rating", topic: "Power: the rate of doing work, P = Fv", tier: "Intermediate", sector: "Engine Hall",
   brief: "The Engine Hall is choosing a winch for the crane, and it needs to compare how fast each one can do the same lift.",
   lesson: "Power is the rate of doing work, P = W ÷ t, measured in watts; a force F on a body moving at speed v delivers P = Fv cos θ, which is Fv when the force points along the motion.",
-  prompt: "The Engine Hall crane lifts a crate of mass 150 kg straight up through 12 m at a steady speed, taking 20 s. Take g = 9.8 m/s². Enter the work the crane’s cable does on the crate, in joules; then the crane’s average power, in watts to 2 decimal places; then how long a 4 kW winch would take to make the same lift, with all of its power going into the lift, in seconds to 2 decimal places. Type the numbers without commas.",
+  prompt: "The Engine Hall crane lifts a crate of mass 150 kg straight up through 12 m at a steady speed, taking 20 s. Take g = 9.8 m/s². Enter the work the crane’s cable does on the crate, in joules; then the crane’s average power, in watts to 2 decimal places; then how long a 4 kW winch would take to make the same lift, with all of its power going into the lift, in seconds to 2 decimal places.",
   answer: [17640, 882, 4.41], labels: ["work (J)", "average power (W)", "time for the winch (s)"], tolerance: 0.005,
   hints: [
    "At a steady speed the net force is zero, so the cable pulls up with a force equal to the weight mg, along the motion. The work is that force times the height.",
@@ -356,7 +356,7 @@ window.QUESTS.push(
   id: "q29", title: "One pull, start to finish", topic: "Chapter review: work, energy and power on one machine", tier: "Intermediate", sector: "Engine Hall",
   brief: "A winch hauls sleds across the Engine Hall floor, and the crew wants its whole energy account from one pull: work in, work lost, speed and power.",
   lesson: "Add the work of every force to get the net work; the work-energy theorem turns it into a speed, and P = Fv gives the power at that speed.",
-  prompt: "A winch in the Engine Hall pulls a sled of mass 80 kg from rest across the level floor with a constant horizontal pull of 286 N, along the direction it moves, for 16 m. The coefficient of kinetic friction between the sled and the floor is μk = 0.25. Take g = 9.8 m/s². Enter the work done by the winch on the sled in joules; then the work done by friction in joules, with its sign (a force against the motion does negative work); then the sled’s speed at the end of the pull in m/s; then the winch’s power at that moment, P = Fv, in watts. Type the numbers without commas.",
+  prompt: "A winch in the Engine Hall pulls a sled of mass 80 kg from rest across the level floor with a constant horizontal pull of 286 N, along the direction it moves, for 16 m. The coefficient of kinetic friction between the sled and the floor is μk = 0.25. Take g = 9.8 m/s². Enter the work done by the winch on the sled in joules; then the work done by friction in joules, with its sign (a force against the motion does negative work); then the sled’s speed at the end of the pull in m/s; then the winch’s power at that moment, P = Fv, in watts.",
   answer: [4576, -3136, 6, 1716], labels: ["work by the winch (J)", "work by friction (J)", "end speed (m/s)", "power at the end (W)"], tolerance: 0.01,
   hints: [
    "The winch’s pull points along the motion, so its work is Fd. Kinetic friction μk mg points against the motion, so its work is −μk mg d. The weight and the normal force are at right angles to the motion and do no work.",
@@ -396,7 +396,7 @@ window.QUESTS.push(
   id: "q30", title: "Energy on the shelf", topic: "Potential energy: height and a stretched spring", tier: "Advanced", sector: "Docking Ring",
   brief: "The Docking Ring stores cargo canisters on high shelves and stops them with spring buffers, and the safety officer wants the energy stored in each.",
   lesson: "Gravitational potential energy is U = mgy above a chosen zero; a spring squeezed or stretched by x stores U = ½kx²; gravity’s work is −ΔU.",
-  prompt: "In the Docking Ring a crane lifts a cargo canister of mass 250 kg from the floor onto a shelf 8 m up. Later it lowers the canister from the shelf to a platform 3 m above the floor. Take the floor as the zero of gravitational potential energy, and g = 9.8 m/s². Beside it, a spring buffer with spring constant k = 1600 N/m is squeezed 0.25 m shorter than its natural length. Enter the canister’s gravitational potential energy on the shelf, then the potential energy stored in the spring buffer, then the work gravity does on the canister as it is lowered from the shelf to the platform, all in joules. Type the numbers without commas.",
+  prompt: "In the Docking Ring a crane lifts a cargo canister of mass 250 kg from the floor onto a shelf 8 m up. Later it lowers the canister from the shelf to a platform 3 m above the floor. Take the floor as the zero of gravitational potential energy, and g = 9.8 m/s². Beside it, a spring buffer with spring constant k = 1600 N/m is squeezed 0.25 m shorter than its natural length. Enter the canister’s gravitational potential energy on the shelf, then the potential energy stored in the spring buffer, then the work gravity does on the canister as it is lowered from the shelf to the platform, all in joules.",
   answer: [19600, 50, 12250], labels: ["potential energy on the shelf (J)", "spring energy (J)", "work by gravity (J)"], tolerance: 0.005,
   hints: [
    "Near the ground, gravitational potential energy is U = mgy, where y is the height above the level you chose as zero.",

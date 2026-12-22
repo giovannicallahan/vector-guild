@@ -148,7 +148,7 @@ mk({
  canonical: { x: [41, 52, 47, 38, 61, 43] },
  draw: R => { let x; do { x = varData(R, 5, 7, 20, 90); } while (NOT_Q07(x)); return { x }; },
  build: ({ x }) => { const S = spread(x), N = S.N; return {
-  prompt: `A survey team tested the salt in the water of ${n(N)} wells and recorded these amounts, in milligrams per litre: ${list(x)}. Treat these as a sample. Enter the sum of the squared deviations Σ(x − x̄)² (type it without commas), then the sample variance s², then the sample standard deviation s, the last two to 2 decimal places.`,
+  prompt: `A survey team tested the salt in the water of ${n(N)} wells and recorded these amounts, in milligrams per litre: ${list(x)}. Treat these as a sample. Enter the sum of the squared deviations Σ(x − x̄)², then the sample variance s², then the sample standard deviation s, the last two to 2 decimal places.`,
   answer: [S.SS, r2(S.s2), r2(S.s)],
   hints: ['The deviation of a reading is the reading minus the mean. Square each deviation and add the squares: that sum is the first answer.', 'Divide that sum by n − 1, one less than the number of readings, for s². Then s is the square root of s², worked out from the exact s² before any rounding.'],
   solution: `x̄ = ${n(sum(x))} ÷ ${n(N)} = ${n(S.mean)} mg/L. The deviations x − x̄ are ${list(S.dev)}, and their squares are ${list(S.sq)}, which add up to ${n(S.SS)}. With n − 1 = ${n(N - 1)}, s² = ${n(S.SS)} ÷ ${n(N - 1)} ${say2(S.s2)}, and s = √(${n(S.SS)} ÷ ${n(N - 1)}) ${say2(S.s)}.`,

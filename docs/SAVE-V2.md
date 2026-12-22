@@ -12,6 +12,8 @@ localStorage key `vector-guild-save-v2`. The 1.x key `vector-guild-save-v1` is n
 ```
 `<slice>` is exactly the 1.4.1 save object without `seed`, using the pack's LOCAL mission ids:
 `{solved, xp, points, tools, clean, revealed, landmarks, contracts, reviews, errors, rolls}`.
+Since 4.9 an optional `assisted` list records unfinished campaign mission IDs where a miss or help use has cost the first-try star. A miss covered by Second Look leaves the player eligible. A solve, chapter pass or intentional reset clears the corresponding pending entries. Existing earned stars remain in `clean`. Unpaid practice caches its latest generated roll by mission in a separate local key per realm and never changes `rolls`.
+
 Since 2.3 a slice may also hold `skips` (the skip-ahead check, `game/skip.js`): `{ "<chapter index>": { last, miss: [learn ids], seen, n } }`, one record per chapter whose check was failed and that is not complete yet. A save without `skips` loads as before; a damaged record is dropped; a mission passed by a check is stored exactly like a solved one.
 Since 2.3 `meta` may also hold `daily` (the daily review, `game/daily.js`, rules in `docs/COLLECTION.md`): the last finished day, the day streak, the best streak, the streak rewards already paid and the missions recently asked. It is kept only when the save has one, is made safe on every read, and travels with the backup.
 

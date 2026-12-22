@@ -363,7 +363,7 @@ window.QUESTS.push(
   id: 'q09', title: 'The valve that runs away', topic: 'Infinite limits and vertical asymptotes', tier: 'Basic', sector: 'Flow Control',
   brief: 'Near one setting the valve’s pressure reading goes wild, and Mira wants that setting marked and the behaviour on each side measured.',
   lesson: 'Where the bottom of a fraction approaches 0 but the top does not, the values grow without bound and the graph has a vertical asymptote.',
-  prompt: 'A valve at Flow Control has the pressure reading P(x) = (2x + 3) ÷ (x − 4), where x is the valve setting. Enter the setting x where P has a vertical asymptote, then P(4.01) and P(3.99). Type the numbers without commas.',
+  prompt: 'A valve at Flow Control has the pressure reading P(x) = (2x + 3) ÷ (x − 4), where x is the valve setting. Enter the setting x where P has a vertical asymptote, then P(4.01) and P(3.99).',
   answer: [4, 1102, -1098], labels: ['asymptote at x =', 'P just right', 'P just left'], tolerance: 0.01,
   hints: [
    'A vertical asymptote sits where the bottom is 0 but the top is not.',

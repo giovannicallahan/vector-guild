@@ -350,7 +350,7 @@ mk({
   hints: ['The intensity is the power per square metre, I = P ÷ 4πr², so the power is the intensity times the area of the sphere at that distance.', 'The same power now covers a sphere of area 4πr² with the new r, so divide the power by that area. Or scale the first intensity by (r₁ ÷ r₂)².'],
   solution: `At ${n(r1)} m the sphere has area 4π × ${n(r1)}² ${eq(a, 1)} ${fx(a, 1)} m², so P = I × area = ${n(I1)} × ${fx(a, 3)} ≈ ${fx(P, 1)} W. At ${n(r2)} m the area is 4π × ${n(r2)}² ≈ ${fx(a2, 1)} m², so I = P ÷ area = ${fx(P, 3)} ÷ ${fx(a2, 3)} ${eq(I2, 3)} ${fx(I2, 3)} W/m².`,
   guidance: [
-   { prompt: `What is the area 4πr² of the sphere through the receiver at ${n(r1)} m, in m² to 1 decimal place${a >= 1000 ? ' (type it without commas)' : ''}?`, answer: [rd(a, 1)], explanation: `4π × ${n(r1)}² ${eq(a, 1)} ${fx(a, 1)} m².` },
+   { prompt: `What is the area 4πr² of the sphere through the receiver at ${n(r1)} m, in m² to 1 decimal place?`, answer: [rd(a, 1)], explanation: `4π × ${n(r1)}² ${eq(a, 1)} ${fx(a, 1)} m².` },
    { prompt: `What is the beacon's power P = I × area, in watts to 1 decimal place?`, answer: [rd(P, 1)], explanation: `P = ${n(I1)} × ${fx(a, 3)} ≈ ${fx(P, 1)} W.` },
    { prompt: `What is the intensity ${n(r2)} m from the beacon, in W/m² to 3 decimal places?`, answer: [rd(I2, 3)], explanation: `The area there is 4π × ${n(r2)}² ≈ ${fx(a2, 1)} m², so I = ${fx(P, 3)} ÷ ${fx(a2, 3)} ${eq(I2, 3)} ${fx(I2, 3)} W/m².` }
   ] }; }

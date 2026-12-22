@@ -82,7 +82,7 @@ mk({
  draw: R => retry(() => { const V1 = 9 * R.int(2, 6), M1 = R.int(2, 8), V2 = 9 * R.int(2, 6), M2 = R.int(2, 8); return { V1, M1, V2, M2, D: 50 * (V1 * M1 + V2 * M2) / 3 + 50 * R.int(4, 40) }; },
   p => !(p.V1 === 54 && p.M1 === 4) && !(p.V2 === 54 && p.M2 === 4), { V1: 36, M1: 5, V2: 45, M2: 6, D: 8400 }),
  build: ({ V1, M1, V2, M2, D }) => { const m1 = 5 * V1 / 18, m2 = 5 * V2 / 18, l1 = 50 * V1 * M1 / 3, l2 = 50 * V2 * M2 / 3, left = D - l1 - l2; return {
-  prompt: `The survey rover leaves the depot and drives in a straight line towards a signal pylon that stands ${n(D)} m from the depot. It drives at ${n(V1)} km/h for ${n(M1)} minutes, then at ${n(V2)} km/h for ${n(M2)} minutes, in the same direction. Enter how far the rover still is from the pylon when it stops, in metres, typed without commas.`,
+  prompt: `The survey rover leaves the depot and drives in a straight line towards a signal pylon that stands ${n(D)} m from the depot. It drives at ${n(V1)} km/h for ${n(M1)} minutes, then at ${n(V2)} km/h for ${n(M2)} minutes, in the same direction. Enter how far the rover still is from the pylon when it stops, in metres.`,
   answer: [left],
   hints: ['Change each speed to metres per second with the factors (1000 m ÷ 1 km) and (1 h ÷ 3600 s), and each time to seconds. A leg is its speed times its time.',
    'Add the two leg distances, both in metres, and take the total away from the distance to the pylon.'],
@@ -105,7 +105,7 @@ mk({
  canonical: { V: 25, H: 2, M: 30 },
  draw: R => ({ V: 5 * R.int(2, 12), H: R.int(1, 3), M: R.int(2, 59) }),
  build: ({ V, H, M }) => { const kmh = 18 * V / 5, s = 3600 * H + 60 * M, km = 3 * V * (60 * H + M) / 50; return {
-  prompt: `A relay drone cruises at ${n(V)} metres per second (m/s) on a survey flight that lasts ${pl(H, 'hour', 'hours')} and ${n(M)} minutes. Enter its speed in kilometres per hour (km/h), the flight time in seconds (s, typed without commas), then the distance it flies in kilometres (km).`,
+  prompt: `A relay drone cruises at ${n(V)} metres per second (m/s) on a survey flight that lasts ${pl(H, 'hour', 'hours')} and ${n(M)} minutes. Enter its speed in kilometres per hour (km/h), the flight time in seconds (s), then the distance it flies in kilometres (km).`,
   answer: [kmh, s, km],
   hints: ['Turn metres per second into kilometres per hour with (1 km ÷ 1000 m) and (3600 s ÷ 1 h): the seconds are underneath in m/s, so 3600 s goes on top.',
    'An hour is 3600 seconds and a minute is 60 seconds. Change the hours and the minutes to seconds and add them.',
@@ -133,7 +133,7 @@ mk({
  draw: R => { const m = () => R.int(12, 99); return retry(() => ({ a1: m(), e1: R.pick([-5, -4]), a2: m(), e2: R.pick([4, 5]), a3: m(), e3: R.pick([5, 6]) }),
   p => p.a1 % 10 && p.a2 % 10 && p.a3 % 10 && !(p.a2 === 26 && p.e2 === 4), { a1: 64, e1: -5, a2: 73, e2: 4, a3: 51, e3: 6 }); },
  build: ({ a1, e1, a2, e2, a3, e3 }) => { const m1 = a1 / 10, m2 = a2 / 10, m3 = a3 / 10, um = pw10(a1, e1 + 5), km = pw10(a2, e2 - 4), kJ = pw10(a3, e3 - 4); return {
-  prompt: `The rail inspectors log three readings. A dust grain on the rail is ${n(m1)} × 10${sup(e1)} m wide, the cable run is ${n(m2)} × 10${sup(e2)} m long, and a flash lamp gives out ${n(m3)} × 10${sup(e3)} J of energy. Enter the grain width in micrometres (μm), the cable length in kilometres (km), then the energy in kilojoules (kJ), typed without commas.`,
+  prompt: `The rail inspectors log three readings. A dust grain on the rail is ${n(m1)} × 10${sup(e1)} m wide, the cable run is ${n(m2)} × 10${sup(e2)} m long, and a flash lamp gives out ${n(m3)} × 10${sup(e3)} J of energy. Enter the grain width in micrometres (μm), the cable length in kilometres (km), then the energy in kilojoules (kJ).`,
   answer: [um, km, kJ],
   hints: ['micro- (μ) stands for 10⁻⁶ and kilo- (k) for 10³. To write a value in a prefixed unit, divide it by the prefix’s power of ten.',
    'Dividing powers of ten subtracts the exponents: 10ᵃ ÷ 10ᵇ = 10ᵃ⁻ᵇ. Then 10¹ moves the decimal point one place to the right, 10² two places, and 10⁰ = 1 leaves it where it is.'],
@@ -156,7 +156,7 @@ mk({
  canonical: { L: 36, a: 4 },
  draw: R => { const a = R.pick([2, 4, 5, 8]), v = R.int(3, 20); return { L: v * a, a }; },
  build: ({ L, a }) => { const w = L / 1000, us = a * 1000, v = L / a; return {
-  prompt: `A timing gate on the sled rail measures how long a marker flag takes to pass it. The flag is ${n(L)} millimetres (mm) wide, and the gate records the passing time as ${n(a)} × 10⁻³ s. Enter the passing time in microseconds (μs, typed without commas), then the sled’s speed in metres per second (m/s), found as the flag’s width in metres divided by the passing time in seconds.`,
+  prompt: `A timing gate on the sled rail measures how long a marker flag takes to pass it. The flag is ${n(L)} millimetres (mm) wide, and the gate records the passing time as ${n(a)} × 10⁻³ s. Enter the passing time in microseconds (μs), then the sled’s speed in metres per second (m/s), found as the flag’s width in metres divided by the passing time in seconds.`,
   answer: [us, v],
   hints: ['milli- (m) stands for 10⁻³ and micro- (μ) for 10⁻⁶. To write the width in metres, multiply by 10⁻³ (mm → m); to write the time in microseconds, divide by 10⁻⁶ (s → μs).',
    'Speed = distance ÷ time, with the distance in metres and the time in seconds. Powers of ten divide by subtracting exponents.'],

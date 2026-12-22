@@ -289,7 +289,7 @@ window.QUESTS.push(
   id: 'q07', title: 'From this reading on', topic: 'The limit of a sequence with ε and N', tier: 'Basic', sector: 'Signal Log',
   brief: 'A signal log is settling, and its certificate must say exactly from which reading onwards every value stays inside the tolerance.',
   lesson: 'xₙ converges to L when for every ε > 0 there is an N with |xₙ − L| < ε for all n ≥ N.',
-  prompt: 'A signal log records xₙ = (3n + 1) ÷ (2n + 5) as its nth reading. Enter the limit L of the sequence, then the smallest N such that |xₙ − L| < 0.01 for every n ≥ N (type it without commas).',
+  prompt: 'A signal log records xₙ = (3n + 1) ÷ (2n + 5) as its nth reading. Enter the limit L of the sequence, then the smallest N such that |xₙ − L| < 0.01 for every n ≥ N.',
   answer: [1.5, 323], labels: ['limit L', 'smallest N'], tolerance: 0.001,
   hints: [
    'Divide the top and the bottom by n to see the limit: the parts with 1/n die away.',

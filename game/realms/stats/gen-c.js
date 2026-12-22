@@ -60,7 +60,8 @@ Object.assign(window.MISSION_GEN, {
    guidance: [
     { prompt: `Find the row for z = ${z2(z)} in the table. What is the area to the left of z?`, answer: [area], explanation: `The row ${z2(z)} → ${f4(area)} says that ${f4(area)} of the area under the standard normal curve lies to the left of ${z2(z)}.` },
     { prompt: `Hₐ: μ ${OP[tail]} 500 makes this a ${TAIL[tail]} test. What is the p-value?`, answer: [p], explanation: ptext(tail, z, p) },
-    { prompt: `Compare the p-value ${n(p)} with α = ${n(a)}. Enter 1 to reject H₀ or 0 not to reject it.`, answer: [d], explanation: `${dtext(p, a)} The rule: reject H₀ only when the p-value is less than α.` }
+    { prompt: `Compare the p-value ${n(p)} with α = ${n(a)}. Enter 1 to reject H₀ or 0 not to reject it.`, answer: [d], explanation: `${dtext(p, a)} The rule: reject H₀ only when the p-value is less than α.` },
+    { prompt: 'At α = 0.05, decide for three exact p-values before rounding. Enter 1 to reject H₀ or 0 to leave it open.', answer: [1, 0, 0], explanation: 'Reject only when p < α. The value 0.049 is below 0.05, 0.050 equals it and 0.051 is above. Rounding all three to 0.05 would hide the difference.' }
    ] }; }
  },
  /* q22: a one-proportion z test. [p₀, n] from PROP; the count x gives 1 <= |z| <= 3 with the sign of the tail
@@ -274,9 +275,9 @@ Object.assign(window.MISSION_GEN, {
    solution: `Σx = ${Sx}, Σy = ${Sy}, Σx² = ${Sxx}, Σy² = ${Syy} and Σxy = ${Sxy}. The top is 5 × ${Sxy} − ${Sx} × ${Sy} = ${n(top)}. The bottom is √((5 × ${Sxx} − ${Sx}²)(5 × ${Syy} − ${Sy}²)) = √(${A} × ${B}) = ${n(rd(Math.sqrt(A * B), 4))}. So r = ${n(top)} ÷ ${n(rd(Math.sqrt(A * B), 4))}, which is ${(rr).toFixed(2).replace('-', '−')} to 2 decimal places: ${r > 0 ? 'more' : 'less'} output goes with more hours of ${k === 0 ? 'sunlight' : 'haze'}, ${Math.abs(r) >= 0.8 ? 'a strong' : 'a moderate'} ${r > 0 ? 'positive' : 'negative'} linear relationship. Enter ${n(rr)}.`,
    guidance: [
     { prompt: `What are Σx and Σy, the sums of the x values and of the y values?`, answer: [Sx, Sy], explanation: `${x.join(' + ')} = ${Sx} and ${y.join(' + ')} = ${Sy}.` },
-    { prompt: `What are Σx², Σy² and Σxy? Type each number in full, without commas inside it.`, answer: [Sxx, Syy, Sxy], explanation: `Σx² = ${x.map(v => `${v}²`).join(' + ')} = ${Sxx}; Σy² = ${y.map(v => `${v}²`).join(' + ')} = ${Syy}; Σxy = ${x.map((v, i) => `${v} × ${y[i]}`).join(' + ')} = ${Sxy}.` },
+    { prompt: `What are Σx², Σy² and Σxy? Type each number in full.`, answer: [Sxx, Syy, Sxy], explanation: `Σx² = ${x.map(v => `${v}²`).join(' + ')} = ${Sxx}; Σy² = ${y.map(v => `${v}²`).join(' + ')} = ${Syy}; Σxy = ${x.map((v, i) => `${v} × ${y[i]}`).join(' + ')} = ${Sxy}.` },
     { prompt: `What is the top of the formula, nΣxy − ΣxΣy, with n = 5?`, answer: [top], explanation: `5 × ${Sxy} − ${Sx} × ${Sy} = ${5 * Sxy} − ${Sx * Sy} = ${n(top)}.` },
-    { prompt: `What are nΣx² − (Σx)² and nΣy² − (Σy)²? Type each number in full, without commas inside it.`, answer: [A, B], explanation: `5 × ${Sxx} − ${Sx}² = ${5 * Sxx} − ${Sx * Sx} = ${A}, and 5 × ${Syy} − ${Sy}² = ${5 * Syy} − ${Sy * Sy} = ${B}.` },
+    { prompt: `What are nΣx² − (Σx)² and nΣy² − (Σy)²? Type each number in full.`, answer: [A, B], explanation: `5 × ${Sxx} − ${Sx}² = ${5 * Sxx} − ${Sx * Sx} = ${A}, and 5 × ${Syy} − ${Sy}² = ${5 * Syy} − ${Sy * Sy} = ${B}.` },
     { prompt: `What is r = ${n(top)} ÷ √(${A} × ${B}), to 2 decimal places?`, answer: [rr], explanation: `${A} × ${B} = ${A * B}, whose square root is ${n(rd(Math.sqrt(A * B), 4))}, and ${n(top)} ÷ ${n(rd(Math.sqrt(A * B), 4))} rounds to ${n(rr)}.` }
    ] }; }
  }

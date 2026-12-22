@@ -148,7 +148,7 @@ mk({
   { a: -3, k: 4, b: 3, m: 3 }),
  build: ({ a, k, b, m }) => { const top = Math.pow(a, k), bot = fact(k), g = gcd(top, bot), num = top / g, den = bot / g, bm = Math.pow(-b, m),
   hText = `1 ÷ (1 + ${n(b)}z)`; return {
-  prompt: `A pulse in the signal archive is stored as f(z) = e^(${n(a)}z), and its damper as h(z) = ${hText}. Each is written as its Taylor series about z = 0. Enter the Taylor coefficient of z${sup(k)} in f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z${sup(m)} in h. Type numbers without commas.`,
+  prompt: `A pulse in the signal archive is stored as f(z) = e^(${n(a)}z), and its damper as h(z) = ${hText}. Each is written as its Taylor series about z = 0. Enter the Taylor coefficient of z${sup(k)} in f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z${sup(m)} in h.`,
   answer: [num, den, bm],
   hints: ['The Taylor coefficient of zⁿ about 0 is f⁽ⁿ⁾(0) ÷ n!. Each derivative of e^(az) brings down one more factor a.',
    'Write 1 + bz as 1 − w with w = −bz, and use 1 ÷ (1 − w) = 1 + w + w² + …; the coefficient of zⁿ is then (−b)ⁿ.'],
@@ -173,7 +173,7 @@ mk({
   { a: 4, k: 3, b: -3 }),
  build: ({ a, k, b }) => { const top = Math.pow(a, k), bot = fact(k), bk = Math.pow(b, k), S = top + bk * bot, g = gcd(S, bot), num = S / g, den = bot / g,
   gText = `1 ÷ (1 ${b > 0 ? '−' : '+'} ${n(Math.abs(b))}z)`; return {
-  prompt: `The archive adds two data streams. Stream F is f(z) = e^(${n(a)}z) and stream G is g(z) = ${gText}. When two functions are added, their Taylor series add term by term, so the coefficient of each power of z in f + g is the sum of the two coefficients. Enter the Taylor coefficient of z${sup(k)} in f + g about z = 0 as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Type numbers without commas.`,
+  prompt: `The archive adds two data streams. Stream F is f(z) = e^(${n(a)}z) and stream G is g(z) = ${gText}. When two functions are added, their Taylor series add term by term, so the coefficient of each power of z in f + g is the sum of the two coefficients. Enter the Taylor coefficient of z${sup(k)} in f + g about z = 0 as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator).`,
   answer: [num, den],
   hints: ['The Taylor coefficient of zⁿ about 0 is f⁽ⁿ⁾(0) ÷ n!, and each derivative of e^(az) brings down one more factor a. For 1 ÷ (1 − w), the geometric series 1 + w + w² + … gives the coefficients.',
    'To add a fraction and a whole number, write the whole number over the same denominator, then add the tops and reduce.'],
@@ -199,7 +199,7 @@ mk({
   { p: 3, q: -1, k: 4, b: -4, m: 3 }),
  build: ({ p, q, k, b, m }) => { const a = p + q, top = Math.pow(a, k), bot = fact(k), g = gcd(top, bot), num = top / g, den = bot / g, bm = Math.pow(b, m), Rr = 1 / Math.abs(b),
   gText = `1 ÷ (1 ${b > 0 ? '−' : '+'} ${n(Math.abs(b))}z)`; return {
-  prompt: `Two stages of a filter in the archive are chained, so their formulas multiply: f(z) = e^(${ex(p)}) × e^(${ex(q)}). A third stage is g(z) = ${gText}. Each is written as its Taylor series about z = 0. Enter the Taylor coefficient of z${sup(k)} in f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z${sup(m)} in g, typing numbers without commas. Finally enter the radius of convergence R of the series of g, as a decimal.`,
+  prompt: `Two stages of a filter in the archive are chained, so their formulas multiply: f(z) = e^(${ex(p)}) × e^(${ex(q)}). A third stage is g(z) = ${gText}. Each is written as its Taylor series about z = 0. Enter the Taylor coefficient of z${sup(k)} in f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z${sup(m)} in g. Finally enter the radius of convergence R of the series of g, as a decimal.`,
   answer: [num, den, bm, Rr],
   hints: ['Add the two numbers multiplying z in the exponents first, so that f is one exponential e^(az). Then the Taylor coefficient of zⁿ is aⁿ ÷ n!.',
    'Write the denominator as 1 − w with w = bz; the coefficient of zⁿ in 1 ÷ (1 − w) = 1 + w + w² + … is bⁿ. For the radius, divide the size of term n + 1 by the size of term n and find where the limit is less than 1.'],
@@ -228,7 +228,7 @@ mk({
   { m: 2, a: -2, c: 3, j: 2 }),
  build: ({ m, a, c, j }) => { const N = m + 1, top = Math.pow(a, N), bot = fact(N), g = gcd(top, bot), num = top / g, den = bot / g, K = j * c * c, r1 = j * c, r0 = -j,
   h = `${m === 1 ? 'z' : `z${sup(m)}`} e^(${n(a)} ÷ z)`, gz = `${n(K)} ÷ (z(${fac(-c)}))`; return {
-  prompt: `Two echoes in a cable blow up at z = 0. Echo H is h(z) = ${h}, for every z ≠ 0. Echo G is g(z) = ${gz}, on the annulus 0 < |z| < ${n(c)}. Enter the coefficient of z⁻¹ in the Laurent series of h as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z⁻¹ and the coefficient of z⁰ in the Laurent series of g on that annulus. Type numbers without commas.`,
+  prompt: `Two echoes in a cable blow up at z = 0. Echo H is h(z) = ${h}, for every z ≠ 0. Echo G is g(z) = ${gz}, on the annulus 0 < |z| < ${n(c)}. Enter the coefficient of z⁻¹ in the Laurent series of h as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z⁻¹ and the coefficient of z⁰ in the Laurent series of g on that annulus.`,
   answer: [num, den, r1, r0],
   hints: ['In eʷ = 1 + w + w² ÷ 2! + w³ ÷ 3! + …, put w = a ÷ z, then multiply every term by the power of z in front. Pick the term that ends up as z⁻¹.',
    'On 0 < |z| < c, write 1 ÷ (z + c) = (1 ÷ c) × 1 ÷ (1 + z ÷ c), expand that as a geometric series in −z ÷ c with alternating signs, and then multiply every term by the factor in front.'],
@@ -254,7 +254,7 @@ mk({
   { m: 2, a: 2, t: -1, c: 3, j: 2 }),
  build: ({ m, a, t, c, j }) => { const N = m + 1, A = t * fact(N), K = j * c * c, h1 = t * Math.pow(a, N), g1 = -j * c, tot1 = h1 + g1, h0 = t * N * Math.pow(a, m), g0 = -j, tot0 = h0 + g0, C = Math.abs(c),
   zm = m === 1 ? 'z' : `z${sup(m)}`, gz = `${n(K)} ÷ (z(${fac(c)}))`; return {
-  prompt: `The archive adds two echo signals into one: s(z) = ${n(A)}${zm} e^(${n(a)} ÷ z) ${sgn(K)} ${n(Math.abs(K))} ÷ (z(${fac(c)})), on the annulus 0 < |z| < ${n(C)}. Laurent series add term by term, so each coefficient of s is the sum of the same coefficients of the two parts. Enter the coefficient of z⁻¹ in the Laurent series of s on that annulus, then the coefficient of z⁰. Type numbers without commas.`,
+  prompt: `The archive adds two echo signals into one: s(z) = ${n(A)}${zm} e^(${n(a)} ÷ z) ${sgn(K)} ${n(Math.abs(K))} ÷ (z(${fac(c)})), on the annulus 0 < |z| < ${n(C)}. Laurent series add term by term, so each coefficient of s is the sum of the same coefficients of the two parts. Enter the coefficient of z⁻¹ in the Laurent series of s on that annulus, then the coefficient of z⁰.`,
   answer: [tot1, tot0],
   hints: ['In eʷ = 1 + w + w² ÷ 2! + w³ ÷ 3! + …, put w = a ÷ z and multiply every term by the number and the power of z in front. Find which terms end up as z⁻¹ and as z⁰.',
    'For the second part, on 0 < |z| < |c| write 1 ÷ (z − c) = −(1 ÷ c) × 1 ÷ (1 − z ÷ c), expand as a geometric series in z ÷ c, and multiply every term by the factor in front.'],
@@ -280,7 +280,7 @@ mk({
   { a: -3, k: 4, b: 2, m: 3 }),
  build: ({ a, k, b, m }) => { const N = k - 1, top = Math.pow(a, N), bot = fact(N), g = gcd(top, bot), num = top / g, den = bot / g, bc = Math.pow(b, m - 1), B = Math.abs(b),
   gText = `${m === 1 ? 'z' : `z${sup(m)}`}(1 ${b > 0 ? '−' : '+'} ${n(B)}z)`; return {
-  prompt: `Two archive signals blow up at z = 0. Signal F is f(z) = e^(${n(a)}z) ÷ z${sup(k)}, for every z ≠ 0. Signal G is g(z) = 1 ÷ (${gText}), on the annulus 0 < |z| < 1 ÷ ${n(B)}. Enter the coefficient of z⁻¹ in the Laurent series of f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z⁻¹ in the Laurent series of g on that annulus. Type numbers without commas.`,
+  prompt: `Two archive signals blow up at z = 0. Signal F is f(z) = e^(${n(a)}z) ÷ z${sup(k)}, for every z ≠ 0. Signal G is g(z) = 1 ÷ (${gText}), on the annulus 0 < |z| < 1 ÷ ${n(B)}. Enter the coefficient of z⁻¹ in the Laurent series of f as a fraction in lowest terms, numerator first and then denominator (a minus sign goes on the numerator). Then enter the coefficient of z⁻¹ in the Laurent series of g on that annulus.`,
   answer: [num, den, bc],
   hints: ['Dividing a series by zᵏ lowers every power by k. A term zⁿ in the series becomes zⁿ⁻ᵏ, so find the n for which n − k = −1.',
    'Write 1 − bz as 1 − w with w = bz. The series of 1 ÷ (1 − w) in powers of z has coefficients bⁿ, and the factor in front moves every power down by its exponent.'],

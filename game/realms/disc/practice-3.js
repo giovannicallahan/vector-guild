@@ -112,7 +112,7 @@ mk({
  canonical: { m: 7, w: 0 },
  draw: R => ({ m: R.int(5, 8), w: R.int(0, 2) }),
  build: ({ m, w }) => { const f = fact(m), v = ['rover', 'drone', 'sledge'][w]; return {
-  prompt: `The rover bay has ${n(m)} docking slots in a row, and ${n(m)} different ${v}s come back at the end of the shift, one to each slot. Enter ${n(m)}!, the number of different ways the ${v}s can fill the slots (type it without commas if it is 1000 or more).`,
+  prompt: `The rover bay has ${n(m)} docking slots in a row, and ${n(m)} different ${v}s come back at the end of the shift, one to each slot. Enter ${n(m)}!, the number of different ways the ${v}s can fill the slots.`,
   answer: [f],
   hints: [`Park the ${v}s slot by slot, from the left. Any ${v} can take the first slot; fewer are left for the next.`, `Multiply the numbers of choices for all ${n(m)} slots, counting down to 1.`],
   solution: `The first slot has ${n(m)} choices, the second ${n(m - 1)}, and so on down to 1 choice for the last. By the multiplicative principle the number of ways is ${n(m)}! = ${chain(m, m)} = ${n(f)}.`,
@@ -132,7 +132,7 @@ mk({
  canonical: { m: 7, d: 40 },
  draw: R => { const m = R.int(6, 8), f = fact(m - 1); const ds = []; for (let d = 8; d <= 120; d++) if (f % d === 0 && f / d >= 3 && f / d <= 150) ds.push(d); return { m, d: R.pick(ds) }; },
  build: ({ m, d }) => { const f = fact(m - 1), nights = f / d; return {
-  prompt: `A night patrol must visit ${n(m)} different checkpoints, one after another. Every route starts at the airlock checkpoint, so the airlock stays first and the other ${n(m - 1)} can come in any order. The crew office can test ${n(d)} different routes in a night. Enter the number of different routes, then the number of nights needed to test them all (type them without commas if they are 1000 or more).`,
+  prompt: `A night patrol must visit ${n(m)} different checkpoints, one after another. Every route starts at the airlock checkpoint, so the airlock stays first and the other ${n(m - 1)} can come in any order. The crew office can test ${n(d)} different routes in a night. Enter the number of different routes, then the number of nights needed to test them all.`,
   answer: [f, nights],
   hints: [`The airlock is fixed, so only the other checkpoints are being put in order. Count the orders of those, as in a row of different objects.`, `Divide the number of routes by the number tested per night.`],
   solution: `The airlock is fixed first, so the other ${n(m - 1)} checkpoints are put in order: ${n(m - 1)}! = ${chain(m - 1, m - 1)} = ${n(f)} routes. Testing ${n(d)} a night takes ${n(f)} ÷ ${n(d)} = ${n(nights)} nights.`,
@@ -153,7 +153,7 @@ mk({
  canonical: { p: 4, q: 3 },
  draw: R => { const p = R.int(2, 5); return { p, q: R.except(2, 5, [p]) }; },
  build: ({ p, q }) => { const left = fact(p) * fact(q), both = 2 * left; return {
-  prompt: `A shelf in the crew office holds ${n(p + q)} different crates in a row: ${n(p)} heavy ones and ${n(q)} light ones. The heavy crates must stand together in one block and the light crates together in another, in any order inside each block. Enter the number of ways to fill the shelf when the heavy block is at the left end. Then enter the number of ways when the heavy block may be at either end of the shelf (type them without commas if they are 1000 or more).`,
+  prompt: `A shelf in the crew office holds ${n(p + q)} different crates in a row: ${n(p)} heavy ones and ${n(q)} light ones. The heavy crates must stand together in one block and the light crates together in another, in any order inside each block. Enter the number of ways to fill the shelf when the heavy block is at the left end. Then enter the number of ways when the heavy block may be at either end of the shelf.`,
   answer: [left, both],
   hints: [`Fill the shelf in two stages: put the heavy crates in order in their block, then the light crates in theirs. Combine the two counts with the multiplicative principle.`, `With the block at the other end, the shelf is the same count again. Add the two ends, or double.`],
   solution: `The ${n(p)} heavy crates can be put in order in ${n(p)}! = ${n(fact(p))} ways and the ${n(q)} light crates in ${n(q)}! = ${n(fact(q))} ways. By the multiplicative principle there are ${n(fact(p))} × ${n(fact(q))} = ${n(left)} ways with the heavy block at the left. With the heavy block at the right end there are the same number again, so ${n(left)} + ${n(left)} = ${n(both)} ways in all.`,
@@ -175,7 +175,7 @@ mk({
  canonical: { N: 9, k: 3 },
  draw: R => { let p; do { p = { N: R.int(6, 12), k: R.int(2, 4) }; } while (p.N === 8 && p.k === 3); return p; },
  build: ({ N, k }) => { const P = perm(N, k); return {
-  prompt: `${n(N)} crew enter the rover race. Prizes go to the top ${n(k)} places, one prize each, and the places are ranked: first place and second place are different prizes. Enter P(${n(N)}, ${n(k)}), the number of different ways the ${n(k)} prizes can be given out (type it without commas if it is 1000 or more).`,
+  prompt: `${n(N)} crew enter the rover race. Prizes go to the top ${n(k)} places, one prize each, and the places are ranked: first place and second place are different prizes. Enter P(${n(N)}, ${n(k)}), the number of different ways the ${n(k)} prizes can be given out.`,
   answer: [P],
   hints: ['Give out the prizes in order, first place first. Any entrant can win it; the next prize can go to anyone who has not won yet.', `Multiply ${n(k)} numbers, starting at ${n(N)} and going down by one each time.`],
   solution: `First prize: ${n(N)} choices, second: ${n(N - 1)}${k > 2 ? `, and so on, ${k} prizes in all` : ''}. By the multiplicative principle P(${n(N)}, ${n(k)}) = ${chain(N, k)} = ${n(P)}. The same number is ${n(N)}! ÷ ${n(N - k)}!.`,
@@ -195,7 +195,7 @@ mk({
  canonical: { N: 9, a: 3, b: 2 },
  draw: R => { let p; do { p = { N: R.int(8, 10), a: R.int(2, 3), b: R.int(2, 3) }; } while (perm(p.N, p.a) * perm(p.N - p.a, p.b) > 99999); return p; },
  build: ({ N, a, b }) => { const day = perm(N, a), night = perm(N - a, b), total = day * night; return {
-  prompt: `Mira has ${n(N)} crew. The day shift has ${n(a)} different jobs, one person each. The night shift then has ${n(b)} different jobs, one person each, filled from the crew who are not on the day shift. Nobody does two jobs. Enter the number of ways to fill the day shift, then the number of ways to fill both shifts (type them without commas if they are 1000 or more).`,
+  prompt: `Mira has ${n(N)} crew. The day shift has ${n(a)} different jobs, one person each. The night shift then has ${n(b)} different jobs, one person each, filled from the crew who are not on the day shift. Nobody does two jobs. Enter the number of ways to fill the day shift, then the number of ways to fill both shifts.`,
   answer: [day, total],
   hints: ['The day shift is a partial permutation of the whole crew. After it is filled, the night shift is a partial permutation of the crew who are left.', 'The two shifts are two stages, so multiply their counts.'],
   solution: `The day shift: P(${n(N)}, ${n(a)}) = ${chain(N, a)} = ${n(day)} ways. That leaves ${n(N - a)} crew for the night shift: P(${n(N - a)}, ${n(b)}) = ${chain(N - a, b)} = ${n(night)} ways. By the multiplicative principle both shifts can be filled in ${n(day)} × ${n(night)} = ${n(total)} ways.`,
@@ -215,7 +215,7 @@ mk({
  canonical: { N: 11, k: 4, m: 3 },
  draw: R => ({ N: R.int(9, 12), k: R.int(3, 4), m: R.int(2, 4) }),
  build: ({ N, k, m }) => { const all = perm(N, k), rest = perm(N - 1, k - 1), total = m * rest; return {
-  prompt: `Mira has ${n(N)} crew on shift, and ${n(m)} of them are veterans. She must fill ${n(k)} different posts, one person each, with nobody in two posts. The first post is the captain. Enter the number of ways to fill the ${n(k)} posts with no other rule. Then enter the number of ways if the captain must be a veteran (type them without commas if they are 1000 or more).`,
+  prompt: `Mira has ${n(N)} crew on shift, and ${n(m)} of them are veterans. She must fill ${n(k)} different posts, one person each, with nobody in two posts. The first post is the captain. Enter the number of ways to fill the ${n(k)} posts with no other rule. Then enter the number of ways if the captain must be a veteran.`,
   answer: [all, total],
   hints: ['With no rule, fill the posts in order: the number of choices drops by one for each post.', 'With the rule, fill the captain post first: only veterans are allowed. The remaining posts are then filled from everyone who is left, veterans included.'],
   solution: `With no rule, P(${n(N)}, ${n(k)}) = ${chain(N, k)} = ${n(all)} ways. With a veteran captain there are ${n(m)} choices for the captain. That leaves ${n(N - 1)} crew for the other ${n(k - 1)} posts: P(${n(N - 1)}, ${n(k - 1)}) = ${chain(N - 1, k - 1)} = ${n(rest)} ways. By the multiplicative principle there are ${n(m)} × ${n(rest)} = ${n(total)} ways.`,
@@ -238,7 +238,7 @@ mk({
  canonical: { N: 12, k: 4 },
  draw: R => { let p; do { p = { N: R.int(8, 15), k: R.int(3, 5) }; } while (p.N === 10 && p.k === 3); return p; },
  build: ({ N, k }) => { const P = perm(N, k), F = fact(k), C = choose(N, k); return {
-  prompt: `The drill team has pulled ${n(N)} different ice cores, and the lab has room to test ${n(k)} of them this week. Which cores go to the lab matters, but not the order they are put in the rack. Enter C(${n(N)}, ${n(k)}), the number of different sets of ${n(k)} cores (type it without commas if it is 1000 or more).`,
+  prompt: `The drill team has pulled ${n(N)} different ice cores, and the lab has room to test ${n(k)} of them this week. Which cores go to the lab matters, but not the order they are put in the rack. Enter C(${n(N)}, ${n(k)}), the number of different sets of ${n(k)} cores.`,
   answer: [C],
   hints: [`Count the ordered picks first, P(${n(N)}, ${n(k)}). A set of ${n(k)} cores turns up once for every order of its members.`, `A set of ${n(k)} can be put in order in ${n(k)}! ways. Divide the ordered picks by that.`],
   solution: `Picking one core at a time gives P(${n(N)}, ${n(k)}) = ${chain(N, k)} = ${n(P)} ordered picks. Each set of ${n(k)} appears ${n(k)}! = ${n(F)} times among them, so C(${n(N)}, ${n(k)}) = ${n(P)} ÷ ${n(F)} = ${n(C)}.`,
@@ -258,7 +258,7 @@ mk({
  canonical: { e: 7, a: 3, m: 6, b: 2 },
  draw: R => { let p; do { p = { e: R.int(5, 9), a: R.int(2, 4), m: R.int(4, 8), b: R.int(2, 3) }; } while (p.a >= p.e); return p; },
  build: ({ e, a, m, b }) => { const ce = choose(e, a), cm = choose(m, b), total = ce * cm; return {
-  prompt: `The ice-field team needs ${n(a)} of the ${n(e)} engineers and ${n(b)} of the ${n(m)} medics. Within each group only who goes matters, not the order. The engineers and the medics are picked independently. Enter the number of ways to pick the engineers, then the number of ways to pick the whole team (type them without commas if they are 1000 or more).`,
+  prompt: `The ice-field team needs ${n(a)} of the ${n(e)} engineers and ${n(b)} of the ${n(m)} medics. Within each group only who goes matters, not the order. The engineers and the medics are picked independently. Enter the number of ways to pick the engineers, then the number of ways to pick the whole team.`,
   answer: [ce, total],
   hints: ['Each group is a combination: order does not matter inside it. Work out the count for one group at a time.', 'The two groups are picked one after the other, so multiply their counts.'],
   solution: `The engineers: C(${n(e)}, ${n(a)}) = ${chain(e, a)} ÷ ${n(fact(a))} = ${n(ce)} ways. The medics: C(${n(m)}, ${n(b)}) = ${chain(m, b)} ÷ ${n(fact(b))} = ${n(cm)} ways. By the multiplicative principle the whole team can be picked in ${n(ce)} × ${n(cm)} = ${n(total)} ways.`,
@@ -278,7 +278,7 @@ mk({
  canonical: { N: 13, k: 5 },
  draw: R => { let p; do { p = { N: R.int(12, 15), k: R.int(4, 6) }; } while (choose(p.N, p.k) * p.k * (p.k - 1) > 99999); return p; },
  build: ({ N, k }) => { const C = choose(N, k), nm = k * (k - 1), total = C * nm; return {
-  prompt: `From ${n(N)} crew, Mira picks a team of ${n(k)} for the glacier survey; only who is on it matters. Then she names one member of the team as lead and a different member as deputy. Enter the number of different teams of ${n(k)}. Then enter the number of ways to pick a team and name its lead and deputy (type them without commas if they are 1000 or more).`,
+  prompt: `From ${n(N)} crew, Mira picks a team of ${n(k)} for the glacier survey; only who is on it matters. Then she names one member of the team as lead and a different member as deputy. Enter the number of different teams of ${n(k)}. Then enter the number of ways to pick a team and name its lead and deputy.`,
   answer: [C, total],
   hints: ['The team is a combination: order does not matter. Naming the lead and the deputy afterwards is a ranked choice, so it is a partial permutation of the team.', 'The two stages happen one after the other, so multiply their counts.'],
   solution: `Teams: C(${n(N)}, ${n(k)}) = ${chain(N, k)} ÷ ${n(fact(k))} = ${n(C)}. Inside a team, the lead can be any of ${n(k)} members and the deputy any of the other ${n(k - 1)}: P(${n(k)}, 2) = ${n(k)} × ${n(k - 1)} = ${n(nm)}. By the multiplicative principle there are ${n(C)} × ${n(nm)} = ${n(total)} ways.`,
@@ -300,7 +300,7 @@ mk({
  canonical: { N: 9, k: 4 },
  draw: R => { let p; do { p = { N: R.int(6, 11), k: R.int(2, 5) }; } while (p.N === 7 && p.k === 3); return p; },
  build: ({ N, k }) => { const A = choose(N - 1, k - 1), B = choose(N - 1, k), C = A + B, T = 2 ** N; return {
-  prompt: `The greenhouse has ${n(N)} water pumps in a row, and each pump is either on or off. A setting is written as a string of ${n(N)} digits, with 1 for a pump that is on and 0 for a pump that is off. Enter the number of settings with exactly ${n(k)} pumps on, then the total number of settings (type them without commas if they are 1000 or more).`,
+  prompt: `The greenhouse has ${n(N)} water pumps in a row, and each pump is either on or off. A setting is written as a string of ${n(N)} digits, with 1 for a pump that is on and 0 for a pump that is off. Enter the number of settings with exactly ${n(k)} pumps on, then the total number of settings.`,
   answer: [C, T],
   hints: [`A setting with exactly ${n(k)} pumps on is fixed by choosing which ${n(k)} of the ${n(N)} places hold a 1. That count is an entry of Pascal's triangle, counting rows and entries from 0.`, 'Each pump is on or off, whatever the others do. Count all the strings, which is also the number of subsets of the pumps.'],
   solution: `Choosing the ${n(k)} places that hold a 1 gives C(${n(N)}, ${n(k)}) settings. In Pascal's triangle it is the sum of the two entries above it in row ${n(N - 1)}: C(${n(N - 1)}, ${n(k - 1)}) + C(${n(N - 1)}, ${n(k)}) = ${n(A)} + ${n(B)} = ${n(C)}. Each of the ${n(N)} pumps has 2 states, so there are 2${sup(N)} = ${n(T)} settings in all.`,
@@ -320,7 +320,7 @@ mk({
  canonical: { N: 10, k: 3 },
  draw: R => ({ N: R.int(7, 12), k: R.int(2, 4) }),
  build: ({ N, k }) => { const A = choose(N, k), B = choose(N, k + 1), T = A + B; return {
-  prompt: `A dome has ${n(N)} sensors in a row. Its status string has a 1 for every faulty sensor and a 0 for every working one. The repair desk takes a status string when exactly ${n(k)} sensors are faulty, or when exactly ${n(k + 1)} are. Enter the number of status strings with exactly ${n(k)} faulty sensors, then the number with exactly ${n(k + 1)}, then the number of status strings the desk takes in all (type them without commas if they are 1000 or more).`,
+  prompt: `A dome has ${n(N)} sensors in a row. Its status string has a 1 for every faulty sensor and a 0 for every working one. The repair desk takes a status string when exactly ${n(k)} sensors are faulty, or when exactly ${n(k + 1)} are. Enter the number of status strings with exactly ${n(k)} faulty sensors, then the number with exactly ${n(k + 1)}, then the number of status strings the desk takes in all.`,
   answer: [A, B, T],
   hints: [`A string with exactly ${n(k)} ones is fixed by choosing the places of the ones. Find the entries of Pascal's triangle for that: they are in row ${n(N)}, counting rows and entries from 0.`, 'A string cannot have both counts of faults, so the two kinds do not overlap. Add them.'],
   solution: `Strings with exactly ${n(k)} ones: C(${n(N)}, ${n(k)}) = ${n(A)}. Strings with exactly ${n(k + 1)} ones: C(${n(N)}, ${n(k + 1)}) = ${n(B)}. No string is in both kinds, so the desk takes ${n(A)} + ${n(B)} = ${n(T)} strings. The two entries sit side by side in row ${n(N)} of Pascal's triangle, and their sum is the entry below them, C(${n(N + 1)}, ${n(k + 1)}).`,
@@ -340,7 +340,7 @@ mk({
  canonical: { N: 12, w: 0 },
  draw: R => ({ N: R.int(9, 15), w: R.int(0, 2) }),
  build: ({ N, w }) => { const tool = ['hammer', 'wrench', 'drill'][w], T = 2 ** N, H = 2 ** (N - 1), two = choose(N, 2), most = 1 + N + two; return {
-  prompt: `A tool locker holds ${n(N)} different tools, and a kit is any subset of them, including the empty kit and the kit of all the tools. Enter the number of kits in all. Then enter the number of kits that contain the ${tool} (one of the ${n(N)} tools), and the number of kits with at most 2 tools (type them without commas if they are 1000 or more).`,
+  prompt: `A tool locker holds ${n(N)} different tools, and a kit is any subset of them, including the empty kit and the kit of all the tools. Enter the number of kits in all. Then enter the number of kits that contain the ${tool} (one of the ${n(N)} tools), and the number of kits with at most 2 tools.`,
   answer: [T, H, most],
   hints: [`Each tool is in the kit or out of it, so a kit is a bit string. With the ${tool} forced in, one place is no longer free.`, 'A kit of at most 2 tools has 0, 1 or 2 tools. Count each size, then add. The empty kit counts.'],
   solution: `Each of the ${n(N)} tools is in or out, so there are 2${sup(N)} = ${n(T)} kits. If the ${tool} is in, the other ${n(N - 1)} tools are each in or out: 2${sup(N - 1)} = ${n(H)} kits. Kits with at most 2 tools: 1 with no tools, ${n(N)} with one tool and C(${n(N)}, 2) = ${n(two)} with two tools, so 1 + ${n(N)} + ${n(two)} = ${n(most)}.`,

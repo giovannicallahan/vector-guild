@@ -74,7 +74,7 @@ window.QUESTS.push(
   id: "q02", title: "The old crate labeller", topic: "Writing numbers in other bases", tier: "Basic", sector: "Crate Store",
   brief: "An old labeller in the crate store prints counts in a different base, and its labels have to be read and written correctly.",
   lesson: "In base b each place is worth b times the place to its right; dividing by b again and again gives the digits from the right.",
-  prompt: "The crate store’s old labeller works in base 6, so it prints only the digits 0 to 5. One crate is labelled (2351)₆. Enter the number of parts in that crate, written in base ten (type it without commas). Then the labeller must print a new count of 845 parts in base 6, which takes exactly four digits: enter those digits from left to right.",
+  prompt: "The crate store’s old labeller works in base 6, so it prints only the digits 0 to 5. One crate is labelled (2351)₆. Enter the number of parts in that crate, written in base ten. Then the labeller must print a new count of 845 parts in base 6, which takes exactly four digits: enter those digits from left to right.",
   answer: [571,3,5,2,5], labels: ["value in base ten","first digit","second digit","third digit","fourth digit"], tolerance: 0.01,
   hints: [
    "In a base, each place from the right is worth the base times the place before it: ones, then the base, then the base squared, then the base cubed. Multiply each digit by its place value and add.",
@@ -201,7 +201,7 @@ window.QUESTS.push(
   id: "q05", title: "Bolts and nuts in step", topic: "gcd and lcm from factorisations", tier: "Basic", sector: "Crate Store",
   brief: "Bolts and nuts arrive in boxes of different sizes, and the store wants one crate size that suits both and one stock level that matches both.",
   lesson: "From the two factorisations, gcd takes each prime to the smaller exponent and lcm takes it to the larger; gcd × lcm = a × b.",
-  prompt: "Bolts reach the crate store in boxes of 360 and nuts in boxes of 756. Mira wants the largest crate size that packs a box of bolts, and also a box of nuts, into equal crates with nothing left over. She also wants the smallest stock that is a whole number of bolt boxes and also a whole number of nut boxes. Factorise both numbers, then enter gcd(360, 756) and lcm(360, 756) (type them without commas).",
+  prompt: "Bolts reach the crate store in boxes of 360 and nuts in boxes of 756. Mira wants the largest crate size that packs a box of bolts, and also a box of nuts, into equal crates with nothing left over. She also wants the smallest stock that is a whole number of bolt boxes and also a whole number of nut boxes. Factorise both numbers, then enter gcd(360, 756) and lcm(360, 756).",
   answer: [36,7560], labels: ["gcd","lcm"], tolerance: 0.01,
   hints: [
    "For the greatest common divisor, take each prime to the smaller of its two exponents. A prime missing from either number is left out.",
@@ -413,7 +413,7 @@ window.QUESTS.push(
   id: "q10", title: "The can rack total", topic: "Adding divisors σ(n); multiplicative functions", tier: "Basic", sector: "Fuel Depot",
   brief: "The fuel depot keeps a rack with one can of every size that divides the tank, and the log needs the rack’s total without adding every can by hand.",
   lesson: "σ(n), the sum of divisors of n, is multiplicative: σ(mn) = σ(m)σ(n) when m and n share no prime factor, and σ(p^a) = 1 + p + … + p^a.",
-  prompt: "The fuel depot keeps one can of every size that divides 72, in litres. Enter σ(72), the sum of divisors of 72: the litres all those cans hold together. Then the depot log says σ(8) = 15 and σ(25) = 31, and 8 and 25 have no prime factor in common. Enter σ(200). Type both without commas.",
+  prompt: "The fuel depot keeps one can of every size that divides 72, in litres. Enter σ(72), the sum of divisors of 72: the litres all those cans hold together. Then the depot log says σ(8) = 15 and σ(25) = 31, and 8 and 25 have no prime factor in common. Enter σ(200).",
   answer: [195,465], labels: ["σ of the can sizes","σ of the product"], tolerance: 0.01,
   hints: [
    "For a prime power, σ is the sum of all the powers of the prime from the zeroth up to that one.",

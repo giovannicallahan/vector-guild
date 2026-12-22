@@ -85,7 +85,7 @@ add({
  id: 'q16d', parent: 'q16', kind: 'challenge', uses: 'q15',
  title: 'Boxes of floor tiles',
  brief: 'The fuel store floor has been re-tiled over two days, and the stores ledger needs the tiles per box and the stock before the job.',
- prompt: 'The fuel store floor is being re-tiled. Every box holds the same number of tiles; call it t. The crew laid 3 boxes on the first day and 5 boxes on the second day, 96 tiles in all, so 3t + 5t = 96. The stores held s tiles before the job, and taking out those 96 tiles left 354, so s − 96 = 354. Enter the number in front of t after you combine the like terms, then t, then s. Type each number without commas.',
+ prompt: 'The fuel store floor is being re-tiled. Every box holds the same number of tiles; call it t. The crew laid 3 boxes on the first day and 5 boxes on the second day, 96 tiles in all, so 3t + 5t = 96. The stores held s tiles before the job, and taking out those 96 tiles left 354, so s − 96 = 354. Enter the number in front of t after you combine the like terms, then t, then s.',
  answer: [8, 12, 450], labels: ['number in front of t', 't (tiles per box)', 's (tiles in stock before)'], tolerance: 0.001,
  hints: [
   'Both terms on the left count boxes of t tiles, so they are like terms: add the two numbers in front of t to get one t term.',
@@ -101,7 +101,7 @@ add({
  canonical: { m: 3, p: 5, t: 12, b: 354 },
  draw: R => ({ m: R.int(2, 6), p: R.int(2, 6), t: R.pick([8, 9, 10, 12, 15, 16, 18, 20, 24, 25]), b: R.int(120, 880) }),
  build: ({ m, p, t, b }) => { const k = m + p, T = k * t, s = b + T; return {
-  prompt: `The fuel store floor is being re-tiled. Every box holds the same number of tiles; call it t. The crew laid ${n(m)} boxes on the first day and ${n(p)} boxes on the second day, ${n(T)} tiles in all, so ${n(m)}t + ${n(p)}t = ${n(T)}. The stores held s tiles before the job, and taking out those ${n(T)} tiles left ${n(b)}, so s − ${n(T)} = ${n(b)}. Enter the number in front of t after you combine the like terms, then t, then s. Type each number without commas.`,
+  prompt: `The fuel store floor is being re-tiled. Every box holds the same number of tiles; call it t. The crew laid ${n(m)} boxes on the first day and ${n(p)} boxes on the second day, ${n(T)} tiles in all, so ${n(m)}t + ${n(p)}t = ${n(T)}. The stores held s tiles before the job, and taking out those ${n(T)} tiles left ${n(b)}, so s − ${n(T)} = ${n(b)}. Enter the number in front of t after you combine the like terms, then t, then s.`,
   answer: [k, t, s],
   hints: [`Both terms on the left count boxes of t tiles, so they are like terms: add the two numbers in front of t to get one t term.`, `Divide both sides by the new number in front of t. For the stock, undo the subtracting: add ${n(T)} to both sides.`],
   solution: `${n(m)}t + ${n(p)}t = ${n(k)}t, so ${n(k)}t = ${n(T)} and t = ${n(T)} ÷ ${n(k)} = ${n(t)}: each box holds ${n(t)} tiles. s − ${n(T)} = ${n(b)}, so s = ${n(b)} + ${n(T)} = ${n(s)} tiles. Check: ${n(k)} × ${n(t)} = ${n(T)} and ${n(s)} − ${n(T)} = ${n(b)}.`,

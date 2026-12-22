@@ -54,7 +54,7 @@ window.VGSave = (() => {
     const src = isObject(m) ? clone(m) : {}, owned = {}, paid = {}, looks = {};
     if (Object.prototype.hasOwnProperty.call(src, 'resume')) {
       const r = src.resume;
-      if (isObject(r) && typeof r.realm === 'string' && /^[a-z0-9]{1,40}$/.test(r.realm) && typeof r.mission === 'string' && /^q[0-9]{2,4}[a-z]?$/.test(r.mission)) {
+      if (isObject(r) && typeof r.realm === 'string' && /^[a-z0-9]{1,40}$/.test(r.realm) && typeof r.mission === 'string' && /^(?:q[0-9]{2,4}[a-z]?|v(?:[1-9]|1[0-8]))$/.test(r.mission)) {
         src.resume = { realm: r.realm, mission: r.mission };
       } else delete src.resume;
     }

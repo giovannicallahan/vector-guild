@@ -203,7 +203,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { fn: 'exp', x: 1, n0: 4, e: 0.0001 },
   draw: R => taylorDraw(R, p => p.fn === 'sin' && p.x === 1 && p.n0 === 3 && p.e === 0.01) || { fn: 'exp', x: 1, n0: 4, e: 0.0001 },
   build: ({ fn, x, n0, e }) => { const t = taylor({ fn, x, n0, e }), k = n0 + 1; return {
-   prompt: `The gauge workshop approximates ${FN[fn]} at x = ${n(x)} by its Taylor polynomial of degree n about 0. By Taylor’s theorem the error is the Lagrange form of the remainder, f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x. ${taylorSetup(fn, x)}. Enter this bound for degree ${n(n0)} as a fraction in lowest terms, numerator then denominator (type them without commas), then the smallest degree n for which the bound is below ${n(e)}.`,
+   prompt: `The gauge workshop approximates ${FN[fn]} at x = ${n(x)} by its Taylor polynomial of degree n about 0. By Taylor’s theorem the error is the Lagrange form of the remainder, f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x. ${taylorSetup(fn, x)}. Enter this bound for degree ${n(n0)} as a fraction in lowest terms, numerator then denominator, then the smallest degree n for which the bound is below ${n(e)}.`,
    answer: [t.num, t.den, t.N],
    hints: ['For degree n the bound has (n + 1)! underneath and the power n + 1 of x on top. Cancel common factors to reach lowest terms.', 'The bound shrinks as the degree grows. Try degrees one after another until it first drops below ε.'],
    solution: `For degree ${n(n0)}, k = n + 1 = ${n(k)}, so the bound is ${x === 1 ? n(t.M) : `${t.M === 1 ? '' : n(t.M) + ' × '}${n(x)}${sup(k)}`} ÷ ${n(k)}! = ${n(t.raw)} ÷ ${n(t.den0)} = ${n(t.num)}/${n(t.den)} in lowest terms. ${degreeWork(t, x, e)}`,

@@ -74,7 +74,7 @@ window.QUESTS.push(
   id: 'q12', title: 'One shelf, many orders', topic: 'Permutations and factorials', tier: 'Intermediate', sector: 'Crew Office',
   brief: 'The crew office wants every crate on its new shelf tried in every order, and Mira needs to know how long that list would be.',
   lesson: 'The number of ways to put n different objects in a row is n! = n × (n − 1) × … × 2 × 1.',
-  prompt: 'A shelf in the crew office has 6 spaces in a row, and 6 different crates must go on it, one in each space. Mira wants to know how many different orders there are. Enter 6!, the number of orders (type it without commas if it is 1000 or more).',
+  prompt: 'A shelf in the crew office has 6 spaces in a row, and 6 different crates must go on it, one in each space. Mira wants to know how many different orders there are. Enter 6!, the number of orders.',
   answer: [720], labels: ['orders'], tolerance: 0.01,
   hints: [
    'Fill the spaces from left to right. The first space can take any of the 6 crates; the next can take any that are left.',
@@ -102,7 +102,7 @@ window.QUESTS.push(
    pitfalls: [
     'Adding the choices (6 + 5 + 4 + …) instead of multiplying them. The choices are made one after another, so the multiplicative principle applies.',
     'Keeping the same number of choices for every space. A crate cannot be in two spaces, so each space has one choice fewer than the one before.',
-    'Writing a large answer with commas. The answer box reads a comma as a decimal point, so type the digits only.'
+    'Stopping one factor early. Check that every crate has a place, including the last crate that has only one choice.'
    ]
   },
   guidance: [
@@ -114,7 +114,7 @@ window.QUESTS.push(
   id: 'q13', title: 'Filling the ranked jobs', topic: 'Partial permutations P(n, k)', tier: 'Intermediate', sector: 'Crew Office',
   brief: 'A few jobs on the morning roster are different from each other, and Mira wants to know in how many ways the crew on shift can cover them.',
   lesson: 'Filling k different jobs from n people, one job each, can be done in P(n, k) = n × (n − 1) × … ways, with k factors; this equals n! ÷ (n − k)!.',
-  prompt: 'Mira has 8 crew members on shift and needs a driver, a loader and a checker: 3 different jobs, one person each, and nobody does two. Enter P(8, 3), the number of ways to fill the jobs (type it without commas if it is 1000 or more).',
+  prompt: 'Mira has 8 crew members on shift and needs a driver, a loader and a checker: 3 different jobs, one person each, and nobody does two. Enter P(8, 3), the number of ways to fill the jobs.',
   answer: [336], labels: ['ways'], tolerance: 0.01,
   hints: [
    'Fill the jobs in order. The driver can be any of the 8 crew; the loader can be anyone except the driver.',
@@ -154,7 +154,7 @@ window.QUESTS.push(
   id: 'q14', title: 'Picking the ice-field team', topic: 'Combinations C(n, k) = n! ÷ (k!(n − k)!)', tier: 'Intermediate', sector: 'Crew Office',
   brief: 'A team is going out to the ice field, and Mira wants to know how many different teams she could send.',
   lesson: 'The number of ways to choose k objects from n when order does not matter is C(n, k) = P(n, k) ÷ k! = n! ÷ (k!(n − k)!).',
-  prompt: 'Mira must send 3 of the 10 crew on shift to the ice field as one team. Everyone on the team does the same work, so only who goes matters, not the order they were picked in. Enter C(10, 3), the number of different teams (type it without commas if it is 1000 or more).',
+  prompt: 'Mira must send 3 of the 10 crew on shift to the ice field as one team. Everyone on the team does the same work, so only who goes matters, not the order they were picked in. Enter C(10, 3), the number of different teams.',
   answer: [120], labels: ['teams'], tolerance: 0.01,
   hints: [
    'First count the ordered picks, P(10, 3). Each team then turns up once for every order of its 3 members.',
@@ -195,7 +195,7 @@ window.QUESTS.push(
   id: 'q15', title: 'Duty strings and Pascal’s triangle', topic: 'Pascal’s triangle, bit strings and the 2ⁿ subsets', tier: 'Intermediate', sector: 'Crew Office',
   brief: 'The duty log is kept as strings of 0s and 1s, and Mira wants to know how many logs have a given number of crew on duty, and how many logs there could be at all.',
   lesson: 'The n-bit strings with exactly k ones number C(n, k), the entry k of row n of Pascal’s triangle; all n-bit strings, like all subsets of an n-element set, number 2ⁿ.',
-  prompt: 'The crew office logs each shift as a bit string: a row of 7 digits, one for each crew member, each 0 (off duty) or 1 (on duty). Enter the number of 7-bit strings with exactly 3 ones, then the number of subsets of a set of 7 crew (type them without commas if they are 1000 or more).',
+  prompt: 'The crew office logs each shift as a bit string: a row of 7 digits, one for each crew member, each 0 (off duty) or 1 (on duty). Enter the number of 7-bit strings with exactly 3 ones, then the number of subsets of a set of 7 crew.',
   answer: [35, 128], labels: ['strings with k ones', 'subsets'], tolerance: 0.01,
   hints: [
    'A string with exactly 3 ones is fixed by choosing which 3 of the 7 places hold a 1, so the count is C(7, 3): entry 3 of row 7 of Pascal’s triangle, counting rows and entries from 0.',
@@ -236,7 +236,7 @@ window.QUESTS.push(
   id: 'q16', title: 'Multiplying out the rota formula', topic: 'The binomial theorem', tier: 'Intermediate', sector: 'Crew Office',
   brief: 'Mira’s rota formula is a bracket raised to a power, and she needs one coefficient of it without multiplying the whole thing out.',
   lesson: 'In (ax + by)ⁿ the term with xᵏyⁿ⁻ᵏ is C(n, k) × aᵏ × bⁿ⁻ᵏ × xᵏyⁿ⁻ᵏ.',
-  prompt: 'Mira’s rota formula has to be multiplied out: (2x + y)⁵. Enter the coefficient of x³y² in the expansion, the number in front of it once like terms are collected (type it without commas if it is 1000 or more).',
+  prompt: 'Mira’s rota formula has to be multiplied out: (2x + y)⁵. Enter the coefficient of x³y² in the expansion, the number in front of it once like terms are collected.',
   answer: [80], labels: ['coefficient'], tolerance: 0.01,
   hints: [
    'By the binomial theorem, the term with x³y² is C(5, 3) × (2x)³ × y².',
@@ -278,7 +278,7 @@ window.QUESTS.push(
   id: 'q17', title: 'Order or no order?', topic: 'Chapter review: order or no order?', tier: 'Intermediate', sector: 'Crew Office',
   brief: 'The crew office has a stack of “how many ways?” requests, and Mira wants each one sorted into the right kind before it is counted.',
   lesson: 'If swapping two chosen objects gives a different outcome, count permutations, P(n, k); if it gives the same outcome, count combinations, C(n, k) = P(n, k) ÷ k!.',
-  prompt: 'Mira plans a supply run that stops at 3 of the 7 domes, one after another, and a different order of stops is a different route. Is this a count of arrangements, where order matters, or of selections, where it does not? Enter 1 for a permutation or 2 for a combination, then the number of ways (type it without commas if it is 1000 or more).',
+  prompt: 'Mira plans a supply run that stops at 3 of the 7 domes, one after another, and a different order of stops is a different route. Is this a count of arrangements, where order matters, or of selections, where it does not? Enter 1 for a permutation or 2 for a combination, then the number of ways.',
   answer: [1, 210], labels: ['1 permutation, 2 combination', 'ways'], tolerance: 0.01,
   hints: [
    'Swap two of the chosen domes around. If that gives a different outcome, order matters.',

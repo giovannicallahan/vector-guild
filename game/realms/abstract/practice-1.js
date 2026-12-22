@@ -35,8 +35,6 @@ const divText = (x, m) => x < m ? `${n(x)} already lies from 0 to ${n(m - 1)}` :
 const upText = (x, m) => { const k = Math.ceil(-x / m); return k === 1 ? `${n(x)} + ${n(m)} = ${n(x + m)}` : `${n(x)} + ${n(k)} × ${n(m)} = ${n(x)} + ${n(k * m)} = ${n(x + k * m)}`; };
 /* The remainder of any whole number x, worked in words. */
 const modText = (x, m) => x < 0 ? `add ${n(m)} until the result lies from 0 to ${n(m - 1)}: ${upText(x, m)}` : divText(x, m);
-/* Reminder for answers typed as whole numbers of 1000 or more. */
-const nc = x => Math.abs(x) >= 1000 ? ' (type it without commas)' : '';
 const PRIMES = [5, 7, 11, 13, 17, 19];
 const COMPOSITES = [4, 8, 9, 10, 12, 14, 15, 16, 18, 20];
 const BIGPRIMES = [13, 17, 19, 23, 29, 31, 37];
@@ -109,9 +107,9 @@ mk({
   hints: ['Work out the total number of counts first, forward counts as positive and back counts as negative, then take the remainder on division by the number of teeth. Do not divide each log separately.', 'A negative total is brought into range by adding the number of teeth, as many times as needed, until the result lies from 0 up to one less than the number of teeth.'],
   solution: `${n(a)} + ${n(b)} + ${n(c)} = ${n(s)}, and ${divText(s, m)}, so the wheel points to tooth ${n(rs)}. ${n(a)} − ${n(b)} − ${n(c)} = ${n(d)}${d < 0 ? `. It is negative, so ${modText(d, m)}` : `, and ${divText(d, m)}`}. So the correction run ends at tooth ${n(rd)}.`,
   guidance: [
-   { prompt: `How many counts does the wheel move forward in all in the first case? What is ${n(a)} + ${n(b)} + ${n(c)}${nc(s)}?`, answer: [s], explanation: `${n(a)} + ${n(b)} + ${n(c)} = ${n(s)}.` },
+   { prompt: `How many counts does the wheel move forward in all in the first case? What is ${n(a)} + ${n(b)} + ${n(c)}?`, answer: [s], explanation: `${n(a)} + ${n(b)} + ${n(c)} = ${n(s)}.` },
    { prompt: `What is the remainder when ${n(s)} is divided by ${n(m)}?`, answer: [rs], explanation: `${divText(s, m)}, so the wheel points to tooth ${n(rs)}.` },
-   { prompt: `In the correction run the two back moves count as negative. What is ${n(a)} − ${n(b)} − ${n(c)}${nc(d)}?`, answer: [d], explanation: `${n(a)} − ${n(b)} − ${n(c)} = ${n(d)}.` },
+   { prompt: `In the correction run the two back moves count as negative. What is ${n(a)} − ${n(b)} − ${n(c)}?`, answer: [d], explanation: `${n(a)} − ${n(b)} − ${n(c)} = ${n(d)}.` },
    { prompt: `What is ${n(d)} mod ${n(m)}, the tooth from 0 to ${n(m - 1)} where the correction run ends?`, answer: [rd], explanation: `${d < 0 ? `${n(d)} is negative, so ${modText(d, m)}` : divText(d, m)}. The correction run ends at tooth ${n(rd)}.` }
   ] }; }
 });

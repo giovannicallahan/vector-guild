@@ -305,14 +305,50 @@ function setCombo(n){
   S.deckCombo.hidden=n<2||S.deckArt.hidden;
   S.deckCombo.textContent=n<2?'':'×'+n+' combo';
 }
+// Short voyages live outside the chapter catalogue. Fall back to an
+// unfinished voyage for older saves that never stored a resume marker.
+function voyageTarget(resume,fallback){
+  var routes=root.MCVoyages,V=root.MCVoyage;
+  if(!routes||!V)return null;
+  var ids=resume?[resume.realm]:fallback?Object.keys(routes):[];
+  for(var id of ids){
+    if(!Object.prototype.hasOwnProperty.call(routes,id))continue;
+    var p=V.read(id,{realm:getSlice}),n=p.next;
+    if(resume){
+      if(!/^v([1-9]|1[0-8])$/.test(resume.mission))continue;
+      n=+resume.mission.slice(1)-1;
+      if(p.has(n))n=p.next;
+    }else if(!p.solved.length)continue;
+    if(n<0||n>=p.total)continue;
+    return {id:id,route:routes[id],n:n,count:p.solved.length,stage:V.stages[n%3],lesson:routes[id].lessons[Math.floor(n/3)]};
+  }
+  return null;
+}
 function updateHero(){
   var meta={};
   try{if(typeof S.save.meta==='function')meta=S.save.meta()||{}}catch(e){/* read-only fallback */}
   var t=continueTarget(S.realms,getSlice,meta.resume),first=t&&t.id==='found'&&!t.solved;
+  var voyage=voyageTarget(meta.resume,t&&t.kind==='start');
   if(S.detours){var all=S.realms.reduce(function(n,r){return n+(S.models[r.node]?nodeProgress(S.models[r.node]).solved:0)},0);
+    Object.keys(root.MCVoyages||{}).forEach(function(id){all+=solvedCount(safeSlice(getSlice,id),18)});
     S.detours.forEach(function(d){d.hidden=!showDetours(all)})}
   S.xp.textContent=String(totalXp());
   S.cta.hidden=S.campaign.hidden=S.kicker.hidden=S.ctaNote.hidden=!t;S.deckArt.hidden=!t;if(!t)S.deckCombo.hidden=true;
+  if(voyage){
+    S.cta.hidden=S.campaign.hidden=S.kicker.hidden=S.ctaNote.hidden=false;
+    S.deckArt.hidden=S.deckCombo.hidden=true;
+    S.deckKey=null;
+    S.kicker.textContent=voyage.route.name+' · '+voyage.stage;
+    S.title.textContent=voyage.lesson.title;
+    S.lead.textContent=voyage.route.goal||voyage.route.brief;
+    S.cta.textContent='Play';
+    S.cta.setAttribute('aria-label','Play. '+voyage.lesson.title+' · '+voyage.stage);
+    S.campaign.href='voyage.html?realm='+voyage.id;
+    S.campaign.setAttribute('aria-label','View campaign for '+voyage.route.name);
+    S.cta.href='voyage.html?realm='+voyage.id+'&mission=v'+(voyage.n+1);
+    S.ctaNote.textContent=solvedText(voyage.count)+' in '+voyage.route.name;
+    return;
+  }
   if(!t){S.title.textContent='Welcome to MathCosmos';S.lead.textContent='Learn maths by building an outpost.';return}
   updateDeck(t,meta);
   S.kicker.textContent=first?(t.inProgress?'Foundations · In progress':'Foundations · Place value'):'Kepler outpost';

@@ -36,7 +36,7 @@ window.QUESTS.push(
   id: "q01", title: "One set of units for the ridge", topic: "SI units and conversion factors", tier: 'Basic', sector: "Survey Office",
   brief: "The survey rover reports its speed in kilometres per hour, but every log at the Proving Ground is kept in metres and seconds.",
   lesson: "To change units, multiply by conversion factors, fractions worth exactly 1, arranged so that the old units cancel.",
-  prompt: "The survey rover’s dashboard shows its speed as 54 kilometres per hour (km/h). It keeps that speed for 4 minutes. Enter its speed in metres per second (m/s), then the driving time in seconds (s), then the distance it covers in metres (m), typed without commas.",
+  prompt: "The survey rover’s dashboard shows its speed as 54 kilometres per hour (km/h). It keeps that speed for 4 minutes. Enter its speed in metres per second (m/s), then the driving time in seconds (s), then the distance it covers in metres (m).",
   answer: [15,240,3600], labels: ["speed (m/s)","time (s)","distance (m)"], tolerance: 0.01,
   hints: [
    "A kilometre is 1000 metres, and an hour is 60 minutes of 60 seconds each, which is 60 × 60 = 3600 seconds. Multiply by the conversion factors (1000 m ÷ 1 km) and (1 h ÷ 3600 s), so that km and h cancel.",

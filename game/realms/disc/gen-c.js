@@ -49,7 +49,7 @@ Object.assign(window.MISSION_GEN, {
     : `If ${['', '', 'two', 'three'][t.i]} named crews get nothing, each job has ${n(t.b)} ${crews(t.b)} left: ${n(t.b)}${sup(N)} = ${n(t.v)} ${ways(t.v)}, for each of the C(${n(k)}, ${n(t.i)}) = ${n(t.c)} choices of crews.`).join(' ');
    const sum = ts.map((t, j) => `${j ? (j % 2 ? '− ' : '+ ') : ''}${n(t.c)} × ${n(t.v)}`).join(' ');
    return {
-   prompt: `The Packing Floor has ${n(N)} different jobs to hand out to ${n(k)} crews. Every job goes to exactly one crew, and a crew may take several jobs, so an assignment is a function from the jobs to the crews. Mira wants every crew to get at least one job: the function must be onto. Enter the number of ways to assign the jobs with no condition, then the number of ways that leave at least one crew with no job, then the number of onto assignments. Type each count without commas.`,
+   prompt: `The Packing Floor has ${n(N)} different jobs to hand out to ${n(k)} crews. Every job goes to exactly one crew, and a crew may take several jobs, so an assignment is a function from the jobs to the crews. Mira wants every crew to get at least one job: the function must be onto. Enter the number of ways to assign the jobs with no condition, then the number of ways that leave at least one crew with no job, then the number of onto assignments.`,
    answer: [total, miss, onto],
    hints: [`Each of the ${n(N)} jobs has ${n(k)} crews to choose from, one job after another: that is the multiplicative principle.`, `For the middle count, let Aᵢ be the assignments in which crew i gets no job, and use inclusion–exclusion on these ${n(k)} sets. With one named crew left out, every job has ${n(one.b)} ${crews(one.b)} to go to.`],
    solution: `With no condition each of the ${n(N)} jobs can go to any of the ${n(k)} crews, so there are ${n(k)}${sup(N)} = ${n(total)} assignments. Let Aᵢ be the assignments in which crew i gets no job. ${levels} ${k === 2 ? 'Both crews' : `All ${n(k)} crews`} cannot be empty at once. By inclusion–exclusion, ${sum} = ${n(miss)} assignments leave at least one crew with no job. The rest are onto: ${n(total)} − ${n(miss)} = ${n(onto)}.`,
@@ -68,7 +68,7 @@ Object.assign(window.MISSION_GEN, {
    const home = parts.reduce((s, v, j) => s + (j % 2 ? -1 : 1) * v, 0), D = f - home, two = fact(N - 2);
    const listed = parts.map((v, j) => `${n(N)}! ÷ ${n(j + 1)}! = ${n(v)}`).join(', ');
    return {
-   prompt: `${n(N)} labelled ${many} were lifted out of their bins for a stock check, and each ${one} has its own bin with the same label. A new packer puts them back, one ${one} to a bin, without reading the labels. Enter the number of ways to put the ${n(N)} ${many} back one to a bin, then the number of ways in which no ${one} ends up in its own bin. Type each count without commas.`,
+   prompt: `${n(N)} labelled ${many} were lifted out of their bins for a stock check, and each ${one} has its own bin with the same label. A new packer puts them back, one ${one} to a bin, without reading the labels. Enter the number of ways to put the ${n(N)} ${many} back one to a bin, then the number of ways in which no ${one} ends up in its own bin.`,
    answer: [f, D],
    hints: [`Putting the ${many} back one to a bin is an ordering of the ${n(N)} ${many}, so count it with a factorial.`, `Let Aᵢ be the ways in which ${one} i is back in its own bin. When j named ${many} are home, the other ${many} can go in any order. Use inclusion–exclusion to count the ways with at least one ${one} home, then take that away from all the ways.`],
    solution: `There are ${n(N)}! = ${n(f)} ways to put the ${many} back. Let Aᵢ be the ways with ${one} i in its own bin. Fixing j named ${many} leaves (${n(N)} − j)! orders of the rest, and there are C(${n(N)}, j) ways to name them, so level j of inclusion–exclusion is C(${n(N)}, j) × (${n(N)} − j)! = ${n(N)}! ÷ j!: ${listed}. The ways with at least one ${one} home number ${alt(parts)} = ${n(home)}. The derangements are the rest: ${n(f)} − ${n(home)} = ${n(D)}.`,
@@ -126,7 +126,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { a: 14, d: 6, N: 12 },
   draw: R => { let p; do { p = { a: R.int(3, 25), d: R.int(2, 9), N: R.int(8, 16) }; } while (p.a === 5 && p.d === 3 && p.N === 10); return p; },
   build: ({ a, d, N }) => { const last = a + (N - 1) * d, pair = a + last, S = N * pair / 2; return {
-   prompt: `In week 1 the Stock Yard receives ${n(a)} pipes, and each week’s delivery is ${n(d)} pipes more than the week before. Enter the delivery in week ${n(N)}, then the total number of pipes delivered over the first ${n(N)} weeks (type it without commas).`,
+   prompt: `In week 1 the Stock Yard receives ${n(a)} pipes, and each week’s delivery is ${n(d)} pipes more than the week before. Enter the delivery in week ${n(N)}, then the total number of pipes delivered over the first ${n(N)} weeks.`,
    answer: [last, S],
    hints: [`Week ${n(N)} is ${n(N - 1)} steps of ${n(d)} after week 1: aₙ = a₁ + (n − 1)d.`, 'For the total, add the first and the last delivery, multiply by the number of weeks and halve.'],
    solution: `The deliveries form an arithmetic sequence with a₁ = ${n(a)} and common difference ${n(d)}, so a${sub(N)} = ${n(a)} + ${n(N - 1)} × ${n(d)} = ${n(a)} + ${n((N - 1) * d)} = ${n(last)} pipes. The partial sum of the first ${n(N)} terms is ${n(N)} × (${n(a)} + ${n(last)}) ÷ 2 = ${n(N)} × ${n(pair)} ÷ 2 = ${n(S)} pipes.`,
@@ -141,7 +141,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { a: 3, r: 2, N: 8 },
   draw: R => { let p; do { p = { a: R.int(2, 6), r: R.int(2, 4), N: R.int(5, 8) }; } while (p.a * (Math.pow(p.r, p.N) - 1) / (p.r - 1) > 30000 || (p.a === 5 && p.r === 3)); return p; },
   build: ({ a, r, N }) => { const pw = Math.pow(r, N - 1), last = a * pw, top = Math.pow(r, N) - 1, S = a * top / (r - 1); return {
-   prompt: `In week 1 the yard orders ${n(a)} air filters, and each week’s order is ${n(r)} times the week before. Enter the order in week ${n(N)}, then the total number of filters ordered over the first ${n(N)} weeks. Type each count without commas.`,
+   prompt: `In week 1 the yard orders ${n(a)} air filters, and each week’s order is ${n(r)} times the week before. Enter the order in week ${n(N)}, then the total number of filters ordered over the first ${n(N)} weeks.`,
    answer: [last, S],
    hints: [`Week ${n(N)} is ${n(N - 1)} multiplications by ${n(r)} after week 1: aₙ = a₁ × rⁿ⁻¹.`, 'For the total use the sum formula a₁ × (rⁿ − 1) ÷ (r − 1), where n is the number of weeks.'],
    solution: `The orders form a geometric sequence with a₁ = ${n(a)} and common ratio ${n(r)}, so a${sub(N)} = ${n(a)} × ${n(r)}${sup(N - 1)} = ${n(a)} × ${n(pw)} = ${n(last)} filters. The partial sum of the first ${n(N)} terms is ${n(a)} × (${n(r)}${sup(N)} − 1) ÷ (${n(r)} − 1) = ${n(a)} × ${n(top)} ÷ ${n(r - 1)} = ${n(S)} filters.`,
@@ -198,7 +198,7 @@ Object.assign(window.MISSION_GEN, {
   build: ({ a, d, g, r, c2, c1, c0 }) => { const A = [0, 1, 2, 3].map(i => a + i * d), A10 = a + 9 * d, B = [0, 1, 2, 3].map(i => g * Math.pow(r, i)), top = Math.pow(r, 6) - 1, S = g * top / (r - 1);
    const f = k => c2 * k * k + c1 * k + c0, Cl = [1, 2, 3, 4, 5].map(f), d1 = [1, 2, 3, 4].map(i => Cl[i] - Cl[i - 1]), dd = 2 * c2, nd = d1[3] + dd, C6 = Cl[4] + nd;
    return {
-   prompt: `Mira forecasts three stock lines. Line A: ${A.map(n).join(', ')}, … (the same amount is added each week). Line B: ${B.map(n).join(', ')}, … (each week is the same multiple of the week before). Line C: ${Cl.map(n).join(', ')}, … (assume the simplest polynomial in the week number that fits: once a row of differences is constant, it stays constant). Enter line A’s count in week 10, then line B’s total over its first 6 weeks, then line C’s count in week 6. Type each count without commas.`,
+   prompt: `Mira forecasts three stock lines. Line A: ${A.map(n).join(', ')}, … (the same amount is added each week). Line B: ${B.map(n).join(', ')}, … (each week is the same multiple of the week before). Line C: ${Cl.map(n).join(', ')}, … (assume the simplest polynomial in the week number that fits: once a row of differences is constant, it stays constant). Enter line A’s count in week 10, then line B’s total over its first 6 weeks, then line C’s count in week 6.`,
    answer: [A10, S, C6],
    hints: ['Line A is an arithmetic sequence and line B a geometric one: find the common difference and the common ratio first.', 'For line C take differences until a row is constant, then extend every row by one entry.'],
    solution: `Line A has common difference ${n(d)}, so a₁₀ = ${n(a)} + 9 × ${n(d)} = ${n(A10)}. Line B has common ratio ${n(r)}, so the sum of its first 6 terms is ${n(g)} × (${n(r)}⁶ − 1) ÷ (${n(r)} − 1) = ${n(g)} × ${n(top)} ÷ ${n(r - 1)} = ${n(S)}. Line C has first differences ${d1.map(n).join(', ')} and second differences ${n(dd)}, ${n(dd)}, ${n(dd)}, so the next first difference is ${n(d1[3])} + ${n(dd)} = ${n(nd)} and week 6 has ${n(Cl[4])} ${cst(nd)} = ${n(C6)}.`,
@@ -214,7 +214,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => ({ a0: R.int(1, 9), p: R.int(1, 4), q: R.int(1, 6), N: R.pick([12, 15, 20, 25, 30]) }),
   build: ({ a0, p, q, N }) => { const g = k => p * k + q, a = [a0]; for (let k = 1; k <= 3; k++) a.push(a[k - 1] + g(k));
    const first = g(1), last = g(N), sum = N * (first + last) / 2, aN = a0 + sum, rule = `${lead(p, 'n')} + ${n(q)}`; return {
-   prompt: `The Tiling Works tile store follows the recurrence relation aₙ = aₙ₋₁ + ${rule} for n ≥ 1, with a₀ = ${n(a0)}: in week n the store gains ${rule} tiles. Enter a₃, then a${sub(N)} (type it without commas).`,
+   prompt: `The Tiling Works tile store follows the recurrence relation aₙ = aₙ₋₁ + ${rule} for n ≥ 1, with a₀ = ${n(a0)}: in week n the store gains ${rule} tiles. Enter a₃, then a${sub(N)}.`,
    answer: [a[3], aN],
    hints: [`Iterate: a₁ = a₀ + (${p === 1 ? '1' : `${n(p)} × 1`} + ${n(q)}), a₂ = a₁ + (${p === 1 ? '2' : `${n(p)} × 2`} + ${n(q)}), and so on, each step adding one more amount.`, `Unrolled all the way down, a${sub(N)} is a₀ plus the ${n(N)} amounts gained in weeks 1 to ${n(N)}. Those amounts form an arithmetic sequence, so add them as the number of terms × (first + last) ÷ 2.`],
    solution: `a₁ = ${n(a0)} + ${n(g(1))} = ${n(a[1])}, a₂ = ${n(a[1])} + ${n(g(2))} = ${n(a[2])} and a₃ = ${n(a[2])} + ${n(g(3))} = ${n(a[3])}. By iteration, a${sub(N)} = a₀ + (${n(first)} + ${n(g(2))} + … + ${n(last)}). The ${n(N)} amounts form an arithmetic sequence from ${n(first)} to ${n(last)}, with sum ${n(N)} × (${n(first)} + ${n(last)}) ÷ 2 = ${n(sum)}. So a${sub(N)} = ${n(a0)} + ${n(sum)} = ${n(aN)}.`,

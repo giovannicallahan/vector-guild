@@ -161,7 +161,7 @@ window.QUESTS.push(
   id: 'q04', title: 'Undoing the chain rule', topic: 'Substitution', tier: 'Basic', sector: 'Reservoir',
   brief: 'The mixing tank’s feed follows a formula with one function inside another, and Mira wants the water added without multiplying out the brackets.',
   lesson: 'Substitution undoes the chain rule: with u the inner function and du = u′(x) dx, an integral in x becomes a simpler one in u, with its limits changed to values of u.',
-  prompt: 'A mixing tank is fed at r(t) = 6t(t² + 1)² litres per minute, t minutes after the valve opens. Find the water added from t = 0 to t = 2, ∫ from 0 to 2 of r(t) dt, with the substitution u = t² + 1. Enter the new lower limit and the new upper limit in u, then the value of the integral in litres (type it without commas).',
+  prompt: 'A mixing tank is fed at r(t) = 6t(t² + 1)² litres per minute, t minutes after the valve opens. Find the water added from t = 0 to t = 2, ∫ from 0 to 2 of r(t) dt, with the substitution u = t² + 1. Enter the new lower limit and the new upper limit in u, then the value of the integral in litres.',
   answer: [1, 5, 124], labels: ['lower limit in u', 'upper limit in u', 'integral (L)'], tolerance: 0.01,
   hints: [
    'With u = t² + 1, du = 2t dt, so the factor 6t dt in the integral is 3 du.',

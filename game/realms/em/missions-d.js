@@ -46,7 +46,7 @@ window.QUESTS.push(
   id: 'q31', title: "Steering ore round the magnet box", topic: "Circular orbits in a magnetic field: radius and period", tier: 'Advanced', sector: 'Ore Sorter',
   brief: "The sorter separates ore by bending charged fragments in a magnet box, and we need to know how wide each one swings and how long one loop takes.",
   lesson: "A charge moving at right angles to a uniform magnetic field moves in a circle of radius r = mv/(qB), and its period T = 2πm/(qB) does not depend on its speed.",
-  prompt: "The ore sorter fires ionised ore fragments into a magnet box. One fragment is a proton, with mass 1.67 × 10⁻²⁷ kg and charge e = 1.60 × 10⁻¹⁹ C. It enters at 3 × 10⁵ m/s, at right angles to a uniform magnetic field of 0.2 T, and the magnetic force bends its path into a circle. Enter the radius of the circle in millimetres (mm), then the time for one full circle, the cyclotron period, in nanoseconds (ns, 1 ns = 10⁻⁹ s). Give each to 2 decimal places and type numbers without commas.",
+  prompt: "The ore sorter fires ionised ore fragments into a magnet box. One fragment is a proton, with mass 1.67 × 10⁻²⁷ kg and charge e = 1.60 × 10⁻¹⁹ C. It enters at 3 × 10⁵ m/s, at right angles to a uniform magnetic field of 0.2 T, and the magnetic force bends its path into a circle. Enter the radius of the circle in millimetres (mm), then the time for one full circle, the cyclotron period, in nanoseconds (ns, 1 ns = 10⁻⁹ s). Give each to 2 decimal places.",
   answer: [15.66,327.9], labels: ["radius (mm)","cyclotron period (ns)"], tolerance: 0.005,
   hints: [
    "The magnetic force qvB is the centripetal force mv²/r that keeps the particle on its circle. Solve qvB = mv²/r for the radius r.",
@@ -130,7 +130,7 @@ window.QUESTS.push(
   id: 'q33', title: "Two cables side by side", topic: "Field of a long straight wire, and force between parallel wires", tier: 'Advanced', sector: 'Ore Sorter',
   brief: "Two heavy feed cables run side by side to the coils, and we must know whether they tug together or apart, and how hard.",
   lesson: "A long straight wire makes a field B = μ₀I/(2πr) in circles round it; a parallel wire carrying I₂ feels a force per metre I₂B, attracting for currents the same way and repelling for opposite ones.",
-  prompt: "Two long, straight cables feed the ore sorter's coils. They run parallel, 8 cm apart. The first carries 30 A and the second 20 A, in opposite directions. Take μ₀ = 4π × 10⁻⁷ T·m/A. Enter the size of the magnetic field the first cable makes at the second, in microtesla (μT, 1 μT = 10⁻⁶ T); then the size of the force on each metre of the second cable, in micronewtons per metre (μN/m, 1 μN = 10⁻⁶ N); then 1 if the cables pull towards each other or −1 if they push apart. Round the field and the force to 2 decimal places and type numbers without commas.",
+  prompt: "Two long, straight cables feed the ore sorter's coils. They run parallel, 8 cm apart. The first carries 30 A and the second 20 A, in opposite directions. Take μ₀ = 4π × 10⁻⁷ T·m/A. Enter the size of the magnetic field the first cable makes at the second, in microtesla (μT, 1 μT = 10⁻⁶ T); then the size of the force on each metre of the second cable, in micronewtons per metre (μN/m, 1 μN = 10⁻⁶ N); then 1 if the cables pull towards each other or −1 if they push apart. Round the field and the force to 2 decimal places.",
   answer: [75,1500,-1], labels: ["field (μT)","force per metre (μN/m)","attract 1, repel −1"], tolerance: 0.005,
   hints: [
    "A long straight wire carrying a current I makes a field of size B = μ₀I/(2πr) at a distance r from it. With μ₀ = 4π × 10⁻⁷ T·m/A, μ₀/(2π) = 2 × 10⁻⁷ T·m/A.",
@@ -172,7 +172,7 @@ window.QUESTS.push(
   id: 'q34', title: "Winding the coil gate", topic: "Ampère's law (the line integral ∮B·dl) and the field inside a solenoid", tier: 'Advanced', sector: 'Ore Sorter',
   brief: "The coil gate grabs steel ore with the field inside a long coil, and we must set its strength before the next load arrives.",
   lesson: "Ampère's law says the line integral of B round any closed path is μ₀ times the current through it; for a long solenoid this gives a uniform inside field B = μ₀nI.",
-  prompt: "The ore sorter's coil gate is a long solenoid: one wire wound into a tight coil of 600 turns spread evenly along 30 cm. It carries a current of 2.5 A. Take μ₀ = 4π × 10⁻⁷ T·m/A. Enter the number of turns per metre, n, then the size of the magnetic field inside the solenoid in millitesla (mT, 1 mT = 10⁻³ T), to 2 decimal places. Type numbers without commas.",
+  prompt: "The ore sorter's coil gate is a long solenoid: one wire wound into a tight coil of 600 turns spread evenly along 30 cm. It carries a current of 2.5 A. Take μ₀ = 4π × 10⁻⁷ T·m/A. Enter the number of turns per metre, n, then the size of the magnetic field inside the solenoid in millitesla (mT, 1 mT = 10⁻³ T), to 2 decimal places.",
   answer: [2000,6.28], labels: ["turns per metre","field (mT)"], tolerance: 0.005,
   hints: [
    "The number of turns per metre is the number of turns divided by the length in metres.",
@@ -214,7 +214,7 @@ window.QUESTS.push(
   id: 'q35', title: "The pick-up coil", topic: "Magnetic flux and Faraday's law, with Lenz's law for direction", tier: 'Advanced', sector: 'Generator Station',
   brief: "A pick-up coil on the test bench tells us when the generator's field shifts, and we must read its signal and which way its current runs.",
   lesson: "A changing magnetic flux through a coil induces an emf N × (change in flux)/(time); by Lenz's law the induced current opposes the change.",
-  prompt: "A flat pick-up coil lies on the test bench in the Generator Station. It has 50 turns, each enclosing 0.04 m². A magnetic field points straight up through it, at right angles to the coil, and over 0.4 s its strength changes steadily from 20 mT to 80 mT. The coil's ends are joined, and its total resistance is 6 Ω. Enter the size of the induced emf in millivolts (mV), then the size of the current in milliamperes (mA), each to 2 decimal places. Then enter the direction of the current seen from above: 1 for clockwise, −1 for anticlockwise. Type numbers without commas.",
+  prompt: "A flat pick-up coil lies on the test bench in the Generator Station. It has 50 turns, each enclosing 0.04 m². A magnetic field points straight up through it, at right angles to the coil, and over 0.4 s its strength changes steadily from 20 mT to 80 mT. The coil's ends are joined, and its total resistance is 6 Ω. Enter the size of the induced emf in millivolts (mV), then the size of the current in milliamperes (mA), each to 2 decimal places. Then enter the direction of the current seen from above: 1 for clockwise, −1 for anticlockwise.",
   answer: [300,50,1], labels: ["emf (mV)","current (mA)","clockwise 1, anticlockwise −1"], tolerance: 0.005,
   hints: [
    "The magnetic flux through one turn is Φ = BA when the field is at right angles to the coil. Faraday's law: the size of the emf is N times the change in flux through one turn, divided by the time the change takes.",
@@ -258,7 +258,7 @@ window.QUESTS.push(
   id: 'q36', title: "Checking the wind generator", topic: "Motional emf and the generator, peak emf NBAω", tier: 'Advanced', sector: 'Generator Station',
   brief: "Before the wind generator goes on line, we test the emf of a sliding rod and work out the generator's peak voltage.",
   lesson: "A rod of length l moving at speed v across a field B has a motional emf Blv; a coil of N turns of area A spinning at ω in a field B gives an emf NBAω sin ωt, with peak NBAω.",
-  prompt: "Two checks on the wind generator. First, a test rod 1.2 m long lies across two metal rails, at right angles to them, and slides along them at a steady 5 m/s. A uniform magnetic field of 0.4 T is at right angles to the rod, the rails and its motion. Second, the generator's coil has 200 turns, each of area 0.05 m², and spins at 40 rad/s in a uniform field of 0.3 T, about an axis at right angles to the field. Enter the motional emf across the rod in volts (V), then the peak emf of the generator in volts, each to 2 decimal places. Type numbers without commas.",
+  prompt: "Two checks on the wind generator. First, a test rod 1.2 m long lies across two metal rails, at right angles to them, and slides along them at a steady 5 m/s. A uniform magnetic field of 0.4 T is at right angles to the rod, the rails and its motion. Second, the generator's coil has 200 turns, each of area 0.05 m², and spins at 40 rad/s in a uniform field of 0.3 T, about an axis at right angles to the field. Enter the motional emf across the rod in volts (V), then the peak emf of the generator in volts, each to 2 decimal places.",
   answer: [2.4,120], labels: ["rod emf (V)","peak emf (V)"], tolerance: 0.005,
   hints: [
    "Each second the rod sweeps out an area of l × v, so the flux of the circuit it closes changes at the rate Blv. By Faraday's law that rate is the emf.",
@@ -300,7 +300,7 @@ window.QUESTS.push(
   id: 'q37', title: "Switching on the field coil", topic: "Inductance, energy in an inductor and the RL time constant", tier: 'Advanced', sector: 'Generator Station',
   brief: "The generator's field coil cannot reach full current at once, and we must know how fast it fills and how much energy it holds.",
   lesson: "An inductor opposes changes in its current with an emf −L dI/dt; switched onto a supply its current grows as (ε/R)(1 − e^(−t/τ)) with τ = L/R, and it stores ½LI².",
-  prompt: "The wind generator's field coil is an inductor with inductance 200 mH (1 mH = 10⁻³ H) and resistance 8 Ω. At t = 0 it is switched onto a steady 24 V supply. Enter the time constant τ = L/R in milliseconds (ms); then the energy stored in the coil once the current has settled, in millijoules (mJ); then the current 20 ms after the switch closes, in amperes (A). Give the energy and the current to 2 decimal places and type numbers without commas.",
+  prompt: "The wind generator's field coil is an inductor with inductance 200 mH (1 mH = 10⁻³ H) and resistance 8 Ω. At t = 0 it is switched onto a steady 24 V supply. Enter the time constant τ = L/R in milliseconds (ms); then the energy stored in the coil once the current has settled, in millijoules (mJ); then the current 20 ms after the switch closes, in amperes (A). Give the energy and the current to 2 decimal places.",
   answer: [25,900,1.65], labels: ["time constant (ms)","energy (mJ)","current (A)"], tolerance: 0.005,
   hints: [
    "τ = L/R comes out in seconds with L in henries and R in ohms, so with L in millihenries it comes out in milliseconds.",
@@ -344,7 +344,7 @@ window.QUESTS.push(
   id: 'q38', title: "Reading the ac line", topic: "Alternating current: peak, rms and reactance", tier: 'Advanced', sector: 'Generator Station',
   brief: "The generator's output is alternating, and we must rate the line's voltage and current before plugging in a coil or a capacitor.",
   lesson: "An ac voltage V₀ sin ωt has rms value V₀/√2; an inductor's reactance is ωL and a capacitor's is 1/(ωC), and the rms current is V_rms/X.",
-  prompt: "A 60 Hz alternating supply in the Generator Station has a peak voltage of 170 V. It is connected across an inductor of 150 mH (1 mH = 10⁻³ H) and nothing else; take the resistance of the wires as zero. Enter the rms voltage in volts (V), the reactance of the inductor in ohms (Ω), then the rms current in amperes (A), each to 2 decimal places. Type numbers without commas.",
+  prompt: "A 60 Hz alternating supply in the Generator Station has a peak voltage of 170 V. It is connected across an inductor of 150 mH (1 mH = 10⁻³ H) and nothing else; take the resistance of the wires as zero. Enter the rms voltage in volts (V), the reactance of the inductor in ohms (Ω), then the rms current in amperes (A), each to 2 decimal places.",
   answer: [120.21,56.55,2.13], labels: ["rms voltage (V)","reactance (Ω)","rms current (A)"], tolerance: 0.005,
   hints: [
    "The rms value of a sine-wave voltage is its peak divided by √2.",
@@ -388,7 +388,7 @@ window.QUESTS.push(
   id: 'q39', title: "Tuning the mast circuit", topic: "RLC series circuit: impedance and resonance", tier: 'Advanced', sector: 'Generator Station',
   brief: "The comms mast's tuning circuit must pick out one frequency, and we need its impedance on the bench supply and the frequency it rings at.",
   lesson: "A series RLC circuit has impedance Z = √(R² + (X_L − X_C)²) and peak current V₀/Z; it resonates where X_L = X_C, at f₀ = 1/(2π√(LC)).",
-  prompt: "The comms mast's tuning circuit has a resistor of 40 Ω, an inductor of 100 mH (1 mH = 10⁻³ H) and a capacitor of 20 μF (1 μF = 10⁻⁶ F) in series. A 60 Hz supply with a peak voltage of 50 V drives it. Enter the impedance of the circuit in ohms (Ω), then the peak current in amperes (A), then the circuit's resonant frequency in hertz (Hz), each to 2 decimal places. Type numbers without commas.",
+  prompt: "The comms mast's tuning circuit has a resistor of 40 Ω, an inductor of 100 mH (1 mH = 10⁻³ H) and a capacitor of 20 μF (1 μF = 10⁻⁶ F) in series. A 60 Hz supply with a peak voltage of 50 V drives it. Enter the impedance of the circuit in ohms (Ω), then the peak current in amperes (A), then the circuit's resonant frequency in hertz (Hz), each to 2 decimal places.",
   answer: [103.01,0.49,112.54], labels: ["impedance (Ω)","peak current (A)","resonant frequency (Hz)"], tolerance: 0.005,
   hints: [
    "Work out X_L = ωL and X_C = 1/(ωC) with ω = 2πf. The impedance of the series circuit is Z = √(R² + (X_L − X_C)²), and the peak current is V₀/Z.",

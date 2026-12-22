@@ -251,7 +251,7 @@ window.QUESTS.push(
   id: "q26", title: "The perfect anniversary", topic: "Perfect numbers and Mersenne primes", tier: "Intermediate", sector: "Calendar Hall",
   brief: "The hall celebrates cycles whose lengths are perfect numbers, and it needs to test a candidate and add the next perfect number to its list.",
   lesson: "n is perfect when σ(n) = 2n; when 2ᵖ − 1 is prime (a Mersenne prime), 2ᵖ⁻¹ × (2ᵖ − 1) is perfect.",
-  prompt: "The Calendar Hall keeps a list of perfect numbers for its anniversary cycles. Test N = 100 = 2² × 5²: enter σ(100), the sum of all its divisors, then σ(100) − 2 × 100 (0 means perfect). Then, for p = 7, enter the Mersenne prime 2⁷ − 1 and the perfect number 2⁶ × (2⁷ − 1). Type every answer without commas.",
+  prompt: "The Calendar Hall keeps a list of perfect numbers for its anniversary cycles. Test N = 100 = 2² × 5²: enter σ(100), the sum of all its divisors, then σ(100) − 2 × 100 (0 means perfect). Then, for p = 7, enter the Mersenne prime 2⁷ − 1 and the perfect number 2⁶ × (2⁷ − 1).",
   answer: [217,17,127,8128], labels: ["σ(N)","σ(N) − 2N","Mersenne prime","perfect number"], tolerance: 0.01,
   hints: [
    "σ(n) adds every divisor of n, n itself included. For a prime power add 1, p, p², … up to that power; for powers of different primes, multiply their σ values.",

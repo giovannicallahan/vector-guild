@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const routes = root.MCVoyages ||= {};
-  const lesson = (title,tip,example,draw) => ({title,tip,example,draw});
+  const lesson = (title,tip,example,draw,givens='') => ({title,tip,example,draw,givens});
   const ask = (prompt,label,answer,solution) => ({prompt,label,answer,solution});
   const pick = (int,list) => list[int(0,list.length-1)];
 
@@ -60,7 +60,7 @@
             'Water (mol)',2*n,`Use two moles of H₂O per mole of O₂. ${n} × 2 = ${2*n} mol.`);
           return ask(`The splitter consumes ${36*n} g of water. Use 18 g/mol for water and 32 g/mol for O₂. What mass of O₂ reaches storage?`,
             'Oxygen gas (g)',32*n,`${36*n} ÷ 18 = ${2*n} mol of water. Half as many moles of O₂ form, so ${n} × 32 = ${32*n} g.`);
-        }),
+        },'Complete reaction · 2 H₂O → 2 H₂ + O₂'),
       lesson('Find the first empty tank',
         'The fuel cell uses 2 H₂ + O₂ → 2 H₂O. Compare the water each gas could make alone with unlimited supply of the other. The smaller capacity sets the limit.',
         'With 10 mol of H₂ and 3 mol of O₂, the two limits are 10 and 6 mol of water. Oxygen runs out first, leaving 4 mol of H₂.',
@@ -75,7 +75,7 @@
           }
           return ask(`The backup cell starts with ${2*n+extra} mol of H₂ and ${n} mol of O₂. After it runs as far as possible, how much H₂ remains?`,
             'Hydrogen left (mol)',extra,`The oxygen uses 2 × ${n} = ${2*n} mol of H₂. The reserve is ${2*n+extra} − ${2*n} = ${extra} mol.`);
-        }),
+        },'Fuel cell reaction · 2 H₂ + O₂ → 2 H₂O'),
       lesson('Close the recovery loop',
         'Recovery percent compares what was actually collected with what was available. In a chain, apply each fraction to the amount entering that part.',
         'A trap saves 80% of 50 g, or 40 g. A filter saves 75% of those 40 g, so the tank gets 30 g.',
@@ -108,7 +108,7 @@
             'Time (s)',n,`Distance divided by speed gives ${300*n*1000} ÷ 300000 = ${n} s.`);
           return ask(`Radar returns from a moon ${n} s after transmission. Ignore motion during the pulse. How far away is the moon?`,
             'Distance (thousand km)',150*n,`The outbound trip took ${n} ÷ 2 = ${n/2} s. Multiply by 300 for ${150*n} thousand km.`);
-        }),
+        },'Use a radio speed of 300,000 km/s.'),
       lesson('Measure a crater from orbit',
         'For small angles, 1 milliradian spans about 1 km per thousand km of distance. Multiply the angle in mrad by the distance in thousands of km.',
         'At 4 thousand km, a 3 mrad crater spans about 3 × 4 = 12 km.',
@@ -120,7 +120,7 @@
             'Angle (mrad)',a,`Width divided by range in thousands of km gives ${a*d} ÷ ${d} = ${a} mrad.`);
           return ask(`A flat lava lake measures ${a} mrad by ${b} mrad from ${d} thousand km directly above it. Estimate the area assuming a rectangle.`,
             'Area (km²)',a*b*d*d,`The sides span ${a*d} km and ${b*d} km. Multiply them for ${a*b*d*d} km².`);
-        }),
+        },'For small angles, 1 mrad spans 1 km at 1,000 km.'),
       lesson('Catch the starlight',
         'Light from a point source spreads over a sphere. Multiply distance by a factor and the received power per square metre divides by that factor squared.',
         'At three times the distance, 45 W/m² becomes 45 ÷ 9 = 5 W/m². A panel facing the star receives that much per square metre.',
@@ -144,7 +144,7 @@
             'Scout period (h)',t,`The radius shrank by ${k}², so divide the period by ${k}³. ${outer} ÷ ${k**3} = ${t} h.`);
           return ask(`A low satellite circles in ${t} h. A relay orbits at ${k*k} times that radius. How many hours should the recorder cover for ${laps} full relay orbits?`,
             'Recording time (h)',outer*laps,`One relay orbit lasts ${t} × ${k}³ = ${outer} h. For ${laps} orbits record ${outer*laps} h.`);
-        }),
+        },'Assume circular orbits around the same body.'),
       lesson('Use the parallax baseline',
         'From Earth, nearby stars appear to shift against distant ones. Annual parallax is half the full shift between opposite viewing extremes. Distance in parsecs is 1000 divided by parallax in milliarcseconds (mas).',
         'An 80 mas full shift gives 40 mas of parallax. The distance is 1000 ÷ 40 = 25 parsecs.',
@@ -157,7 +157,7 @@
             'Parallax (mas)',p,`Parallax = 1000 ÷ distance = 1000 ÷ ${d} = ${p} mas.`);
           return ask(`Images taken at opposite viewing extremes show a full shift of ${2*p} mas. How far away is the star?`,
             'Distance (parsecs)',d,`Half the full shift is ${p} mas. Distance = 1000 ÷ ${p} = ${d} parsecs.`);
-        }),
+        },'1 arcsecond = 1,000 milliarcseconds (mas).'),
       lesson('Catch a planet in transit',
         'A dark planet crossing fully in front of a uniformly bright star blocks a fraction of light equal to the square of the radius ratio. A nearby star can dilute that dip.',
         'A planet with 30% of the star’s radius hides 0.30² = 0.09 of its light, a 9% dip. If an equally bright companion stays visible, the combined dip is 4.5%.',
@@ -169,7 +169,7 @@
             'Radius (thousand km)',planet,`√(${k*k/100}/100) = ${k/100}. Multiply by ${star} to get ${planet} thousand km.`);
           return ask(`Two equally bright stars share one pixel. During a full transit across one star, the planet has ${k}% of that star’s radius. By what percentage does the combined light fall?`,
             'Combined dip (%)',k*k/200,`The planet blocks (${k}/100)² × 100 = ${k*k/100}% from one star. It supplies half the light, so the combined dip is ${k*k/200}%.`);
-        })
+        },'Assume a dark planet fully in front of a uniformly bright star.')
     ]
   };
 
@@ -189,7 +189,7 @@
             'Temperature (°C)',c,`Subtract the offset. ${(27315+100*c)/100} − 273.15 = ${c} °C.`);
           return ask(`A probe starts at ${c} °C. Sunlight warms it by ${rise} K. What final temperature does the kelvin gauge report?`,
             'Final temperature (K)',(27315+100*(c+rise))/100,`The probe reaches ${c+rise} °C. Add 273.15 to get ${(27315+100*(c+rise))/100} K.`);
-        }),
+        },'The freezing point of water is 0 °C or 273.15 K.'),
       lesson('Budget the heater energy',
         'Specific heat tells how much energy warms one kilogram by one kelvin. With no losses or change of phase, heat = mass × specific heat × temperature rise.',
         'A 2 kg panel with specific heat 900 J/(kg·K) warms by 3 K. It absorbs 2 × 900 × 3 = 5400 J.',
@@ -213,7 +213,7 @@
             'Melted ice (g)',m,`Divide by the heat of fusion. ${334*m} ÷ 334 = ${m} g.`);
           return ask(`Warming an ice seal to its melting point costs ${10*extra*m} J. Its mass is ${m} g. Find the total heat to warm and melt the seal.`,
             'Total heat (J)',m*(334+10*extra),`Melting takes ${m} × 334 = ${334*m} J. Add ${10*extra*m} J for warming to get ${m*(334+10*extra)} J.`);
-        }),
+        },'Use 334 J/g for the heat of fusion of ice.'),
       lesson('Predict the tank pressure',
         'In a sealed, rigid tank of ideal gas, absolute pressure divided by absolute temperature stays fixed. Compare temperatures in kelvin and use absolute pressure.',
         'A tank at 60 kPa and 150 K warms to 200 K. Its pressure becomes 60 × 200 ÷ 150 = 80 kPa.',
@@ -225,7 +225,7 @@
             'Temperature (K)',10*t,`${10*(t+change)} × ${t*p} ÷ ${(t+change)*p} = ${10*t} K.`);
           return ask(`A sealed rigid tank starts at ${t*p} kPa and ${10*t} K. Its pressure limit is ${(t+change)*p} kPa. What temperature rise reaches that limit?`,
             'Permitted rise (K)',10*change,`The limit corresponds to ${10*t} × ${(t+change)*p} ÷ ${t*p} = ${10*(t+change)} K. Subtract ${10*t} for a rise of ${10*change} K.`);
-        }),
+        },'Assume a sealed tank of ideal gas. Pressures are absolute.'),
       lesson('Track a piston stroke',
         'Energy entering as heat or work increases internal energy. Heat leaving or work done by the gas reduces it. Ignore changes in the whole craft’s motion and height.',
         'A gas absorbs 80 J of heat and does 30 J of work. Internal energy rises by 80 − 30 = 50 J.',
@@ -293,7 +293,7 @@
             'Absolute pressure (kPa)',surface+10*d,`Add ${10*d} kPa from the water to ${surface} kPa for ${surface+10*d} kPa.`);
           return ask(`A probe at ${start} m reads ${surface+10*start} kPa. It descends until it reads ${surface+10*d} kPa. What is its final depth?`,
             'Depth (m)',d,`The rise is ${10*(d-start)} kPa, equivalent to ${d-start} m. Add ${start} m for a final depth of ${d} m.`);
-        }),
+        },'Use fresh water at 1,000 kg/m³ and g = 10 m/s².'),
       lesson('Balance the dive tanks',
         'Buoyancy equals the weight of displaced fluid. Each litre of this water has mass 1 kg. Use gravity of 10 N/kg. Neutral buoyancy means equal upward and downward forces.',
         'A submerged 7 L pod displaces water weighing 70 N. If the pod weighs 50 N, add 2 kg inside it to balance the extra 20 N.',
@@ -305,7 +305,7 @@
             'Volume displaced (L)',litres,`Balance the weight with buoyancy. ${litres*10} ÷ 10 = ${litres} L.`);
           return ask(`The submerged pod displaces ${litres} L and has mass ${litres-ballast} kg. How much ballast must go inside for neutral buoyancy at fixed volume?`,
             'Added ballast (kg)',ballast,`It displaces ${litres} kg of water, so the target mass is ${litres} kg. Add ${litres} − ${litres-ballast} = ${ballast} kg.`);
-        }),
+        },'Use water at 1 kg/L and g = 10 N/kg.'),
       lesson('Follow a narrowing pipe',
         'For a steady incompressible stream with no leaks, cross-section area × mean speed stays constant. Using cm² and cm/s gives cm³/s. Each cubic centimetre is one millilitre.',
         'Flow through 8 cm² at 6 cm/s is 48 mL/s. In a 4 cm² outlet the same stream moves at 48 ÷ 4 = 12 cm/s.',
@@ -317,10 +317,10 @@
             'Outlet speed (cm/s)',k*speed,`Flow is ${k*a*speed} mL/s. Divide by the outlet area ${a} for ${k*speed} cm/s.`);
           return ask(`A collector receives ${a*speed*time} mL in ${time} s through the ${a} cm² outlet. Find the mean outlet speed.`,
             'Outlet speed (cm/s)',speed,`The flow is ${a*speed*time} ÷ ${time} = ${a*speed} mL/s. Divide by ${a} to get ${speed} cm/s.`);
-        }),
+        },'Assume steady flow with no leaks. 1 cm³ = 1 mL.'),
       lesson('Recover pressure uphill',
         'Along one ideal water streamline, static pressure plus speed²/2 plus 10 × height stays constant in kPa. Use m/s and metres, water density 1000 kg/m³, gravity 10 m/s², no losses and no pump between readings.',
-        'At 2 m/s the speed term is 2 kPa. At 4 m/s it is 8 kPa. Climbing 1 m also costs 10 kPa, so static pressure falls by 6 + 10 = 16 kPa.',
+        'At 1 m/s the speed term is 0.5 kPa. Climbing 1 m at the same speed costs 10 kPa, so static pressure falls from 150 to 140 kPa.',
         (int,s) => {
           const a=int(1,7), b=a+int(1,6), h=int(2,9), p=int(26,47)*10, delta=(b*b-a*a)/2;
           if (!s) return ask(`Water moves at ${b} m/s. Find the speed contribution to the pressure budget.`,
@@ -329,7 +329,7 @@
             'Pressure rise (kPa)',delta,`The speed term drops by (${b}² − ${a}²)/2 = ${delta} kPa. Static pressure rises by that amount.`);
           return ask(`At the inlet the pressure is ${p} kPa and speed is ${a} m/s. The pipe rises ${h} m and speed reaches ${b} m/s. Find the outlet pressure.`,
             'Outlet pressure (kPa)',p-delta-h*10,`The faster stream costs ${delta} kPa and the climb costs ${10*h} kPa. ${p} − ${delta} − ${10*h} = ${p-delta-h*10} kPa.`);
-        })
+        },'Water at 1,000 kg/m³, g = 10 m/s². Ignore pumps and losses.')
     ]
   };
 
@@ -349,7 +349,7 @@
             'Frequency (THz)',f,`${f*t} cycles ÷ ${t} ps = ${f} THz.`);
           return ask(`A pulse contains ${f*t} cycles at ${f} THz. A shutter blocks its first ${lost} ps. How long is the visible part?`,
             'Visible time (ps)',t-lost,`Full duration = ${f*t} ÷ ${f} = ${t} ps. The shutter leaves ${t} − ${lost} = ${t-lost} ps.`);
-        }),
+        },'1 THz = 1 cycle per picosecond.'),
       lesson('Match a wavelength',
         'Wave speed equals frequency times wavelength. Model light in vacuum at 300000 nm per picosecond. Divide by THz to get nanometres. A slower medium shortens the wave at the same frequency.',
         'A 500 THz beam has wavelength 300000 ÷ 500 = 600 nm. If its speed halves inside a material, its wavelength becomes 300 nm.',
@@ -363,7 +363,7 @@
           const speed=pick(int,[150000,225000]);
           return ask(`The ${f} THz wave enters a crystal where its speed is ${speed} nm/ps. How much shorter is its wavelength than in vacuum?`,
             'Shortening (nm)',w-speed/f,`Vacuum wavelength is ${w} nm. Inside, ${speed} ÷ ${f} = ${speed/f} nm. The difference is ${w-speed/f} nm.`);
-        }),
+        },'Use a vacuum light speed of 300,000 nm/ps.'),
       lesson('Measure a photon’s energy',
         'Each photon carries energy proportional to frequency. In this model, multiply THz by 4.14 to get millielectronvolts (meV). Doubling frequency doubles the energy of one photon.',
         'A 100 THz photon carries 4.14 × 100 = 414 meV. At 200 THz each photon carries 828 meV.',
@@ -375,7 +375,7 @@
             'Frequency (THz)',f,`Divide by the model constant. ${energy} ÷ 4.14 = ${f} THz.`);
           return ask(`A laser changes from ${f} THz to ${f+50*jump} THz. What is the increase in energy per photon?`,
             'Energy gain (meV)',207*jump,`The frequency rises by ${50*jump} THz. The energy rises by 4.14 × ${50*jump} = ${207*jump} meV.`);
-        }),
+        },'Use Planck’s constant h = 4.14 meV·ps and 1 THz = 1/ps.'),
       lesson('Count a packet of light',
         'Total energy is the photon count times the energy per photon. An ideal filter can pass fewer photons of the same colour without changing the energy of each survivor.',
         'A packet of 20 photons at 3 eV carries 60 eV. If half pass a filter, the remaining 10 carry 30 eV.',

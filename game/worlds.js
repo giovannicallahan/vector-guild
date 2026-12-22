@@ -120,6 +120,8 @@ function mount(main,hero,{save}){
    tools.append(link('Mission map',base));
    if(H.list(id).length)tools.append(link('Mira’s Toolkit',H.href(id,'all')));
    if(id==='found')tools.append(link('Orbital Courier',base+'&flight=1'));
+   const lab=w.MCDiscovery?.get(id);
+   const experiment=lab?btn('Discovery lab · '+lab.title,()=>w.MCDiscovery.open(id),'mc-action mc-experiment'):null;
    const around=el('nav','mc-neighbours');
    around.setAttribute('aria-label','Fly between planets in '+worlds[i][1]);
    for(const delta of [-1,1]){
@@ -129,7 +131,7 @@ function mount(main,hero,{save}){
    }
    const start=done===total?'Practise':done?'Continue':'Start mission';
    info.replaceChildren(el('p','mc-story',route?.brief||parts.get(id)?.brief),count,
-     link(start+'  →',base+'&resume=1','mc-land'),tools,around);
+     link(start+'  →',base+'&resume=1','mc-land'),...(experiment?[experiment]:[]),tools,around);
    info.querySelector('.mc-land').dataset.musicStart='';
  }
  function render(focus=false){
@@ -175,6 +177,7 @@ function mount(main,hero,{save}){
    }
  }
  function back(){
+   if(w.MCDiscovery?.close())return true;
    if(dialog.open){dialog.close();return true}
    if(drawer.open){drawer.close();return true}
    if(chart?.back())return true;

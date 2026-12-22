@@ -456,7 +456,7 @@ add({
  id: 'q30b', parent: 'q30', kind: 'setting',
  title: 'Storage on the new phone',
  brief: 'Phone storage is sold in powers of 2, and a shopper wants to compare two models and see how many bytes the bigger units really hold.',
- prompt: 'A basic phone has 2⁵ gigabytes (GB) of storage. The top model has 2³ times as much, so it has 2⁵ × 2³ GB. Write this as one power of 2 and enter the exponent, then enter the number of GB. Next, file sizes are counted in bytes. A computer counts 1 kilobyte as 2¹⁰ bytes and 1 megabyte as 2¹⁰ kilobytes, so 1 megabyte is 2¹⁰ × 2¹⁰ = (2¹⁰)² bytes. Write this as one power of 2 and enter the exponent. Type each number without commas.',
+ prompt: 'A basic phone has 2⁵ gigabytes (GB) of storage. The top model has 2³ times as much, so it has 2⁵ × 2³ GB. Write this as one power of 2 and enter the exponent, then enter the number of GB. Next, file sizes are counted in bytes. A computer counts 1 kilobyte as 2¹⁰ bytes and 1 megabyte as 2¹⁰ kilobytes, so 1 megabyte is 2¹⁰ × 2¹⁰ = (2¹⁰)² bytes. Write this as one power of 2 and enter the exponent.',
  answer: [8, 256, 20], labels: ['exponent for the top model', 'GB in the top model', 'exponent for the bytes'], tolerance: 0.001,
  hints: [
   '2⁵ × 2³ is a string of 2s multiplied together. Count how many 2s there are in all.',
@@ -473,7 +473,7 @@ add({
  /* m ≥ 3, so m + k never equals m × k; 10 × u never equals 10 + u. */
  draw: R => ({ m: R.int(3, 6), k: R.int(2, 4), u: R.pick([2, 3]) }),
  build: ({ m, k, u }) => { const e = m + k, base = Math.pow(2, m), gb = Math.pow(2, e), v = 10 * u, unit = u === 2 ? 'megabyte' : 'gigabyte'; return {
-  prompt: `A basic phone has 2${sup(m)} gigabytes (GB) of storage. The top model has 2${sup(k)} times as much, so it has 2${sup(m)} × 2${sup(k)} GB. Write this as one power of 2 and enter the exponent, then enter the number of GB. Next, file sizes are counted in bytes. A computer counts 1 kilobyte as 2¹⁰ bytes${u === 2 ? ' and 1 megabyte as 2¹⁰ kilobytes, so 1 megabyte is 2¹⁰ × 2¹⁰ = (2¹⁰)² bytes' : ', 1 megabyte as 2¹⁰ kilobytes and 1 gigabyte as 2¹⁰ megabytes, so 1 gigabyte is 2¹⁰ × 2¹⁰ × 2¹⁰ = (2¹⁰)³ bytes'}. Write this as one power of 2 and enter the exponent. Type each number without commas.`,
+  prompt: `A basic phone has 2${sup(m)} gigabytes (GB) of storage. The top model has 2${sup(k)} times as much, so it has 2${sup(m)} × 2${sup(k)} GB. Write this as one power of 2 and enter the exponent, then enter the number of GB. Next, file sizes are counted in bytes. A computer counts 1 kilobyte as 2¹⁰ bytes${u === 2 ? ' and 1 megabyte as 2¹⁰ kilobytes, so 1 megabyte is 2¹⁰ × 2¹⁰ = (2¹⁰)² bytes' : ', 1 megabyte as 2¹⁰ kilobytes and 1 gigabyte as 2¹⁰ megabytes, so 1 gigabyte is 2¹⁰ × 2¹⁰ × 2¹⁰ = (2¹⁰)³ bytes'}. Write this as one power of 2 and enter the exponent.`,
   answer: [e, gb, v],
   hints: [`2${sup(m)} × 2${sup(k)} is a string of 2s multiplied together. Count how many 2s there are in all.`, `(2¹⁰)${sup(u)} is 2¹⁰ written ${u === 2 ? 'twice' : 'three times'} and multiplied, and each 2¹⁰ is ten 2s.`],
   solution: `2${sup(m)} × 2${sup(k)} is ${n(m)} twos times ${n(k)} twos, ${n(e)} twos in all: 2${sup(e)} = ${n(gb)} GB. (2¹⁰)${sup(u)} is ${n(u)} groups of ten 2s, ${n(v)} twos in all, so 1 ${unit} is 2${sup(v)} bytes: the exponent is ${n(v)}.`,
@@ -489,7 +489,7 @@ add({
  id: 'q30c', parent: 'q30', kind: 'applied',
  title: 'Tiles for the kitchen floor',
  brief: 'A square kitchen floor is to be tiled from one pallet, and the tiler wants to know how many tiles will be left over.',
- prompt: 'A square kitchen floor takes 2³ = 8 tiles along each side, so it needs (2³)² tiles. Write this as one power of 2 and enter the exponent. Tiles are sold by the pallet, a large stack of boxes. One pallet is 2³ boxes with 2⁵ tiles in each box, so it has 2³ × 2⁵ tiles. Write this as one power of 2 and enter the exponent. Then enter how many tiles are left over when one pallet is used to tile the floor. Type each number without commas.',
+ prompt: 'A square kitchen floor takes 2³ = 8 tiles along each side, so it needs (2³)² tiles. Write this as one power of 2 and enter the exponent. Tiles are sold by the pallet, a large stack of boxes. One pallet is 2³ boxes with 2⁵ tiles in each box, so it has 2³ × 2⁵ tiles. Write this as one power of 2 and enter the exponent. Then enter how many tiles are left over when one pallet is used to tile the floor.',
  answer: [6, 8, 192], labels: ['exponent for the floor', 'exponent for the pallet', 'tiles left over'], tolerance: 0.001,
  hints: [
   '(2³)² is 2³ × 2³: count the 2s in both groups together.',
@@ -508,7 +508,7 @@ add({
     floor needs, so the tiles left over are never the same number as the floor's tiles. */
  draw: R => { const p = R.pick([3, 4]), e = 2 * p + R.int(2, 3), m = R.int(2, e - 2); return { p, m, k: e - m }; },
  build: ({ p, m, k }) => { const s = Math.pow(2, p), fe = 2 * p, F = Math.pow(2, fe), e = m + k, P = Math.pow(2, e), spare = P - F; return {
-  prompt: `A square kitchen floor takes 2${sup(p)} = ${n(s)} tiles along each side, so it needs (2${sup(p)})² tiles. Write this as one power of 2 and enter the exponent. Tiles are sold by the pallet, a large stack of boxes. One pallet is 2${sup(m)} boxes with 2${sup(k)} tiles in each box, so it has 2${sup(m)} × 2${sup(k)} tiles. Write this as one power of 2 and enter the exponent. Then enter how many tiles are left over when one pallet is used to tile the floor. Type each number without commas.`,
+  prompt: `A square kitchen floor takes 2${sup(p)} = ${n(s)} tiles along each side, so it needs (2${sup(p)})² tiles. Write this as one power of 2 and enter the exponent. Tiles are sold by the pallet, a large stack of boxes. One pallet is 2${sup(m)} boxes with 2${sup(k)} tiles in each box, so it has 2${sup(m)} × 2${sup(k)} tiles. Write this as one power of 2 and enter the exponent. Then enter how many tiles are left over when one pallet is used to tile the floor.`,
   answer: [fe, e, spare],
   hints: [`(2${sup(p)})² is 2${sup(p)} × 2${sup(p)}: count the 2s in both groups together.`, `2${sup(m)} × 2${sup(k)} strings ${n(m)} twos and ${n(k)} twos together, so count them all.`, `Work out both powers as ordinary numbers by doubling, then take the floor’s tiles away from the pallet’s tiles.`],
   solution: `(2${sup(p)})² is two groups of ${n(p)} twos, ${n(fe)} twos in all: 2${sup(fe)} = ${n(F)} tiles for the floor. 2${sup(m)} × 2${sup(k)} is ${n(m)} twos times ${n(k)} twos, ${n(e)} twos in all: 2${sup(e)} = ${n(P)} tiles on the pallet. Left over: ${n(P)} − ${n(F)} = ${n(spare)} tiles.`,
@@ -524,7 +524,7 @@ add({
  id: 'q30d', parent: 'q30', kind: 'challenge', uses: 'q16',
  title: 'Cubes for the relay mast',
  brief: 'Alloy cubes leave the fabrication yard in cube-shaped crates, and the yard needs to know how many rover loads the relay mast will take.',
- prompt: 'The fabrication yard packs alloy cubes into cube-shaped crates with 2² = 4 cubes along each edge, so a crate holds (2²)³ cubes. A rover load is 2⁴ crates, so one load carries (2²)³ × 2⁴ cubes. Write this as one power of 2 and enter the exponent, then enter the number of cubes in one load. The relay mast needs 2¹³ cubes in all, which is the cubes in one load multiplied by another power of 2. Enter the exponent of that power. Type each number without commas.',
+ prompt: 'The fabrication yard packs alloy cubes into cube-shaped crates with 2² = 4 cubes along each edge, so a crate holds (2²)³ cubes. A rover load is 2⁴ crates, so one load carries (2²)³ × 2⁴ cubes. Write this as one power of 2 and enter the exponent, then enter the number of cubes in one load. The relay mast needs 2¹³ cubes in all, which is the cubes in one load multiplied by another power of 2. Enter the exponent of that power.',
  answer: [10, 1024, 3], labels: ['exponent for one load', 'cubes in one load', 'exponent for the loads'], tolerance: 0.001,
  hints: [
   'Deal with the brackets first: (2²)³ is three groups of 2 twos.',
@@ -543,7 +543,7 @@ add({
  /* One load is at most 2¹² = 4096 cubes. 3p + r is never 3p × r, and E + x is never E × x. */
  draw: R => { const p = R.pick([2, 3]); return { p, r: p === 2 ? R.int(2, 5) : R.int(2, 3), x: R.int(2, 4) }; },
  build: ({ p, r, x }) => { const s = Math.pow(2, p), ce = 3 * p, C = Math.pow(2, ce), E = ce + r, L = Math.pow(2, E), T = E + x; return {
-  prompt: `The fabrication yard packs alloy cubes into cube-shaped crates with 2${sup(p)} = ${n(s)} cubes along each edge, so a crate holds (2${sup(p)})³ cubes. A rover load is 2${sup(r)} crates, so one load carries (2${sup(p)})³ × 2${sup(r)} cubes. Write this as one power of 2 and enter the exponent, then enter the number of cubes in one load. The relay mast needs 2${sup(T)} cubes in all, which is the cubes in one load multiplied by another power of 2. Enter the exponent of that power. Type each number without commas.`,
+  prompt: `The fabrication yard packs alloy cubes into cube-shaped crates with 2${sup(p)} = ${n(s)} cubes along each edge, so a crate holds (2${sup(p)})³ cubes. A rover load is 2${sup(r)} crates, so one load carries (2${sup(p)})³ × 2${sup(r)} cubes. Write this as one power of 2 and enter the exponent, then enter the number of cubes in one load. The relay mast needs 2${sup(T)} cubes in all, which is the cubes in one load multiplied by another power of 2. Enter the exponent of that power.`,
   answer: [E, L, x],
   hints: [`Deal with the brackets first: (2${sup(p)})³ is three groups of ${n(p)} twos.`, `Multiplying by 2${sup(r)} then adds ${n(r)} more twos to the count.`, `Multiplying powers of 2 adds their exponents, so the exponent for one load plus the missing exponent equals ${n(T)}. Solve that one-step equation.`],
   solution: `(2${sup(p)})³ is three groups of ${n(p)} twos, ${n(ce)} twos: 2${sup(ce)}. Then 2${sup(ce)} × 2${sup(r)} is ${n(ce)} twos times ${n(r)} twos, ${n(E)} twos in all: 2${sup(E)} = ${n(L)} cubes in one load. For the mast, ${n(E)} + x = ${n(T)}, so x = ${n(T)} − ${n(E)} = ${n(x)}: the mast takes 2${sup(x)} = ${n(Math.pow(2, x))} loads.`,

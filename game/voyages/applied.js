@@ -7,6 +7,9 @@
   const sq = x => x*x;
   const bits = n => n.toString(2).padStart(5,'0');
   const places = n => [16,8,4,2,1].filter(b=>n&b).join(' + ')||'0';
+  // Keep the seed and the live problem unchanged. If an example's wire
+  // pattern is on the panel, teach the same operation with a different one.
+  const contrast = (inputs,other) => ({prompt})=>inputs.every(x=>prompt.includes(x))?other:null;
 
   voyages.geometry = {
     name:'Practical geometry',
@@ -71,7 +74,8 @@
       {
         title:'Fill the roof tank',
         tip:'For a box, multiply the three inside dimensions. Each cubic meter holds 1,000 liters. A change in depth uses only the added volume.',
-        example:'Raising water by 0.2 m over a 2 m by 3 m base takes 2 × 3 × 0.2 × 1,000 = 1,200 L.',
+        givens:'1 m³ = 1,000 L. 1 m = 100 cm.',
+        example:'Raising water by 0.1 m over a 2 m by 3 m base takes 2 × 3 × 0.1 × 1,000 = 600 L.',
         draw(int,stage) {
           const a=int(2,8),b=int(2,7),h=int(2,9),v=100*a*b*h;
           if (!stage) return ask(`A box tank measures ${a} m by ${b} m inside and is ${h/10} m deep. How many liters fill it?`,'Capacity (L)',v,`${a} × ${b} × ${h/10} × 1,000`);
@@ -114,7 +118,7 @@
       {
         title:'Use a backup',
         tip:'Multiply independent probabilities for both events. To find the chance at least one succeeds, subtract the chance all fail from 100%.',
-        example:'Independent radios fail 10% and 20% of the time. Both fail with chance 0.1 × 0.2 = 2%, so at least one works 98% of the time.',
+        example:'Independent radios fail 15% and 20% of the time. Both fail with chance 0.15 × 0.2 = 3%, so at least one works 97% of the time.',
         draw(int,stage) {
           const a=int(1,9)*10,b=int(1,9)*10;
           if (!stage) return ask(`Two independent relays work with chances ${a}% and ${b}%. What is the chance both work?`,'Chance (%)',a*b/100,`${a} × ${b} ÷ 100`);
@@ -148,7 +152,7 @@
       {
         title:'Trust the alarm?',
         tip:'A true alert comes from a real fault. To find how often an alert means trouble, divide true alerts by all alerts, including false alarms.',
-        example:'If 8 alerts are real and 12 false, just 8 ÷ 20 × 100 = 40% of alerts are real.',
+        example:'If 8 alerts are real and 17 false, just 8 ÷ 25 × 100 = 32% of alerts are real.',
         draw(int,stage) {
           const a=int(2,15),b=int(1,12),n=int(2,9)*10;
           if (!stage) return ask(`A monitor raised ${a+b} alerts. ${b} were false. How many warned of real faults?`,'True alerts',a,`${a+b} − ${b}`);
@@ -168,12 +172,12 @@
       {
         title:'Read the axis',
         tip:'Count the equal spaces between tick marks. Divide the change in the labels by that count, then add each step to the starting value.',
-        example:'From 40 to 70 in 6 spaces, each space is 5. The second step above 40 reads 50.',
+        example:'From 35 to 65 in 6 spaces, each space is 5. The second step above 35 reads 45.',
         draw(int,stage) {
           const a=int(1,9)*10,b=int(2,12),n=int(4,10),k=int(1,n-1);
-          if (!stage) return ask(`A chart starts at ${a} and rises by ${b} per tick. What value is ${k} steps above the start?`,'Reading',a+b*k,`${a} + ${k} × ${b}`);
+          if (!stage) return ask(`A chart starts at ${a} and rises by ${b} per tick. What value is ${k} step${k===1?'':'s'} above the start?`,'Reading',a+b*k,`${a} + ${k} × ${b}`);
           if (stage===1) return ask(`A gauge runs from ${a} to ${a+n*b} across ${n} equal spaces. How much does each space represent?`,'Step size',b,`(${a+n*b} − ${a}) ÷ ${n}`);
-          return ask(`The vertical scale runs from ${a} to ${a+n*b} in ${n} equal spaces. A bar ends ${k} spaces below the top. What value does it show?`,'Reading',a+(n-k)*b,`Each step is ${b}. Count back from the top. ${a+n*b} − ${k} × ${b}`);
+          return ask(`The vertical scale runs from ${a} to ${a+n*b} in ${n} equal spaces. A bar ends ${k} space${k===1?'':'s'} below the top. What value does it show?`,'Reading',a+(n-k)*b,`Each step is ${b}. Count back from the top. ${a+n*b} − ${k} × ${b}`);
         }
       },
       {
@@ -201,7 +205,7 @@
       {
         title:'Use a common rate',
         tip:'To compare samples of different sizes, divide each count by its own sample size. Multiply by 1,000 for a rate per thousand.',
-        example:'8 errors in 400 readings is 20 per 1,000. That beats 6 in 200, or 30 per 1,000.',
+        example:'15 errors in 750 readings is 20 per 1,000. That beats 9 in 250, or 36 per 1,000.',
         draw(int,stage) {
           const n=int(2,9),k=int(2,16),b=int(2,8),m=int(11,20);
           if (!stage) return ask(`A camera drops ${n*k} of ${100*n} frames. At that rate how many drops per 1,000 frames?`,'Drops per 1,000',k*10,`${n*k} ÷ ${100*n} × 1,000`);
@@ -224,7 +228,7 @@
       {
         title:'Make the comparison fair',
         tip:'Results can depend on the mix of easy and hard jobs. Apply each success rate to the same reference workload before comparing teams.',
-        example:'With 60 easy and 40 hard jobs, rates of 90% and 50% predict 54 + 20 = 74 successes out of 100.',
+        example:'With 65 easy and 35 hard jobs, rates of 80% and 40% predict 52 + 14 = 66 successes out of 100.',
         draw(int,stage) {
           const n=10*int(2,8),a=int(6,9)*10,b=int(1,5)*10,total=(n*a+(100-n)*b)/100;
           if (!stage) return ask(`A trial has ${n} easy jobs and ${100-n} hard jobs. At success rates of ${a}% and ${b}% respectively, how many successes are expected?`,'Expected successes',total,`Add the expected counts. ${n*a/100} + ${(100-n)*b/100}`);
@@ -244,6 +248,7 @@
         title:'Read the light bank',
         tip:'Read five bits from left to right as 16, 8, 4, 2 and 1. A lit wire is 1. Add only the weights of lit wires.',
         example:'The panel 10110 shows 16 + 4 + 2 = 22 in decimal.',
+        exampleFor:contrast(['10110'],'The panel 01101 shows 8 + 4 + 1 = 13 in decimal.'),
         draw(int,stage) {
           const a=int(1,30),k=int(0,4),dark=a&~(1<<k);
           if (!stage) return ask(`The wire panel reads ${bits(a)} in binary. What number does it show?`,'Decimal value',a,places(a));
@@ -255,6 +260,7 @@
         title:'Invert the panel',
         tip:'NOT flips every wire. Across five bits the weights total 31, so the inverted value is 31 minus the original. Two inversions cancel.',
         example:'NOT turns 00101 into 11010. The value changes from 5 to 31 − 5 = 26.',
+        exampleFor:contrast(['00101'],'NOT turns 10010 into 01101. The value changes from 18 to 31 − 18 = 13.'),
         draw(int,stage) {
           const a=int(1,30),n=int(3,20);
           if (!stage) return ask(`Send the five bits ${bits(a)} through NOT. What is the output in decimal?`,'Output',31-a,`Flipping gives ${bits(31-a)}. 31 − ${a}`);
@@ -266,6 +272,7 @@
         title:'Combine sensor banks',
         tip:'Compare matching wires one column at a time. AND lights a column when both inputs are 1. OR lights it when at least one is 1.',
         example:'For 01101 and 00110, AND gives 00100 (4). OR gives 01111 (15).',
+        exampleFor:contrast(['01101','00110'],'For 10011 and 00101, AND gives 00001 (1). OR gives 10111 (23).'),
         draw(int,stage) {
           const a=int(1,30),b=int(1,30),c=int(1,30),mask=a|b;
           if (!stage) return ask(`Binary sensors read ${bits(a)} and ${bits(b)}. What decimal value does their AND gate output?`,'Output',a&b,`Keep shared lights. ${bits(a&b)} in binary gives ${places(a&b)}`);
@@ -277,6 +284,7 @@
         title:'Find changed wires',
         tip:'XOR lights a column when its two bits differ. A 1 in a toggle mask flips that wire. Applying the same mask twice restores the input.',
         example:'01010 XOR 00110 gives 01100, or 12. Applying 00110 again returns 01010.',
+        exampleFor:contrast(['01010','00110'],'10011 XOR 00101 gives 10110, or 22. Applying 00101 again returns 10011.'),
         draw(int,stage) {
           const a=int(1,30),b=int(1,30),c=int(1,30);
           if (!stage) return ask(`Compare binary samples ${bits(a)} and ${bits(b)}. What is the decimal value of their XOR?`,'Change mask',a^b,`The differing columns form ${bits(a^b)}. ${places(a^b)}`);
@@ -288,6 +296,7 @@
         title:'Trace the safety gate',
         tip:'A NAND gate inverts AND. A NOR gate inverts OR. Write each intermediate five-bit result before moving to the next gate.',
         example:'For 10001 and 10111, AND gives 10001. NAND flips that to 01110, which is 14.',
+        exampleFor:contrast(['10001','10111'],'For 01011 and 00111, AND gives 00011. NAND flips that to 11100, which is 28.'),
         draw(int,stage) {
           const a=int(1,30),b=int(1,30),c=int(1,30),nand=31-(a&b),nor=31-(a|b);
           if (!stage) return ask(`A five-wire NAND receives binary ${bits(a)} and ${bits(b)}. Find its decimal output.`,'Output',nand,`AND gives ${bits(a&b)}. Invert all five bits. 31 − ${a&b}`);
@@ -317,7 +326,7 @@
       {
         title:'Predict detector clicks',
         tip:'For one outcome in a normalized state, square its real amplitude to get its probability. Multiply by the number of fresh trials to predict an average count.',
-        example:'An amplitude of −0.3 gives probability 0.09, or 9%. Over 200 fresh trials expect 18 clicks on average.',
+        example:'An amplitude of −0.25 gives a chance of 0.25² × 100 = 6.25%. Over 400 fresh trials expect 25 clicks on average.',
         draw(int,stage) {
           const a=int(1,9),n=100*int(2,16),p=a*a;
           if (!stage) return ask(`In a normalized state the click amplitude is −${a}/10. What is the click probability as a percent?`,'Chance (%)',p,`The minus sign disappears when squared. (−${a}/10)² × 100`);
@@ -328,7 +337,7 @@
       {
         title:'Normalize the weights',
         tip:'Relative amplitudes give weights rather than final probabilities. Square each one and divide its weight by the total weight for all distinct outcomes.',
-        example:'Relative amplitudes 1 and −3 give weights 1 and 9. The first outcome has chance 1 ÷ 10 = 10%.',
+        example:'Relative amplitudes 3 and −9 give weights 9 and 81. The first outcome has chance 9 ÷ 90 = 10%.',
         draw(int,stage) {
           const a=int(1,7),b=int(1,7),c=int(1,6),k=int(2,10),total=sq(a)+sq(b);
           if (!stage) return ask(`Two distinct outcomes have relative amplitudes ${a} and −${b}. What total weight normalizes them?`,'Total weight',total,`Square both first. ${a*a} + ${b*b}`);
@@ -352,7 +361,7 @@
       {
         title:'Leave a path record',
         tip:'A perfect path record makes the alternatives distinguishable. With the record left intact, add the separate squared magnitudes. Unmarked coherent paths can interfere.',
-        example:'Contributions of 0.5 and −0.5 cancel when unmarked. With perfect path records, their probabilities add to 0.25 + 0.25 = 0.5.',
+        example:'Contributions of 0.25 and −0.25 cancel when unmarked. With perfect path records, their probabilities add to 6.25% + 6.25% = 12.5%.',
         draw(int,stage) {
           const a=int(1,5),b=int(1,5),n=100*int(2,11);
           if (!stage) return ask(`Two perfectly marked paths contribute amplitudes ${a}/10 and −${b}/10 to one detector. Keeping the path records, what is its click probability?`,'Chance (%)',a*a+b*b,`Add the two percentages. ${a*a} + ${b*b}`);
@@ -363,7 +372,7 @@
       {
         title:'Turn an amplitude',
         tip:'Draw complex amplitudes as arrows. A quarter turn rotates right to up. Add horizontal and vertical components separately. The click probability is the sum of their squares.',
-        example:'An amplitude arrow 0.3 right and 0.4 up has squared length 0.09 + 0.16 = 0.25, or 25%.',
+        example:'An amplitude arrow 0.6 right and 0.8 up has squared length 0.36 + 0.64 = 1, or 100%.',
         draw(int,stage) {
           const a=int(1,4),b=int(1,4),c=int(1,10-a-b),n=100*int(2,9);
           if (!stage) return ask(`The click amplitude arrow points ${a}/10 right and ${b}/10 up. What is the click probability?`,'Chance (%)',a*a+b*b,`Square each component. In percent, ${a*a} + ${b*b}`);
@@ -374,7 +383,7 @@
       {
         title:'Repeat a spin measurement',
         tip:'An ideal spin-½ measurement leaves the particle in the state it reports. Without evolution, repeating on the same axis gives the same result. A perpendicular axis gives up or down with equal probability.',
-        example:'From 80 particles prepared up along the vertical axis, expect 40 up along a horizontal axis. Among those 40, expect 20 up when measured vertically again.',
+        example:'From 24 particles prepared up along the vertical axis, expect 12 up along a horizontal axis. Among those 12, expect 6 up when measured vertically again.',
         draw(int,stage) {
           const n=4*int(8,80);
           if (!stage) return ask(`An ideal spin sensor reports up for ${n} particles. Immediately measure those same particles on the same axis again. How many report up?`,'Up readings',n,`Each selected particle is already up on that axis. ${n} × 1`);

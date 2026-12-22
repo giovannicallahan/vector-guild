@@ -221,7 +221,7 @@ practice({
   const tq = A - B * t0, w = c * t0 * t0 + d, P = tq * w, dw = 2 * c * t0, dP = -B * w + tq * dw;
   const Tq = poly([[A, ''], [-B, 't']]), W = poly([[c, 't²'], [d, '']]), wAt = `${c === 1 ? '' : n(c) + ' × '}${n(t0 * t0)} + ${n(d)}`;
   return {
-   prompt: `A drive shaft in the machine shop is warming up. Its torque is T(t) = ${Tq} newton-metres and its spin rate is w(t) = ${W} radians per second, t seconds after switch-on. The power it delivers is the product P(t) = T(t) × w(t) watts. Enter P(${n(t0)}), then the rate P′(${n(t0)}) in watts per second found with the product rule (type them without commas).`,
+   prompt: `A drive shaft in the machine shop is warming up. Its torque is T(t) = ${Tq} newton-metres and its spin rate is w(t) = ${W} radians per second, t seconds after switch-on. The power it delivers is the product P(t) = T(t) × w(t) watts. Enter P(${n(t0)}), then the rate P′(${n(t0)}) in watts per second found with the product rule.`,
    answer: [P, dP],
    hints: [`Call the factors u = T(t) and v = w(t). Work out u, v, u′ and v′ at t = ${n(t0)}. The torque is falling, so its derivative is negative.`, 'The product rule: P′ = u′v + uv′. Each derivative is multiplied by the other factor.'],
    solution: `At t = ${n(t0)}: the torque is ${n(A)} − ${n(B)} × ${n(t0)} = ${n(tq)} and the spin rate is ${wAt} = ${n(w)}, so P(${n(t0)}) = ${n(tq)} × ${n(w)} = ${n(P)} watts. The derivatives: the torque has u′ = ${n(-B)}, and the spin rate has v′ = ${poly([[2 * c, 't']])}, which is ${n(dw)} at t = ${n(t0)}. By the product rule P′(${n(t0)}) = u′v + uv′ = ${par(-B)} × ${n(w)} + ${n(tq)} × ${n(dw)} = ${n(-B * w)} + ${n(tq * dw)} = ${n(dP)} watts per second.`,
@@ -373,7 +373,7 @@ practice({
  build: ({ b, a, t0 }) => {
   const inner = poly([[b, ''], [-a, 't']]), s = b - a * t0, O = 3 * s * s, Vp = -a * O;
   return {
-   prompt: `A cube-shaped block is being milled down evenly on every face. Its side is s(t) = ${inner} centimetres, t minutes after milling starts, so its volume is V(t) = (${inner})³ cubic centimetres. Enter the side length at t = ${n(t0)}, then V′(${n(t0)}) found with the chain rule, in cubic centimetres per minute (type it without commas).`,
+   prompt: `A cube-shaped block is being milled down evenly on every face. Its side is s(t) = ${inner} centimetres, t minutes after milling starts, so its volume is V(t) = (${inner})³ cubic centimetres. Enter the side length at t = ${n(t0)}, then V′(${n(t0)}) found with the chain rule, in cubic centimetres per minute.`,
    answer: [s, Vp],
    hints: [`The inner function is the side, ${inner}; the outer function is “cube it”. Work out the side at t = ${n(t0)} first.`, 'The chain rule: the outer derivative 3s², taken at the current side, times the derivative of the side. The block is shrinking, so expect a negative rate.'],
    solution: `At t = ${n(t0)} the side is ${n(b)} − ${a === 1 ? '' : n(a) + ' × '}${n(t0)} = ${n(s)} cm. The outer function s³ has derivative 3s², which is 3 × ${n(s)}² = ${n(O)} at s = ${n(s)}. The inner function ${inner} has derivative ${n(-a)}. By the chain rule V′(${n(t0)}) = ${n(O)} × ${par(-a)} = ${n(Vp)} cubic centimetres per minute: the volume is shrinking.`,
@@ -397,7 +397,7 @@ practice({
  build: ({ a, b, c, t0, T }) => {
   const inner = poly([[a, 't'], [b, '']]), w0 = a * t0 + b, O = 2 * c * w0, rate = O * a, K = 2 * c * a, Lim = K * (a * T + b), W = a * T + b;
   return {
-   prompt: `A grinding wheel in the machine shop spins up after switch-on. Its spin rate is w(t) = ${inner} revolutions per second, t seconds after switch-on, and the power it draws is ${n(c)}w² watts, so P(t) = ${n(c)}(${inner})². The breaker trips when the power is rising at ${n(Lim)} watts per second. Enter P′(${n(t0)}), the rate at which the power is rising at t = ${n(t0)}, in watts per second, then the time in seconds at which the breaker trips (type them without commas).`,
+   prompt: `A grinding wheel in the machine shop spins up after switch-on. Its spin rate is w(t) = ${inner} revolutions per second, t seconds after switch-on, and the power it draws is ${n(c)}w² watts, so P(t) = ${n(c)}(${inner})². The breaker trips when the power is rising at ${n(Lim)} watts per second. Enter P′(${n(t0)}), the rate at which the power is rising at t = ${n(t0)}, in watts per second, then the time in seconds at which the breaker trips.`,
    answer: [rate, T],
    hints: [`Inner function: the spin rate w(t). Outer function: ${n(c)}w², with derivative ${n(2 * c)}w. Multiply by the inner derivative.`, 'Do the same with t left as a letter to get P′(t), set it equal to the trip rate, and solve for t.'],
    solution: `At t = ${n(t0)} the spin rate is w = ${n(a)} × ${n(t0)} + ${n(b)} = ${n(w0)}. The outer function ${n(c)}w² has derivative ${n(2 * c)}w, which is ${n(2 * c)} × ${n(w0)} = ${n(O)} at w = ${n(w0)}, and the inner function has derivative ${n(a)}. By the chain rule P′(${n(t0)}) = ${n(O)} × ${n(a)} = ${n(rate)} watts per second. In general P′(t) = ${n(2 * c)}(${inner}) × ${n(a)} = ${n(K)}(${inner}). It reaches ${n(Lim)} when ${inner} = ${n(Lim)} ÷ ${n(K)} = ${n(W)}, that is when ${n(a)}t = ${n(W - b)}, at t = ${n(T)} seconds.`,
@@ -421,7 +421,7 @@ practice({
  build: ({ p, a, b, x0 }) => {
   const inner = poly([[a, 'x'], [b, '']]), g = x0 + p, U = a * x0 + b, V = U * U, F = g * V, Vp = 2 * U * a, Fp = V + g * Vp;
   return {
-   prompt: `A bearing in the machine shop gives off heat at H(x) = (x + ${n(p)})(${inner})² watts when it carries load x. Enter H(${n(x0)}), then the rate H′(${n(x0)}) in watts per unit of load (type them without commas).`,
+   prompt: `A bearing in the machine shop gives off heat at H(x) = (x + ${n(p)})(${inner})² watts when it carries load x. Enter H(${n(x0)}), then the rate H′(${n(x0)}) in watts per unit of load.`,
    answer: [F, Fp],
    hints: [`H is a product of u = x + ${n(p)} and v = (${inner})². Use the product rule: H′ = u′v + uv′.`, 'v is a square of an inner function, so its derivative needs the chain rule: 2 times the inner value, times the inner derivative.'],
    solution: `At x = ${n(x0)}: u = ${n(x0)} + ${n(p)} = ${n(g)}, and the inner value is ${addOn(`${n(a)} × ${n(x0)}`, b)} = ${n(U)}, so v = ${n(U)}² = ${n(V)} and H(${n(x0)}) = ${n(g)} × ${n(V)} = ${n(F)} watts. The derivatives: u′ = 1, and by the chain rule v′ = 2 × ${n(U)} × ${n(a)} = ${n(Vp)}. By the product rule H′(${n(x0)}) = u′v + uv′ = 1 × ${n(V)} + ${n(g)} × ${n(Vp)} = ${n(Fp)} watts per unit of load.`,

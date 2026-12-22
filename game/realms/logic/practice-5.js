@@ -465,7 +465,7 @@ mk({
  canonical: { a: 2, b: 5, c: 3 },
  draw: R => { let a, b, c; do { a = R.int(1, 6); b = R.int(1, 6); c = R.int(1, 6); } while (a === 2 && b === 5 && c === 3); return { a, b, c }; },
  build: ({ a, b, c }) => { const m = 2 * a + 1, nn = 2 * b + 1, p = 2 * c + 1, k = 2 * a * b + a + b, K = 2 * k * c + k + c, prod = m * nn * p; return {
-  prompt: `The workshop has proved the theorem “if m and n are odd, then m × n is odd”. Take three odd numbers m = ${n(m)}, n = ${n(nn)} and p = ${n(p)}. By the theorem m × n is odd, so m × n = 2k + 1 for a whole number k; by the theorem again (m × n) × p is odd, so it is 2K + 1 for a whole number K. Enter k, then K, then the product m × n × p (type it without commas).`,
+  prompt: `The workshop has proved the theorem “if m and n are odd, then m × n is odd”. Take three odd numbers m = ${n(m)}, n = ${n(nn)} and p = ${n(p)}. By the theorem m × n is odd, so m × n = 2k + 1 for a whole number k; by the theorem again (m × n) × p is odd, so it is 2K + 1 for a whole number K. Enter k, then K, then the product m × n × p.`,
   answer: [k, K, prod],
   hints: ['Work out k first with the bracket of the proof, then use that k in place of a, and c in place of b, in the same bracket: 2 × k × c + k + c.', 'The product m × n × p is m × n, which is 2k + 1, times p. It must equal 2K + 1, which is a check on your K.'],
   solution: `k = 2ab + a + b = 2 × ${n(a)} × ${n(b)} + ${n(a)} + ${n(b)} = ${n(k)}, and indeed ${n(m)} × ${n(nn)} = ${n(m * nn)} = 2 × ${n(k)} + 1. The odd number m × n = 2k + 1 plays the part of m, and p = 2c + 1 the part of n, so K = 2kc + k + c = 2 × ${n(k)} × ${n(c)} + ${n(k)} + ${n(c)} = ${n(K)}. The product is ${n(m * nn)} × ${n(p)} = ${n(prod)} = 2 × ${n(K)} + 1, which is odd.`,

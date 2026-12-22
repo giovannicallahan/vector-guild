@@ -91,13 +91,13 @@ Object.assign(window.MISSION_GEN, {
  q32: {
   canonical: { m: 6, type: [3, 2] },
   draw: R => { const m = R.int(4, 7), all = parts(m).map(t => t.filter(k => k > 1)).filter(t => t.length && !(m === 5 && t.length === 2 && t[0] === 2 && t[1] === 2)); return { m, type: R.pick(all) }; },
-  build: p => { const c = type32(p), { m } = p, many = c.size >= 1000; return {
-   prompt: `The Tile Studio reorders a row of ${n(m)} floor tiles, labelled 1 to ${n(m)}, with permutations. One reordering is made of ${c.desc}. Its conjugacy class is every permutation of the ${n(m)} tiles with exactly the same cycle lengths. Enter how many permutations are in that class${many ? ' (type it without commas)' : ''}, then the order of each of them.`,
+  build: p => { const c = type32(p), { m } = p; return {
+   prompt: `The Tile Studio reorders a row of ${n(m)} floor tiles, labelled 1 to ${n(m)}, with permutations. One reordering is made of ${c.desc}. Its conjugacy class is every permutation of the ${n(m)} tiles with exactly the same cycle lengths. Enter how many permutations are in that class, then the order of each of them.`,
    answer: [c.size, c.order],
    hints: ['Write the n symbols in any of the n! orders into the brackets of the pattern. Each k-cycle can be started at any of its k symbols, and cycles of the same length can be listed in any order, so divide n! by kᵐ × m! for each length k that appears m times (fixed symbols count as cycles of length 1).', 'The order of a permutation is the lcm of its cycle lengths, and every permutation in the class has the same cycle lengths.'],
    solution: `There are ${n(m)}! = ${n(c.N)} ways to write the tiles into the pattern. Each permutation comes up once for every way of writing it: for the cycles of length ${list(c.factors.map(f => n(f.k)))} that is ${list(c.factors.map(f => f.text))}, so ${n(c.den)} ways in all. So the class has ${n(c.N)} ÷ ${n(c.den)} = ${n(c.size)} permutations. Each has order ${c.ordText}.`,
    guidance: [
-    { prompt: `How many ways are there to write the ${n(m)} tiles in a row: what is ${n(m)}!${c.N >= 1000 ? ' (type it without commas)' : ''}?`, answer: [c.N], explanation: `${n(m)}! = ${Array.from({ length: m }, (_, i) => n(i + 1)).join(' × ')} = ${n(c.N)}.` },
+    { prompt: `How many ways are there to write the ${n(m)} tiles in a row: what is ${n(m)}!?`, answer: [c.N], explanation: `${n(m)}! = ${Array.from({ length: m }, (_, i) => n(i + 1)).join(' × ')} = ${n(c.N)}.` },
     { prompt: `Each permutation of this type is written ${n(c.den)} different ways. How many permutations are in the class?`, answer: [c.size], explanation: `${n(c.N)} ÷ ${n(c.den)} = ${n(c.size)}. The ${n(c.den)} comes from ${list(c.factors.map(f => f.text))}, multiplied together.` },
     { prompt: `What is the order of a permutation made of ${c.desc}?`, answer: [c.order], explanation: `The order is the lcm of the cycle lengths: ${c.ordText}.` }
    ] }; }
@@ -106,8 +106,8 @@ Object.assign(window.MISSION_GEN, {
  q33: {
   canonical: { m: 6, k: 3, r: 2 },
   draw: R => { let p; for (let i = 0; i < 1000; i++) { p = { m: R.int(3, 8), k: R.int(2, 4) }; if (!(p.m === 4 && p.k === 2)) break; } if (p.m === 4 && p.k === 2) p = { m: 6, k: 3 }; p.r = R.int(1, p.m - 1); return p; },
-  build: ({ m, k, r }) => { const c = ring33({ m, k }), g = gcd(r, m), f = Math.pow(k, g), fx = g === 1 ? n(f) : `${pw(k, g)} = ${n(f)}`, many = c.count >= 1000 || f >= 1000 || c.sum >= 1000; return {
-   prompt: `A ring of ${n(m)} tiles runs round the dome’s skylight in a frame that can be turned but never flipped over. Each tile is one of ${n(k)} colours, and two colourings count as the same design when a turn of the ring carries one onto the other. Enter how many colourings are left unchanged by a turn of ${pl(r, 'step')}, then how many truly different designs there are${many ? ' (type the numbers without commas)' : ''}.`,
+  build: ({ m, k, r }) => { const c = ring33({ m, k }), g = gcd(r, m), f = Math.pow(k, g), fx = g === 1 ? n(f) : `${pw(k, g)} = ${n(f)}`; return {
+   prompt: `A ring of ${n(m)} tiles runs round the dome’s skylight in a frame that can be turned but never flipped over. Each tile is one of ${n(k)} colours, and two colourings count as the same design when a turn of the ring carries one onto the other. Enter how many colourings are left unchanged by a turn of ${pl(r, 'step')}, then how many truly different designs there are.`,
    answer: [f, c.count],
    hints: ['A turn of r steps around n tiles splits them into gcd(r, n) cycles, and a colouring is unchanged only if every tile in a cycle has the same colour.', 'Burnside’s theorem: the number of different designs is the average, over all the turns (the do-nothing turn included), of the number of colourings each turn leaves unchanged.'],
    solution: `A turn of ${pl(r, 'step')} splits the ${n(m)} tiles into gcd(${n(r)}, ${n(m)}) = ${pl(g, 'cycle')}, and each cycle must be one colour, so it leaves ${fx} colourings unchanged. Over the turns of 0 to ${n(m - 1)} steps the unchanged counts are ${list(c.fix.map(n))}, which add up to ${n(c.sum)}. Burnside’s theorem divides by the ${n(m)} turns: ${n(c.sum)} ÷ ${n(m)} = ${n(c.count)} different designs.`,
@@ -210,9 +210,9 @@ Object.assign(window.MISSION_GEN, {
  q40: {
   canonical: { p: 3, k: 4 },
   draw: R => R.pick(GF),
-  build: ({ p, k }) => { const q = Math.pow(p, k), m = q - 1, ph = phi(m), f = primesOf(m), many = q >= 1000;
+  build: ({ p, k }) => { const q = Math.pow(p, k), m = q - 1, ph = phi(m), f = primesOf(m);
    const fac = f.length === 1 && f[0][1] === 1 ? `${n(m)} is prime` : `${n(m)} = ${f.map(([r, e]) => pw(r, e)).join(' × ')}`, terms = f.map(([r]) => `(1 − 1 ÷ ${n(r)})`).join(' × '); return {
-   prompt: `The vault’s strongest cipher runs in the finite field GF(${pw(p, k)}). Enter how many elements the field has, then the order of its multiplication group (the non-zero elements under ×), then how many generators that cyclic group has${many ? '. Type the numbers without commas' : ''}.`,
+   prompt: `The vault’s strongest cipher runs in the finite field GF(${pw(p, k)}). Enter how many elements the field has, then the order of its multiplication group (the non-zero elements under ×), then how many generators that cyclic group has.`,
    answer: [q, m, ph],
    hints: ['GF(pᵏ) has exactly pᵏ elements, and every element except 0 has an inverse under ×, so the non-zero ones form a group.', 'That group is cyclic. A cyclic group of order m has one generator for each number from 1 to m that is coprime to m: m × (1 − 1 ÷ r) for each prime r dividing m.'],
    solution: `GF(${pw(p, k)}) has ${pw(p, k)} = ${n(q)} elements. Leaving out 0, the multiplication group has order ${n(q)} − 1 = ${n(m)}, and it is cyclic. ${fac}, so ${n(m)} × ${terms} = ${n(ph)} of the numbers from 1 to ${n(m)} are coprime to ${n(m)}, and the group has ${n(ph)} generators.`,

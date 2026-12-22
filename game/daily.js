@@ -228,6 +228,7 @@
     return out;
   }
   function realmName(id) {
+    if (root.MCVoyages && Object.prototype.hasOwnProperty.call(root.MCVoyages, id)) return root.MCVoyages[id].name;
     if (pageRealmId() === id && root.REALM.name) return String(root.REALM.name);
     var name = id;
     (Array.isArray(root.VG_REALMS) ? root.VG_REALMS : []).forEach(function (node) { (node && Array.isArray(node.parts) ? node.parts : []).forEach(function (p) { if (p && p.id === id) name = String(p.name || node.name || id); }); });
@@ -246,7 +247,34 @@
      The frame is written with document.write, so it has this page's origin and base address (works from file://). */
   var frames = {};
   API._frame = function (id) { if (has(frames, id)) frames[id].done(); };
+  // A voyage has one model per stage. Keep review rolls separate from the
+  // campaign so a missed review never changes a saved mission or its star.
+  var voyageRolls = Object.create(null);
+  function voyageLib(id) {
+    var route = root.MCVoyages[id], V = root.MCVoyage;
+    var store = { seed: function () { return 1; } };
+    function valid(key) { return /^v([1-9]|1[0-8])$/.test(key) && +key.slice(1) <= route.lessons.length * V.stages.length; }
+    function quest(key) {
+      if (!valid(key)) return null;
+      var n = +key.slice(1) - 1;
+      return { title: route.lessons[Math.floor(n / V.stages.length)].title, topic: V.stages[n % V.stages.length] };
+    }
+    return {
+      has: valid, quest: quest,
+      make: function (key) {
+        if (!valid(key)) return null;
+        var n = +key.slice(1) - 1, k = id + ':' + key;
+        var roll = has(voyageRolls, k) ? V.nextRoll(id, n, voyageRolls[k], store) : Math.floor(Math.random() * 1e8);
+        var q = V.draw(id, n, roll, store);
+        voyageRolls[k] = roll;
+        return { prompt: q.prompt, setup: V.givens(id, n), target: q.answer, label: q.label, formula: q.solution, note: 'Enter the exact answer.' };
+      },
+      check: function (v, x) { return V.check(x, v.target); },
+      show: function (n) { return String(n).replace(/-/g, '−'); }
+    };
+  }
   function sandbox(id, cb) {
+    if (root.MCVoyage && root.MCVoyages && has(root.MCVoyages, id)) { cb(voyageLib(id)); return; }
     if (pageRealmId() === id) { cb(libOf(root)); return; }
     if (!SAFE_ID.test(id)) { cb(null); return; }
     if (has(frames, id)) { if (frames[id].ready) cb(frames[id].lib); else frames[id].wait.push(cb); return; }

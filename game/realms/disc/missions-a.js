@@ -403,7 +403,7 @@ window.QUESTS.push(
   id: "q10", title: "Printing crate codes", topic: "The multiplicative principle", tier: "Basic", sector: "Labelling Bay",
   brief: "The labelling bay is printing new crate codes, and Mira needs to know how many codes each rule allows before the printer runs.",
   lesson: "The multiplicative principle: a choice made in stages has as many outcomes as the product of the numbers of choices at the stages.",
-  prompt: "Crate codes in the labelling bay are one letter and then two digits, such as B47. The depot uses only 8 letters. Enter how many codes there are with no other rule (type it without commas). Then the rule changes: the last digit is even, and the two digits are different. Enter how many codes follow the new rule.",
+  prompt: "Crate codes in the labelling bay are one letter and then two digits, such as B47. The depot uses only 8 letters. Enter how many codes there are with no other rule. Then the rule changes: the last digit is even, and the two digits are different. Enter how many codes follow the new rule.",
   answer: [800,360], labels: ["codes with no rule","codes under the new rule"], tolerance: 0.01,
   hints: [
    "Each place is a stage: 8 letters, then 10 digits, then 10 digits. Multiply the numbers of choices.",

@@ -51,7 +51,7 @@ window.QUESTS.push(
     "Read the tail from Hₐ: < is left-tailed, > is right-tailed and ≠ is two-tailed.",
     "Find the table row for your z: it gives the area to the left of z.",
     "Left-tailed: the p-value is that area. Right-tailed: it is 1 minus that area. Two-tailed: double the smaller of the two tail areas.",
-    "Compare: if the p-value is less than α, enter 1 (reject H₀); otherwise enter 0 (do not reject H₀)."
+    "Use the table values given. If p < α, enter 1 to reject H₀. For p = α or p > α, enter 0. Compare before rounding. At α = 0.05, an exact p of 0.049 means reject even though it rounds to 0.05."
    ],
    example: {
     prompt: "A right-tailed test (Hₐ: μ > 80) gives z = 2.12, and the normal table row reads 2.12 → 0.9830. At α = 0.05, what are the p-value and the decision?",
@@ -71,7 +71,8 @@ window.QUESTS.push(
   guidance: [
    { prompt: "Find the row for z = −1.87 in the table. What is the area to the left of z?", answer: [0.0307], labels: ["area to the left of z"], explanation: "The row −1.87 → 0.0307 says that 0.0307 of the area under the standard normal curve lies to the left of −1.87." },
    { prompt: "Hₐ: μ < 500 makes this a left-tailed test. What is the p-value?", answer: [0.0307], labels: ["p-value"], explanation: "Hₐ uses <, so the test is left-tailed and the p-value is the area to the left of z: the row −1.87 → 0.0307 gives p-value = 0.0307." },
-   { prompt: "Compare the p-value 0.0307 with α = 0.05. Enter 1 to reject H₀ or 0 not to reject it.", answer: [1], labels: ["decision (1 or 0)"], explanation: "0.0307 is less than α = 0.05, so we reject H₀. The rule: reject H₀ only when the p-value is less than α." }
+   { prompt: "Compare the p-value 0.0307 with α = 0.05. Enter 1 to reject H₀ or 0 not to reject it.", answer: [1], labels: ["decision (1 or 0)"], explanation: "0.0307 is less than α = 0.05, so we reject H₀. The rule: reject H₀ only when the p-value is less than α." },
+    { prompt: 'At α = 0.05, decide for three exact p-values before rounding. Enter 1 to reject H₀ or 0 to leave it open.', answer: [1, 0, 0], labels: ['p = 0.049', 'p = 0.050', 'p = 0.051'], explanation: 'Reject only when p < α. The value 0.049 is below 0.05, 0.050 equals it and 0.051 is above. Rounding all three to 0.05 would hide the difference.' }
   ]
  },
  {
@@ -466,9 +467,9 @@ window.QUESTS.push(
   },
   guidance: [
    { prompt: "What are Σx and Σy, the sums of the x values and of the y values?", answer: [36,59], labels: ["Σx","Σy"], explanation: "4 + 6 + 7 + 9 + 10 = 36 and 8 + 12 + 10 + 15 + 14 = 59." },
-   { prompt: "What are Σx², Σy² and Σxy? Type each number in full, without commas inside it.", answer: [282,729,449], labels: ["Σx²","Σy²","Σxy"], explanation: "Σx² = 4² + 6² + 7² + 9² + 10² = 282; Σy² = 8² + 12² + 10² + 15² + 14² = 729; Σxy = 4 × 8 + 6 × 12 + 7 × 10 + 9 × 15 + 10 × 14 = 449." },
+   { prompt: "What are Σx², Σy² and Σxy? Type each number in full.", answer: [282,729,449], labels: ["Σx²","Σy²","Σxy"], explanation: "Σx² = 4² + 6² + 7² + 9² + 10² = 282; Σy² = 8² + 12² + 10² + 15² + 14² = 729; Σxy = 4 × 8 + 6 × 12 + 7 × 10 + 9 × 15 + 10 × 14 = 449." },
    { prompt: "What is the top of the formula, nΣxy − ΣxΣy, with n = 5?", answer: [121], labels: ["top"], explanation: "5 × 449 − 36 × 59 = 2245 − 2124 = 121." },
-   { prompt: "What are nΣx² − (Σx)² and nΣy² − (Σy)²? Type each number in full, without commas inside it.", answer: [114,164], labels: ["nΣx² − (Σx)²","nΣy² − (Σy)²"], explanation: "5 × 282 − 36² = 1410 − 1296 = 114, and 5 × 729 − 59² = 3645 − 3481 = 164." },
+   { prompt: "What are nΣx² − (Σx)² and nΣy² − (Σy)²? Type each number in full.", answer: [114,164], labels: ["nΣx² − (Σx)²","nΣy² − (Σy)²"], explanation: "5 × 282 − 36² = 1410 − 1296 = 114, and 5 × 729 − 59² = 3645 − 3481 = 164." },
    { prompt: "What is r = 121 ÷ √(114 × 164), to 2 decimal places?", answer: [0.88], labels: ["r (2 d.p.)"], explanation: "114 × 164 = 18696, whose square root is 136.7333, and 121 ÷ 136.7333 rounds to 0.88." }
   ]
  }

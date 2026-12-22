@@ -148,7 +148,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => { let p; do { p = { a: R.int(2, 5), b: R.except(-9, 9, [0]), c: R.int(2, 8) }; } while (Math.abs(p.a * p.c + p.b) < 2); return p; },
   build: ({ a, b, c }) => { const N = a * c + b, up = 100 * N + a, dn = -100 * N + a, xu = c + 0.01, xd = c - 0.01, tu = N + a / 100, td = N - a / 100,
    inf = N > 0 ? '∞' : '−∞', minf = N > 0 ? '−∞' : '∞'; return {
-   prompt: `A valve at Flow Control has the pressure reading P(x) = (${n(a)}x ${cst(b)}) ÷ (x − ${n(c)}), where x is the valve setting. Enter the setting x where P has a vertical asymptote, then P(${n(xu)}) and P(${n(xd)}). Type the numbers without commas.`,
+   prompt: `A valve at Flow Control has the pressure reading P(x) = (${n(a)}x ${cst(b)}) ÷ (x − ${n(c)}), where x is the valve setting. Enter the setting x where P has a vertical asymptote, then P(${n(xu)}) and P(${n(xd)}).`,
    answer: [c, up, dn],
    hints: [`A vertical asymptote sits where the bottom is 0 but the top is not.`, `At x = ${n(xu)} the bottom is ${n(xu)} − ${n(c)} = 0.01, a tiny positive number, and dividing by 0.01 is the same as multiplying by 100.`],
    solution: `The bottom x − ${n(c)} is 0 at x = ${n(c)}, where the top is ${n(a)} × ${n(c)} ${cst(b)} = ${n(N)}, not 0, so the line x = ${n(c)} is a vertical asymptote. P(${n(xu)}) = ${n(tu)} ÷ 0.01 = ${n(up)} and P(${n(xd)}) = ${n(td)} ÷ (−0.01) = ${n(dn)}. Closer still, the readings grow without bound: as x → ${n(c)}⁺, P(x) → ${inf}, and as x → ${n(c)}⁻, P(x) → ${minf}.`,

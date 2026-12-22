@@ -186,7 +186,7 @@ practice({
  canonical: { pay: 2400, k1: 3, d1: 8, k2: 3, d2: 10 },
  draw: R => { const plan = R.pick(PAY_PLANS); return { pay: R.pick(plan.pays), k1: plan.rent[0], d1: plan.rent[1], k2: plan.food[0], d2: plan.food[1] }; },
  build: ({ pay, k1, d1, k2, d2 }) => { const p1 = pay / d1, rent = k1 * p1, p2 = pay / d2, food = k2 * p2, both = rent + food, left = pay - both; return {
-  prompt: `Your take-home pay, the money that reaches your account, is ${n(pay)} dollars a month. Rent takes ${n(k1)}/${n(d1)} of it and food takes ${n(k2)}/${n(d2)} of it. Enter the dollars that go on rent, then the dollars that go on food, then the dollars left for everything else. Type each amount without commas.`,
+  prompt: `Your take-home pay, the money that reaches your account, is ${n(pay)} dollars a month. Rent takes ${n(k1)}/${n(d1)} of it and food takes ${n(k2)}/${n(d2)} of it. Enter the dollars that go on rent, then the dollars that go on food, then the dollars left for everything else.`,
   answer: [rent, food, left],
   hints: [
    `To find a fraction of an amount, divide the amount by the denominator to get one part, then multiply by the numerator. Do this once for the rent and once for the food. A large round amount is easier in tens: ${n(pay)} is ${n(pay / 10)} tens, so divide the ${n(pay / 10)} and write a 0 after the result.`,
@@ -385,7 +385,7 @@ practice({
  canonical: { price: 1600, a: 1, b: 4, c: 3, d: 8 },
  draw: R => { const plan = R.pick(SAVINGS); return { price: R.pick(plan.prices), a: plan.a, b: plan.b, c: plan.c, d: plan.d }; },
  build: ({ price, a, b, c, d }) => { const S = addWork(a, b, c, d), unit = price / S.sd, saved = S.sn * unit, left = price - saved; return {
-  prompt: `You are saving for a laptop that costs ${n(price)} dollars. In January you save ${n(a)}/${n(b)} of the price, and in February another ${n(c)}/${n(d)} of the price. Enter the fraction of the price saved so far, in lowest terms: the numerator, then the denominator. Then enter the dollars saved so far, and then the dollars still to save (type them without commas).`,
+  prompt: `You are saving for a laptop that costs ${n(price)} dollars. In January you save ${n(a)}/${n(b)} of the price, and in February another ${n(c)}/${n(d)} of the price. Enter the fraction of the price saved so far, in lowest terms: the numerator, then the denominator. Then enter the dollars saved so far, and then the dollars still to save.`,
   answer: [S.sn, S.sd, saved, left],
   hints: [
    `Add the two fractions first: find a number that both ${n(b)} and ${n(d)} divide into exactly, write both fractions with that denominator, then add the numerators and simplify.`,

@@ -91,7 +91,7 @@ Object.assign(window.MISSION_GEN, {
    while (Math.pow(p.b * p.b + p.c, p.m + 1) >= 100000); return p; },
   build: ({ c, m, a, b }) => { const K = 2 * (m + 1), ua = a * a + c, ub = b * b + c, P = m + 1, Pa = Math.pow(ua, P), Pb = Math.pow(ub, P), val = Pb - Pa,
    inner = `t² + ${n(c)}`, r = `${n(K)}t(${inner})${SUP[m]}`, uu = `${n(P)}u${SUP[m]}`; return {
-   prompt: `A mixing tank is fed at r(t) = ${r} litres per minute, t minutes after the valve opens. Find the water added from t = ${n(a)} to t = ${n(b)}, ∫ from ${n(a)} to ${n(b)} of r(t) dt, with the substitution u = ${inner}. Enter the new lower limit and the new upper limit in u, then the value of the integral in litres (type it without commas).`,
+   prompt: `A mixing tank is fed at r(t) = ${r} litres per minute, t minutes after the valve opens. Find the water added from t = ${n(a)} to t = ${n(b)}, ∫ from ${n(a)} to ${n(b)} of r(t) dt, with the substitution u = ${inner}. Enter the new lower limit and the new upper limit in u, then the value of the integral in litres.`,
    answer: [ua, ub, val],
    hints: [`With u = ${inner}, du = 2t dt, so the factor ${n(K)}t dt in the integral is ${n(P)} du.`, `Change the limits with the substitution too: put each end value of t into u = ${inner}. Then the integral is in u alone and you never go back to t.`],
    solution: `Let u = ${inner}. Then du = 2t dt, so ${n(K)}t dt = ${n(P)} du. At t = ${n(a)}, u = ${n(a * a)} + ${n(c)} = ${n(ua)}; at t = ${n(b)}, u = ${n(b * b)} + ${n(c)} = ${n(ub)}. The integral becomes ∫ from ${n(ua)} to ${n(ub)} of ${uu} du. An antiderivative of ${uu} is u${SUP[P]}, so the value is ${n(ub)}${SUP[P]} − ${n(ua)}${SUP[P]} = ${n(Pb)} − ${n(Pa)} = ${n(val)} litres.`,

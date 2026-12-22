@@ -121,7 +121,7 @@ practice({ id: 'q36d', parent: 'q36', kind: 'challenge', uses: 'q35', title: 'Pl
  build: ({ code, v }) => { const N = code.length + 2, e = N - 2, t = countIn(code, v), d = t + 1, total = Math.pow(N, e), leafTrees = Math.pow(N - 1, e);
   const rep = x => Array(e).fill(n(x)).join(' × ');
   return {
-  prompt: `The archive files the cable plans for ${n(N)} numbered domes as Prüfer codes, lists of ${n(e)} numbers from 1 to ${n(N)}. Take it that every such list is the code of exactly one tree, and that different lists give different trees. One plan is filed as (${code.join(', ')}). Enter the degree of dome ${v} in that plan, then the number of different labelled trees on the ${n(N)} domes, then how many of all those trees have dome ${v} as a leaf. Type numbers without commas.`,
+  prompt: `The archive files the cable plans for ${n(N)} numbered domes as Prüfer codes, lists of ${n(e)} numbers from 1 to ${n(N)}. Take it that every such list is the code of exactly one tree, and that different lists give different trees. One plan is filed as (${code.join(', ')}). Enter the degree of dome ${v} in that plan, then the number of different labelled trees on the ${n(N)} domes, then how many of all those trees have dome ${v} as a leaf.`,
   answer: [d, total, leafTrees],
   hints: ['A vertex appears in the code one time fewer than its degree. The number of labelled trees on n vertices is n multiplied by itself n − 2 times, and each tree is one list.',
    'A dome is a leaf exactly when it never appears in the code. Count the lists in which it never appears: each place in the list can hold any of the other numbers.'],
@@ -205,7 +205,7 @@ practice({ id: 'q38b', parent: 'q38', kind: 'setting', title: 'Roads between rov
  [['triangles of roads'], ['triangles at the depot']], {
  draw: R => { const N = R.int(8, 30); return { N, v: R.int(1, N) }; },
  build: ({ N, v }) => { const T = C(N, 3), M = C(N - 1, 2); return {
-  prompt: `There are ${n(N)} rover depots, numbered 1 to ${n(N)}, with a road between every pair of them. A triangle of roads is three depots with a road between every two of them. Enter the number of triangles of roads, then the number of those triangles that have depot ${v} as one of their three corners. Type numbers without commas.`,
+  prompt: `There are ${n(N)} rover depots, numbered 1 to ${n(N)}, with a road between every pair of them. A triangle of roads is three depots with a road between every two of them. Enter the number of triangles of roads, then the number of those triangles that have depot ${v} as one of their three corners.`,
   answer: [T, M],
   hints: ['Every set of 3 depots is a triangle, since every pair is joined, so the triangles are the ways to choose 3 of the depots, C(n, 3).',
    'A triangle with depot v as a corner is depot v together with 2 of the other depots. Choose 2 of the n − 1 others: C(n − 1, 2) = (n − 1) × (n − 2) ÷ (2 × 1).'],
@@ -224,7 +224,7 @@ practice({ id: 'q38c', parent: 'q38', kind: 'applied', title: 'Testing the full 
  [['signal tests'], ['power tests'], ['load tests']], {
  draw: R => ({ N: R.int(7, 16) }),
  build: ({ N }) => { const T = C(N, 3), Q = C(N, 4), P = C(N, 5); return {
-  prompt: `${n(N)} relay domes have a tunnel between every pair: the complete graph K${sub(N)}. Before it goes live the crew tests every fully linked group once. Every triangle, three domes all joined to each other, gets a signal test. Every 4-clique, four domes all joined to each other, gets a power test. Every 5-clique gets a load test. Enter the number of signal tests, then the number of power tests, then the number of load tests. Type numbers without commas.`,
+  prompt: `${n(N)} relay domes have a tunnel between every pair: the complete graph K${sub(N)}. Before it goes live the crew tests every fully linked group once. Every triangle, three domes all joined to each other, gets a signal test. Every 4-clique, four domes all joined to each other, gets a power test. Every 5-clique gets a load test. Enter the number of signal tests, then the number of power tests, then the number of load tests.`,
   answer: [T, Q, P],
   hints: ['In a complete graph every choice of k vertices is a k-clique, so the number of triangles is C(n, 3), the number of 4-cliques is C(n, 4), and so on.',
    'C(n, k) is n × (n − 1) × … with k factors, divided by k × (k − 1) × … × 1.'],
@@ -244,7 +244,7 @@ practice({ id: 'q38d', parent: 'q38', kind: 'challenge', uses: 'q04', title: 'A 
  [['triangles left'], ['triangles lost'], ['cliques left']], {
  draw: R => { const N = R.int(10, 24); return { N, v: R.int(1, N), k: R.pick([4, 5]) }; },
  build: ({ N, v, k }) => { const M = N - 1, left = C(M, 3), all = C(N, 3), lost = all - left, q = C(M, k); return {
-  prompt: `A full mesh joins ${n(N)} domes, numbered 1 to ${n(N)}, with a tunnel between every pair: the complete graph K${sub(N)}. Dome ${v} is shut for repairs, and every tunnel at it is closed with it. The domes and tunnels that are left form a subgraph of the mesh. Enter the number of triangles still in the mesh, then the number of triangles lost when dome ${v} closed, then the number of ${k}-cliques still in the mesh, the sets of ${k} domes all joined to each other. Type numbers without commas.`,
+  prompt: `A full mesh joins ${n(N)} domes, numbered 1 to ${n(N)}, with a tunnel between every pair: the complete graph K${sub(N)}. Dome ${v} is shut for repairs, and every tunnel at it is closed with it. The domes and tunnels that are left form a subgraph of the mesh. Enter the number of triangles still in the mesh, then the number of triangles lost when dome ${v} closed, then the number of ${k}-cliques still in the mesh, the sets of ${k} domes all joined to each other.`,
   answer: [left, lost, q],
   hints: ['The domes that are left still have a tunnel between every pair, so they form a complete graph with one vertex fewer. Count its triangles and its k-cliques with C(n, k).',
    'A triangle is lost exactly when the closed dome was one of its corners, so the triangles lost are the triangles before, C(n, 3), take away the triangles left.'],
@@ -309,7 +309,7 @@ practice({ id: 'q39d', parent: 'q39', kind: 'challenge', uses: 'q38', title: 'Th
  [['cable triangles'], ['beam triangles'], ['mixed triangles']], {
  draw: R => ({ a: R.int(3, 6), b: R.int(3, 6), c: R.int(3, 6) }),
  build: ({ a, b, c }) => { const N = a + b + c, cab = C(a, 3) + C(b, 3) + C(c, 3), beam = a * b * c, all = C(N, 3), mix = all - cab - beam; return {
-  prompt: `A plan for ${n(N)} domes joins every pair of domes by exactly one link. The domes fall into three blocks: block A has ${n(a)} domes, block B has ${n(b)} and block C has ${n(c)}. A link between two domes of the same block is a cable, and a link between two domes of different blocks is a radio beam. Enter the number of cable triangles, three domes joined to each other by cables only, then the number of beam triangles, three domes joined to each other by beams only, then the number of triangles that are neither, because they contain both kinds of link. Type numbers without commas.`,
+  prompt: `A plan for ${n(N)} domes joins every pair of domes by exactly one link. The domes fall into three blocks: block A has ${n(a)} domes, block B has ${n(b)} and block C has ${n(c)}. A link between two domes of the same block is a cable, and a link between two domes of different blocks is a radio beam. Enter the number of cable triangles, three domes joined to each other by cables only, then the number of beam triangles, three domes joined to each other by beams only, then the number of triangles that are neither, because they contain both kinds of link.`,
   answer: [cab, beam, mix],
   hints: ['A triangle of cables needs all three of its domes in the same block: count the ways to choose 3 domes inside each block and add them up.',
    'A triangle of beams needs its three domes in three different blocks, one from each. Every other triangle contains both kinds of link, so take the one-kind triangles away from all the triangles.'],

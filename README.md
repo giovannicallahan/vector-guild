@@ -1,8 +1,14 @@
 # MathCosmos for Android
 
-**MathCosmos 4.8.7 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
+**MathCosmos 4.9.0 has 3,350 missions and 854 lessons on 30 planets.** Choose one of five universes to see its planets. Probability and Statistics have separate maps and independent progress.
 
 The Android app works offline. The website and APK share the files in `game/`. Progress stays on each device. Use the backup and restore controls on the universe map to move a save.
+
+## MathCosmos 4.9.0
+
+Open any planet and choose **Discovery lab**. Try all 30 experiments offline, from trading a crate of rivets for ten boxes to measuring a rotating qubit. Reset or leave at any time. Labs on the map are for exploration and leave your save alone. Guided activities in Statistics q39c, Logic q34d and Graph theory q05c count as help on that mission.
+
+The Flight log scrolls on small screens and resumes short voyages. All 30 planets contribute to Daily review and Quick run. This update also improves grading, first-try stars, replay variety, worked examples and the wording of probability and statistics questions.
 
 ## MathCosmos 4.8.7
 

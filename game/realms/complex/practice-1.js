@@ -117,11 +117,11 @@ mk({
  labels: ['Re of the final signal', 'Im of the final signal'], tolerance: 0.01,
  gl: [['Re(zu)'], ['Im(zu)'], ['Re of the final signal'], ['Im of the final signal']]
 }, {
- /* z, u and v have non-zero parts from −7 to 7, and z × u has two non-zero parts. The final parts can reach 1000, so the prompt says "without commas". */
+ /* z, u and v have non-zero parts from −7 to 7, and z × u has two non-zero parts. The final parts can reach 1000. */
  canonical: { a: 2, b: 3, c: 4, d: -5, e: -3, f: 1 },
  draw: R => pick(() => ({ a: R.nz(-7, 7), b: R.nz(-7, 7), c: R.nz(-7, 7), d: R.nz(-7, 7), e: R.nz(-7, 7), f: R.nz(-7, 7) }), p => { const [x, y] = mul(p.a, p.b, p.c, p.d); return x !== 0 && y !== 0; }, { a: 2, b: 3, c: 4, d: -5, e: -3, f: 1 }),
  build: ({ a, b, c, d, e, f }) => { const [pr, pi] = mul(a, b, c, d), [re, im] = mul(pr, pi, e, f); return {
-  prompt: `A test pulse z = ${cx(a, b)} crosses two relay stages in turn. Stage one multiplies it by u = ${cx(c, d)}, and stage two multiplies the result by v = ${cx(e, f)}. The pulse that comes out is z × u × v. Enter the real part and the imaginary part of the final signal (type them without commas).`,
+  prompt: `A test pulse z = ${cx(a, b)} crosses two relay stages in turn. Stage one multiplies it by u = ${cx(c, d)}, and stage two multiplies the result by v = ${cx(e, f)}. The pulse that comes out is z × u × v. Enter the real part and the imaginary part of the final signal.`,
   answer: [re, im],
   hints: ['Do the multiplications one at a time: first z × u, then multiply that result by v. Each time, multiply every part by every part and replace i² by −1.', 'After each product, collect the real terms into one number and the i terms into another before you start the next product.'],
   solution: `First z × u: ${prodText(a, b, c, d)}. ${prodSum(a, b, c, d)}. Now multiply that by v: ${prodText(pr, pi, e, f)}. ${prodSum(pr, pi, e, f)}. So the final signal is ${cx(re, im)}: real part ${n(re)}, imaginary part ${n(im)}.`,
@@ -403,12 +403,12 @@ mk({
  labels: ['Re(zⁿ)', 'Im(zⁿ)'], tolerance: 0.01,
  gl: [['j'], ['Re(zⁿ)'], ['Im(zⁿ)']]
 }, {
- /* z = √2 e^(iθ) with θ = mπ ÷ 4 and m odd, n from 13 to 24. Every part of zⁿ is a whole number of size up to 4096, so the prompt says "without commas". */
+ /* z = √2 e^(iθ) with θ = mπ ÷ 4 and m odd, n from 13 to 24. Every part of zⁿ is a whole number of size up to 4096. */
  canonical: { m: 3, p: 17 },
  draw: R => ({ m: R.pick([1, 3, 5, 7]), p: R.int(13, 24) }),
  build: ({ m, p }) => { const a = m === 1 || m === 7 ? 1 : -1, b = m <= 3 ? 1 : -1, [re, im] = power(a, b, p), M = (m * p) % 8, e = sup(p),
    size = p % 2 === 0 ? n(Math.pow(2, p / 2)) : `${n(Math.pow(2, (p - 1) / 2))}√2`; return {
-  prompt: `A rotor stage scales and turns every signal by the factor z = √2e^(iθ) with θ = ${piT(m, 4)} radians. A signal that has gone through the stage ${n(p)} times has been multiplied by z${e}. Enter the real part and the imaginary part of z${e}. Both are whole numbers (type them without commas).`,
+  prompt: `A rotor stage scales and turns every signal by the factor z = √2e^(iθ) with θ = ${piT(m, 4)} radians. A signal that has gone through the stage ${n(p)} times has been multiplied by z${e}. Enter the real part and the imaginary part of z${e}. Both are whole numbers.`,
   answer: [re, im],
   hints: ['De Moivre\'s formula: (r e^(iθ))ⁿ = rⁿ e^(inθ). Raise the modulus to the power n, and multiply the angle by n.', 'Take away whole turns of 2π from the new angle, counting in steps of π ÷ 4 (a whole turn is 8 steps), then use Euler\'s formula to get the real part r cos and the imaginary part r sin.'],
   solution: `By de Moivre's formula, z${e} = (√2)${e} e^(i × ${n(p)}θ). The angle ${n(p)} × ${piT(m, 4)} = ${piT(m * p, 4)}; taking away whole turns of 2π leaves ${piT(M, 4)}. The size is (√2)${e} = ${size}. So z${e} = ${size}(cos(${piT(M, 4)}) + i sin(${piT(M, 4)})) = ${cx(re, im)}: real part ${n(re)}, imaginary part ${n(im)}.`,

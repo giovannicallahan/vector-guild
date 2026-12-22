@@ -259,7 +259,7 @@ practice({
  /* E(t) = tᵏ; E′(a) = k·aᵏ⁻¹, at most 6 × 4⁵ = 6144. Not the worked example (x³ at 4) or the parent (t⁴ at 2). */
  draw: R => { let o; do { o = { k: R.int(3, 6), a: R.int(2, 4) }; } while ((o.k === 3 && o.a === 4) || (o.k === 4 && o.a === 2)); return o; },
  build: ({ k, a }) => { const pw = k - 1, ap = Math.pow(a, pw), d = k * ap; return {
-  prompt: `On the hill-climb test the energy a rover’s battery has used is E(t) = ${pow('t', k)} kilojoules, t minutes after the climb starts. By the power rule E′(t) is a number times a power of t. Enter that number, then the power, then E′(${n(a)}), the rate at which energy is being drawn at t = ${n(a)}, in kilojoules per minute (type it without commas).`,
+  prompt: `On the hill-climb test the energy a rover’s battery has used is E(t) = ${pow('t', k)} kilojoules, t minutes after the climb starts. By the power rule E′(t) is a number times a power of t. Enter that number, then the power, then E′(${n(a)}), the rate at which energy is being drawn at t = ${n(a)}, in kilojoules per minute.`,
   answer: [k, pw, d],
   hints: ['The old exponent becomes the number in front, and the new exponent is one less than the old one.', `To find E′(${n(a)}), raise ${n(a)} to the new power before you multiply.`],
   solution: `By the power rule the derivative of ${pow('t', k)} is ${n(k)}${pow('t', pw)}: the exponent ${n(k)} comes down in front and the new power is ${n(k)} − 1 = ${n(pw)}. At t = ${n(a)}: E′(${n(a)}) = ${n(k)} × ${n(a)}${sup(pw)} = ${n(k)} × ${n(ap)} = ${n(d)} kilojoules per minute.`,

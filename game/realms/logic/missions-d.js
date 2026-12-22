@@ -224,7 +224,7 @@ window.QUESTS.push(
   id: 'q36', title: 'One more step up', topic: 'The inductive step: from k to k + 1', tier: 'Advanced', sector: 'Long Stair',
   brief: 'The bottom of the Long Stair is checked, and now Mira needs the push that carries a claim from each step to the one above it.',
   lesson: 'The inductive step assumes the claim for k, the inductive hypothesis, and shows it for k + 1; for a sum, that means adding the next term.',
-  prompt: 'An induction proof on the Long Stair is under way for the formula 1 + 3 + 5 + … + (2n − 1) = n². In the inductive step, the inductive hypothesis assumes the formula is true for n = k. Take k = 7. Enter the sum up to n = 7 given by the formula, then the amount added to reach n = 8, then the total at n = 8 (type them without commas).',
+  prompt: 'An induction proof on the Long Stair is under way for the formula 1 + 3 + 5 + … + (2n − 1) = n². In the inductive step, the inductive hypothesis assumes the formula is true for n = k. Take k = 7. Enter the sum up to n = 7 given by the formula, then the amount added to reach n = 8, then the total at n = 8.',
   answer: [49, 15, 64], labels: ['sum up to n = k', 'amount added', 'total at n = k + 1'], tolerance: 0.01,
   hints: [
    'The amount added is the next term of the sum: put n = 8 into the last term, 2n − 1.',
@@ -263,7 +263,7 @@ window.QUESTS.push(
   id: 'q37', title: 'The count at the top of the stair', topic: 'Induction for sums', tier: 'Advanced', sector: 'Long Stair',
   brief: 'The crew wants the total for a flight of the Long Stair far too long to add up by hand, and Mira has a proved formula for it.',
   lesson: 'A sum formula proved by induction holds for every n, so it gives any such sum in one calculation.',
-  prompt: 'This formula has been proved by induction, so it holds for every whole number n: 1 + 3 + 5 + … + (2n − 1) = n². The crew needs the total for a flight of 40 steps. Enter the sum for n = 40 (type it without commas), then the next term of the sum, the one for n = 41.',
+  prompt: 'This formula has been proved by induction, so it holds for every whole number n: 1 + 3 + 5 + … + (2n − 1) = n². The crew needs the total for a flight of 40 steps. Enter the sum for n = 40, then the next term of the sum, the one for n = 41.',
   answer: [1600, 81], labels: ['sum for the given n', 'next term'], tolerance: 0.01,
   hints: [
    'There is no need to add 40 terms one by one: put n = 40 into the right side of the formula.',
@@ -301,7 +301,7 @@ window.QUESTS.push(
   id: 'q38', title: 'Where the climb pulls ahead', topic: 'Induction for inequalities: where it starts', tier: 'Advanced', sector: 'Long Stair',
   brief: 'Two power demands race up the Long Stair, and Mira needs the step from which one of them stays ahead for good.',
   lesson: 'An inequality that fails for small n can still hold from some N on; induction proves it with N as the base case.',
-  prompt: 'Two power demands race up the Long Stair, and Mira wants to prove 2ⁿ > n² by induction. It is false for some small n. Find the smallest whole number N from which it holds for good: true at N and at every whole number after N. Enter N, then the left side at N, then the right side at N (type them without commas).',
+  prompt: 'Two power demands race up the Long Stair, and Mira wants to prove 2ⁿ > n² by induction. It is false for some small n. Find the smallest whole number N from which it holds for good: true at N and at every whole number after N. Enter N, then the left side at N, then the right side at N.',
   answer: [5, 32, 25], labels: ['N', 'left side at N', 'right side at N'], tolerance: 0.01,
   hints: [
    'Make a table of both sides for n = 1, 2, 3 and so on. Careful: the inequality may be true for a small n, fail for a while, and only then hold for good.',
@@ -379,7 +379,7 @@ window.QUESTS.push(
   id: 'q40', title: 'Below every tolerance', topic: 'Realm review and bridge to Real analysis: “for every ε there is an N”', tier: 'Advanced', sector: 'Long Stair',
   brief: 'The last check in the Rules Hall looks ahead to Real analysis, and Mira wants one claim of the form “for every ε there is an N” settled with numbers.',
   lesson: 'A claim “for every ε there is an N” is proved by finding an N for any given ε; for 1 ÷ n < ε, N is the first whole number above 1 ÷ ε.',
-  prompt: 'Real analysis will ask questions of the form “for every ε there is an N”. Here ε, the Greek letter epsilon, is a small positive number, and the claim is that 1 ÷ n < ε for every whole number n ≥ N. Take ε = 0.03. Enter the smallest whole number N that works. Then the formula 1 + 3 + 5 + … + (2n − 1) = n², proved by induction, gives a value for n = N: enter it (type it without commas).',
+  prompt: 'Real analysis will ask questions of the form “for every ε there is an N”. Here ε, the Greek letter epsilon, is a small positive number, and the claim is that 1 ÷ n < ε for every whole number n ≥ N. Take ε = 0.03. Enter the smallest whole number N that works. Then the formula 1 + 3 + 5 + … + (2n − 1) = n², proved by induction, gives a value for n = N: enter it.',
   answer: [34, 1156], labels: ['N', 'formula value at n = N'], tolerance: 0.01,
   hints: [
    '1 ÷ n < ε means the same as n > 1 ÷ ε. Work out 1 ÷ ε, then take the first whole number strictly above it.',

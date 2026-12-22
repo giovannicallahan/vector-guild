@@ -168,7 +168,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => { const k = R.pick([5, 6, 6, 7, 7]), total = Math.pow(k, k - 2); return { n: k, s: R.int(2, total - 1) }; },
   build: ({ n: k, s }) => { const e = k - 2, total = Math.pow(k, e), left = total - s, times = Array(e).fill(n(k)).join(' × ');
    return {
-   prompt: `The archive is filing every possible cable plan that links ${n(k)} numbered domes as a tree: ${n(k - 1)} cables, every dome reachable from every other, and no loop of cables. Two plans count as different when some pair of domes is joined in one plan and not in the other. It has already filed ${n(s)} different plans. Enter the number of labelled trees on ${n(k)} vertices, then the number of plans still missing. Type numbers without commas.`,
+   prompt: `The archive is filing every possible cable plan that links ${n(k)} numbered domes as a tree: ${n(k - 1)} cables, every dome reachable from every other, and no loop of cables. Two plans count as different when some pair of domes is joined in one plan and not in the other. It has already filed ${n(s)} different plans. Enter the number of labelled trees on ${n(k)} vertices, then the number of plans still missing.`,
    answer: [total, left],
    hints: ['Cayley’s formula: the number of labelled trees on n vertices is n to the power n − 2, that is, n multiplied by itself n − 2 times.',
     'The plans still missing are the labelled trees that have not been filed yet: take the ones filed away from the total.'],
@@ -240,7 +240,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => { const m = R.except(6, 20, [7]); return { n: m, k: R.int(4, Math.min(6, m - 2)) }; },
   build: ({ n: m, k }) => { const t = C(m, 3), q = C(m, k), fall = j => Array.from({ length: j }, (_, i) => n(m - i)).join(' × '), fact = j => Array.from({ length: j }, (_, i) => n(j - i)).join(' × ');
    return {
-   prompt: `The archive plans a fully linked group of ${n(m)} domes, with a tunnel between every pair: the complete graph K${sub(m)}. Enter the number of triangles, the sets of 3 domes all joined to each other, then the number of ${k}-cliques, the sets of ${k} domes all joined to each other. Type numbers without commas.`,
+   prompt: `The archive plans a fully linked group of ${n(m)} domes, with a tunnel between every pair: the complete graph K${sub(m)}. Enter the number of triangles, the sets of 3 domes all joined to each other, then the number of ${k}-cliques, the sets of ${k} domes all joined to each other.`,
    answer: [t, q],
    hints: ['In a complete graph every set of 3 vertices is a triangle, so the triangles are the ways to choose 3 of the vertices, C(n, 3).',
     'In the same way every choice of k vertices is a k-clique: C(n, k) = n × (n − 1) × … with k factors on top, divided by k × (k − 1) × … × 1.'],

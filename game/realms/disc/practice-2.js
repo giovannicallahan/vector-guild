@@ -327,7 +327,7 @@ mk({
  canonical: { L: 6, rule: 1 },
  draw: R => ({ L: R.int(4, 12), rule: R.int(0, 4) }),
  build: ({ L, rule }) => { const P = DIGIT_RULES[rule], free = L * L * 10, res = L * (L - 1) * P.x; return {
-  prompt: `Locker tags in the store rooms are two letters and then one digit, such as KT7. The depot uses only ${n(L)} letters. Enter how many tags there are with no other rule (type it without commas). Then the rule changes: the two letters are different, and the digit is ${P.text}. Enter how many tags follow the new rule.`,
+  prompt: `Locker tags in the store rooms are two letters and then one digit, such as KT7. The depot uses only ${n(L)} letters. Enter how many tags there are with no other rule. Then the rule changes: the two letters are different, and the digit is ${P.text}. Enter how many tags follow the new rule.`,
   answer: [free, res],
   hints: ['A tag is filled in three stages: first letter, second letter, digit. Multiply the number of choices at each stage.', 'Under the new rule, the second letter cannot be the first letter. List the digits that fit the rule and count them.'],
   solution: `With no rule there are ${n(L)} × ${n(L)} × 10 = ${n(free)} tags. Under the new rule the first letter has ${n(L)} choices and the second letter can be any letter except the first: ${n(L)} − 1 = ${n(L - 1)} choices. ${P.why}. By the multiplicative principle there are ${n(L)} × ${n(L - 1)} × ${n(P.x)} = ${n(res)} tags.`,
@@ -347,7 +347,7 @@ mk({
  canonical: { L: 7 },
  draw: R => ({ L: R.int(4, 12) }),
  build: ({ L }) => { const x = L * 10 * 9, y = L * (L - 1) * 10, tot = x + y; return {
-  prompt: `The depot issues two kinds of crate code. A type X code is one letter followed by two different digits, such as B47. A type Y code is two different letters followed by one digit, such as KT7. The depot uses only ${n(L)} letters. Enter the number of type X codes, then the number of type Y codes, then the number of codes of both kinds together (type each without commas).`,
+  prompt: `The depot issues two kinds of crate code. A type X code is one letter followed by two different digits, such as B47. A type Y code is two different letters followed by one digit, such as KT7. The depot uses only ${n(L)} letters. Enter the number of type X codes, then the number of type Y codes, then the number of codes of both kinds together.`,
   answer: [x, y, tot],
   hints: ['Build each kind in stages and multiply the choices at each stage. A digit that has already been used is not available again.', 'A type X code and a type Y code can never be the same code, because they have a different number of letters. So the two counts add.'],
   solution: `Type X: ${n(L)} letters, then 10 digits, then 10 − 1 = 9 digits, so ${n(L)} × 10 × 9 = ${n(x)}. Type Y: ${n(L)} letters, then ${n(L)} − 1 = ${n(L - 1)} letters, then 10 digits, so ${n(L)} × ${n(L - 1)} × 10 = ${n(y)}. No code is of both types, so there are ${n(x)} + ${n(y)} = ${n(tot)} codes.`,
@@ -367,7 +367,7 @@ mk({
  canonical: { D: 10, L: 4, s: 7, e: 2 },
  draw: R => { const D = R.int(7, 12), s = R.int(1, D); return { D, L: R.int(3, 4), s, e: R.except(1, D, [s]) }; },
  build: ({ D, L, s, e }) => { const st = perm(D - 1, L - 1), both = perm(D - 2, L - 2), u = 2 * st - both, mid = L - 2; return {
-  prompt: `The vault keypad has ${n(D)} keys, numbered 1 to ${n(D)}. A code is ${n(L)} key presses, and no key may be pressed twice in one code. Enter the number of codes that start with key ${n(s)} (type it without commas). Then enter the number of codes that start with key ${n(s)} and end with key ${n(e)}. Then enter the number of codes that start with key ${n(s)} or end with key ${n(e)} (or both).`,
+  prompt: `The vault keypad has ${n(D)} keys, numbered 1 to ${n(D)}. A code is ${n(L)} key presses, and no key may be pressed twice in one code. Enter the number of codes that start with key ${n(s)}. Then enter the number of codes that start with key ${n(s)} and end with key ${n(e)}. Then enter the number of codes that start with key ${n(s)} or end with key ${n(e)} (or both).`,
   answer: [st, both, u],
   hints: ['After the first key is fixed, fill the remaining places one at a time. Each place has one fewer key available than the place before.', `Codes that end with key ${n(e)} are as many as the codes that start with key ${n(s)}, by the same argument. For “or”, add the two counts and take away the codes counted twice, the ones that do both.`],
   solution: `Fix the first key as ${n(s)}. The next place has ${n(D - 1)} choices, then ${n(D - 2)}${L === 4 ? `, then ${n(D - 3)}` : ''}, so ${upto(L - 1).map(i => n(D - i)).join(' × ')} = ${n(st)} codes start with key ${n(s)}. Fixing both ends leaves ${mid > 1 ? `${n(mid)} middle places: ${upto(mid).map(i => n(D - 1 - i)).join(' × ')} = ${n(both)}` : `1 middle place, with ${n(D - 2)} choices: ${n(both)} codes`}. By the same argument ${n(st)} codes end with key ${n(e)}, so the number that start with key ${n(s)} or end with key ${n(e)} is ${n(st)} + ${n(st)} − ${n(both)} = ${n(u)}.`,

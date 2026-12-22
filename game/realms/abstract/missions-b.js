@@ -205,7 +205,7 @@ window.QUESTS.push(
   id: 'q15', title: 'Every way to reseat the free bolts', topic: 'Counting Sₙ and Aₙ', tier: 'Intermediate', sector: 'Hatch Hall',
   brief: 'Some of a hatch’s bolts are welded, and the crew wants to know how many bolt moves are left to test, how many are even and how many are single swaps.',
   lesson: 'The symmetric group Sₙ has n! elements, the alternating group Aₙ of even permutations has n! ÷ 2, and there are n(n − 1) ÷ 2 transpositions.',
-  prompt: 'A hatch has 9 bolt sockets, but 4 of the bolts are welded in place. The other 5 bolts can be lifted and dropped back into their own 5 sockets in any order, one bolt per socket, and each such rearrangement is a permutation of those 5 sockets. Enter how many rearrangements there are (the one that moves nothing counts), then how many of them are even permutations, then how many of them are transpositions. Type each number without commas.',
+  prompt: 'A hatch has 9 bolt sockets, but 4 of the bolts are welded in place. The other 5 bolts can be lifted and dropped back into their own 5 sockets in any order, one bolt per socket, and each such rearrangement is a permutation of those 5 sockets. Enter how many rearrangements there are (the one that moves nothing counts), then how many of them are even permutations, then how many of them are transpositions.',
   answer: [120, 60, 10], labels: ['rearrangements', 'even rearrangements', 'transpositions'], tolerance: 0.01,
   hints: [
    'The first free bolt has n sockets to choose from, the next n − 1, and so on: n! = n × (n − 1) × … × 1 rearrangements of n bolts.',

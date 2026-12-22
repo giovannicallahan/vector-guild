@@ -143,7 +143,7 @@ mk({
 });
 
 /* cₙ = (−1)ⁿ⁺¹ k ÷ (n + d)ᵖ with p = 1 (conditional, 0) or p = 2 (absolute, 1). k ÷ ε = Kᵖ, so the smallest N with
-   k ÷ (N + 1 + d)ᵖ < ε is N = K − d. Total time N × t stays below 1000 so no "without commas" is needed. */
+   k ÷ (N + 1 + d)ᵖ < ε is N = K − d. Total time N × t stays below 1000. */
 mk({
  id: 'q17c', parent: 'q17', kind: 'applied', title: 'Sealing the last chain',
  brief: 'Before the relay’s last chain is sealed, the lab must say how it converges, how many corrections to apply, and how long that will take.',

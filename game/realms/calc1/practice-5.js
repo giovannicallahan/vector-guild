@@ -475,7 +475,7 @@ const g25b = {
   for (;;) { const [p, q] = R.pick(T), s = R.pick([10, 20]), flip = R.bool(), g = s * (flip ? q : p), h = s * (flip ? p : q), v = R.int(10, 60);
    if (fits(h * v / Math.hypot(g, h), 2)) return { g, h, v }; } },
  build: ({ g, h, v }) => { const D = Math.round(Math.hypot(g, h)), rate = G.tidy(h * v / D); return {
-  prompt: `A tracking camera stands on level ground ${n(g)} m from the launch pad. A test rocket rises straight up from the pad at a steady ${n(v)} m/s. When the rocket is ${n(h)} m high, enter its distance from the camera, in metres (type it without commas), then how fast that distance is growing, in metres per second.`,
+  prompt: `A tracking camera stands on level ground ${n(g)} m from the launch pad. A test rocket rises straight up from the pad at a steady ${n(v)} m/s. When the rocket is ${n(h)} m high, enter its distance from the camera, in metres, then how fast that distance is growing, in metres per second.`,
   answer: [D, rate],
   hints: ['The camera, the pad and the rocket make a right triangle: the ground distance stays fixed, the height grows, and the distance to the rocket is the long side.', 'Differentiate D² = (ground distance)² + h² with respect to time. The ground distance does not change, so its term gives 0.'],
   solution: `First the distance: D² = ${n(g)}² + ${n(h)}² = ${n(g * g)} + ${n(h * h)} = ${n(D * D)}, so D = ${n(D)} m. The ground distance is fixed, so differentiating D² = ${n(g)}² + h² with respect to time gives 2D dD/dt = 2h dh/dt. So dD/dt = h dh/dt ÷ D = ${n(h)} × ${n(v)} ÷ ${n(D)} = ${n(rate)} m/s.`,
@@ -488,7 +488,7 @@ add({
  id: 'q25b', parent: 'q25', kind: 'setting',
  title: 'Tracking the test rocket',
  brief: 'A ground camera is following a test rocket up from the pad, and the tracking crew needs to know how fast the range is opening.',
- prompt: 'A tracking camera stands on level ground 150 m from the launch pad. A test rocket rises straight up from the pad at a steady 30 m/s. When the rocket is 200 m high, enter its distance from the camera, in metres (type it without commas), then how fast that distance is growing, in metres per second.',
+ prompt: 'A tracking camera stands on level ground 150 m from the launch pad. A test rocket rises straight up from the pad at a steady 30 m/s. When the rocket is 200 m high, enter its distance from the camera, in metres, then how fast that distance is growing, in metres per second.',
  answer: [250, 24], labels: ['distance to the rocket (m)', 'rate the distance grows (m/s)'],
  hints: [
   'The camera, the pad and the rocket make a right triangle: the ground distance stays fixed, the height grows, and the distance to the rocket is the long side.',

@@ -145,7 +145,7 @@ mk({
  canonical: { L: 125, k: 105, N: 1000 },
  draw: R => { const L = R.pick([25, 50, 100, 125, 200]); return { L, k: R.int(Math.ceil(L * 0.6), L - Math.max(2, Math.ceil(L / 25))), N: R.pick([1000, 2000]) }; },
  build: ({ L, k, N }) => { const f = k / L, late = L - k, sl = late / L; return {
-  prompt: `An old dispatch log has lost its cover page, so nobody knows how many runs it covers. Its relative frequency of on-time runs is ${n(f)}, and ${n(late)} runs in it were late. Enter the number of runs the log covers, then the number of the next ${n(N)} runs you would expect to arrive on time (type it without commas).`,
+  prompt: `An old dispatch log has lost its cover page, so nobody knows how many runs it covers. Its relative frequency of on-time runs is ${n(f)}, and ${n(late)} runs in it were late. Enter the number of runs the log covers, then the number of the next ${n(N)} runs you would expect to arrive on time.`,
   answer: [L, N * f],
   hints: ['Every run was either on time or late, so the share of late runs is 1 minus the relative frequency of on-time runs.', 'The late runs are that share of the whole log, so the whole log is the late runs divided by the share. Then multiply the on-time relative frequency by the runs to come.'],
   solution: `The share of late runs is 1 − ${n(f)} = ${n(sl)}. The ${n(late)} late runs make up ${n(sl)} of the log, so the log covers ${n(late)} ÷ ${n(sl)} = ${n(L)} runs. Taking ${n(f)} as the probability of an on-time run, you expect ${n(N)} × ${n(f)} = ${n(N * f)} on-time runs out of the next ${n(N)}.`,

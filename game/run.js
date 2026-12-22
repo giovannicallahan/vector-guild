@@ -136,6 +136,7 @@
     if (C && typeof C.withLock === 'function') C.withLock(step); else step();
   }
   function realmName(id) {
+    if (root.MCVoyages && Object.prototype.hasOwnProperty.call(root.MCVoyages, id)) return root.MCVoyages[id].name;
     var name = id;
     (Array.isArray(root.VG_REALMS) ? root.VG_REALMS : []).forEach(function (node) { (node && Array.isArray(node.parts) ? node.parts : []).forEach(function (p) { if (p && p.id === id) name = String(p.name || node.name || id); }); });
     return name;

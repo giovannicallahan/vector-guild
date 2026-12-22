@@ -5,7 +5,7 @@
 window.VARIANT_SETUP = window.VARIANT_SETUP || {};
 window.VARIANT_POOL = window.VARIANT_POOL || {};
 Object.assign(window.VARIANT_SETUP, {
- q01: t => `Depot tally of rivets: full crates of 1000, 3; boxes of 100, ${(t + 10) % 10}; bags of 10, 0; loose rivets, 7. Type the total without commas.`,
+ q01: t => `Depot tally of rivets: full crates of 1000, 3; boxes of 100, ${(t + 10) % 10}; bags of 10, 0; loose rivets, 7.`,
  q02: t => `Morning stock: 347 ration packs. A shuttle lands with 285 more. Then ${198 + 10 * t} packs are sent out to the survey team.`,
  q03: t => `One rack has 7 shelves with ${18 + t} water jugs on each shelf. The depot has 4 identical racks.`,
  q04: t => `${137 + t} ration packs are packed into boxes that hold 6 packs each.`,

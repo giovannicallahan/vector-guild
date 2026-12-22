@@ -163,7 +163,7 @@ Object.assign(window.MISSION_GEN, {
    p => p.b * p.c !== p.a * p.d && p.e * p.c * (p.c + p.d) <= 1000 * Math.abs(p.b * p.c - p.a * p.d), { a: 3, b: 1, c: 2, d: 5, e: 10 }),
   build: ({ a, b, c, d, e }) => { const eps = e / 1000, L = a / c, D = Math.abs(b * c - a * d); let N = 1; while (e * c * (c * N + d) <= 1000 * D) N++;
    const lhs = m => c * (c * m + d); return {
-   prompt: `A signal log records xₙ = (${n(a)}n + ${n(b)}) ÷ (${n(c)}n + ${n(d)}) as its nth reading. Enter the limit L of the sequence, then the smallest N such that |xₙ − L| < ${n(eps)} for every n ≥ N (type it without commas).`,
+   prompt: `A signal log records xₙ = (${n(a)}n + ${n(b)}) ÷ (${n(c)}n + ${n(d)}) as its nth reading. Enter the limit L of the sequence, then the smallest N such that |xₙ − L| < ${n(eps)} for every n ≥ N.`,
    answer: [L, N],
    hints: ['Divide the top and the bottom by n to see the limit: the parts with 1/n die away.', 'Write xₙ − L as one fraction. Its top is a fixed number and its bottom grows with n, so once it drops below ε it stays below. Find the first n where it does.'],
    solution: `Dividing the top and the bottom by n, xₙ = (${n(a)} + ${n(b)}/n) ÷ (${n(c)} + ${n(d)}/n), which tends to ${n(a)} ÷ ${n(c)} = ${n(L)}. Then xₙ − ${n(L)} = (${n(b)} × ${n(c)} − ${n(a)} × ${n(d)}) ÷ (${n(c)}(${n(c)}n + ${n(d)})), so |xₙ − ${n(L)}| = ${n(D)} ÷ (${n(c * c)}n + ${n(c * d)}), which shrinks as n grows. It is below ${n(eps)} exactly when ${n(c * c)}n + ${n(c * d)} > ${n(D)} ÷ ${n(eps)} = ${dots(1000 * D, e)}. At n = ${n(N - 1)} the left side is ${n(lhs(N - 1))}, which is not above it; at n = ${n(N)} it is ${n(lhs(N))}, which is. So N = ${n(N)}.`,

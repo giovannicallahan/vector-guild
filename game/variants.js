@@ -98,22 +98,32 @@ for(const id of Object.keys(models)){
 const last={};
 function make(id,random=Math.random){
   const model=models[id];if(typeof model!=='function')return null;
-  const pool=(POOL[id]||DEFAULT).filter(t=>t!==last[id]);
-  const t=pool[Math.floor(random()*pool.length)%pool.length];last[id]=t;
-  const r=model(t),target=Number(r.target),rule=accept(target,r);
+  // Several settings can describe the same problem. Check what the player
+  // will actually see, walking the finite pool at most once.
+  const previous=last[id],pool=POOL[id]||DEFAULT,start=Math.floor(random()*pool.length);
+  let t,r;
+  for(let i=0;i<pool.length;i++){
+    t=pool[(start+i)%pool.length];r=model(t);
+    if(!previous||r.prompt!==previous.prompt||r.setup!==previous.setup)break;
+  }
+  last[id]={prompt:r.prompt,setup:r.setup};
+  const target=Number(r.target),rule=accept(target,r);
   return {id,t,prompt:r.prompt,setup:r.setup,formula:r.formula,label:r.values[0][0],target,tolerance:rule.tolerance,exact:rule.exact,note:rule.note};
 }
 /* How close a typed answer must be to a model's target (docs/PACK-FORMAT.md section 5).
-   Linear algebra keeps the 1.4.1 rule: within 2% of the target, at least 0.02.
+   Relative margins scale with the target even for small values. Zero must be entered exactly.
    Other packs: a model's own `tolerance` (> 0) wins. Otherwise a whole-number target must be typed exactly,
    and so must a target with one to three decimal places (5.05 accepts 5.05, not 5.04 or 5.15), because
    a slip in whole-number or decimal arithmetic is rarely 2% away. Any other target (a repeating decimal,
    a root) keeps the 2% rule. The concept bench uses the same rule. */
-const BAND=x=>Math.max(.02,Math.abs(x)*.02);
+const BAND=x=>Math.abs(x)*.02;
 function accept(target,r){
   const own=r&&Number(r.tolerance);
-  if(Number.isFinite(own)&&own>0)return {tolerance:own,exact:own<BAND(target),note:own<BAND(target)?'Type the exact value.':'Answers close to the exact value are accepted.'};
-  if(!builtIn&&Number.isFinite(target)){
+  if(Number.isFinite(own)&&own>0){
+    const exact=own<BAND(target)||(Number.isInteger(target)&&own<.5);
+    return {tolerance:own,exact,note:exact?'Type the exact value.':'Answers close to the exact value are accepted.'};
+  }
+  if(target===0||(!builtIn&&Number.isFinite(target))){
     if(Number.isInteger(target))return {tolerance:1e-9,exact:true,note:'Type the exact whole number.'};
     for(let d=1;d<=3;d++){const scaled=target*10**d;if(Math.abs(scaled-Math.round(scaled))<1e-7)return {tolerance:1e-6,exact:true,note:'Type the exact value.'}}
   }

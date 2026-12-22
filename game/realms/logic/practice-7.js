@@ -72,7 +72,7 @@ mk({
  draw: R => { const [a, b] = R.pick(LIN31); return { a, b }; },
  build: ({ a, b }) => { const f = i => a * i + b, k = firstBad(f), v = f(k), d = leastDiv(v), good = []; for (let i = 1; i < k; i++) good.push(f(i)); const sum = good.reduce((s, x) => s + x, 0);
   const early = `${list(good.map(n))} are all prime`; return {
-  prompt: `Lockers in the Inquiry Office annex are given access codes in order, locker 1 first: locker n gets the code ${n(a)}n + ${n(b)}. The supplier swears that every code will be prime. The batch is stopped at the first locker whose code is not prime. Enter the number of that locker, then its code, then the total of all the codes issued before it (type the total without commas).`,
+  prompt: `Lockers in the Inquiry Office annex are given access codes in order, locker 1 first: locker n gets the code ${n(a)}n + ${n(b)}. The supplier swears that every code will be prime. The batch is stopped at the first locker whose code is not prime. Enter the number of that locker, then its code, then the total of all the codes issued before it.`,
   answer: [k, v, sum],
   hints: [`Work out the code for locker 1, 2, 3 and so on, and test each one for a divisor other than 1 and itself.`, 'The batch stops at the first code that is not prime. Every code before it is prime, so add those up.'],
   solution: `The codes for lockers 1 to ${n(k - 1)} are ${list(good.map(n))}, all prime. Locker ${n(k)} gets ${n(a)} × ${n(k)} + ${n(b)} = ${n(v)}, and ${n(v)} = ${n(d)} × ${n(v / d)}, so it is not prime and the batch stops there. The codes issued before it total ${good.map(n).join(' + ')} = ${n(sum)}.`,
@@ -362,6 +362,7 @@ mk({
  /* One proof of each kind of mistake: cancel (1), ex3 (3), and conv2 or sq2 (both kind 2), in a random order. */
  draw: R => { const base = draw34(R), ks = ['cancel', 'ex3', R.pick(['conv2', 'sq2'])], K = []; while (K.length < 3) { const x = R.pick(ks); if (!K.includes(x)) K.push(x); } return { ...base, K, v: [R.int(0, 2), R.int(0, 2), R.int(0, 2)] }; },
  build: p => { const F = p.K.map((K, i) => FL[K](p, p.v[i])), names = ['A', 'B', 'C']; return {
+  discovery: F.map(f => ({ claim: f.claim, steps: f.steps })),
   prompt: `Three investigators have each pinned up a proof, and all three conclusions are false. ${F.map((f, i) => `Proof ${names[i]}, that ${f.claim}: ${steps34(f.steps)}`).join(' ')} Enter the number of the first wrong step in proof A, then in proof B, then in proof C.`,
   answer: F.map(f => f.wrong),
   hints: ['Check each proof on its own, one step at a time. Is each step true, and does it follow from the steps before it?', 'Look for a division by something that may be 0, an “if … then” rule used backwards, and a conclusion drawn from a few examples.'],
@@ -425,7 +426,7 @@ mk({
  canonical: { c: 2, a: 25, b: 30 },
  draw: R => { let p, N; do { p = { c: R.pick([2, 2, 3]), a: 0, b: R.int(5, 40) }; p.a = p.c === 2 ? R.int(12, 40) : R.int(30, 90); N = first35(p); } while (p.c === 2 ? (N < 7 || N > 11) : (N < 5 || N > 8)); return p; },
  build: p => { const { c, a, b } = p, N = first35(p), g = i => Math.pow(c, i) - (a * i + b), pw = i => Math.pow(c, i); return {
-  prompt: `A heavier claim about the lamps of the Long Stair says that ${n(c)}ⁿ > ${n(a)}n + ${n(b)} for every whole number n from some step on, and an induction proof must start at its base case. The gap is the left side minus the right side. Enter the first whole number n at which the claim is true, then the gap at that n, then the gap at the next n, to see it widen. Type the numbers without commas.`,
+  prompt: `A heavier claim about the lamps of the Long Stair says that ${n(c)}ⁿ > ${n(a)}n + ${n(b)} for every whole number n from some step on, and an induction proof must start at its base case. The gap is the left side minus the right side. Enter the first whole number n at which the claim is true, then the gap at that n, then the gap at the next n, to see it widen.`,
   answer: [N, g(N), g(N + 1)],
   hints: [`Work out ${n(c)}ⁿ and ${n(a)}n + ${n(b)} for n = 1, 2, 3 and so on. The left side starts far behind, so expect to go on for a while.`, 'The base case is the first n where the left side is bigger. The gap is the left side minus the right side, at that n and then at n + 1.'],
   solution: `${rowsE(p, N)}. The first true case is n = ${n(N)}, so that is the base case. The gap there is ${n(pw(N))} − ${n(a * N + b)} = ${n(g(N))}. At n = ${n(N + 1)} the sides are ${n(pw(N + 1))} and ${n(a * (N + 1) + b)}, so the gap is ${n(g(N + 1))}, bigger than before. Each step multiplies the left side by ${n(c)} while the right side grows by only ${n(a)}, which is why the claim keeps holding once it starts.`,

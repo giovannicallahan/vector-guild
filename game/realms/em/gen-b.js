@@ -47,7 +47,7 @@ Object.assign(window.MISSION_GEN, {
    const sub = (Q, r) => shape ? `${n(Q)} × 10⁻⁹ ÷ (2π × 8.85 × 10⁻¹² × ${n(r)})` : `${n(Q)} × 10⁻⁹ ÷ (4π × 8.85 × 10⁻¹² × ${n(r * r)})`;
    const surf = r => shape ? `a Gaussian cylinder of radius ${n(r)} m around the axis` : `a Gaussian sphere of radius ${n(r)} m centred on the bead`;
    return {
-    prompt: `${setup} Use ε₀ = 8.85 × 10⁻¹² C²/(N·m²). Enter the radial component of the electric field at ${n(a)} m from the ${from}, then at ${n(b)} m from the ${from}, both in N/C to 2 decimal places (type them without commas). A positive value points away from the ${from} and a negative value points towards it.`,
+    prompt: `${setup} Use ε₀ = 8.85 × 10⁻¹² C²/(N·m²). Enter the radial component of the electric field at ${n(a)} m from the ${from}, then at ${n(b)} m from the ${from}, both in N/C to 2 decimal places. A positive value points away from the ${from} and a negative value points towards it.`,
     answer: [E1, E2],
     hints: [
      shape ? 'Choose a Gaussian surface with the same symmetry as the charges: a cylinder around the axis. Only the charge inside it counts, and the charge on the tube is inside only when the cylinder is wider than the tube.'
@@ -71,7 +71,7 @@ Object.assign(window.MISSION_GEN, {
   build: ({ q1, q2, a, b }) => { const P = q1 * q2, U1 = 8.99 * P / a, U2 = 8.99 * P / b, W = U2 - U1, like = P > 0;
    const kq = `8.99 × ${n(q1)} × ${par(q2)}`;
    return {
-    prompt: `A dust grain carrying ${n(q1)} μC is held ${n(a)} m from a panel clip carrying ${n(q2)} μC. Use k = 8.99 × 10⁹ N·m²/C², and take the potential energy to be 0 when the charges are very far apart. Enter the electric potential energy of the pair, then the work an outside force must do to move the grain slowly until the two are ${n(b)} m apart. Both are in mJ (1 mJ = 0.001 J) and may be negative; type them without commas.`,
+    prompt: `A dust grain carrying ${n(q1)} μC is held ${n(a)} m from a panel clip carrying ${n(q2)} μC. Use k = 8.99 × 10⁹ N·m²/C², and take the potential energy to be 0 when the charges are very far apart. Enter the electric potential energy of the pair, then the work an outside force must do to move the grain slowly until the two are ${n(b)} m apart. Both are in mJ (1 mJ = 0.001 J) and may be negative.`,
     answer: [U1, W],
     hints: ['The electric potential energy of two point charges is U = kq₁q₂ ÷ r. Keep the signs of the charges: like charges give a positive U, unlike charges a negative U.', 'Moving the charges slowly, the outside force does work equal to the change in potential energy: W = U at the end − U at the start.'],
     solution: `With both charges in μC, kq₁q₂ = 8.99 × 10⁹ × 10⁻⁶ × 10⁻⁶ × q₁q₂ = 8.99 × 10⁻³ × q₁q₂ J·m, so U = 8.99 × q₁ × q₂ ÷ r in mJ when r is in metres. At ${n(a)} m, U = ${kq} ÷ ${n(a)} = ${n(U1)} mJ. At ${n(b)} m, U = ${kq} ÷ ${n(b)} = ${n(U2)} mJ. The work done by the outside force is the change in potential energy: ${n(U2)} − ${par(U1)} = ${n(W)} mJ. ${like ? 'Like charges repel' : 'Unlike charges attract'}, so ${W > 0 ? 'this move goes against the electric force and the outside force’s work is positive' : 'the electric force does the work on this move and the outside force only holds back, so its work is negative'}.`,
@@ -89,7 +89,7 @@ Object.assign(window.MISSION_GEN, {
    const who = z === 1 ? 'proton (charge e, mass 1.67 × 10⁻²⁷ kg)' : 'helium nucleus (charge 2e, mass 6.64 × 10⁻²⁷ kg)';
    const ms = z === 1 ? '1.67 × 10⁻²⁷' : '6.64 × 10⁻²⁷', mp = `(${ms})`;
    return {
-    prompt: `The ion gun releases a ${who} from rest and accelerates it through a potential difference of ${n(V)} V, from high potential to low potential. Use e = 1.60 × 10⁻¹⁹ C. Enter the kinetic energy it gains in eV, then the same energy as the number that multiplies 10⁻¹⁷ J, then its final speed in km/s to 2 decimal places (type the answers without commas).`,
+    prompt: `The ion gun releases a ${who} from rest and accelerates it through a potential difference of ${n(V)} V, from high potential to low potential. Use e = 1.60 × 10⁻¹⁹ C. Enter the kinetic energy it gains in eV, then the same energy as the number that multiplies 10⁻¹⁷ J, then its final speed in km/s to 2 decimal places.`,
     answer: [eV, J, v],
     hints: ['Write ΔV = V_end − V_start. The kinetic energy changes by −qΔV, so a charge q that falls from high to low potential through a drop of size |ΔV| gains kinetic energy q|ΔV|. In electron-volts this is just the number of elementary charges times the number of volts.', 'Turn eV into joules with 1 eV = 1.60 × 10⁻¹⁹ J, then set ½mv² equal to that energy and solve for v. Divide metres per second by 1000 to get km/s.'],
     solution: `The ${z === 1 ? 'proton' : 'nucleus'} carries ${z === 1 ? 'one elementary charge' : 'two elementary charges'}, so it gains ${n(z)} × ${n(V)} = ${n(eV)} eV. In joules that is ${n(eV)} × 1.60 × 10⁻¹⁹ = ${n(J)} × 10⁻¹⁷ J. From ½mv² = ${n(J)} × 10⁻¹⁷ J, v = √(2 × ${n(J)} × 10⁻¹⁷ ÷ ${mp}) m/s, which is ${n(v)} km/s to 2 decimal places.`,
@@ -108,7 +108,7 @@ Object.assign(window.MISSION_GEN, {
   build: ({ p, q, d, qt }) => { const x = d.map(v => (p + v) / 100), r = d.map(v => Math.abs(v) / 100), Vi = q.map((c, i) => 8.99 * c / r[i]), V = Vi.reduce((s, v) => s + v, 0), W = qt * V;
    const at = i => `${n(q[i])} μC at x = ${n(x[i])} m`;
    return {
-    prompt: `Three charged ion traps sit on a straight rail: ${at(0)}, ${at(1)} and ${at(2)}. A probe is at x = ${n(p / 100)} m. Use k = 8.99 × 10⁹ N·m²/C², and take the potential to be 0 very far away. Enter the electric potential at the probe in kV, then the work needed to bring a +${n(qt)} μC charge slowly from very far away to the probe, in mJ (type them without commas).`,
+    prompt: `Three charged ion traps sit on a straight rail: ${at(0)}, ${at(1)} and ${at(2)}. A probe is at x = ${n(p / 100)} m. Use k = 8.99 × 10⁹ N·m²/C², and take the potential to be 0 very far away. Enter the electric potential at the probe in kV, then the work needed to bring a +${n(qt)} μC charge slowly from very far away to the probe, in mJ.`,
     answer: [V, W],
     hints: ['Each point charge gives a potential kq ÷ r at a distance r, with the sign of its charge. Potential has no direction, so the three just add.', 'The work to bring a charge q from where the potential is 0 to a point at potential V is qV. With q in μC and V in kV the work comes out in mJ.'],
     solution: `The distances from the probe are ${n(r[0])} m, ${n(r[1])} m and ${n(r[2])} m. With q in μC, kq ÷ r = 8.99 × q ÷ r in kV: ${q.map((c, i) => `8.99 × ${par(c)} ÷ ${n(r[i])} = ${n(Vi[i])}`).join(', ')}. Adding, V = ${n(Vi[0])} + ${par(Vi[1])} + ${par(Vi[2])} = ${n(V)} kV. The work is qV = ${n(qt)} × ${par(V)} = ${n(W)} mJ.`,
@@ -176,7 +176,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => tries(() => ({ A: 100 * R.int(1, 25), d: R.pick([0.5, 1, 2, 2.5, 5]), V: 50 * R.int(2, 40) }), p => { const C = 0.885 * p.A / p.d, Q = C * p.V / 1000; return !tie2(C) && !tie2(Q) && rd2(rd2(C) * p.V / 1000) === rd2(Q); }, { A: 400, d: 2, V: 300 }),
   build: ({ A, d, V }) => { const Am = A / 10000, C = rd2(0.885 * A / d), Q = rd2(0.885 * A / d * V / 1000);
    return {
-    prompt: `A capacitor for the Battery Vault is two flat metal plates, each of area ${n(A)} cm², ${n(d)} mm apart with air between them. Use ε₀ = 8.85 × 10⁻¹² F/m. Enter the plate area in m², then the capacitance in pF to 2 decimal places, then the charge on the positive plate when it is connected to ${n(V)} V, in nC to 2 decimal places (type them without commas).`,
+    prompt: `A capacitor for the Battery Vault is two flat metal plates, each of area ${n(A)} cm², ${n(d)} mm apart with air between them. Use ε₀ = 8.85 × 10⁻¹² F/m. Enter the plate area in m², then the capacitance in pF to 2 decimal places, then the charge on the positive plate when it is connected to ${n(V)} V, in nC to 2 decimal places.`,
     answer: [Am, C, Q],
     hints: ['A parallel-plate capacitor has C = ε₀A ÷ d, with A in m² and d in m. There are 10000 cm² in 1 m² and 1000 mm in 1 m.', 'The charge stored is Q = CV. A picofarad times a volt is a picocoulomb, and 1000 pC = 1 nC.'],
     solution: `A = ${n(A)} cm² = ${n(Am)} m² and d = ${n(d)} mm = ${n(d / 1000)} m. C = ε₀A ÷ d = 8.85 × 10⁻¹² × ${n(Am)} ÷ ${n(d / 1000)} F, which is ${n(C)} pF to 2 decimal places. Q = CV = ${n(C)} pF × ${n(V)} V, about ${n(Q * 1000)} pC, which is ${n(Q)} nC to 2 decimal places.`,
@@ -213,7 +213,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => tries(() => ({ c1: 10 * R.int(1, 50), c2: 10 * R.int(1, 50), V: 10 * R.int(1, 10), t: R.pick([2, 5, 10, 20, 25, 50]) }), p => !((p.c1 + p.c2) === 500 && p.V === 20) && (p.c1 + p.c2) * p.V * p.V / 2000 / p.t >= 0.1 && is2dp((p.c1 + p.c2) * p.V * p.V / 2000 / p.t), { c1: 220, c2: 330, V: 40, t: 5 }),
   build: ({ c1, c2, V, t }) => { const C = c1 + c2, Q = C * V / 1000, U = C * V * V / 2000, P = U / t;
    return {
-    prompt: `The night bank wires ${aan(n(c1))} ${n(c1)} μF capacitor and ${aan(n(c2))} ${n(c2)} μF capacitor in parallel and charges them to ${n(V)} V. Enter the total charge stored in mC, then the energy stored in mJ, then the average power in W if all that energy is released in ${n(t)} ms (type them without commas).`,
+    prompt: `The night bank wires ${aan(n(c1))} ${n(c1)} μF capacitor and ${aan(n(c2))} ${n(c2)} μF capacitor in parallel and charges them to ${n(V)} V. Enter the total charge stored in mC, then the energy stored in mJ, then the average power in W if all that energy is released in ${n(t)} ms.`,
     answer: [Q, U, P],
     hints: ['Capacitors in parallel add: C = C₁ + C₂. The charge is Q = CV, and 1 μF × 1 V = 1 μC.', 'The energy stored is U = ½CV², and 1 μF × (1 V)² = 1 μJ. Average power is energy divided by time, and 1 mJ ÷ 1 ms = 1 W.'],
     solution: `In parallel, C = ${n(c1)} + ${n(c2)} = ${n(C)} μF. Q = CV = ${n(C)} μF × ${n(V)} V = ${n(C * V)} μC, which is ${n(Q)} mC. U = ½CV² = ½ × ${n(C)} μF × ${n(V * V)} V² = ${n(C * V * V / 2)} μJ, which is ${n(U)} mJ. Released in ${n(t)} ms, the average power is ${n(U)} mJ ÷ ${n(t)} ms = ${n(P)} W.`,

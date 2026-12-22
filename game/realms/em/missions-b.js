@@ -34,7 +34,7 @@ window.QUESTS.push(
   id: 'q11', title: "Fields around the shield shells", topic: "Chapter review: choose the Gaussian surface", tier: 'Basic', sector: 'Shield Dome',
   brief: "The dome engineers nest charged parts inside metal shells and tubes, and they need the field at two places: inside the outer part and outside it.",
   lesson: "Match the Gaussian surface to the shape of the charges, count only the charge it encloses, and Gauss’s law gives the field.",
-  prompt: "In the Shield Dome a test rig holds a small bead carrying 4 nC at the centre of a thin spherical metal shell of radius 0.5 m, which carries −7 nC spread evenly over it. Use ε₀ = 8.85 × 10⁻¹² C²/(N·m²). Enter the radial component of the electric field at 0.2 m from the centre, then at 0.8 m from the centre, both in N/C to 2 decimal places (type them without commas). A positive value points away from the centre and a negative value points towards it.",
+  prompt: "In the Shield Dome a test rig holds a small bead carrying 4 nC at the centre of a thin spherical metal shell of radius 0.5 m, which carries −7 nC spread evenly over it. Use ε₀ = 8.85 × 10⁻¹² C²/(N·m²). Enter the radial component of the electric field at 0.2 m from the centre, then at 0.8 m from the centre, both in N/C to 2 decimal places. A positive value points away from the centre and a negative value points towards it.",
   answer: [899.18,-42.15], labels: ["field nearer in (N/C)","field further out (N/C)"], tolerance: 0.005,
   hints: [
    "Choose a Gaussian surface with the same symmetry as the charges: a sphere centred on the bead. Only the charge inside it counts, and the charge on the shell is inside only when the sphere is bigger than the shell.",
@@ -70,7 +70,7 @@ window.QUESTS.push(
   id: 'q12', title: "Pulling dust off a panel clip", topic: "Electric potential energy of two charges", tier: 'Intermediate', sector: 'Accelerator Bay',
   brief: "A charged dust grain is stuck near a charged panel clip, and the cleaning arm needs to know how much energy it takes to move the grain.",
   lesson: "Two point charges store electric potential energy U = kq₁q₂ ÷ r, and the work to move them slowly is the change in U.",
-  prompt: "A dust grain carrying 3 μC is held 0.5 m from a panel clip carrying −5 μC. Use k = 8.99 × 10⁹ N·m²/C², and take the potential energy to be 0 when the charges are very far apart. Enter the electric potential energy of the pair, then the work an outside force must do to move the grain slowly until the two are 0.2 m apart. Both are in mJ (1 mJ = 0.001 J) and may be negative; type them without commas.",
+  prompt: "A dust grain carrying 3 μC is held 0.5 m from a panel clip carrying −5 μC. Use k = 8.99 × 10⁹ N·m²/C², and take the potential energy to be 0 when the charges are very far apart. Enter the electric potential energy of the pair, then the work an outside force must do to move the grain slowly until the two are 0.2 m apart. Both are in mJ (1 mJ = 0.001 J) and may be negative.",
   answer: [-269.7,-404.55], labels: ["potential energy (mJ)","work by outside force (mJ)"], tolerance: 0.005,
   hints: [
    "The electric potential energy of two point charges is U = kq₁q₂ ÷ r. Keep the signs of the charges: like charges give a positive U, unlike charges a negative U.",
@@ -105,7 +105,7 @@ window.QUESTS.push(
   id: 'q13', title: "Charging up the ion gun", topic: "Potential difference, the volt and the electron-volt", tier: 'Intermediate', sector: 'Accelerator Bay',
   brief: "The ion gun fires charged nuclei at the ore samples, and the crew sets the energy of each shot by choosing a voltage.",
   lesson: "A charge q that moves through a potential difference ΔV = V_end − V_start changes its potential energy by qΔV and its kinetic energy by −qΔV; one elementary charge through one volt gains one electron-volt.",
-  prompt: "The ion gun releases a helium nucleus (charge 2e, mass 6.64 × 10⁻²⁷ kg) from rest and accelerates it through a potential difference of 1500 V, from high potential to low potential. Use e = 1.60 × 10⁻¹⁹ C. Enter the kinetic energy it gains in eV, then the same energy as the number that multiplies 10⁻¹⁷ J, then its final speed in km/s to 2 decimal places (type the answers without commas).",
+  prompt: "The ion gun releases a helium nucleus (charge 2e, mass 6.64 × 10⁻²⁷ kg) from rest and accelerates it through a potential difference of 1500 V, from high potential to low potential. Use e = 1.60 × 10⁻¹⁹ C. Enter the kinetic energy it gains in eV, then the same energy as the number that multiplies 10⁻¹⁷ J, then its final speed in km/s to 2 decimal places.",
   answer: [3000,48,380.23], labels: ["energy (eV)","energy (× 10⁻¹⁷ J)","speed (km/s)"], tolerance: 0.005,
   hints: [
    "Write ΔV = V_end − V_start. The kinetic energy changes by −qΔV, so a charge q that falls from high to low potential through a drop of size |ΔV| gains kinetic energy q|ΔV|. In electron-volts this is just the number of elementary charges times the number of volts.",
@@ -140,7 +140,7 @@ window.QUESTS.push(
   id: 'q14', title: "Reading the rail probe", topic: "Potential of several point charges (adding scalars)", tier: 'Intermediate', sector: 'Accelerator Bay',
   brief: "Three ion traps share one rail, and the crew wants the voltage a probe will read between them before sending a charge in.",
   lesson: "The potential of several point charges is the plain sum of kq ÷ r for each one, with signs and no directions.",
-  prompt: "Three charged ion traps sit on a straight rail: 5 μC at x = 0.2 m, −2 μC at x = 0.5 m and 3 μC at x = 0.8 m. A probe is at x = 0.3 m. Use k = 8.99 × 10⁹ N·m²/C², and take the potential to be 0 very far away. Enter the electric potential at the probe in kV, then the work needed to bring a +2 μC charge slowly from very far away to the probe, in mJ (type them without commas).",
+  prompt: "Three charged ion traps sit on a straight rail: 5 μC at x = 0.2 m, −2 μC at x = 0.5 m and 3 μC at x = 0.8 m. A probe is at x = 0.3 m. Use k = 8.99 × 10⁹ N·m²/C², and take the potential to be 0 very far away. Enter the electric potential at the probe in kV, then the work needed to bring a +2 μC charge slowly from very far away to the probe, in mJ.",
   answer: [413.54,827.08], labels: ["potential (kV)","work (mJ)"], tolerance: 0.005,
   hints: [
    "Each point charge gives a potential kq ÷ r at a distance r, with the sign of its charge. Potential has no direction, so the three just add.",
@@ -280,7 +280,7 @@ window.QUESTS.push(
   id: 'q18', title: "Sizing the vault plates", topic: "Capacitance of parallel plates", tier: 'Intermediate', sector: 'Battery Vault',
   brief: "The Battery Vault is fitting its first capacitor, and the crew needs to know how much charge a pair of plates will hold.",
   lesson: "A capacitor stores charge Q = CV; two parallel plates of area A a distance d apart have capacitance C = ε₀A ÷ d.",
-  prompt: "A capacitor for the Battery Vault is two flat metal plates, each of area 400 cm², 2 mm apart with air between them. Use ε₀ = 8.85 × 10⁻¹² F/m. Enter the plate area in m², then the capacitance in pF to 2 decimal places, then the charge on the positive plate when it is connected to 300 V, in nC to 2 decimal places (type them without commas).",
+  prompt: "A capacitor for the Battery Vault is two flat metal plates, each of area 400 cm², 2 mm apart with air between them. Use ε₀ = 8.85 × 10⁻¹² F/m. Enter the plate area in m², then the capacitance in pF to 2 decimal places, then the charge on the positive plate when it is connected to 300 V, in nC to 2 decimal places.",
   answer: [0.04,177,53.1], labels: ["area (m²)","capacitance (pF)","charge (nC)"], tolerance: 0.005,
   hints: [
    "A parallel-plate capacitor has C = ε₀A ÷ d, with A in m² and d in m. There are 10000 cm² in 1 m² and 1000 mm in 1 m.",
@@ -349,7 +349,7 @@ window.QUESTS.push(
   id: 'q20', title: "The night bank flash", topic: "Energy stored in a capacitor", tier: 'Intermediate', sector: 'Battery Vault',
   brief: "At night the vault dumps a capacitor bank into the dome lights in one quick burst, and the crew needs its energy and power.",
   lesson: "A capacitor charged to V holds energy U = ½CV²; releasing it in a time t gives an average power U ÷ t.",
-  prompt: "The night bank wires a 220 μF capacitor and a 330 μF capacitor in parallel and charges them to 40 V. Enter the total charge stored in mC, then the energy stored in mJ, then the average power in W if all that energy is released in 5 ms (type them without commas).",
+  prompt: "The night bank wires a 220 μF capacitor and a 330 μF capacitor in parallel and charges them to 40 V. Enter the total charge stored in mC, then the energy stored in mJ, then the average power in W if all that energy is released in 5 ms.",
   answer: [22,440,88], labels: ["charge (mC)","energy (mJ)","average power (W)"], tolerance: 0.005,
   hints: [
    "Capacitors in parallel add: C = C₁ + C₂. The charge is Q = CV, and 1 μF × 1 V = 1 μC.",

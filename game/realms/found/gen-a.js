@@ -15,7 +15,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { a: 3, b: 5, c: 0, d: 7 },
   draw: R => ({ a: R.int(1, 9), b: R.int(1, 9), c: R.int(0, 9), d: R.int(0, 9) }),
   build: ({ a, b, c, d }) => { const total = 1000 * a + 100 * b + 10 * c + d, hund = 100 * b, /* "1 ten" / "3 tens" */ one = (k, word) => `${n(k)} ${word}${k === 1 ? '' : 's'}`; return {
-   prompt: `Depot tally of rivets: full crates of 1000, ${n(a)}; boxes of 100, ${n(b)}; bags of 10, ${n(c)}; loose rivets, ${n(d)}. Enter the total number of rivets (type it without commas). Then enter how many rivets the hundreds digit of your total stands for.`,
+   prompt: `Depot tally of rivets: full crates of 1000, ${n(a)}; boxes of 100, ${n(b)}; bags of 10, ${n(c)}; loose rivets, ${n(d)}. Enter the total number of rivets. Then enter how many rivets the hundreds digit of your total stands for.`,
    answer: [total, hund],
    hints: ['Write one digit for each place, thousands first, then hundreds, tens and ones. Write 0 for a place that has none.', 'Find the hundreds digit, the second from the left. Each hundred is 100 rivets.'],
    solution: `${one(a, 'thousand')}, ${one(b, 'hundred')}, ${one(c, 'ten')} and ${one(d, 'one')} are written ${n(total)}. The hundreds digit ${n(b)} stands for ${one(b, 'hundred')}, which is ${n(hund)} rivets.`,
@@ -47,7 +47,7 @@ Object.assign(window.MISSION_GEN, {
    const times = list(parts.map(x => `${n(x)} × ${n(r)} = ${n(x * r)}`)), sum = parts.map(x => n(x * r)).join(' + ');
    const split = parts.length < 2 ? `${n(one)} × ${n(r)} = ${n(all)}` : `Split ${n(one)} into ${list(parts.map(n))}: ${times}`;
    return {
-   prompt: `The depot stacks water jugs on racks. One rack has ${n(k)} shelves with ${n(m)} jugs on each shelf. Enter the number of jugs on one rack, then the number of jugs on ${n(r)} identical racks. Type each number without commas.`,
+   prompt: `The depot stacks water jugs on racks. One rack has ${n(k)} shelves with ${n(m)} jugs on each shelf. Enter the number of jugs on one rack, then the number of jugs on ${n(r)} identical racks.`,
    answer: [one, all],
    hints: [`Split ${n(m)} into ${n(t)} and ${n(o)}. Work out ${n(k)} × ${n(t)} and ${n(k)} × ${n(o)}, then add the two results.`, `Then multiply the jugs on one rack by ${n(r)}, the number of racks.`],
    solution: `One rack: ${n(k)} × ${n(m)}. Split ${n(m)} into ${n(t)} and ${n(o)}: ${n(k)} × ${n(t)} = ${n(k * t)} and ${n(k)} × ${n(o)} = ${n(k * o)}, and ${n(k * t)} + ${n(k * o)} = ${n(one)} jugs. ${n(r)} racks: ${parts.length < 2 ? `${split} jugs.` : `${n(one)} × ${n(r)}. ${split}, and ${sum} = ${n(all)} jugs.`}`,
@@ -163,7 +163,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { C: 400, p: 35 },
   draw: R => ({ C: R.pick([200, 300, 400, 500, 600, 800, 1000, 1200]), p: 5 * R.int(1, 19) }),
   build: ({ C, p }) => { const o = C / 100, L = p * o, E = C - L; return {
-   prompt: `The kitchen's water tank holds ${n(C)} L when full, and the gauge reads ${n(p)}% full. Enter the litres of water in the tank, then how many more litres would fill it. Type each number without commas.`,
+   prompt: `The kitchen's water tank holds ${n(C)} L when full, and the gauge reads ${n(p)}% full. Enter the litres of water in the tank, then how many more litres would fill it.`,
    answer: [L, E],
    hints: [`Find 1% first: ${n(C)} ÷ 100 = ${n(o)} litres.`, `${n(p)}% is ${n(p)} times 1%. The empty part is the rest of the ${n(C)} L.`],
    solution: `1% of ${n(C)} L is ${n(C)} ÷ 100 = ${n(o)} L, so ${n(p)}% is ${n(p)} × ${n(o)} = ${n(L)} L. To fill the tank: ${n(C)} − ${n(L)} = ${n(E)} L, which is the other ${n(100 - p)}%.`,

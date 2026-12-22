@@ -183,7 +183,7 @@ window.QUESTS.push(
   id: "q35", title: "Weighing the balloon payload", topic: "Sums of random variables: means add", tier: "Advanced", sector: "Weather Station",
   brief: "Every weather balloon has a lift limit, and the station needs the payload it should expect before it fills the balloon.",
   lesson: "The expected value of a sum of random variables is the sum of their expected values: n items with mean μ have expected total nμ.",
-  prompt: "A weather balloon from the station carries 6 sensor pods and one radio. Each pod’s mass is a random variable with mean 85 g, and the radio’s mass has mean 240 g. Enter the expected total mass of the 6 pods, then the expected mass of the whole payload, pods and radio together. Both are in grams; type them without commas.",
+  prompt: "A weather balloon from the station carries 6 sensor pods and one radio. Each pod’s mass is a random variable with mean 85 g, and the radio’s mass has mean 240 g. Enter the expected total mass of the 6 pods, then the expected mass of the whole payload, pods and radio together. Both are in grams.",
   answer: [510,750], labels: ["expected mass of the pods (g)","expected payload (g)"], tolerance: 0.01,
   hints: [
    "The mean of a sum is the sum of the means: E(X + Y) = E(X) + E(Y). It holds for any number of random variables, independent or not.",
@@ -221,7 +221,7 @@ window.QUESTS.push(
   id: "q36", title: "How much the payload wobbles", topic: "Spread of a sum: variances add when independent", tier: "Advanced", sector: "Weather Station",
   brief: "The balloon’s lift has a safety margin, so the station needs to know how far the payload’s mass can stray from its mean.",
   lesson: "For independent random variables the variances add, so the total of n items with standard deviation σ has standard deviation √n × σ.",
-  prompt: "The 8 sensor pods on a weather balloon have independent masses, each with standard deviation 3 g. Enter the variance of the pods’ total mass in g² (type it without commas), then the standard deviation of the total mass in grams, rounded to 2 decimal places.",
+  prompt: "The 8 sensor pods on a weather balloon have independent masses, each with standard deviation 3 g. Enter the variance of the pods’ total mass in g², then the standard deviation of the total mass in grams, rounded to 2 decimal places.",
   answer: [72,8.49], labels: ["variance of the total (g²)","standard deviation of the total (g)"], tolerance: 0.005,
   hints: [
    "For independent random variables the variances add, not the standard deviations. Square σ to get one pod’s variance first.",

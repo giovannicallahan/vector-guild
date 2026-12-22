@@ -137,7 +137,7 @@ mk({
  draw: R => retry(() => { const p = { a: R.int(0, 6), b: R.int(0, 4), c: R.int(0, 3), d: R.int(0, 3) }, N = ipow(2, p.a) * ipow(3, p.b) * ipow(5, p.c) * ipow(7, p.d),
   count = [p.a, p.b, p.c, p.d].filter(e => e > 0).length; return N < 1000 || N > 9999 || count < 3 ? null : p; }, { a: 3, b: 2, c: 1, d: 1 }),
  build: ({ a, b, c, d }) => { const N = ipow(2, a) * ipow(3, b) * ipow(5, c) * ipow(7, d), f = factor(N), v = f.map(([p, e]) => phiPP(p, e)), F = phi(N), terms = f.map(([p, e]) => phiPPText(p, e)).join('; '); return {
-  prompt: `A long-range channel at the Signal Office numbers its codes 1 to ${n(N)}, and ${n(N)} has no prime factor above 7. A code is clean when it is coprime to ${n(N)}. Enter φ(${n(N)}), the number of clean codes, then the number of codes that are not clean. Type both answers without commas.`,
+  prompt: `A long-range channel at the Signal Office numbers its codes 1 to ${n(N)}, and ${n(N)} has no prime factor above 7. A code is clean when it is coprime to ${n(N)}. Enter φ(${n(N)}), the number of clean codes, then the number of codes that are not clean.`,
   answer: [F, N - F],
   hints: ['Find the prime factorisation first: divide by 2 as many times as you can, then by 3, then by 5, then by 7, and count how many times each one divides.', 'Then φ(pᵃ) = pᵃ − pᵃ⁻¹ for each prime power, and φ of the whole number is the product of those values. The codes that are not clean are the rest of them.'],
   solution: `Dividing out the primes in turn gives ${n(N)} = ${fac(f)}. ${terms}. These prime powers belong to different primes, so φ(${n(N)}) = ${v.map(n).join(' × ')} = ${n(F)}. The other ${n(N)} − ${n(F)} = ${n(N - F)} codes share a prime factor with ${n(N)}, so they are not clean.`,

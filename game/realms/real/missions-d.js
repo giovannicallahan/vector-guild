@@ -34,7 +34,7 @@ window.QUESTS.push(
   id: 'q31', title: "Squeezing the fuel-line total", topic: "Refining until the sums meet", tier: 'Advanced', sector: 'Fuel Audit',
   brief: "The auditors will only sign the fuel-line total if the lower and upper sums can be pushed as close together as anyone asks.",
   lesson: "f is Riemann integrable when U − L can be made smaller than any ε by a fine enough partition; for monotone f on equal pieces, U − L = |f(b) − f(a)|(b − a) ÷ n.",
-  prompt: "A fuel line at the audit delivers fuel at the rate f(x) = x² litres per hour over the hours x from 1 to 3. Split [1, 3] into n equal pieces and compare the lower sum L and the upper sum U of f for that partition. Enter U − L for 10 equal pieces, then the smallest number n of equal pieces for which U − L < 0.03 (type it without commas).",
+  prompt: "A fuel line at the audit delivers fuel at the rate f(x) = x² litres per hour over the hours x from 1 to 3. Split [1, 3] into n equal pieces and compare the lower sum L and the upper sum U of f for that partition. Enter U − L for 10 equal pieces, then the smallest number n of equal pieces for which U − L < 0.03.",
   answer: [1.6,534], labels: ["U − L","smallest n"], tolerance: 0.0005,
   hints: [
    "f is monotone, so on each piece its smallest and largest values sit at the two ends. Add up (largest − smallest) × width: the inside values cancel, leaving (difference of the end values) × (width of one piece).",
@@ -210,7 +210,7 @@ window.QUESTS.push(
   id: 'q35', title: "Models that settle one load at a time", topic: "Pointwise convergence", tier: 'Advanced', sector: 'Simulation Hall',
   brief: "Each new gauge model improves on the last, and the hall wants to know what they settle on at each load and how soon.",
   lesson: "fₙ → f pointwise when, for each fixed x, the numbers fₙ(x) converge to f(x); the N that meets ε may depend on x.",
-  prompt: "A simulated gauge’s n-th model gives the reading fₙ(x) = (2 + 8nx) ÷ (1 + nx) at load x ≥ 0. Enter the pointwise limit f(0), then the pointwise limit f(1.5), then the smallest N for which |fₙ(1.5) − f(1.5)| < 0.1 holds for every n ≥ N (type it without commas).",
+  prompt: "A simulated gauge’s n-th model gives the reading fₙ(x) = (2 + 8nx) ÷ (1 + nx) at load x ≥ 0. Enter the pointwise limit f(0), then the pointwise limit f(1.5), then the smallest N for which |fₙ(1.5) − f(1.5)| < 0.1 holds for every n ≥ N.",
   answer: [2,8,40], labels: ["f(0)","f at the second load","N"], tolerance: 0.01,
   hints: [
    "Fix x first, then let n grow. At x = 0 every model gives the same number; for x > 0 divide the top and the bottom by n.",
@@ -253,7 +253,7 @@ window.QUESTS.push(
   id: 'q36', title: "One promise for every input", topic: "Uniform convergence and the uniform norm", tier: 'Advanced', sector: 'Simulation Hall',
   brief: "The hall will only certify a correction if a single N keeps it within ε at every input at once.",
   lesson: "fₙ → f uniformly when ‖fₙ − f‖_u, the supremum of |fₙ(x) − f(x)| over all x, tends to 0; one N then works for every x.",
-  prompt: "The simulation core’s n-th correction is fₙ(x) = 3x ÷ (1 + nx²) for x ≥ 0, and fₙ(x) → 0 for every x. Enter the uniform norm ‖fₙ − 0‖_u for n = 25, then the smallest N for which ‖fₙ − 0‖_u < 0.05 holds for every n ≥ N (type it without commas).",
+  prompt: "The simulation core’s n-th correction is fₙ(x) = 3x ÷ (1 + nx²) for x ≥ 0, and fₙ(x) → 0 for every x. Enter the uniform norm ‖fₙ − 0‖_u for n = 25, then the smallest N for which ‖fₙ − 0‖_u < 0.05 holds for every n ≥ N.",
   answer: [0.3,901], labels: ["uniform norm","N"], tolerance: 0.0005,
   hints: [
    "The uniform norm is the supremum of |fₙ(x)| over all x ≥ 0. Find where the derivative of fₙ is 0.",

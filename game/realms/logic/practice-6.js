@@ -208,7 +208,7 @@ mk({
  canonical: { a: 5, b: 3, e: 14, o: 11 },
  draw: R => { let p; do { p = { a: R.pick([1, 3, 5, 7]), b: R.pick([1, 3, 5, 7]), e: evenIn(R, 2, 15), o: oddIn(R, 1, 14) }; } while (p.a === 5 && p.b === 3 && p.e === 14 && p.o === 11); return p; },
  build: ({ a, b, e, o }) => { const ex = quad(a, b), te = a * e * e + b * e, to = a * o * o + b * o, row = `${a === 1 ? '' : n(a)}n + ${n(b)}`; return {
-  prompt: `A planting bed has n rows, and every row holds ${row} seedlings, so the bed holds n(${row}) = ${ex} seedlings in all. The crew wants to share the seedlings out in pairs, so Mira proves by cases that ${ex} is even for every whole number n. Enter the number of cases the proof needs. Then, as checks, enter the number of pairs, (${ex}) ÷ 2, for a bed of n = ${n(e)} rows, then for a bed of n = ${n(o)} rows (type them without commas).`,
+  prompt: `A planting bed has n rows, and every row holds ${row} seedlings, so the bed holds n(${row}) = ${ex} seedlings in all. The crew wants to share the seedlings out in pairs, so Mira proves by cases that ${ex} is even for every whole number n. Enter the number of cases the proof needs. Then, as checks, enter the number of pairs, (${ex}) ÷ 2, for a bed of n = ${n(e)} rows, then for a bed of n = ${n(o)} rows.`,
   answer: [2, te / 2, to / 2],
   hints: ['The cases sort the whole numbers by whether they are even, the property that changes how the proof goes. Every whole number must land in exactly one group, with none left out. Count the groups.', `Work out ${ex} for the number of rows first, then halve it. The result must be a whole number, because the total is even.`],
   solution: `Two cases cover every whole number. Case 1, n even: n = 2j, so n(${row}) = 2j(${row}) is even. Case 2, n odd: ${a === 1 ? 'n' : `${n(a)}n`} is odd, ${n(b)} is odd, and odd + odd is even, so ${row} is even and so is the product. ∎ For n = ${n(e)}: ${n(a * e * e)} + ${n(b * e)} = ${n(te)}, and ${n(te)} ÷ 2 = ${n(te / 2)} pairs. For n = ${n(o)}: ${n(a * o * o)} + ${n(b * o)} = ${n(to)}, and ${n(to)} ÷ 2 = ${n(to / 2)} pairs.`,
@@ -248,7 +248,7 @@ mk({
  canonical: { j0: 4, j1: 6, j2: 3 },
  draw: R => { let p; do { p = { j0: R.int(2, 9), j1: R.int(2, 9), j2: R.int(2, 9) }; } while ((p.j0 === 4 && p.j1 === 6 && p.j2 === 3) || (p.j0 === p.j1 && p.j1 === p.j2)); return p; },
  build: ({ j0, j1, j2 }) => { const x0 = 3 * j0, x1 = 3 * j1 + 1, x2 = 3 * j2 + 2, f = x => x * (x + 1) * (x + 2) / 3, v0 = f(x0), v1 = f(x1), v2 = f(x2); return {
-  prompt: `Mira has a new claim: for every whole number n, the product n(n + 1)(n + 2) is a multiple of 3. A split into n even and n odd does not prove it; the split that works sorts n by its remainder on division by another whole number. Enter how many cases that split has. Then enter n(n + 1)(n + 2) ÷ 3 for n = ${n(x0)}, for n = ${n(x1)} and for n = ${n(x2)} (type them without commas).`,
+  prompt: `Mira has a new claim: for every whole number n, the product n(n + 1)(n + 2) is a multiple of 3. A split into n even and n odd does not prove it; the split that works sorts n by its remainder on division by another whole number. Enter how many cases that split has. Then enter n(n + 1)(n + 2) ÷ 3 for n = ${n(x0)}, for n = ${n(x1)} and for n = ${n(x2)}.`,
   answer: [3, v0, v1, v2],
   hints: ['Count the possible remainders when a whole number is divided by 3. Each one is a case, and together they cover every whole number.', 'Multiply the three consecutive numbers first, then divide by 3. The result must be a whole number, because the claim says the product is a multiple of 3.'],
   solution: `The remainder on dividing by 3 is 0, 1 or 2, so three cases cover every whole number. In each case one of the three factors is a multiple of 3, so the product is too. ∎ For n = ${n(x0)}: ${n(x0)} × ${n(x0 + 1)} × ${n(x0 + 2)} = ${n(3 * v0)}, and ${n(3 * v0)} ÷ 3 = ${n(v0)}. For n = ${n(x1)}: ${n(x1)} × ${n(x1 + 1)} × ${n(x1 + 2)} = ${n(3 * v1)}, and ${n(3 * v1)} ÷ 3 = ${n(v1)}. For n = ${n(x2)}: ${n(x2)} × ${n(x2 + 1)} × ${n(x2 + 2)} = ${n(3 * v2)}, and ${n(3 * v2)} ÷ 3 = ${n(v2)}.`,
@@ -321,7 +321,7 @@ mk({
  canonical: { w: 3, order: [1, 2, 0], x: 14, y: 0 },
  draw: R => { const w = R.int(0, 5); let o; do { const pk = CLAIMS[w].pick(R, false); o = { w, order: shuffle(R, [0, 1, 2]), x: pk.x, y: pk.y }; } while (w === 3 && o.x === 14); return o; },
  build: ({ w, order, x, y }) => { const C = CLAIMS[w], idx = order.indexOf(C.m) + 1, ask = C.ask(x, y), val = C.val(x, y); return {
-  prompt: `The proof board shows a new claim: “${C.claim}” ${RULE29} Which method does the rule pick? ${choices(order.map(i => `${cap(METHODS[i])}.`))} Enter the number of the method. Then enter ${ask} (type it without commas).`,
+  prompt: `The proof board shows a new claim: “${C.claim}” ${RULE29} Which method does the rule pick? ${choices(order.map(i => `${cap(METHODS[i])}.`))} Enter the number of the method. Then enter ${ask}.`,
   answer: [idx, val],
   hints: [CL_HINT, 'For the value, put the numbers into the expression the prompt names and solve for the whole number it asks for.'],
   solution: `${C.why} So the rule picks ${METHODS[C.m]}, choice ${idx}. For the value: ${C.work(x, y)}.`,
@@ -342,7 +342,7 @@ mk({
    o = { a, b, order: shuffle(R, [0, 1, 2]), xa: pa.x, ya: pa.y, xb: pb.x, yb: pb.y };
   } while (CLAIMS[a].m === CLAIMS[b].m || (o.a === 8 && o.b === 10 && o.xa === 10 && o.xb === 7)); return o; },
  build: ({ a, b, order, xa, ya, xb, yb }) => { const A = CLAIMS[a], B = CLAIMS[b], ia = order.indexOf(A.m) + 1, ib = order.indexOf(B.m) + 1, va = A.val(xa, ya), vb = B.val(xb, yb), sum = va + vb; return {
-  prompt: `Two claims are waiting on the proof board. Claim X: “${A.claim}” Claim Y: “${B.claim}” The methods on offer are: ${choices(order.map(i => `${cap(METHODS[i])}.`))} ${RULE29} Enter the number of the method the rule picks for claim X, then for claim Y. Then enter the sum of two whole numbers: the first is ${A.ask(xa, ya)}, and the second is ${B.ask(xb, yb)} (type it without commas).`,
+  prompt: `Two claims are waiting on the proof board. Claim X: “${A.claim}” Claim Y: “${B.claim}” The methods on offer are: ${choices(order.map(i => `${cap(METHODS[i])}.`))} ${RULE29} Enter the number of the method the rule picks for claim X, then for claim Y. Then enter the sum of two whole numbers: the first is ${A.ask(xa, ya)}, and the second is ${B.ask(xb, yb)}.`,
   answer: [ia, ib, sum],
   hints: [CL_HINT, 'Work out each of the two whole numbers on its own, then add them.'],
   solution: `Claim X: ${A.why} So the rule picks ${METHODS[A.m]}, choice ${ia}. Claim Y: ${B.why} So the rule picks ${METHODS[B.m]}, choice ${ib}. The first number: ${A.work(xa, ya)}. The second: ${B.work(xb, yb)}. Their sum is ${n(va)} + ${n(vb)} = ${n(sum)}.`,
@@ -365,7 +365,7 @@ mk({
   } while (o.c.join() === '7,3,11'); return o; },
  build: ({ c, order, pr }) => { const L = c.map(i => CLAIMS[i]), idx = L.map(C => order.indexOf(C.m) + 1), vals = L.map((C, i) => C.val(pr[i][0], pr[i][1])), sum = vals[0] + vals[1] + vals[2], tag = ['X', 'Y', 'Z'];
   const asks = L.map((C, i) => C.ask(pr[i][0], pr[i][1])), works = L.map((C, i) => C.work(pr[i][0], pr[i][1])); return {
-  prompt: `The proof board is full. Claim X: “${L[0].claim}” Claim Y: “${L[1].claim}” Claim Z: “${L[2].claim}” The methods on offer are: ${choices(order.map(i => `${cap(METHODS[i])}.`))} Each claim has one method that suits its shape best. Enter the number of the method that suits claim X, then claim Y, then claim Z. Then enter the sum of three whole numbers: for X, ${asks[0]}; for Y, ${asks[1]}; for Z, ${asks[2]} (type it without commas).`,
+  prompt: `The proof board is full. Claim X: “${L[0].claim}” Claim Y: “${L[1].claim}” Claim Z: “${L[2].claim}” The methods on offer are: ${choices(order.map(i => `${cap(METHODS[i])}.`))} Each claim has one method that suits its shape best. Enter the number of the method that suits claim X, then claim Y, then claim Z. Then enter the sum of three whole numbers: for X, ${asks[0]}; for Y, ${asks[1]}; for Z, ${asks[2]}.`,
   answer: [...idx, sum],
   hints: [CL_HINT, 'Work out the three whole numbers one at a time, then add them.'],
   solution: `${L.map((C, i) => `Claim ${tag[i]}: ${C.why} So the rule picks ${METHODS[C.m]}, choice ${idx[i]}.`).join(' ')} The three numbers: ${works.map((w, i) => `${tag[i]}, ${w}`).join('; ')}. Their sum is ${n(vals[0])} + ${n(vals[1])} + ${n(vals[2])} = ${n(sum)}.`,
@@ -387,7 +387,7 @@ mk({
  canonical: { ps: [2, 7, 11] },
  draw: R => { let ps; do { ps = shuffle(R, [2, 3, 5, 7, 11, 13, 17, 19, 23]).slice(0, R.int(2, 4)).sort((a, b) => a - b); } while (prod(ps) > 1500 || (!ps.includes(2) && R.next() < 0.7) || ps.join() === '2,7,11'); return { ps }; },
  build: ({ ps }) => { const P = prod(ps), N = P + 1, p = spf(N), pr = p === N ? 1 : 0; return {
-  prompt: `The keeper of the seed vault declares that ${listText(ps)} are the only primes there are. The Inquiry Office answers with Euclid’s proof by contradiction. Assume the keeper’s list is complete, and let N be the product of the listed primes plus 1. Enter N. Then enter the smallest prime factor of N. Then enter 1 if N is itself a prime, or 0 if it is not (type numbers without commas).`,
+  prompt: `The keeper of the seed vault declares that ${listText(ps)} are the only primes there are. The Inquiry Office answers with Euclid’s proof by contradiction. Assume the keeper’s list is complete, and let N be the product of the listed primes plus 1. Enter N. Then enter the smallest prime factor of N. Then enter 1 if N is itself a prime, or 0 if it is not.`,
   answer: [N, p, pr],
   hints: ['Multiply the listed primes together, then add one.', 'Try 2, 3, 5, 7, 11, … in turn. The first prime that divides N exactly is its smallest prime factor. If that factor is N itself, N is prime.'],
   solution: `N = ${prodText(ps)} + 1 = ${n(P)} + 1 = ${n(N)}. N is 1 more than a multiple of each listed prime, so none of them divides it. ${cap(findText(N, p, ps))}. ${pr ? `So N is prime, and it is not on the list.` : `So N is not prime: it is a product of ${n(p)} and ${n(N / p)}.`} Prime or not, N has a prime factor, ${n(p)}, that is not on the list, which contradicts the assumption that the list holds every prime. So no finite list holds every prime. ∎`,
@@ -408,7 +408,7 @@ mk({
  draw: R => { let ps, N, p, N2; do { ps = shuffle(R, [2, 3, 5, 7, 11, 13, 17, 19]).slice(0, R.int(2, 3)).sort((a, b) => a - b); N = prod(ps) + 1; p = spf(N); N2 = prod(ps) * p + 1;
   } while (prod(ps) > 400 || N2 > 9000 || ps.join() === '2,5'); return { ps }; },
  build: ({ ps }) => { const P = prod(ps), N = P + 1, p = spf(N), ps2 = [...ps, p].sort((a, b) => a - b), P2 = prod(ps2), N2 = P2 + 1, p2 = spf(N2); return {
-  prompt: `A council member says ${listText(ps)} are the only primes. Mira runs Euclid’s argument: N is the product of the listed primes plus 1. The council adds the smallest prime factor of N to its list and claims the longer list is complete. Mira runs the argument again on the longer list: N is the product of all its primes plus 1. Enter the first N, then its smallest prime factor. Then enter the new N, then the smallest prime factor of the new N (type numbers without commas).`,
+  prompt: `A council member says ${listText(ps)} are the only primes. Mira runs Euclid’s argument: N is the product of the listed primes plus 1. The council adds the smallest prime factor of N to its list and claims the longer list is complete. Mira runs the argument again on the longer list: N is the product of all its primes plus 1. Enter the first N, then its smallest prime factor. Then enter the new N, then the smallest prime factor of the new N.`,
   answer: [N, p, N2, p2],
   hints: ['For each list, multiply all its primes together and add 1, then try 2, 3, 5, 7, … in turn for the smallest prime factor.', 'The longer list is the old list with the first smallest prime factor added.'],
   solution: `First list: N = ${prodText(ps)} + 1 = ${n(N)}. ${cap(findText(N, p, ps))}. The council adds ${n(p)}, so the longer list is ${listText(ps2)}. New N = ${prodText(ps2)} + 1 = ${n(P2)} + 1 = ${n(N2)}. ${cap(findText(N2, p2, ps2))}. Each time the smallest prime factor is missing from the list that was supposed to be complete, so mending the list never works: there is no finite complete list. ∎`,
@@ -429,7 +429,7 @@ mk({
  draw: R => { let ps, N, p; do { ps = [2, ...shuffle(R, [3, 5, 7, 11, 13, 17, 19, 23]).slice(0, R.int(3, 5)).sort((a, b) => a - b)]; N = prod(ps) + 1; p = spf(N);
   } while (prod(ps) < 2000 || prod(ps) > 99998 || p === N || p > 97 || ps.join() === '2,3,5,7,11,13'); return { ps }; },
  build: ({ ps }) => { const P = prod(ps), N = P + 1, k = P / 2, p = spf(N), cof = N / p; return {
-  prompt: `A longer list is put forward: ${listText(ps)} are said to be all the primes. Euclid’s N is the product of the listed primes plus 1. Enter N. Because 2 is on the list, the product is even, so N is odd: enter the whole number k with N = 2k + 1. Then enter the smallest prime factor of N, then N divided by that factor (type numbers without commas).`,
+  prompt: `A longer list is put forward: ${listText(ps)} are said to be all the primes. Euclid’s N is the product of the listed primes plus 1. Enter N. Because 2 is on the list, the product is even, so N is odd: enter the whole number k with N = 2k + 1. Then enter the smallest prime factor of N, then N divided by that factor.`,
   answer: [N, k, p, cof],
   hints: ['Multiply the listed primes together, then add 1. For k, take away 1 and halve what is left.', 'Try the primes 3, 5, 7, 11, … in order. A listed prime leaves remainder 1, so you may skip it, but test every prime that is not on the list. The first prime that divides N exactly is its smallest prime factor.'],
   solution: `N = ${prodText(ps)} + 1 = ${n(P)} + 1 = ${n(N)}. It is odd: ${n(N)} − 1 = ${n(P)} and ${n(P)} ÷ 2 = ${n(k)}, so N = 2 × ${n(k)} + 1 and k = ${n(k)}. Each listed prime leaves remainder 1, so none divides N. ${cap(findText(N, p, ps))}. ${n(p)} is not on the list, which contradicts the assumption that the list holds every prime. ∎`,

@@ -291,7 +291,7 @@ window.QUESTS.push(
   id: 'q37', title: 'Series from the star tables', topic: 'Maclaurin series of eˣ, sin x, cos x and 1 ÷ (1 − x)', tier: 'Advanced', sector: 'Navigation Room',
   brief: 'The star tables list four standard series, and the navigation room builds every other formula it needs out of them.',
   lesson: 'A Maclaurin series is a Taylor series about 0; the series of eˣ, sin x, cos x and 1 ÷ (1 − x) give new series when a multiple of x is put in place of x.',
-  prompt: 'The navigation room computes sin(2x) from its Maclaurin series. Enter the coefficient of x⁵ in that series as a fraction in lowest terms: its numerator (with a minus sign if the coefficient is negative), then its denominator (1 for a whole number). Type the numbers without commas.',
+  prompt: 'The navigation room computes sin(2x) from its Maclaurin series. Enter the coefficient of x⁵ in that series as a fraction in lowest terms: its numerator (with a minus sign if the coefficient is negative), then its denominator (1 for a whole number).',
   answer: [4, 15], labels: ['numerator', 'denominator'], tolerance: 0.01,
   hints: [
    'Start from the known series sin u = u − u³/3! + u⁵/5! − u⁷/7! + ….',

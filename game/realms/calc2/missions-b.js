@@ -76,7 +76,7 @@ window.QUESTS.push(
   id: "q12", title: "Turning the cable drum", topic: "Cylindrical shells", tier: "Intermediate", sector: "Cargo Crane",
   brief: "The crane needs a new cable drum turned on the lathe, and the stores want its volume to order the right block of metal.",
   lesson: "Spun about a vertical axis, a thin upright strip sweeps out a cylindrical shell of volume 2π × radius × height × thickness; integrating the shells gives the volume.",
-  prompt: "A cable drum for the cargo crane is turned from the region under the arch y = 3x − x², between x = 0 and x = 3, with lengths in metres. Spun about the y-axis, the region would sweep out a solid of volume k₁π m³. The drum is instead spun about the line x = −2, which is 2 m to the left of the y-axis, and its volume is k₂π m³. Use cylindrical shells. Enter k₁, then k₂, each as an exact fraction such as 27/2 or as a decimal rounded to 4 places (type it without commas).",
+  prompt: "A cable drum for the cargo crane is turned from the region under the arch y = 3x − x², between x = 0 and x = 3, with lengths in metres. Spun about the y-axis, the region would sweep out a solid of volume k₁π m³. The drum is instead spun about the line x = −2, which is 2 m to the left of the y-axis, and its volume is k₂π m³. Use cylindrical shells. Enter k₁, then k₂, each as an exact fraction such as 27/2 or as a decimal rounded to 4 places.",
   answer: [13.5,31.5], labels: ["k₁","k₂"], tolerance: 0.00005,
   hints: [
    "Cut the region into thin upright strips. Spun about a vertical line, the strip at x sweeps out a cylindrical shell of volume about 2π × radius × height × dx.",
@@ -204,7 +204,7 @@ window.QUESTS.push(
   id: "q15", title: "Emptying the ballast tank", topic: "Pumping water out of a tank", tier: "Intermediate", sector: "Cargo Crane",
   brief: "The crane’s ballast tank must be pumped dry before a heavy lift, and the power crew wants to know how much energy the pump will use.",
   lesson: "To pump a tank empty, slice the water into thin layers: each layer’s weight times the height it must rise is its work, and the integral adds the layers.",
-  prompt: "A water tank at the foot of the crane is an upright cylinder of radius 2 m and height 3 m, filled with water to a depth of 3 m. A pump lifts all of the water out through a pipe whose outlet is 1 m above the top of the tank. Water has density 1000 kg/m³, and g = 9.8 m/s². Measure y in metres up from the bottom of the tank. Enter how far a thin slice of water at the bottom, y = 0, must be lifted in metres, then the work needed to pump the tank empty in kilojoules to 1 decimal place (type it without commas).",
+  prompt: "A water tank at the foot of the crane is an upright cylinder of radius 2 m and height 3 m, filled with water to a depth of 3 m. A pump lifts all of the water out through a pipe whose outlet is 1 m above the top of the tank. Water has density 1000 kg/m³, and g = 9.8 m/s². Measure y in metres up from the bottom of the tank. Enter how far a thin slice of water at the bottom, y = 0, must be lifted in metres, then the work needed to pump the tank empty in kilojoules to 1 decimal place.",
   answer: [4,923.6], labels: ["lift from the bottom (m)","work (kJ)"], tolerance: 0.05,
   hints: [
    "A thin slice of water at height y has volume (area of the cross-section) × dy. Its mass is the density times that volume, and its weight is 9.8 times the mass.",
@@ -290,7 +290,7 @@ window.QUESTS.push(
   id: "q17", title: "Winding the drum", topic: "Review: shells, work and balance", tier: "Intermediate", sector: "Cargo Crane",
   brief: "The gantry crane gets its new drum today, and the crew needs its volume for the casting and the work to reel in its cable.",
   lesson: "Shells give volumes about a vertical axis, and work is an integral of force times distance whenever different pieces move different distances.",
-  prompt: "The gantry crane’s cable drum is the solid made by spinning the region between the parabola y = x² and the line y = 9, for x from 0 to 3, about the y-axis, with lengths in decimetres; its volume is kπ dm³. A steel cable 20 m long, with a mass of 4 kg per metre, hangs straight down from the drum. Enter k, then the work in joules needed to wind the whole cable up onto the drum (g = 9.8 m/s²; type it without commas).",
+  prompt: "The gantry crane’s cable drum is the solid made by spinning the region between the parabola y = x² and the line y = 9, for x from 0 to 3, about the y-axis, with lengths in decimetres; its volume is kπ dm³. A steel cable 20 m long, with a mass of 4 kg per metre, hangs straight down from the drum. Enter k, then the work in joules needed to wind the whole cable up onto the drum (g = 9.8 m/s²).",
   answer: [40.5,7840], labels: ["k","work (J)"], tolerance: 0.01,
   hints: [
    "Use cylindrical shells about the y-axis: the shell through x has radius x, and its height is the line minus the parabola.",
@@ -375,7 +375,7 @@ window.QUESTS.push(
   id: "q19", title: "Tuning the cooling fan", topic: "Powers of sine and cosine", tier: "Intermediate", sector: "Computing Core",
   brief: "A cooling fan’s tuning formula is a power of sine times a power of cosine, and the core wants its exact value, not an estimate.",
   lesson: "With an odd power of sine, split off one sin x and use sin²x = 1 − cos²x, so u = cos x finishes the job; even powers need a power-reducing identity.",
-  prompt: "A cooling fan in the computing core is tuned with the integral ∫ from 0 to π/2 of sin³x cos²x dx, with x in radians. Its value is an exact fraction. Use the substitution u = cos x. Enter the value as a fraction in lowest terms: the numerator, then the denominator (type them without commas).",
+  prompt: "A cooling fan in the computing core is tuned with the integral ∫ from 0 to π/2 of sin³x cos²x dx, with x in radians. Its value is an exact fraction. Use the substitution u = cos x. Enter the value as a fraction in lowest terms: the numerator, then the denominator.",
   answer: [2,15], labels: ["numerator","denominator"], tolerance: 0.01,
   hints: [
    "The power of sine is odd, so split off one sin x and write the rest with sin²x = 1 − cos²x: sin³x = (1 − cos²x) sin x.",

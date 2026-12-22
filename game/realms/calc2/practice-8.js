@@ -63,7 +63,7 @@ mk({
   } while (tie(q36bVal(p).P)); return p; },
  build: p => { const { a, h } = p, V = q36bVal(p), x0 = a + h, A = n(a);
   return {
-  prompt: `A signal beacon’s reading at a distance of x kilometres is modelled by f(x) = 1 ÷ √x. The chip stores only its Taylor polynomial of degree 2 about x = ${A}. Enter the coefficient of (x − ${A})² in that polynomial as a fraction in lowest terms: numerator, then denominator. Then enter the polynomial’s value at x = ${n(x0)}, rounded to 4 decimal places. Type the numbers without commas.`,
+  prompt: `A signal beacon’s reading at a distance of x kilometres is modelled by f(x) = 1 ÷ √x. The chip stores only its Taylor polynomial of degree 2 about x = ${A}. Enter the coefficient of (x − ${A})² in that polynomial as a fraction in lowest terms: numerator, then denominator. Then enter the polynomial’s value at x = ${n(x0)}, rounded to 4 decimal places.`,
   answer: [V.c2.num, V.c2.den, r4(V.P)],
   hints: ['Write f(x) = x^(−1/2). Then f′(x) = −1 ÷ (2x√x) and f″(x) = 3 ÷ (4x²√x). The coefficient of (x − a)² is f″(a) ÷ 2!.', `Put x − ${A} = ${n(h)} into the polynomial, and keep every decimal until the final rounding.`],
   solution: `For f(x) = 1 ÷ √x: f′(x) = −1 ÷ (2x√x) and f″(x) = 3 ÷ (4x²√x). At x = ${A}: f(${A}) = ${ft(V.f0)}, f′(${A}) = ${ft(V.c1)}, f″(${A}) = ${ft(V.f2)}. Dividing by k! gives the coefficients, so P(x) = ${poly(V.f0, [V.c1, V.c2], a)}, and the coefficient of (x − ${A})² is ${ft(V.f2)} ÷ 2! = ${ft(V.c2)}. At x = ${n(x0)}, x − ${A} = ${n(h)}, and P(${n(x0)}) = ${four(V.P)}, which rounds to ${n(r4(V.P))}.`,
@@ -110,7 +110,7 @@ mk({
   } while (tie(q36dVal(p).P)); return p; },
  build: p => { const { a, h } = p, V = q36dVal(p), x0 = a + h, A = n(a), pl = poly(V.f0, [V.c1, V.c2, V.c3], a);
   return {
-  prompt: `A thruster’s power demand at throttle setting x is modelled by f(x) = x√x = x^(3/2). The compass uses the Taylor polynomial of degree 3 of f about x = ${A}. Enter the coefficient of (x − ${A})³ in that polynomial as a fraction in lowest terms: numerator (with a minus sign if it is negative), then denominator. Then enter the polynomial’s value at x = ${n(x0)}, rounded to 4 decimal places. Type the numbers without commas.`,
+  prompt: `A thruster’s power demand at throttle setting x is modelled by f(x) = x√x = x^(3/2). The compass uses the Taylor polynomial of degree 3 of f about x = ${A}. Enter the coefficient of (x − ${A})³ in that polynomial as a fraction in lowest terms: numerator (with a minus sign if it is negative), then denominator. Then enter the polynomial’s value at x = ${n(x0)}, rounded to 4 decimal places.`,
   answer: [V.c3.num, V.c3.den, r4(V.P)],
   hints: ['Differentiate x^(3/2) three times: f′(x) = (3/2)√x, f″(x) = 3 ÷ (4√x) and f‴(x) = −3 ÷ (8x√x). The coefficient of (x − a)³ is f‴(a) ÷ 3!.', `Put x − ${A} = ${n(h)} into the polynomial, and keep every decimal until the final rounding.`],
   solution: `For f(x) = x^(3/2): f′(x) = (3/2)√x, f″(x) = 3 ÷ (4√x), f‴(x) = −3 ÷ (8x√x). At x = ${A}, √${A} = ${n(V.sa)}: f(${A}) = ${ft(V.f0)}, f′(${A}) = ${ft(V.c1)}, f″(${A}) = ${ft(fr(3, 4 * V.sa))}, f‴(${A}) = ${ft(V.f3)}. Dividing by k! gives P(x) = ${pl}, and the coefficient of (x − ${A})³ is ${ft(V.f3)} ÷ 3! = ${ft(V.c3)}. At x = ${n(x0)}, x − ${A} = ${n(h)}, and P(${n(x0)}) = ${four(V.P)}, which rounds to ${n(r4(V.P))}.`,
@@ -148,7 +148,7 @@ mk({
  draw: R => { const f = R.pick(['exp', 'sin', 'cos', 'geo']), [kn, kd] = R.pick([[1, 2], [-1, 2], [1, 3], [-1, 3], [3, 2], [2, 3]]); return { f, kn, kd, m: mOf(R, f) }; },
  build: ({ f, kn, kd, m }) => { const C = coef(f, kn, kd, m), K = kPow(kn, kd, m), fn = fnText(f, kn, kd), s = serSign(f, m) < 0, M = sup(m), kx = sc(kn, kd), fa = f !== 'geo';
   return {
-  prompt: `The beacon lamp’s brightness is set by a dimmer curve g(x) = ${fn}, where x is the knob setting. Enter the coefficient of x${M} in the Maclaurin series of g as a fraction in lowest terms: its numerator (with a minus sign if the coefficient is negative), then its denominator (1 for a whole number). Type the numbers without commas.`,
+  prompt: `The beacon lamp’s brightness is set by a dimmer curve g(x) = ${fn}, where x is the knob setting. Enter the coefficient of x${M} in the Maclaurin series of g as a fraction in lowest terms: its numerator (with a minus sign if the coefficient is negative), then its denominator (1 for a whole number).`,
   answer: [C.num, C.den],
   hints: [`Start from the known series ${SER[f]}.`, `Put u = ${kx}. The term with u${M} becomes ${fa ? `${s ? '−' : ''}(${kx})${M} ÷ ${n(m)}!` : `(${kx})${M}`}, and (${kx})${M} = ${K.den === 1 ? par(kn) + M : `(${kn < 0 ? '−' : ''}${Math.abs(kn)}/${kd})${M}`}x${M}.`],
   solution: `The Maclaurin series ${SER[f]} holds for every u${f === 'geo' ? ' with |u| < 1' : ''}. Put u = ${kx}: the term with x${M} comes from ${fa ? `${s ? '−' : '+'}u${M} ÷ ${n(m)}!` : `u${M}`}. Here u${M} = (${kx})${M} = ${ft(K)}x${M}, so the term is ${fa ? `${s ? '−' : ''}(${ft(K)})x${M} ÷ ${n(fact(m))}` : `(${ft(K)})x${M}`}. The coefficient is ${ft(C)}${C.den === 1 ? '' : ' in lowest terms'}: numerator ${n(C.num)}, denominator ${n(C.den)}.`,
@@ -170,7 +170,7 @@ mk({
   } while (q37cTot(p).num === 0 || (p.f === 'exp' && Math.abs(p.k) === 3 && p.m > 4)); return p; },
  build: p => { const { f, k, j, m, op } = p, T = q37cTot(p), A = coef(f, k, 1, m), B = Math.pow(j, m), M = sup(m), ex = f === 'geo', s1 = fnText(f, k, 1), s2 = fnText('geo', j, 1), kx = sc(k, 1), jx = sc(j, 1), sg = serSign(f, m) < 0;
   return {
-  prompt: `Sensor A reads ${s1} and sensor B reads ${s2}, where x is the distance from the mast. The correction signal is the reading of A ${op > 0 ? 'plus' : 'minus'} the reading of B. Enter the coefficient of x${M} in the Maclaurin series of the correction signal as a fraction in lowest terms: numerator (with a minus sign if it is negative), then denominator. Type the numbers without commas.`,
+  prompt: `Sensor A reads ${s1} and sensor B reads ${s2}, where x is the distance from the mast. The correction signal is the reading of A ${op > 0 ? 'plus' : 'minus'} the reading of B. Enter the coefficient of x${M} in the Maclaurin series of the correction signal as a fraction in lowest terms: numerator (with a minus sign if it is negative), then denominator.`,
   answer: [T.num, T.den],
   hints: [`Find the x${M} coefficient of each sensor separately, from ${SER[f]} with u = ${kx}, and from ${SER.geo} with u = ${jx}.`, `The correction is A ${op > 0 ? '+' : '−'} B, so ${op > 0 ? 'add' : 'subtract'} the two coefficients, writing both over the same denominator, and reduce.`],
   solution: `Sensor A: ${SER[f]} with u = ${kx}. The term with x${M} is ${sg ? '−' : '+'}u${M} ÷ ${n(m)}! = ${sg ? '−' : ''}${par(k)}${M}x${M} ÷ ${n(fact(m))}, so its coefficient is ${ft(A)}. Sensor B: 1 ÷ (1 − u) with u = ${jx} has coefficient ${par(j)}${M} = ${n(B)} for x${M}. The correction A ${op > 0 ? '+' : '−'} B has coefficient ${ft(A)} ${op > 0 ? '+' : '−'} ${par(B)} = ${ft(T)}.`,
@@ -191,7 +191,7 @@ mk({
  draw: R => { let p; do { const f = R.pick(['exp', 'sin', 'cos']); p = { f, k: R.pick([2, 3, 4, -2, -3]), m: f === 'sin' ? R.pick([3, 5, 7]) : f === 'cos' ? R.pick([4, 6]) : R.int(3, 6) }; } while ((Math.abs(p.k) === 3 && p.m > 5) || (p.k === 4 && p.m > 5)); return p; },
  build: ({ f, k, m }) => { const D = serSign(f, m) * Math.pow(k, m), C = fr(D, fact(m)), M = sup(m), fn = fnText(f, k, 1), kx = sc(k, 1), sg = serSign(f, m) < 0;
   return {
-  prompt: `A calibration curve is c(x) = ${fn}. Enter the coefficient of x${M} in its Maclaurin series as a fraction in lowest terms: numerator (with a minus sign if it is negative), then denominator. Then enter the value of the ${ord(m)} derivative of c at x = 0, which is a whole number. Type the numbers without commas.`,
+  prompt: `A calibration curve is c(x) = ${fn}. Enter the coefficient of x${M} in its Maclaurin series as a fraction in lowest terms: numerator (with a minus sign if it is negative), then denominator. Then enter the value of the ${ord(m)} derivative of c at x = 0, which is a whole number.`,
   answer: [C.num, C.den, D],
   hints: [`Start from ${SER[f]} with u = ${kx}. The term with x${M} is ${sg ? '−' : '+'}u${M} ÷ ${n(m)}!.`, `A Taylor polynomial’s coefficient of x${M} is the ${ord(m)} derivative at 0 divided by ${n(m)}!, so the derivative is ${n(m)}! times that coefficient.`],
   solution: `The series ${SER[f]} with u = ${kx} gives the x${M} term ${sg ? '−' : '+'}u${M} ÷ ${n(m)}! = ${n(D)}x${M} ÷ ${n(fact(m))}, so the coefficient is ${ft(C)}${C.den === 1 ? '' : ' in lowest terms'}. A Taylor coefficient is the derivative at 0 divided by ${n(m)}!, so the ${ord(m)} derivative at 0 is ${n(fact(m))} × ${ft(C)} = ${n(D)}.`,

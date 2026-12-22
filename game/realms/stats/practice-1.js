@@ -41,8 +41,6 @@ const medSay = (s, noun) => s.length % 2
  ? `the ${ord((s.length + 1) / 2)} ${noun}, ${n(med(s))}`
  : `halfway between the ${ord(s.length / 2)} and ${ord(s.length / 2 + 1)} ${noun}s: (${n(s[s.length / 2 - 1])} + ${n(s[s.length / 2])}) ÷ 2 = ${n(med(s))}`;
 const halfSay = h => h.length % 2 ? `${n(med(h))}, the middle of ${list(h)}` : `(${n(h[h.length / 2 - 1])} + ${n(h[h.length / 2])}) ÷ 2 = ${n(med(h))}, halfway between the two middle values of ${list(h)}`;
-/* A note for the prompt when a number to type is 1000 or more. */
-const nc = x => x >= 1000 ? ' (type it without commas)' : '';
 
 /* ---- q01 Data, samples and frequency tables [1.3] ---- */
 
@@ -323,7 +321,7 @@ mk({
   hints: ['For the mean, multiply each waiting time by its number of patients, add the products, and divide by the total number of patients.', 'For the median, think of the table as the full list of waits written in order, row after row. With an even number of patients the median is halfway between the two middle patients in that list.'],
   solution: `The number of patients is ${f.map(n).join(' + ')} = ${n(N)}. The row totals are ${v.map((x, i) => `${n(x)} × ${n(f[i])} = ${n(rows[i])}`).join(', ')}, and they add up to ${n(T)}, so the mean is ${n(T)} ÷ ${n(N)} = ${n(mean)} minutes. With ${n(N)} patients the median is halfway between the ${ord(N / 2)} and ${ord(N / 2 + 1)} patients in order. Counting down the rows, the ${ord(N / 2)} patient waited ${n(lo)} minutes and the ${ord(N / 2 + 1)} waited ${n(hi)} minutes, so the median is (${n(lo)} + ${n(hi)}) ÷ 2 = ${n(M)} minutes.`,
   guidance: [
-   { prompt: `How many patients does the table cover, and what do all their waits add up to${nc(T)}? Multiply each waiting time by its frequency and add the products.`, answer: [N, T], explanation: `${f.map(n).join(' + ')} = ${n(N)} patients. ${v.map((x, i) => `${n(x)} × ${n(f[i])} = ${n(rows[i])}`).join(', ')}; together ${rows.map(n).join(' + ')} = ${n(T)}.` },
+   { prompt: `How many patients does the table cover, and what do all their waits add up to? Multiply each waiting time by its frequency and add the products.`, answer: [N, T], explanation: `${f.map(n).join(' + ')} = ${n(N)} patients. ${v.map((x, i) => `${n(x)} × ${n(f[i])} = ${n(rows[i])}`).join(', ')}; together ${rows.map(n).join(' + ')} = ${n(T)}.` },
    { prompt: `What is the mean wait, ${n(T)} divided by ${n(N)}?`, answer: [mean], explanation: `${n(T)} ÷ ${n(N)} = ${n(mean)} minutes.` },
    { prompt: `With ${n(N)} patients, the median is halfway between the ${ord(N / 2)} and ${ord(N / 2 + 1)} patients in order. Count down the rows: what did each of those two patients wait, and what is the median?`, answer: [lo, hi, M], explanation: `Adding the frequencies row by row, the ${ord(N / 2)} patient waited ${n(lo)} minutes and the ${ord(N / 2 + 1)} waited ${n(hi)} minutes. The median is (${n(lo)} + ${n(hi)}) ÷ 2 = ${n(M)} minutes.` }
   ] }; }

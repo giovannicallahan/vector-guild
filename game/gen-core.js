@@ -58,12 +58,21 @@ window.Gen = (() => {
         if (!numbersOk(step.answer)) throw Error('guidance answer');
         const labels = step.labels || q.guidance?.[i]?.labels || step.answer.map((_, k) => 'ANSWER ' + (k + 1));
         if (labels.length !== step.answer.length) throw Error('guidance labels');
-        return { prompt: clean(step.prompt), answer: step.answer.map(tidy), labels, explanation: clean(step.explanation) };
+        const tolerance = step.tolerance ?? q.guidance?.[i]?.tolerance;
+        return { prompt: clean(step.prompt), answer: step.answer.map(tidy), labels, explanation: clean(step.explanation), ...(tolerance != null ? { tolerance } : {}) };
       });
-      return { ...q, prompt: clean(b.prompt), answer: b.answer.map(tidy), hints: b.hints.map(clean), solution: clean(b.solution), guidance, params, generated: !canonical };
+      return { ...q, prompt: clean(b.prompt), answer: b.answer.map(tidy), hints: b.hints.map(clean), solution: clean(b.solution), guidance, params, ...(b.discovery ? { discovery: b.discovery } : {}), generated: !canonical };
     } catch (error) {
       return q;
     }
   }
-  return { rng, n, plus, par, vec, clean, tidy, instance, has: id => !!window.MISSION_GEN[id] };
+  /* Replaying a solved mission is unpaid. Its roll is independent of the
+     saved retry roll, and several different rolls may have the same prompt. */
+  function replay(q, seed, roll, previousPrompt) {
+    for (let i = 0; i < 24; i++) {
+      const mission = instance(q, seed, roll + i);
+      if (mission.prompt !== previousPrompt || i === 23) return { mission, roll: roll + i };
+    }
+  }
+  return { rng, n, plus, par, vec, clean, tidy, instance, replay, has: id => !!window.MISSION_GEN[id] };
 })();

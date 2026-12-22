@@ -106,7 +106,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { c: 6, mu: 85, r: 240 },
   draw: R => { let p; do { p = { c: R.int(3, 12), mu: R.int(40, 250), r: R.int(100, 600) }; } while (p.c === 4 && p.mu === 120); return p; },
   build: ({ c, mu, r }) => { const pods = c * mu, tot = pods + r; return {
-   prompt: `A weather balloon from the station carries ${n(c)} sensor pods and one radio. Each pod’s mass is a random variable with mean ${n(mu)} g, and the radio’s mass has mean ${n(r)} g. Enter the expected total mass of the ${n(c)} pods, then the expected mass of the whole payload, pods and radio together. Both are in grams; type them without commas.`,
+   prompt: `A weather balloon from the station carries ${n(c)} sensor pods and one radio. Each pod’s mass is a random variable with mean ${n(mu)} g, and the radio’s mass has mean ${n(r)} g. Enter the expected total mass of the ${n(c)} pods, then the expected mass of the whole payload, pods and radio together. Both are in grams.`,
    answer: [pods, tot],
    hints: ['The mean of a sum is the sum of the means: E(X + Y) = E(X) + E(Y). It holds for any number of random variables, independent or not.', 'Each pod adds one copy of the same mean, so the pods together add the number of pods times that mean.'],
    solution: `The total mass of the pods is a sum of ${n(c)} random variables, each with mean ${n(mu)} g. Means add, so its expected value is ${n(mu)} added ${n(c)} times: ${n(c)} × ${n(mu)} = ${n(pods)} g. The radio is one more random variable in the sum, so the whole payload has expected mass ${n(pods)} + ${n(r)} = ${n(tot)} g.`,
@@ -121,7 +121,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { c: 8, s: 3 },
   draw: R => { let p; do { p = { c: R.int(3, 30), s: R.pick([2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9]) }; } while (tie(Math.sqrt(p.c * p.s * p.s)) || p.c === 5 && p.s === 4); return p; },
   build: ({ c, s }) => { const v1 = s * s, v = c * v1, sd = Math.sqrt(v), sr = Math.round(sd * 100) / 100, ex = exact2(sd); return {
-   prompt: `The ${n(c)} sensor pods on a weather balloon have independent masses, each with standard deviation ${n(s)} g. Enter the variance of the pods’ total mass in g² (type it without commas), then the standard deviation of the total mass in grams, rounded to 2 decimal places.`,
+   prompt: `The ${n(c)} sensor pods on a weather balloon have independent masses, each with standard deviation ${n(s)} g. Enter the variance of the pods’ total mass in g², then the standard deviation of the total mass in grams, rounded to 2 decimal places.`,
    answer: [v, sr],
    hints: ['For independent random variables the variances add, not the standard deviations. Square σ to get one pod’s variance first.', 'The standard deviation of the total is the square root of the total’s variance.'],
    solution: `One pod has variance σ² = ${n(s)}² = ${n(v1)} g². The masses are independent, so the variances add: ${n(c)} × ${n(v1)} = ${n(v)} g². The standard deviation of the total is √${n(v)} = ${ex ? `${n(sr)} g` : `${dig4(sd)}, which is ${n(sr)} g to 2 decimal places`}. That is √${n(c)} × ${n(s)}: the spread grows like the square root of the number of pods, so it is far less than ${n(c)} × ${n(s)} = ${n(c * s)} g.`,

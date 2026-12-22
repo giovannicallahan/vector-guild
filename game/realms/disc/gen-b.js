@@ -64,7 +64,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { k: 6, i: 0, s: 0 },
   draw: R => ({ k: R.int(5, 8), i: R.int(0, ITEMS.length - 1), s: R.int(0, STORES.length - 1) }),
   build: ({ k, i, s }) => { const f = fact(k), ch = chain(k, k), it = ITEMS[i]; return {
-   prompt: `A shelf in the ${STORES[s]} has ${n(k)} spaces in a row, and ${n(k)} different ${it} must go on it, one in each space. Mira wants to know how many different orders there are. Enter ${n(k)}!, the number of orders (type it without commas if it is 1000 or more).`,
+   prompt: `A shelf in the ${STORES[s]} has ${n(k)} spaces in a row, and ${n(k)} different ${it} must go on it, one in each space. Mira wants to know how many different orders there are. Enter ${n(k)}!, the number of orders.`,
    answer: [f],
    hints: [`Fill the spaces from left to right. The first space can take any of the ${n(k)} ${it}; the next can take any that are left.`, `Multiply the numbers of choices for all the spaces: ${ch}.`],
    solution: `The first space has ${n(k)} choices, the second ${n(k - 1)}, and so on down to 1 choice for the last space. By the multiplicative principle the number of orders is ${n(k)}! = ${ch} = ${n(f)}.`,
@@ -78,7 +78,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { N: 8, k: 3 },
   draw: R => ({ N: R.int(6, 12), k: R.int(2, 4) }),
   build: ({ N, k }) => { const p = perm(N, k), ch = chain(N, k), jobs = JOBS.slice(0, k); return {
-   prompt: `Mira has ${n(N)} crew members on shift and needs ${list(jobs.map(j => 'a ' + j))}: ${n(k)} different jobs, one person each, and nobody does two. Enter P(${n(N)}, ${n(k)}), the number of ways to fill the jobs (type it without commas if it is 1000 or more).`,
+   prompt: `Mira has ${n(N)} crew members on shift and needs ${list(jobs.map(j => 'a ' + j))}: ${n(k)} different jobs, one person each, and nobody does two. Enter P(${n(N)}, ${n(k)}), the number of ways to fill the jobs.`,
    answer: [p],
    hints: [`Fill the jobs in order. The ${jobs[0]} can be any of the ${n(N)} crew; the ${jobs[1]} can be anyone except the ${jobs[0]}.`, `Multiply ${n(k)} numbers, starting at ${n(N)} and going down by one each time. The same count is ${n(N)}! ÷ ${n(N - k)}!.`],
    solution: `${list([`The ${jobs[0]} can be chosen in ${n(N)} ways`, ...jobs.slice(1).map((j, i) => `the ${j} in ${n(N - 1 - i)}`)])}. By the multiplicative principle P(${n(N)}, ${n(k)}) = ${ch} = ${n(p)}. The same number is ${n(N)}! ÷ ${n(N - k)}!, because the factors from ${n(N - k)} down to 1 cancel.`,
@@ -92,7 +92,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { N: 10, k: 3 },
   draw: R => { let p; do { p = { N: R.int(7, 15), k: R.int(2, 5) }; } while (perm(p.N, p.k) >= 100000); return p; },
   build: ({ N, k }) => { const p = perm(N, k), kf = fact(k), c = choose(N, k), ch = chain(N, k); return {
-   prompt: `Mira must send ${n(k)} of the ${n(N)} crew on shift to the ice field as one team. Everyone on the team does the same work, so only who goes matters, not the order they were picked in. Enter C(${n(N)}, ${n(k)}), the number of different teams (type it without commas if it is 1000 or more).`,
+   prompt: `Mira must send ${n(k)} of the ${n(N)} crew on shift to the ice field as one team. Everyone on the team does the same work, so only who goes matters, not the order they were picked in. Enter C(${n(N)}, ${n(k)}), the number of different teams.`,
    answer: [c],
    hints: [`First count the ordered picks, P(${n(N)}, ${n(k)}). Each team then turns up once for every order of its ${n(k)} members.`, `A team of ${n(k)} can be put in order in ${n(k)}! = ${n(kf)} ways, so divide P(${n(N)}, ${n(k)}) by ${n(kf)}.`],
    solution: `Picking the team one person at a time gives P(${n(N)}, ${n(k)}) = ${ch} = ${n(p)} ordered picks. Each team of ${n(k)} appears ${n(k)}! = ${n(kf)} times in that count, once for each order of its members. So C(${n(N)}, ${n(k)}) = ${n(p)} ÷ ${n(kf)} = ${n(c)}, which is also ${n(N)}! ÷ (${n(k)}! × ${n(N - k)}!).`,
@@ -107,7 +107,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { N: 7, k: 3 },
   draw: R => { const N = R.int(5, 12); return { N, k: R.int(2, N - 2) }; },
   build: ({ N, k }) => { const left = choose(N - 1, k - 1), right = choose(N - 1, k), c = choose(N, k), s = Math.pow(2, N); return {
-   prompt: `The crew office logs each shift as a bit string: a row of ${n(N)} digits, one for each crew member, each 0 (off duty) or 1 (on duty). Enter the number of ${n(N)}-bit strings with exactly ${n(k)} ones, then the number of subsets of a set of ${n(N)} crew (type them without commas if they are 1000 or more).`,
+   prompt: `The crew office logs each shift as a bit string: a row of ${n(N)} digits, one for each crew member, each 0 (off duty) or 1 (on duty). Enter the number of ${n(N)}-bit strings with exactly ${n(k)} ones, then the number of subsets of a set of ${n(N)} crew.`,
    answer: [c, s],
    hints: [`A string with exactly ${n(k)} ones is fixed by choosing which ${n(k)} of the ${n(N)} places hold a 1, so the count is C(${n(N)}, ${n(k)}): entry ${n(k)} of row ${n(N)} of Pascal’s triangle, counting rows and entries from 0.`, `A subset is fixed by saying “in” or “out” for each of the ${n(N)} crew, which is exactly a bit string. Count all the ${n(N)}-bit strings.`],
    solution: `Choosing the ${n(k)} places that hold a 1 gives C(${n(N)}, ${n(k)}) strings. In Pascal’s triangle it is the sum of the two entries above it in row ${n(N - 1)}: C(${n(N - 1)}, ${n(k - 1)}) + C(${n(N - 1)}, ${n(k)}) = ${n(left)} + ${n(right)} = ${n(c)}. Each subset of the ${n(N)} crew matches one bit string (1 means in the subset, 0 means out), and each of the ${n(N)} places has 2 choices, so there are 2${sup(N)} = ${n(s)} subsets.`,
@@ -127,7 +127,7 @@ Object.assign(window.MISSION_GEN, {
    /* Powers of a number 1 are left out of the working (one of a and b is always above 1). */
    pows = [[a, k, ak], [b, j, bj]].filter(([c]) => c !== 1), powText = list(pows.map(([c, e]) => `${n(c)}${sup(e)}`)),
    factors = [bc, ...pows.map(x => x[2])].map(n).join(' × '); return {
-   prompt: `Mira’s rota formula has to be multiplied out: ${expr}. Enter the coefficient of ${mono} in the expansion, the number in front of it once like terms are collected (type it without commas if it is 1000 or more).`,
+   prompt: `Mira’s rota formula has to be multiplied out: ${expr}. Enter the coefficient of ${mono} in the expansion, the number in front of it once like terms are collected.`,
    answer: [coef],
    hints: [`By the binomial theorem, the term with ${mono} is C(${n(N)}, ${n(k)}) × ${termPow(a, 'x', k)} × ${termPow(b, 'y', j)}.`, `Work out C(${n(N)}, ${n(k)}) and ${powText}, and multiply them.`],
    solution: `By the binomial theorem, the term of ${expr} with ${mono} is C(${n(N)}, ${n(k)}) × ${termPow(a, 'x', k)} × ${termPow(b, 'y', j)}. Here ${list([`C(${n(N)}, ${n(k)}) = ${n(bc)}`, ...pows.map(([c, e, v]) => `${n(c)}${sup(e)} = ${n(v)}`)])}, so the coefficient is ${factors} = ${n(coef)}.`,
@@ -142,7 +142,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { kind: 1, s: 0, N: 7, k: 3 },
   draw: R => ({ kind: R.pick([1, 2]), s: R.int(0, 1), N: R.int(6, 12), k: R.int(2, 4) }),
   build: ({ kind, s, N, k }) => { const st = STORY[kind][s], p = perm(N, k), kf = fact(k), c = choose(N, k), ch = chain(N, k), count = kind === 1 ? p : c; return {
-   prompt: `${st.text(N, k)} Is this a count of arrangements, where order matters, or of selections, where it does not? Enter 1 for a permutation or 2 for a combination, then the number of ways (type it without commas if it is 1000 or more).`,
+   prompt: `${st.text(N, k)} Is this a count of arrangements, where order matters, or of selections, where it does not? Enter 1 for a permutation or 2 for a combination, then the number of ways.`,
    answer: [kind, count],
    hints: [`Swap two of the chosen ${st.noun} around. If that gives a different outcome, order matters.`, `For a permutation multiply ${n(k)} numbers going down from ${n(N)}; for a combination, divide that product by ${n(k)}!.`],
    solution: kind === 1 ? `${st.why} P(${n(N)}, ${n(k)}) = ${ch} = ${n(p)}.` : `${st.why} C(${n(N)}, ${n(k)}) = (${ch}) ÷ ${n(k)}! = ${n(p)} ÷ ${n(kf)} = ${n(c)}.`,

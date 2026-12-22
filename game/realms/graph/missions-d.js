@@ -191,7 +191,7 @@ window.QUESTS.push(
   id: 'q35', title: 'Every possible cable plan', topic: 'Labelled trees: Cayley’s formula', tier: 'Advanced', sector: 'Archive',
   brief: 'The archive wants a drawer for every way cables could ever link a group of domes, and needs to know how many drawers to build.',
   lesson: 'There are n to the power n − 2 labelled trees on n numbered vertices: Cayley’s formula.',
-  prompt: 'The archive is filing every possible cable plan that links 6 numbered domes as a tree: 5 cables, every dome reachable from every other, and no loop of cables. Two plans count as different when some pair of domes is joined in one plan and not in the other. It has already filed 250 different plans. Enter the number of labelled trees on 6 vertices, then the number of plans still missing. Type numbers without commas.',
+  prompt: 'The archive is filing every possible cable plan that links 6 numbered domes as a tree: 5 cables, every dome reachable from every other, and no loop of cables. Two plans count as different when some pair of domes is joined in one plan and not in the other. It has already filed 250 different plans. Enter the number of labelled trees on 6 vertices, then the number of plans still missing.',
   answer: [1296, 1046], labels: ['labelled trees', 'plans still missing'], tolerance: 0.01,
   hints: [
    'Cayley’s formula: the number of labelled trees on n vertices is n to the power n − 2, that is, n multiplied by itself n − 2 times.',
@@ -217,7 +217,7 @@ window.QUESTS.push(
    pitfalls: [
     'Using the power n, or n − 1, the number of edges, instead of n − 2.',
     'Counting shapes instead of labelled trees. On 4 vertices there are only two shapes, a star and a path, but 16 labelled trees.',
-    'Typing a large count with a comma for thousands: type a number like 4096 as 4096, not 4,096.'
+    'Choosing a root for each tree. Here the tree has no special starting vertex.'
    ]
   },
   guidance: [
@@ -307,7 +307,7 @@ window.QUESTS.push(
   id: 'q38', title: 'Counting fully linked groups', topic: 'Counting triangles and cliques', tier: 'Advanced', sector: 'Archive',
   brief: 'A fully linked group of domes is planned, and the archive wants to index every triangle and every larger fully linked group in it.',
   lesson: 'In the complete graph Kₙ every choice of k vertices is a clique of k vertices, so there are C(n, k) of them; the triangles are the C(n, 3) cliques of 3.',
-  prompt: 'The archive plans a fully linked group of 9 domes, with a tunnel between every pair: the complete graph K₉. Enter the number of triangles, the sets of 3 domes all joined to each other, then the number of 4-cliques, the sets of 4 domes all joined to each other. Type numbers without commas.',
+  prompt: 'The archive plans a fully linked group of 9 domes, with a tunnel between every pair: the complete graph K₉. Enter the number of triangles, the sets of 3 domes all joined to each other, then the number of 4-cliques, the sets of 4 domes all joined to each other.',
   answer: [84, 126], labels: ['triangles', 'k-cliques'], tolerance: 0.01,
   hints: [
    'In a complete graph every set of 3 vertices is a triangle, so the triangles are the ways to choose 3 of the vertices, C(n, 3).',
@@ -333,7 +333,7 @@ window.QUESTS.push(
    pitfalls: [
     'Forgetting to divide by k × (k − 1) × … × 1, which counts each clique once for every order of its vertices.',
     'Counting edges, C(n, 2), when the question asks for triangles.',
-    'Typing a large count with a comma for thousands: type a number like 4060 as 4060, not 4,060.'
+    'Counting a set with a missing edge as a clique. Every pair in the set must be connected.'
    ]
   },
   guidance: [

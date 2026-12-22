@@ -56,7 +56,7 @@ mk({
   expr = `(${term(a, 'f')} + ${term(b, 'w')})${sup(N)}`, mono = `f${supE(k)}w${supE(j)}`,
   pows = [[a, k, ak], [b, j, bj]].filter(([c]) => c !== 1), powText = list(pows.map(([c, e]) => `${n(c)}${sup(e)}`)),
   factors = [bc, ...pows.map(x => x[2])].map(n).join(' × '); return {
-  prompt: `The greenhouse fan schedule is set by the formula ${expr}, where f stands for the day fan bank and w for the wet-bench fan bank. Multiply it out and find the term that has w to the power ${n(j)}. Enter the coefficient of that term, the number in front of it once like terms are collected (type it without commas if it is 1000 or more).`,
+  prompt: `The greenhouse fan schedule is set by the formula ${expr}, where f stands for the day fan bank and w for the wet-bench fan bank. Multiply it out and find the term that has w to the power ${n(j)}. Enter the coefficient of that term, the number in front of it once like terms are collected.`,
   answer: [coef],
   hints: [`The letter w is picked from ${n(j)} of the ${n(N)} brackets, and f from the other ${n(k)}. Count the ways to choose those ${n(j)} brackets.`, `Each f brings a factor ${n(a)} and each w a factor ${n(b)}. Multiply the number of ways by ${powText}.`],
   solution: `The term with w${supE(j)} also has f${supE(k)}, since the powers add up to ${n(N)}. By the binomial theorem it is C(${n(N)}, ${n(j)}) × ${termPow(a, 'f', k)} × ${termPow(b, 'w', j)}. Here ${list([`C(${n(N)}, ${n(j)}) = ${n(bc)}`, ...pows.map(([c, e, v]) => `${n(c)}${sup(e)} = ${n(v)}`)])}, so the coefficient is ${factors} = ${n(coef)}.`,
@@ -80,7 +80,7 @@ mk({
  build: ({ a, b, N, k, k2 }) => { const info = kk => { const j = N - kk, bc = choose(N, kk), ak = Math.pow(a, kk), bj = Math.pow(b, j), coef = bc * ak * bj, pows = [[a, kk, ak], [b, j, bj]].filter(([c, e]) => c !== 1 && e > 0);
    return { j, bc, ak, bj, coef, mono: kk === 0 ? `w${supE(j)}` : j === 0 ? `c${supE(kk)}` : `c${supE(kk)}w${supE(j)}`, pows, factors: [bc, ...pows.map(x => x[2])].map(n).join(' × '), form: [`C(${n(N)}, ${n(kk)})`, ...pows.map(([c, e]) => `${n(c)}${sup(e)}`)].join(' × ') }; };
   const A = info(k), B = info(k2), expr = `(${term(a, 'c')} + ${term(b, 'w')})${sup(N)}`; return {
-  prompt: `The depot stock formula is ${expr}, where c stands for a crate of cable and w for a crate of wire. In the formula’s expansion, the coefficient of each term is the number of crates that term stands for. Enter the coefficient of the term ${A.mono}, then the coefficient of the term ${B.mono} (type each without commas if it is 1000 or more).`,
+  prompt: `The depot stock formula is ${expr}, where c stands for a crate of cable and w for a crate of wire. In the formula’s expansion, the coefficient of each term is the number of crates that term stands for. Enter the coefficient of the term ${A.mono}, then the coefficient of the term ${B.mono}.`,
   answer: [A.coef, B.coef],
   hints: [`The term ${A.mono} takes c from ${n(k)} of the ${n(N)} brackets. Count the ways to choose those brackets, then multiply by the numbers in front of c and w raised to their powers.`, `Do the same for ${B.mono}: it takes c from ${n(k2)} of the brackets and w from the other ${n(N - k2)}.`],
   solution: `By the binomial theorem the term ${A.mono} of ${expr} has coefficient ${A.form}, that is ${A.factors} = ${n(A.coef)}. The term ${B.mono} has coefficient ${B.form}, that is ${B.factors} = ${n(B.coef)}.`,
@@ -103,7 +103,7 @@ mk({
   while (choose(p.N, p.k + 1) * Math.pow(p.a, p.k + 1) * Math.pow(p.b, p.N - p.k - 1) >= 100000 || choose(p.N, p.k) * Math.pow(p.a, p.k) * Math.pow(p.b, p.N - p.k) >= 100000); return p; },
  build: ({ a, b, N, k }) => { const j = N - k, k2 = k + 1, j2 = j - 1, c1 = choose(N, k), c2 = choose(N, k2), a1 = Math.pow(a, k), b1 = Math.pow(b, j), a2 = Math.pow(a, k2), b2 = Math.pow(b, j2),
   r1 = c1 * a1 * b1, r2 = c2 * a2 * b2, expr = `(${n(a)}u + ${n(b)}v)${sup(N)}`, m1 = `u${supE(k)}v${supE(j)}`, m2 = `u${supE(k2)}v${supE(j2)}`; return {
-  prompt: `The long-range rota formula is ${expr}. When it is multiplied out, the terms ${m1} and ${m2} sit side by side. Enter the coefficient of ${m1}, then the coefficient of ${m2} (type each without commas if it is 1000 or more).`,
+  prompt: `The long-range rota formula is ${expr}. When it is multiplied out, the terms ${m1} and ${m2} sit side by side. Enter the coefficient of ${m1}, then the coefficient of ${m2}.`,
   answer: [r1, r2],
   hints: [`Both coefficients come from row ${n(N)} of Pascal’s triangle: the entries for ${n(k)} and for ${n(k2)} of the ${n(N)} brackets giving u.`, `Multiply each entry by ${n(a)} to the power of u’s exponent and by ${n(b)} to the power of v’s exponent.`],
   solution: `By the binomial theorem the term ${m1} has coefficient C(${n(N)}, ${n(k)}) × ${n(a)}${sup(k)} × ${n(b)}${sup(j)} = ${n(c1)} × ${n(a1)} × ${n(b1)} = ${n(r1)}. The term ${m2} has coefficient C(${n(N)}, ${n(k2)}) × ${n(a)}${sup(k2)} × ${n(b)}${supE(j2)} = ${n(c2)} × ${n(a2)} × ${n(b2)} = ${n(r2)}.`,
@@ -140,7 +140,7 @@ mk({
  canonical: { kind: 2, s: 0, N: 10, k: 4 },
  draw: R => ({ kind: R.pick([1, 2]), s: R.int(0, 1), N: R.int(8, 12), k: R.int(3, 5) }),
  build: ({ kind, s, N, k }) => { const st = STORY2[kind][s], p = perm(N, k), kf = fact(k), c = choose(N, k), ch = chain(N, k), count = kind === 1 ? p : c; return {
-  prompt: `${st.text(N, k)} Decide whether the order of the chosen ${st.noun} matters. Enter 1 for a permutation or 2 for a combination, then the number of ways (type it without commas if it is 1000 or more).`,
+  prompt: `${st.text(N, k)} Decide whether the order of the chosen ${st.noun} matters. Enter 1 for a permutation or 2 for a combination, then the number of ways.`,
   answer: [kind, count],
   hints: [`Imagine the same ${st.noun} chosen again but in another order. If the result is not the same, order matters.`, `A permutation is the product of ${n(k)} numbers going down from ${n(N)}. A combination is that product divided by ${n(k)}!.`],
   solution: kind === 1 ? `${st.why} P(${n(N)}, ${n(k)}) = ${ch} = ${n(p)}.` : `${st.why} C(${n(N)}, ${n(k)}) = (${ch}) ÷ ${n(k)}! = ${n(p)} ÷ ${n(kf)} = ${n(c)}.`,
@@ -163,7 +163,7 @@ mk({
  canonical: { N: 9, k: 4 },
  draw: R => ({ N: R.int(8, 12), k: R.int(3, 5) }),
  build: ({ N, k }) => { const team = choose(N, k), lead = perm(k, 2), tot = team * lead, ch = chain(N, k); return {
-  prompt: `The crew office has ${n(N)} people and builds the night team in two stages. First ${n(k)} of them are chosen as the team, and only who is on it matters. Then two members of that team are named, one as leader and one as deputy, and swapping the two jobs gives a different pair. Enter the number of ways to choose the team, then the number of ways to name the leader and the deputy, then the number of ways to do both stages (type each without commas if it is 1000 or more).`,
+  prompt: `The crew office has ${n(N)} people and builds the night team in two stages. First ${n(k)} of them are chosen as the team, and only who is on it matters. Then two members of that team are named, one as leader and one as deputy, and swapping the two jobs gives a different pair. Enter the number of ways to choose the team, then the number of ways to name the leader and the deputy, then the number of ways to do both stages.`,
   answer: [team, lead, tot],
   hints: ['Choosing the team is a selection, so order does not matter. Naming a leader and then a deputy is an arrangement of 2 people out of the team, so order does matter.', 'The two stages follow one another, so the ways to do both stages come from the ways for each stage put together.'],
   solution: `Choosing the team is a combination: C(${n(N)}, ${n(k)}) = (${ch}) ÷ ${n(k)}! = ${n(team)}. Naming the leader and then the deputy from the ${n(k)} team members is a permutation: P(${n(k)}, 2) = ${n(k)} × ${n(k - 1)} = ${n(lead)}. Each team goes with each naming, so there are ${n(team)} × ${n(lead)} = ${n(tot)} ways to do both.`,
@@ -185,7 +185,7 @@ mk({
  canonical: { N: 11, a: 4, M: 13, b: 3 },
  draw: R => ({ N: R.int(9, 14), a: R.int(3, 4), M: R.int(10, 16), b: R.int(3, 5) }),
  build: ({ N, a, M, b }) => { const runs = perm(N, a), visits = choose(M, b), tot = runs + visits; return {
-  prompt: `The depot can afford just one trip, and it will be one of two kinds, never both. A supply run stops at ${n(a)} of the ${n(N)} domes one after another, and a different order of stops is a different run. A repair visit sends ${n(b)} of ${n(M)} technicians together, all doing the same work. Enter the number of different supply runs, then the number of different repair visits, then the number of different plans for the one trip (type each without commas if it is 1000 or more).`,
+  prompt: `The depot can afford just one trip, and it will be one of two kinds, never both. A supply run stops at ${n(a)} of the ${n(N)} domes one after another, and a different order of stops is a different run. A repair visit sends ${n(b)} of ${n(M)} technicians together, all doing the same work. Enter the number of different supply runs, then the number of different repair visits, then the number of different plans for the one trip.`,
   answer: [runs, visits, tot],
   hints: [`For the runs, order matters: multiply ${n(a)} numbers going down from ${n(N)}. For the visits, order does not matter: take a product of ${n(b)} numbers going down from ${n(M)} and divide it by ${n(b)}!.`, 'The trip is one kind or the other, never both, so the numbers of plans of the two kinds are put together by the additive principle.'],
   solution: `Supply runs are permutations: P(${n(N)}, ${n(a)}) = ${chain(N, a)} = ${n(runs)}. Repair visits are combinations: C(${n(M)}, ${n(b)}) = (${chain(M, b)}) ÷ ${n(b)}! = ${n(perm(M, b))} ÷ ${n(fact(b))} = ${n(visits)}. The trip is one kind or the other, so the plans add: ${n(runs)} + ${n(visits)} = ${n(tot)}.`,
@@ -229,7 +229,7 @@ mk({
  canonical: { L: 4, s: 5 },
  draw: R => ({ L: R.int(3, 6), s: R.int(3, 5) }),
  build: ({ L, s }) => { const all = Math.pow(s, L), none = Math.pow(s - 1, L), some = all - none; return {
-  prompt: `A door panel takes a code of ${n(L)} symbols, and each of the ${n(L)} positions can show any one of ${n(s)} symbols, one of which is the alarm symbol. Mira wants to count the codes that use the alarm symbol at least once, in any positions. Enter the number of codes with no rule at all, then the number of codes with no alarm symbol, then the number with at least one alarm symbol (type each without commas if it is 1000 or more).`,
+  prompt: `A door panel takes a code of ${n(L)} symbols, and each of the ${n(L)} positions can show any one of ${n(s)} symbols, one of which is the alarm symbol. Mira wants to count the codes that use the alarm symbol at least once, in any positions. Enter the number of codes with no rule at all, then the number of codes with no alarm symbol, then the number with at least one alarm symbol.`,
   answer: [all, none, some],
   hints: ['Each position is chosen in turn, so the choices multiply. With no rule every position has all the symbols to choose from.', 'A code with no alarm symbol has one fewer symbol to choose from in every position. Then take the codes with no alarm symbol away from all the codes.'],
   solution: `With no rule, each of the ${n(L)} positions has ${n(s)} choices, so there are ${n(s)}${sup(L)} = ${n(all)} codes. With no alarm symbol each position has ${n(s - 1)} choices: ${n(s - 1)}${sup(L)} = ${n(none)} codes. Every other code uses the alarm symbol at least once, so the count is ${n(all)} − ${n(none)} = ${n(some)}.`,
@@ -251,7 +251,7 @@ mk({
  canonical: { e: 3, m: 5, d: 4, k: 4 },
  draw: R => { let p; do { p = { e: R.int(2, 5), m: R.int(3, 6), d: R.int(2, 5), k: R.int(4, 5) }; } while (p.m + p.d < p.k + 2 || choose(p.e + p.m + p.d, p.k) * p.k >= 100000); return p; },
  build: ({ e, m, d, k }) => { const T = e + m + d, R2 = m + d, all = choose(T, k), none = choose(R2, k), some = all - none, tot = some * k; return {
-  prompt: `The packing floor has ${n(e)} engineers, ${n(m)} packers and ${n(d)} drivers. Mira needs a crew of ${n(k)} that includes at least one engineer, and then one member of the crew is named captain, whoever they are. Enter the number of crews of ${n(k)} with no engineer, then the number of crews with at least one engineer, then the number of ways to pick such a crew and name its captain (type each without commas if it is 1000 or more).`,
+  prompt: `The packing floor has ${n(e)} engineers, ${n(m)} packers and ${n(d)} drivers. Mira needs a crew of ${n(k)} that includes at least one engineer, and then one member of the crew is named captain, whoever they are. Enter the number of crews of ${n(k)} with no engineer, then the number of crews with at least one engineer, then the number of ways to pick such a crew and name its captain.`,
   answer: [none, some, tot],
   hints: ['A crew with no engineer is made of packers and drivers only. Count the crews with no rule and the crews with no engineer, and take one away from the other.', `The captain can be any one of the ${n(k)} people in the crew, so each crew can be paired with that many captains.`],
   solution: `With no rule there are C(${n(T)}, ${n(k)}) = ${n(all)} crews. A crew with no engineer is ${n(k)} of the ${n(R2)} packers and drivers: C(${n(R2)}, ${n(k)}) = ${n(none)}. So ${n(all)} − ${n(none)} = ${n(some)} crews have at least one engineer. Each of those crews can name any of its ${n(k)} members as captain, so there are ${n(some)} × ${n(k)} = ${n(tot)} ways to pick the crew and its captain.`,
@@ -274,7 +274,7 @@ mk({
  canonical: { N: 9, k: 4 },
  draw: R => { let p; do { p = { N: R.int(6, 14), k: R.int(3, 5) }; } while (p.N - p.k < 2); return p; },
  build: ({ N, k }) => { const bars = k - 1, slots = N + bars, free = choose(slots, bars), left = N - k, each = choose(N - 1, bars); return {
-  prompt: `${n(N)} seed trays that look exactly alike have arrived for the greenhouse, and they are to be set out on ${n(k)} benches. Only the number of trays on each bench matters. Enter the number of ways if a bench may stay empty, then the number of ways if every bench gets at least one tray. (Type each without commas if it is 1000 or more.)`,
+  prompt: `${n(N)} seed trays that look exactly alike have arrived for the greenhouse, and they are to be set out on ${n(k)} benches. Only the number of trays on each bench matters. Enter the number of ways if a bench may stay empty, then the number of ways if every bench gets at least one tray.`,
   answer: [free, each],
   hints: [`Line the ${n(N)} trays up as stars and use ${n(bars)} bars to cut the line into ${n(k)} groups, one per bench. The bars can go in any of the places in the whole row of symbols.`, `For “at least one each”, first put one tray on every bench, then share the trays that are left with no rule.`],
   solution: `A sharing is a row of ${n(N)} stars and ${n(bars)} bars: ${n(slots)} symbols, and the bars can be in any ${n(bars)} of the ${n(slots)} places. So there are C(${n(slots)}, ${n(bars)}) = ${n(free)} ways when a bench may stay empty. If every bench gets at least one tray, put one on each first; the other ${n(left)} are shared freely, as ${n(left)} stars and ${n(bars)} bars, in C(${n(N - 1)}, ${n(bars)}) = ${n(each)} ways.`,
@@ -317,7 +317,7 @@ mk({
  canonical: { N: 7, P: 5, k: 3 },
  draw: R => { let p; do { p = { N: R.int(5, 9), P: R.int(4, 8), k: R.int(3, 4) }; } while (p.N === p.P); return p; },
  build: ({ N, P, k }) => { const bars = k - 1, w = choose(N + bars, bars), f = choose(P + bars, bars), both = w * f; return {
-  prompt: `Two deliveries are due at the same ${n(k)} domes: ${n(N)} identical crates of water and ${n(P)} identical crates of food. Each delivery is shared out on its own, only the number of crates each dome gets matters, and a dome may get none of either kind. Enter the number of ways to share the water, then the number of ways to share the food, then the number of ways to share both deliveries (type each without commas if it is 1000 or more).`,
+  prompt: `Two deliveries are due at the same ${n(k)} domes: ${n(N)} identical crates of water and ${n(P)} identical crates of food. Each delivery is shared out on its own, only the number of crates each dome gets matters, and a dome may get none of either kind. Enter the number of ways to share the water, then the number of ways to share the food, then the number of ways to share both deliveries.`,
   answer: [w, f, both],
   hints: [`Each delivery is its own stars-and-bars row: its crates as stars, and ${n(bars)} bars to cut the row into ${n(k)} groups.`, 'The two sharings are done one after the other and every water sharing can go with every food sharing, so the ways combine by the multiplicative principle.'],
   solution: `The water is ${n(N)} stars and ${n(bars)} bars: C(${n(N + bars)}, ${n(bars)}) = ${n(w)} ways. The food is ${n(P)} stars and ${n(bars)} bars: C(${n(P + bars)}, ${n(bars)}) = ${n(f)} ways. Every water sharing goes with every food sharing, so there are ${n(w)} × ${n(f)} = ${n(both)} ways to share both.`,

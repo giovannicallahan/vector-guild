@@ -106,14 +106,14 @@ mk({
  canonical: { rpm: 480, m: 3 },
  draw: R => ({ rpm: R.pick(RPMS), m: R.int(2, 9) }),
  build: ({ rpm, m }) => { const f = tid(rpm / 60), T = tid(1 / f), Tms = tid(1000 * T), turns = rpm * m; return {
-  prompt: `A rotary drill at the Quake Station turns ${n(rpm)} times each minute, and each full turn counts as one cycle. Enter its frequency in hertz. Then enter its period in milliseconds (1 second is 1000 milliseconds). Then enter how many full turns it makes in ${n(m)} minutes (type it without commas).`,
+  prompt: `A rotary drill at the Quake Station turns ${n(rpm)} times each minute, and each full turn counts as one cycle. Enter its frequency in hertz. Then enter its period in milliseconds (1 second is 1000 milliseconds). Then enter how many full turns it makes in ${n(m)} minutes.`,
   answer: [f, Tms, turns],
   hints: ['There are 60 seconds in a minute, so cycles per minute divided by 60 gives cycles per second, which is the frequency in hertz.', 'The period in seconds is 1 divided by the frequency. Multiply by 1000 to turn seconds into milliseconds.', 'The turns in a number of minutes are the turns each minute times the minutes.'],
   solution: `${n(rpm)} turns a minute is ${n(rpm)} ÷ 60 = ${n(f)} turns each second, so f = ${n(f)} Hz. The period is 1 ÷ ${n(f)} = ${n(T)} s, and ${n(T)} × 1000 = ${n(Tms)} ms. In ${n(m)} minutes the drill makes ${n(rpm)} × ${n(m)} = ${n(turns)} turns.`,
   guidance: [
    { prompt: `The drill turns ${n(rpm)} times in 60 seconds. How many turns is that each second, in hertz?`, answer: [f], explanation: `${n(rpm)} ÷ 60 = ${n(f)} Hz.` },
    { prompt: `What is the period 1 ÷ ${n(f)} in milliseconds (multiply seconds by 1000)?`, answer: [Tms], explanation: `1 ÷ ${n(f)} = ${n(T)} s, and ${n(T)} × 1000 = ${n(Tms)} ms.` },
-   { prompt: `How many full turns does the drill make in ${n(m)} minutes (type it without commas)?`, answer: [turns], explanation: `${n(rpm)} turns each minute × ${n(m)} minutes = ${n(turns)} turns.` }
+   { prompt: `How many full turns does the drill make in ${n(m)} minutes?`, answer: [turns], explanation: `${n(rpm)} turns each minute × ${n(m)} minutes = ${n(turns)} turns.` }
   ] }; }
 });
 

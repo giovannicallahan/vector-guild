@@ -80,7 +80,7 @@ window.QUESTS.push(
   id: "q22", title: "Counting the charge in the cable", topic: "Current: charge per second, and charge from I(t) by integration", tier: "Intermediate", sector: "Battery Vault",
   brief: "The charger’s log only records the current, and the crew wants to know how much charge it has actually delivered.",
   lesson: "Current is the rate at which charge passes, I = dQ/dt, so the charge that passes in a time is the integral of the current over that time.",
-  prompt: "When the vault’s charger starts, the current in its charging cable ramps up as I(t) = 3 + 2t amperes, t seconds after switch-on. Enter the charge that passes along the cable in the first 5 s, in coulombs, then the number of electrons that carry it, in units of 10¹⁸ (enter N for N × 10¹⁸ electrons; type it without commas). Each electron carries a charge of size e = 1.60 × 10⁻¹⁹ C.",
+  prompt: "When the vault’s charger starts, the current in its charging cable ramps up as I(t) = 3 + 2t amperes, t seconds after switch-on. Enter the charge that passes along the cable in the first 5 s, in coulombs, then the number of electrons that carry it, in units of 10¹⁸ (enter N for N × 10¹⁸ electrons). Each electron carries a charge of size e = 1.60 × 10⁻¹⁹ C.",
   answer: [40,250], labels: ["charge (C)","electrons (units of 10¹⁸)"], tolerance: 0.005,
   hints: [
    "Current is charge per second, so the charge is the integral of the current over the time: Q is the integral of I(t) from t = 0 to the end time.",
@@ -121,7 +121,7 @@ window.QUESTS.push(
   id: "q23", title: "Wiring the night bank", topic: "Chapter review: a capacitor bank", tier: "Intermediate", sector: "Battery Vault",
   brief: "The night bank is a mix of capacitors, one with a dielectric slab, and the crew needs the charge and energy it will hold.",
   lesson: "Reduce a capacitor network to one equivalent capacitor, then Q = CV and U = ½CV² give the total charge and energy.",
-  prompt: "A capacitor bank for the night shift is wired like this: capacitors B (4 μF) and C (2 μF when empty) are side by side in parallel, and that pair is in series with capacitor A (6 μF). Capacitor C is filled with a slab of dielectric constant κ = 4. The whole bank is connected across a 30 V supply. Enter the total charge the supply puts on the bank in μC (type it without commas), then the total energy stored in the bank in mJ. Both are exact decimals.",
+  prompt: "A capacitor bank for the night shift is wired like this: capacitors B (4 μF) and C (2 μF when empty) are side by side in parallel, and that pair is in series with capacitor A (6 μF). Capacitor C is filled with a slab of dielectric constant κ = 4. The whole bank is connected across a 30 V supply. Enter the total charge the supply puts on the bank in μC, then the total energy stored in the bank in mJ. Both are exact decimals.",
   answer: [120,1.8], labels: ["total charge (μC)","total energy (mJ)"], tolerance: 0.005,
   hints: [
    "First give capacitor C its new value, κ times the empty one. Then reduce the bank one step at a time: capacitors in parallel add, C = C₁ + C₂, and for capacitors in series the reciprocals add, 1 ÷ C = 1 ÷ C₁ + 1 ÷ C₂.",
@@ -206,7 +206,7 @@ window.QUESTS.push(
   id: "q25", title: "Powering the dome heater", topic: "Ohm’s law and electrical power", tier: "Intermediate", sector: "Cable Works",
   brief: "A dome’s heater panel is going on its supply, and the crew must check the current it will draw and the heat it will give.",
   lesson: "Ohm’s law, V = IR, gives the current through a resistor from its voltage, and the power it takes is P = IV.",
-  prompt: "A heater panel in a dome has a resistance of 48 Ω and is connected across the dome’s 120 V supply. Enter the current through the panel in amperes, then the power it turns into heat in watts (type it without commas).",
+  prompt: "A heater panel in a dome has a resistance of 48 Ω and is connected across the dome’s 120 V supply. Enter the current through the panel in amperes, then the power it turns into heat in watts.",
   answer: [2.5,300], labels: ["current (A)","power (W)"], tolerance: 0.005,
   hints: [
    "Ohm’s law: the current is the voltage divided by the resistance, I = V ÷ R.",
@@ -234,7 +234,7 @@ window.QUESTS.push(
    "pitfalls": [
     "Multiplying voltage by resistance to get the current. Current is voltage divided by resistance.",
     "Using P = I²R with the voltage in place of the current.",
-    "Typing the power with a thousands comma: the answer box reads a comma as a decimal point."
+    "Mixing up watts and kilowatts. One kilowatt is 1000 watts."
    ]
   },
   guidance: [

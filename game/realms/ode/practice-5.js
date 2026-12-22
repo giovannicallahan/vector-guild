@@ -121,7 +121,7 @@ mk({
   guidance: [
    { prompt: `What is ω = √(k/m − c²/(2m²)), the practical resonance frequency, in rad/s?`, answer: [r.p], explanation: `k/m = ${n(r.km)} and c²/(2m²) = ${n(r.cc)}, so ω² = ${n(r.w2)} and ω = ${n(r.p)} rad/s.` },
    { prompt: `At that frequency, k − mω² = ${n(r.u)} and cω = ${n(r.cw)}. What is the largest amplitude in metres?`, answer: [A], explanation: `The root is √(${n(r.u * r.u)} + ${n(r.cw * r.cw)}) = ${n(r.D)}, and ${n(r.F)} ÷ ${n(r.D)} = ${n(A)} m.` },
-   { prompt: `At the running speed ω = ${n(wr)}, what is (k − mω²)² + (cω)²? Write it without commas.`, answer: [Dr2], explanation: `k − mω² = ${n(r.k)} − ${n(m * wr * wr)} = ${n(u2)} and cω = ${n(cw2)}, so the sum is ${n(u2 * u2)} + ${n(cw2 * cw2)} = ${n(Dr2)}.` },
+   { prompt: `At the running speed ω = ${n(wr)}, what is (k − mω²)² + (cω)²?`, answer: [Dr2], explanation: `k − mω² = ${n(r.k)} − ${n(m * wr * wr)} = ${n(u2)} and cω = ${n(cw2)}, so the sum is ${n(u2 * u2)} + ${n(cw2 * cw2)} = ${n(Dr2)}.` },
    { prompt: `What is ${n(r.F)} ÷ √${n(Dr2)}, the steady amplitude at the running speed, to 3 decimal places?`, answer: [Aw], explanation: `√${n(Dr2)} ≈ ${n(r3(Math.sqrt(Dr2)))}, so the amplitude is about ${n(Aw)} m.` }
   ] }; }
 });
@@ -288,7 +288,7 @@ mk({
   hints: [...match23, 'For the last answer, work out k/m − c²/(2m²) from the mass, damping and stiffness, then take the positive square root. Round only at the end.'],
   solution: `${sol23(m, w, r)} = ${n(r.C)} m. For the practical resonance frequency, ω² = k/m − c²/(2m²) = ${n(r.k / m)} − ${n(r.c * r.c / (2 * m * m))} = ${n(q)}, so ω = √${n(q)} ≈ ${n(W)} rad/s.`,
   guidance: [
-   { prompt: `At the running speed, k − mω² = ${n(r.u)} and cω = ${n(r.cw)}. What is D² = (k − mω²)² + (cω)²? Write it without commas.`, answer: [r.D2], explanation: `${n(r.u * r.u)} + ${n(r.cw * r.cw)} = ${n(r.D2)}.` },
+   { prompt: `At the running speed, k − mω² = ${n(r.u)} and cω = ${n(r.cw)}. What is D² = (k − mω²)² + (cω)²?`, answer: [r.D2], explanation: `${n(r.u * r.u)} + ${n(r.cw * r.cw)} = ${n(r.D2)}.` },
    { prompt: `What is A = F₀(k − mω²) ÷ D²?`, answer: [r.A], explanation: `${n(r.F)} × ${par(r.u)} ÷ ${n(r.D2)} = ${n(r.A)}.` },
    { prompt: `What is B = F₀cω ÷ D²?`, answer: [r.B], explanation: `${n(r.F)} × ${n(r.cw)} ÷ ${n(r.D2)} = ${n(r.B)}.` },
    { prompt: `What is k/m − c²/(2m²), the best value of ω²?`, answer: [q], explanation: `k/m = ${n(r.k / m)} and c²/(2m²) = ${n(r.c * r.c / (2 * m * m))}, so ω² = ${n(q)}.` },

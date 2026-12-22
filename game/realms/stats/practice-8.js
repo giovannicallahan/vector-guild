@@ -392,6 +392,7 @@ mk({
  canonical: { a: { kind: 8, r: 3, c: 4, N: 180 }, b: { kind: 1, n: 24, s: 6, mu: 55 } },
  draw: R => { const ka = R.pick(KINDS), kb = R.pick(KINDS.filter(k => k !== ka)); return { a: draw39(R, ka), b: draw39(R, kb) }; },
  build: ({ a, b }) => { const A = INFO(a.kind, a), B = INFO(b.kind, b); return {
+  discovery: [STORY[a.kind][1](a), STORY[b.kind][1](b)],
   prompt: `The clerk’s file holds two studies. Study A: ${STORY[a.kind][1](a)} Study B: ${STORY[b.kind][1](b)} ${TESTS} For each study in order, enter the number of the right test, then its degrees of freedom (0 for a z test; for the F test, the df between groups).`,
   answer: [A.test, A.df, B.test, B.df],
   hints: ['For each study ask three questions. Is the outcome a measurement or a counted category? How many groups or variables are compared? Are two sets of measurements independent, or pairs of the same subjects measured twice?', 'One group of measurements: z if σ is known, t if not (df n − 1). Two independent groups: the two-sample t test (df from its formula, given in the story). Pairs: t on the differences (df pairs − 1). Counts of one variable against claimed shares: goodness of fit (df categories − 1); two variables in a table: independence (df (rows − 1) × (columns − 1)). Three or more means: ANOVA (df between groups k − 1).'],

@@ -170,7 +170,7 @@ window.QUESTS.push(
   id: 'q24', title: 'Air under the storage roof', topic: 'Double integrals over rectangles', tier: 'Intermediate', sector: 'Dome Works',
   brief: 'The air plant has to size the vents for a new storage hall, so it needs the volume of air under the hall’s curved roof.',
   lesson: 'A double integral over a rectangle is worked out as an iterated integral: integrate in one variable with the other held fixed, then integrate the result in the other.',
-  prompt: 'The roof of a new storage hall at Dome Works rises over a rectangular floor. Across the floor x runs from 0 to 4 metres and y from 1 to 3 metres, and the roof height is h(x, y) = 4 + xy metres. Enter the volume of air in the hall, the double integral of h over the floor, in cubic metres (type it without commas), then the average roof height in metres.',
+  prompt: 'The roof of a new storage hall at Dome Works rises over a rectangular floor. Across the floor x runs from 0 to 4 metres and y from 1 to 3 metres, and the roof height is h(x, y) = 4 + xy metres. Enter the volume of air in the hall, the double integral of h over the floor, in cubic metres, then the average roof height in metres.',
   answer: [64, 8], labels: ['volume (m³)', 'average height (m)'], tolerance: 0.01,
   hints: [
    'Work from the inside out. Integrate h with respect to x from one side of the floor to the other, holding y fixed as if it were a number, the way a partial derivative holds it fixed. Then integrate the result with respect to y.',
@@ -213,7 +213,7 @@ window.QUESTS.push(
   id: 'q25', title: 'Painting the curved panel', topic: 'Double integrals over general regions; switching the order', tier: 'Intermediate', sector: 'Dome Works',
   brief: 'A curved wall panel needs a coat of paint that thickens towards one edge; the stores want the litres, and the drafting robot wants the same integral set up the other way round.',
   lesson: 'Over a region bounded by curves, the inner limits are functions of the outer variable; switching the order means describing the same region the other way.',
-  prompt: 'A curved wall panel at Dome Works is laid flat for painting. It is the region between the x-axis, the line x = 2 and the curve y = 3x², measured in metres. The paint goes on 2x millimetres thick at the point (x, y), and paint 1 millimetre thick over 1 square metre is 1 litre. Enter the litres of paint needed, the double integral of the thickness over the panel (type it without commas). Then switch the order so that x is integrated first: enter the top limit of y, then the value of x where the inner integral starts at the height y = 3.',
+  prompt: 'A curved wall panel at Dome Works is laid flat for painting. It is the region between the x-axis, the line x = 2 and the curve y = 3x², measured in metres. The paint goes on 2x millimetres thick at the point (x, y), and paint 1 millimetre thick over 1 square metre is 1 litre. Enter the litres of paint needed, the double integral of the thickness over the panel. Then switch the order so that x is integrated first: enter the top limit of y, then the value of x where the inner integral starts at the height y = 3.',
   answer: [24, 12, 1], labels: ['paint (L)', 'top limit of y (m)', 'x where it starts (m)'], tolerance: 0.01,
   hints: [
    'As a type I region, x runs from 0 to the right edge and, for each x, y runs from 0 up to the curve. Integrate the thickness with respect to y first.',

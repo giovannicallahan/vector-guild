@@ -201,6 +201,14 @@ check(() => {
   ctx.VGHome.refresh();
   assert.equal(find('vgh-deck-combo').textContent, '×4 combo');
   assert.equal(find('vgh-campaign').href, 'realm.html?realm=la');
+  for(const file of ['voyages/applied.js','voyages.js'])vm.runInNewContext(fs.readFileSync(game+'/'+file,'utf8'),ctx);
+  ctx.VGSave.putRealm('data',{solved:['v1','v4'],tools:[]});
+  ctx.VGSave.putMeta({resume:{realm:'data',mission:'v4'}});
+  ctx.VGHome.refresh();
+  assert.equal(find('vgh-cta').href,'voyage.html?realm=data&mission=v2','skip an already-solved resume after restore');
+  ctx.VGSave.putMeta({resume:{realm:'data',mission:'v17'}});
+  ctx.VGHome.refresh();
+  assert.equal(find('vgh-cta').href,'voyage.html?realm=data&mission=v17','respect late stages with gaps');
 }, 'first mission and unlocked activities across realms');
 
 check(() => {

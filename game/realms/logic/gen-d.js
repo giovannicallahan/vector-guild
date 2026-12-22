@@ -239,7 +239,7 @@ Object.assign(window.MISSION_GEN, {
   canonical: { f: 'odd', k: 7 },
   draw: R => { const f = R.pick(['odd', 'nat', 'even', 'three', 'pow']); return { f, k: f === 'pow' ? R.int(4, 14) : R.int(4, 30) }; },
   build: ({ f, k }) => { const F = SUMS[f], Sk = F.S(k), t = F.term(k + 1), S1 = Sk + t; return {
-   prompt: `An induction proof on the Long Stair is under way for the formula ${F.formula}. In the inductive step, the inductive hypothesis assumes the formula is true for n = k. Take k = ${n(k)}. Enter the sum up to n = ${n(k)} given by the formula, then the amount added to reach n = ${n(k + 1)}, then the total at n = ${n(k + 1)} (type them without commas).`,
+   prompt: `An induction proof on the Long Stair is under way for the formula ${F.formula}. In the inductive step, the inductive hypothesis assumes the formula is true for n = k. Take k = ${n(k)}. Enter the sum up to n = ${n(k)} given by the formula, then the amount added to reach n = ${n(k + 1)}, then the total at n = ${n(k + 1)}.`,
    answer: [Sk, t, S1],
    hints: [`The amount added is the next term of the sum: put n = ${n(k + 1)} into the last term, ${F.last}.`, `Add that term to the sum up to n = ${n(k)}. The result should match the formula at n = ${n(k + 1)}; showing that it always does is the inductive step.`],
    solution: `By the formula, the sum up to n = ${n(k)} is ${F.Sat(k)}. The next term, for n = ${n(k + 1)}, is ${F.termAt(k + 1)}. So the total at n = ${n(k + 1)} is ${n(Sk)} + ${n(t)} = ${n(S1)}, and the formula at n = ${n(k + 1)} gives ${F.Sat(k + 1)} as well. The same algebra works for every k, ${F.step}, and that is the inductive step.`,
@@ -255,7 +255,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => { const f = R.pick(['odd', 'nat', 'even', 'sq', 'cube']), hi = { odd: 300, nat: 400, even: 300, sq: 60, cube: 24 }[f];
    let m; do { m = R.int(f === 'cube' ? 8 : 15, hi); } while ((f === 'nat' && m === 12) || (f === 'odd' && m === 30)); return { f, n: m }; },
   build: ({ f, n: m }) => { const F = SUMS[f], S = F.S(m), t = F.term(m + 1); return {
-   prompt: `This formula has been proved by induction, so it holds for every whole number n: ${F.formula}. The crew needs the total for a flight of ${n(m)} steps. Enter the sum for n = ${n(m)} (type it without commas), then the next term of the sum, the one for n = ${n(m + 1)}.`,
+   prompt: `This formula has been proved by induction, so it holds for every whole number n: ${F.formula}. The crew needs the total for a flight of ${n(m)} steps. Enter the sum for n = ${n(m)}, then the next term of the sum, the one for n = ${n(m + 1)}.`,
    answer: [S, t],
    hints: [`There is no need to add ${n(m)} terms one by one: put n = ${n(m)} into the right side of the formula.`, `The next term is the last term of the sum, ${F.last}, with n replaced by ${n(m + 1)}.`],
    solution: `The formula holds for every n, so put n = ${n(m)} into its right side: ${F.Sat(m)}. Adding the ${n(m)} terms one by one would give the same total, only much more slowly. The next term, for n = ${n(m + 1)}, is ${F.termAt(m + 1)}.`,
@@ -272,7 +272,7 @@ Object.assign(window.MISSION_GEN, {
    for (let i = 1; i <= N + 1; i++) rows.push(`n = ${n(i)}: ${n(L(i))} against ${n(Rt(i))}, ${ok(i) ? 'true' : 'false'}`);
    const claim = `${n(a)}ⁿ > ${rhs38(c, b)}`, early = []; for (let i = 1; i < N; i++) if (ok(i)) early.push(n(i));
    const t1 = ok(1) ? 1 : 0, t2 = ok(2) ? 1 : 0; return {
-   prompt: `Two power demands race up the Long Stair, and Mira wants to prove ${claim} by induction. It is false for some small n. Find the smallest whole number N from which it holds for good: true at N and at every whole number after N. Enter N, then the left side at N, then the right side at N (type them without commas).`,
+   prompt: `Two power demands race up the Long Stair, and Mira wants to prove ${claim} by induction. It is false for some small n. Find the smallest whole number N from which it holds for good: true at N and at every whole number after N. Enter N, then the left side at N, then the right side at N.`,
    answer: [N, L(N), Rt(N)],
    hints: ['Make a table of both sides for n = 1, 2, 3 and so on. Careful: the inequality may be true for a small n, fail for a while, and only then hold for good.', `Each step multiplies the left side by ${n(a)}, while the right side grows by a factor that gets closer and closer to 1. Being ahead once is not enough: the left side stays ahead only from a point where it is ahead and the right side’s factor is below ${n(a)}.`],
    solution: `${rows.join('; ')}. ${early.length ? `It is true at n = ${list(early)}, but it fails after that, so the start is later.` : 'It fails at every n before the start.'} From n = ${n(N)} on it is true: ${n(a)}${sup(N)} = ${n(L(N))} is more than ${rhsAt38(c, b, N)} = ${n(Rt(N))}. From there each step multiplies the left side by ${n(a)} and the right side by (n + 1)${sup(b)} ÷ n${sup(b)}. From n = ${n(N)} on, that factor is at most ${n(N + 1)}${sup(b)} ÷ ${n(N)}${sup(b)} = ${n(Math.pow(N + 1, b))} ÷ ${n(Math.pow(N, b))}, which is less than ${n(a)}, and it shrinks as n grows, so the left side stays ahead; that is the inductive step, and N = ${n(N)} is the base case.`,
@@ -309,7 +309,7 @@ Object.assign(window.MISSION_GEN, {
   draw: R => ({ e: R.pick([4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 24, 25, 30, 32, 35, 40, 45, 60, 64, 75, 90]), f: R.pick(['odd', 'nat', 'even']) }),
   build: ({ e, f }) => { const F = SUMS[f], eps = n(e / 1000), whole = 1000 % e === 0, q = Math.floor(1000 / e), N = q + 1, V = F.S(N);
    const inv = whole ? `${n(q)} exactly` : `about ${n(Math.round(100000 / e) / 100)}`; return {
-   prompt: `Real analysis will ask questions of the form “for every ε there is an N”. Here ε, the Greek letter epsilon, is a small positive number, and the claim is that 1 ÷ n < ε for every whole number n ≥ N. Take ε = ${eps}. Enter the smallest whole number N that works. Then the formula ${F.formula}, proved by induction, gives a value for n = N: enter it (type it without commas).`,
+   prompt: `Real analysis will ask questions of the form “for every ε there is an N”. Here ε, the Greek letter epsilon, is a small positive number, and the claim is that 1 ÷ n < ε for every whole number n ≥ N. Take ε = ${eps}. Enter the smallest whole number N that works. Then the formula ${F.formula}, proved by induction, gives a value for n = N: enter it.`,
    answer: [N, V],
    hints: ['1 ÷ n < ε means the same as n > 1 ÷ ε. Work out 1 ÷ ε, then take the first whole number strictly above it.', 'Put your N in place of n on the right side of the formula.'],
    solution: `1 ÷ n < ${eps} exactly when n > 1 ÷ ${eps}, which is ${inv}. The first whole number strictly above it is N = ${n(N)}: 1 ÷ ${n(N)} is less than ${eps}, and every larger n makes 1 ÷ n smaller still. N = ${n(q)} is not enough, since 1 ÷ ${n(q)} ${whole ? 'equals' : 'is more than'} ${eps}. The formula at n = ${n(N)} gives ${F.Sat(N)}.`,

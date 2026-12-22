@@ -103,7 +103,7 @@ mk({
  draw: R => { let p; do { p = { T: R.int(6, 24), y0: 10 * R.int(2, 10), c: R.int(2, 5), D: R.int(5, 40) }; const k = Math.LN2 / p.T, E = Math.exp(-k * p.D);
    p.ok = sf(k, 4) && sf(E, 4) && sf(p.c * p.y0 / k * (1 - E), 2); } while (!p.ok); delete p.ok; return p; },
  build: ({ T, y0, c, D }) => { const k = Math.LN2 / T, cy = c * y0, E = Math.exp(-k * D), full = cy / k, tot = full * (1 - E); return {
-  prompt: `The power cells of the Deep Signal Array burn a decaying fuel with a half-life of ${n(T)} days, and the store holds ${n(y0)} kg now, so it holds y(t) = ${n(y0)}e^(−kt) kg after t days. The cells release ${n(c)} megajoules (MJ) of heat per kg of fuel per day, so the heat flows out at ${n(cy)}e^(−kt) MJ per day. Enter the rate constant k, per day, to 4 decimal places, then the total heat released in the first ${n(D)} days, in MJ, to 2 decimal places (type it without commas, and work with the unrounded k).`,
+  prompt: `The power cells of the Deep Signal Array burn a decaying fuel with a half-life of ${n(T)} days, and the store holds ${n(y0)} kg now, so it holds y(t) = ${n(y0)}e^(−kt) kg after t days. The cells release ${n(c)} megajoules (MJ) of heat per kg of fuel per day, so the heat flows out at ${n(cy)}e^(−kt) MJ per day. Enter the rate constant k, per day, to 4 decimal places, then the total heat released in the first ${n(D)} days, in MJ, to 2 decimal places (use the unrounded k).`,
   answer: [r4(k), r2(tot)],
   hints: [`The half-life gives e^(−${n(T)}k) = 1/2, so k = ln 2 ÷ ${n(T)}.`,
    `The total heat is the integral from 0 to ${n(D)} of ${n(cy)}e^(−kt) dt. An antiderivative is −(${n(cy)} ÷ k)e^(−kt), so the total is (${n(cy)} ÷ k)(1 − e^(−${n(D)}k)).`],

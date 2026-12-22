@@ -147,7 +147,7 @@ mk({
  canonical: { h: 3, r: [16, 21, 25, 22, 18, 20, 14] },
  draw: R => rdDraw(R, 6, R.int(2, 5)),
  build: P => { const c = rdCalc(P), { h, r } = P; return {
-  prompt: `The greenhouse irrigation line logs how fast water is flowing, in litres per minute, every ${n(h)} minutes from t = 0 to t = ${n(c.span)}: ${r.map(n).join(', ')}. Estimate how many litres were used in those ${n(c.span)} minutes, first with the trapezoidal rule and then with Simpson’s rule. Enter both to 3 decimal places, without commas.`,
+  prompt: `The greenhouse irrigation line logs how fast water is flowing, in litres per minute, every ${n(h)} minutes from t = 0 to t = ${n(c.span)}: ${r.map(n).join(', ')}. Estimate how many litres were used in those ${n(c.span)} minutes, first with the trapezoidal rule and then with Simpson’s rule. Enter both to 3 decimal places.`,
   answer: [r3(c.T), r3(c.S)],
   hints: rdHints,
   solution: `The readings are h = ${n(h)} minutes apart, which makes ${n(c.N)} strips. Trapezoidal rule: (${n(h)} ÷ 2) × (${c.tTxt}) = ${n(h / 2)} × ${n(c.Wt)} = ${n(r3(c.T))} litres. Simpson’s rule: (${n(h)} ÷ 3) × (${c.sTxtS}) = (${n(h)} ÷ 3) × ${n(c.Ws)} ≈ ${n(c.S)} litres, which is ${n(r3(c.S))} to 3 decimal places.`,
@@ -166,7 +166,7 @@ mk({
  canonical: { h: 4, r: [18, 22, 27, 25, 21], V0: 520 },
  draw: R => { const P = rdDraw(R, R.pick([4, 6]), R.int(2, 5)); P.V0 = Math.ceil(rdCalc(P).S) + R.int(40, 150); return P; },
  build: P => { const c = rdCalc(P), { h, r, V0 } = P, left = r3(V0 - c.S); return {
-  prompt: `The reserve tank holds ${n(V0)} litres when its outlet is opened. The outlet’s flow is logged in litres per minute every ${n(h)} minutes from t = 0 to t = ${n(c.span)}: ${r.map(n).join(', ')}. Use Simpson’s rule to estimate how many litres left the tank in those ${n(c.span)} minutes, then work out how many litres are left. Enter both to 3 decimal places, without commas, using the unrounded estimate for the second.`,
+  prompt: `The reserve tank holds ${n(V0)} litres when its outlet is opened. The outlet’s flow is logged in litres per minute every ${n(h)} minutes from t = 0 to t = ${n(c.span)}: ${r.map(n).join(', ')}. Use Simpson’s rule to estimate how many litres left the tank in those ${n(c.span)} minutes, then work out how many litres are left. Enter both to 3 decimal places, using the unrounded estimate for the second.`,
   answer: [r3(c.S), left],
   hints: [rdHints[1], 'The litres left are the litres the tank held at the start, minus the litres that flowed out.'],
   solution: `The readings are h = ${n(h)} minutes apart, which makes ${n(c.N)} strips, an even number. Simpson’s rule: (${n(h)} ÷ 3) × (${c.sTxtS}) = (${n(h)} ÷ 3) × ${n(c.Ws)} ≈ ${n(c.S)} litres, which is ${n(r3(c.S))} to 3 decimal places. The tank started with ${n(V0)} litres, so ${n(V0)} − ${n(c.S)} ≈ ${n(V0 - c.S)}, which is ${n(left)} litres left, to 3 decimal places.`,
@@ -185,7 +185,7 @@ mk({
  canonical: { h: 0.5, r: [42, 48, 55, 51, 47, 52, 60, 58, 50] },
  draw: R => { const P = rdDraw(R, 8, R.pick([0.5, 1.5, 2.5, 2, 3])); P.r = P.r.map(v => v + 30); return P; },
  build: P => { const c = rdCalc(P), { h, r } = P, avg = c.S / c.span; return {
-  prompt: `The computing core’s processor rack logs its power draw in kilowatts every ${n(h)} hours, from t = 0 to t = ${n(c.span)}: ${r.map(n).join(', ')}. The energy used is the area under the power curve, in kilowatt-hours. Estimate it with the trapezoidal rule and then with Simpson’s rule, and enter both to 3 decimal places, without commas. Then use the Simpson estimate to find the average power over the whole log, in kilowatts: the energy divided by the ${n(c.span)} hours, to 3 decimal places, using the unrounded estimate.`,
+  prompt: `The computing core’s processor rack logs its power draw in kilowatts every ${n(h)} hours, from t = 0 to t = ${n(c.span)}: ${r.map(n).join(', ')}. The energy used is the area under the power curve, in kilowatt-hours. Estimate it with the trapezoidal rule and then with Simpson’s rule, and enter both to 3 decimal places. Then use the Simpson estimate to find the average power over the whole log, in kilowatts: the energy divided by the ${n(c.span)} hours, to 3 decimal places, using the unrounded estimate.`,
   answer: [r3(c.T), r3(c.S), r3(avg)],
   hints: [...rdHints, 'The average value of a function on an interval is the integral over the interval divided by its width. Here the width is the number of hours the log covers.'],
   solution: `The readings are h = ${n(h)} hours apart, which makes ${n(c.N)} strips. Trapezoidal rule: (${n(h)} ÷ 2) × (${c.tTxt}) = ${n(h / 2)} × ${n(c.Wt)} = ${n(r3(c.T))} kWh. Simpson’s rule: (${n(h)} ÷ 3) × (${c.sTxtS}) = (${n(h)} ÷ 3) × ${n(c.Ws)} ≈ ${n(c.S)} kWh, which is ${n(r3(c.S))} to 3 decimal places. The log covers ${n(c.N)} × ${n(h)} = ${n(c.span)} hours, so the average power is ${n(c.S)} ÷ ${n(c.span)} ≈ ${n(avg)}, which is ${n(r3(avg))} kW to 3 decimal places.`,

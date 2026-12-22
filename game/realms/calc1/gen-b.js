@@ -68,12 +68,12 @@ Object.assign(window.MISSION_GEN, {
    ] }; }
  },
  /* q14: d(t) = tⁿ; d′(t) = n tⁿ⁻¹, d′(a) = n aⁿ⁻¹, in centimetres per second (at most 6 × 3⁵ = 1458 cm/s, about
-    15 m/s; "without commas" is asked only from 1000 on). The worked example is x³ at 4. */
+    15 m/s). The worked example is x³ at 4. */
  q14: {
   canonical: { k: 4, a: 2 },
   draw: R => ({ k: R.int(3, 6), a: R.int(2, 3) }),
   build: ({ k, a }) => { const pw = k - 1, ap = Math.pow(a, pw), d = k * ap; return {
-   prompt: `A test rover’s data logger fits its distance from the start line as d(t) = ${pow('t', k)} centimetres, t seconds after it sets off. Use the power rule to write d′(t) = (coefficient) × t to a power. Enter the coefficient, then the power, then d′(${n(a)}), the rover’s speed in centimetres per second at t = ${n(a)}${d >= 1000 ? ' (type it without commas)' : ''}.`,
+   prompt: `A test rover’s data logger fits its distance from the start line as d(t) = ${pow('t', k)} centimetres, t seconds after it sets off. Use the power rule to write d′(t) = (coefficient) × t to a power. Enter the coefficient, then the power, then d′(${n(a)}), the rover’s speed in centimetres per second at t = ${n(a)}.`,
    answer: [k, pw, d],
    hints: ['The power rule: bring the exponent down in front as the coefficient, then lower the exponent by one.', `Once you have d′(t), put t = ${n(a)} into it: work out the power of ${n(a)} first, then multiply.`],
    solution: `By the power rule the derivative of ${pow('t', k)} is ${n(k)}${pow('t', pw)}: the exponent ${n(k)} comes down as the coefficient and the new power is ${n(k)} − 1 = ${n(pw)}. At t = ${n(a)}: d′(${n(a)}) = ${n(k)} × ${n(a)}${sup(pw)} = ${n(k)} × ${n(ap)} = ${n(d)} centimetres per second.`,

@@ -1,6 +1,5 @@
 /* Mission map, practice and guided checks for the short planet campaigns.
-   The shared engine saves pending retries. Practice keeps the last draw
-   with this tab so replays can change the numbers without changing XP. */
+   Resume, attempts and practice draws follow the traveller's saved game. */
 (function (w) {
   'use strict';
   const params=new URLSearchParams(location.search), id=params.get('realm');
@@ -22,20 +21,37 @@
     location.replace(system<0?'index.html':'index.html#planet/'+id);
     return;
   }
-  const route=routes[id], radio=w.VGRadio;
+  const route=routes[id], radio=w.VGRadio, collection=w.VGCollection;
   const position=worlds[system][3].indexOf(id);
   const art=worlds[(system+position*2)%worlds.length][0];
   const planetUrl='index.html#planet/'+id, mapUrl='voyage.html?realm='+id;
   const resume=params.get('resume')==='1';
   const requested=params.get('lesson');
   const direct=/^[1-6]$/.test(requested) && Number(requested)<=route.lessons.length;
+  const mission=n=>'v'+(n+1);
+  function slotOf(value){
+    if(typeof value!=='string'||!/^v[1-9]\d?$/.test(value))return -1;
+    const n=Number(value.slice(1))-1;
+    return n<route.lessons.length*3?n:-1;
+  }
+  function remember(n){
+    const meta=w.VGSave.meta(), current=meta.resume;
+    if(n<0){
+      if(current?.realm!==id)return;
+      delete meta.resume;
+    } else {
+      if(current?.realm===id&&current.mission===mission(n))return;
+      meta.resume={realm:id,mission:mission(n)};
+    }
+    w.VGSave.putMeta(meta);
+  }
   const palettes=['#8cdeff','#ffcf92','#ffad89','#82f5c6','#c7adff'];
   document.documentElement.style.setProperty('--accent',palettes[system]);
   radio?.mount(header);
   radio?.arrive?.(worlds[system][0]);
   let mira=null;
   let sky=null, active=-1, historyReady=false;
-  const memory=new Map();
+  const memory=new Map(),unsavedRetries=new Map();
   function button(label,cls,action) {
     const b=el('button',cls,label);
     b.type='button';
@@ -53,7 +69,11 @@
   const badge=()=>img('mira.jpg','mira');
   const number=n=>String(n+1).padStart(2,'0');
   const stageName=n=>V.stages[n%3];
-  const nextOf=p=>p.next<0?0:p.next;
+  const nextOf=p=>{
+    const last=w.VGSave.meta().resume;
+    const slot=last?.realm===id?slotOf(last.mission):-1;
+    return slot>=0&&!p.has(slot)?slot:Math.max(0,p.next);
+  };
   const slotsFor=i=>[3*i,3*i+1,3*i+2];
   const lessonStart=(i,p)=>slotsFor(i).find(n=>!p.has(n))??3*i;
   function heading(kicker,title,p) {
@@ -99,10 +119,10 @@
   }
   function map() {
     active=-1;
-    const p=V.read(id), done=p.next<0;
+    const p=V.read(id), done=p.next<0, current=done?-1:nextOf(p);
     const head=heading(worlds[system][1]+' · Mission map',route.name,p);
     const welcome=briefing(done?'All missions complete, traveller. Try a new set of numbers whenever you like.':route.brief);
-    const launch=button(done?'Practise with new numbers':p.solved.length?'Continue mission':'Start mission','primary launch',()=>play(nextOf(p)));
+    const launch=button(done?'Practise with new numbers':p.solved.length||current>0?'Continue mission':'Start mission','primary launch',()=>play(nextOf(p)));
     launch.append(el('span','','→'));
     const list=el('ol','lessons');
     list.setAttribute('aria-label','Choose a lesson and stage');
@@ -118,7 +138,7 @@
         b.dataset.slot=n;
         b.setAttribute('aria-label',stageName(n)+' · '+lesson.title+(solved?' · completed, practise':''));
         if(solved)b.classList.add('checked');
-        if(n===p.next)b.setAttribute('aria-current','step');
+        if(n===current)b.setAttribute('aria-current','step');
         phases.append(b);
       }
       if(completed===3)row.classList.add('done');
@@ -131,38 +151,48 @@
   }
   function draw(n,fresh,pending) {
     const key='mc-voyage-roll:'+id+':'+w.VGSave.seed(id)+':'+n;
+    // A practice roll must never leak into a restored, unfinished mission.
+    // Only carry an unresolved reveal when this page could not save it.
+    if(!fresh){
+      const roll=Math.max(pending,unsavedRetries.get(n)||0);
+      return {task:V.draw(id,n,roll),roll};
+    }
     // Retain the in-memory draw if the browser rejected a storage write.
     let previous=Math.max(pending,memory.get(key)??0);
-    if(fresh&&!memory.has(key))try {
+    if(!memory.has(key))try {
       const stored=Number(w.sessionStorage.getItem(key));
       if(Number.isSafeInteger(stored)&&stored>previous&&stored<1e9)previous=stored;
     } catch(e) { /* Session storage is optional in the WebView. */ }
-    let roll=previous, task=V.draw(id,n,roll);
-    if(fresh) {
-      const last=task.prompt;
-      do { task=V.draw(id,n,++roll); } while(task.prompt===last && roll-previous<50);
-    }
+    const roll=V.nextRoll(id,n,previous);
     memory.set(key,roll);
     try { w.sessionStorage.setItem(key,String(roll)); } catch(e) { /* in-memory practice */ }
-    return {task,roll};
+    return {task:V.draw(id,n,roll),roll};
   }
   function play(n,fromHistory=false) {
     const p=V.read(id), lesson=route.lessons[Math.floor(n/3)], replay=p.has(n);
     if(historyReady && !fromHistory) {
       try {
-        const suffix=direct?'&lesson='+(Math.floor(n/3)+1):'&resume=1';
-        history[active<0?'pushState':'replaceState']({slot:n},'',mapUrl+suffix);
+        history[active<0?'pushState':'replaceState']({realm:id,slot:n},'',mapUrl+'&mission='+mission(n));
       } catch(e) { historyReady=false; }
     }
     active=n;
-    const {task,roll}=draw(n,replay,p.retry(n));
+    const {task,roll}=draw(n,replay,replay?p.practice[mission(n)]||0:p.retry(n));
+    if(replay)V.setPractice(id,n,roll);
+    else remember(n);
     const head=heading(route.name+' · '+(replay?'Practice':stageName(n)),lesson.title,p);
     const panel=el('form','mission-panel');
     panel.dataset.slot=n;
     panel.dataset.roll=roll;
     panel.noValidate=true;
-    const prompt=el('p','prompt',task.prompt);
-    prompt.id='question';
+    const prompt=el('p','prompt'), question=el('span','',task.prompt);
+    question.id='question';
+    prompt.append(question);
+    const givens=V.givens(id,n);
+    if(givens){
+      const facts=el('small','givens',givens);
+      facts.id='givens';
+      prompt.append(facts);
+    }
     const label=el('label','',task.label), input=el('input'), fields=el('div','answer-grid');
     input.id='answer';
     label.htmlFor=input.id;
@@ -172,7 +202,7 @@
     input.setAttribute('data-sign-inline','true');
     input.enterKeyHint='done';
     input.placeholder='Your answer';
-    input.setAttribute('aria-describedby','question feedback');
+    input.setAttribute('aria-describedby',givens?'question givens feedback':'question feedback');
     fields.append(label,input);
     const actions=el('div','modal-actions'), check=el('button','primary','Check');
     check.type='submit';
@@ -192,10 +222,17 @@
     panel.append(prompt,fields,actions,feedback,reveal);
     const guide=el('details','guide'), summary=el('summary');
     summary.append(el('span','','Mira’s method'),el('span','arrow','⌄'));
-    guide.append(summary,el('p','tip',lesson.tip),el('div','kicker','Worked example'),el('p','example',lesson.example));
+    const example=lesson.exampleFor?.(task)??lesson.example;
+    guide.append(summary,el('p','tip',lesson.tip),el('div','kicker','Worked example'),el('p','example',example));
     guide.open=n%3===0&&!replay;
-    let clean=roll===0, submitted=false;
-    guide.ontoggle=()=>{ if(guide.open && n%3!==0)clean=false; };
+    let clean=roll===0&&p.eligible(n), submitted=false;
+    function assisted(){
+      if(!clean||submitted||!panel.isConnected)return;
+      clean=false;
+      V.assist(id,n);
+    }
+    const help=()=>{if(n%3!==0)assisted()};
+    guide.ontoggle=()=>{if(guide.open)help()};
     input.oninput=()=>{
       feedback.textContent='';
       input.removeAttribute('aria-invalid');
@@ -207,10 +244,17 @@
     panel.onsubmit=e=>{
       e.preventDefault();
       if(submitted || !panel.isConnected)return;
+      if(guide.open)help();
       if(!V.check(input.value,task.answer)) {
-        const empty=!input.value.trim();
-        if(!empty){clean=false;reveal.hidden=false;}
-        feedback.textContent=empty?'Enter a number first.':'Try again, traveller. Check the units or open Mira’s method.';
+        if(!V.numbers(input.value).length){
+          feedback.textContent=input.value.trim()?'Enter a number without units, like 12 or 1.5.':'Enter a number first.';
+        } else {
+          reveal.hidden=false;
+          const kept=clean&&V.read(id).eligible(n)&&collection?.useSecondLook(id,mission(n));
+          if(!kept)assisted();
+          feedback.textContent=kept?'Second look saved your first-try star. Try again.':
+            'Try again, traveller. Check the units or open Mira’s method.';
+        }
         input.setAttribute('aria-invalid','true');
         input.focus({preventScroll:true});
         input.select();
@@ -226,8 +270,10 @@
         feedback.textContent='Correct, but the device could not save progress. Free some storage and check again.';
         return;
       }
+      unsavedRetries.delete(n);
       radio?.cue('dock');
-      win(n,task,result.award);
+      const events=result.award?collection?.settle(undefined,{perks:true,played:true}):null;
+      win(n,task,result.award,events);
     };
     const mentor=el('aside','voyage-mentor');
     show('flight',p,head,mentor,panel,guide);
@@ -236,7 +282,7 @@
     mira=w.MCMiraBriefing?.lesson?.(mentor,{
       realm:id,id:'q'+number(Math.floor(n/3)),title:lesson.title,
       autoplay:n%3===0&&!replay&&!fromHistory,
-      onListen:()=>{if(n%3!==0)clean=false;}
+      onListen:help
     });
     if(!mira&&!mentor.childElementCount)mentor.remove();
     if(!fromHistory)radio?.cue('launch');
@@ -245,7 +291,9 @@
     const p=V.read(id), lesson=route.lessons[Math.floor(n/3)];
     // Reserve fresh numbers for unfinished missions before showing the answer.
     // Practice already advances on entry, so never advance it a second time.
-    const saved=p.has(n)||V.setRetry(id,n,draw(n,true,roll).roll);
+    const next=p.has(n)?null:draw(n,true,roll).roll;
+    const saved=next===null||V.setRetry(id,n,next);
+    if(saved)unsavedRetries.delete(n);else unsavedRetries.set(n,next);
     const head=heading(route.name+' · '+stageName(n),'Here’s how',p);
     const proof=el('section','proof'), title=el('div','result');
     title.append(el('span','',task.label+' · '+task.answer));
@@ -253,14 +301,16 @@
     if(!saved)proof.append(el('p','error','This device couldn’t save the retry. Keep this page open to try the new numbers.'));
     show('win',p,head,proof,button('Try new numbers','primary',()=>play(n)),briefing(lesson.tip));
   }
-  function win(n,task,award) {
+  function win(n,task,award,events) {
     const p=V.read(id), done=p.next<0;
     const head=heading(route.name+' · '+stageName(n),done&&award?'Voyage complete!':'Mission solved!',p);
     const proof=el('section','proof'), title=el('div','result');
     title.append(el('span','',task.label+' · '+task.answer),el('strong','award',award?'+'+award+' XP':'✓ Practice'));
     proof.append(title,el('p','',task.solution));
+    if(events?.length)proof.append(el('p','rewards',collection.describe(events)));
     // Continue along the chosen path before circling back to earlier gaps.
     const next=Array.from({length:p.total},(_,i)=>(n+1+i)%p.total).find(k=>!p.has(k));
+    if(award)remember(next??-1);
     const forward=done?button('Back to planet →','primary',()=>location.replace(planetUrl)):
       button('Next mission →','primary',()=>play(next));
     const practice=button('Try new numbers','again',()=>play(n));
@@ -286,11 +336,18 @@
   });
   w.addEventListener('pagehide',()=>mira?.stop());
   w.addEventListener('pageshow',e=>{if(e.persisted&&active<0)map();});
+  // Settle older, previously unpaid missions at their base rate. Equipped
+  // perks only apply to the new solves made while this page is open.
+  collection?.settle();
+  const selected=slotOf(params.get('mission'));
+  let restoring=false;
   try {
     history.scrollRestoration='manual';
-    history.replaceState({},'',mapUrl);
+    restoring=selected>=0&&history.state?.realm===id&&history.state.slot===selected;
+    if(!restoring)history.replaceState({},'',mapUrl);
     historyReady=true;
   } catch(e) { /* Some file viewers do not support history state. */ }
-  if(direct)play(lessonStart(Number(requested)-1,V.read(id)));
+  if(selected>=0)play(selected,restoring);
+  else if(direct)play(lessonStart(Number(requested)-1,V.read(id)));
   else if(resume)play(nextOf(V.read(id)));else map();
 })(window);

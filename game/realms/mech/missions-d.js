@@ -87,7 +87,7 @@ window.QUESTS.push(
   id: 'q32', title: "Bouncing off the docking buffer", topic: "Momentum and impulse", tier: 'Advanced', sector: 'Docking Ring',
   brief: "A cargo module has hit the docking buffer and bounced, and the engineers want to know how hard the buffer had to push.",
   lesson: "Momentum is mass times velocity; the impulse of a force is the change in momentum it causes, and average force is impulse divided by contact time.",
-  prompt: "A 120 kg cargo module drifts towards the docking buffer at 3 m/s, presses into it for 0.4 s and bounces straight back at 1.5 m/s. The module floats in the ring, so during the contact only the buffer pushes on it along its line of motion. Take the direction towards the buffer as positive, so the velocity after the bounce is −1.5 m/s. Enter the module’s momentum before it touches the buffer in kilogram metres per second (kg·m/s), then the impulse the buffer gives it in newton seconds (N·s), then the average force of the buffer on it in newtons (N). Signs matter; type the numbers without commas.",
+  prompt: "A 120 kg cargo module drifts towards the docking buffer at 3 m/s, presses into it for 0.4 s and bounces straight back at 1.5 m/s. The module floats in the ring, so during the contact only the buffer pushes on it along its line of motion. Take the direction towards the buffer as positive, so the velocity after the bounce is −1.5 m/s. Enter the module’s momentum before it touches the buffer in kilogram metres per second (kg·m/s), then the impulse the buffer gives it in newton seconds (N·s), then the average force of the buffer on it in newtons (N). Signs matter.",
   answer: [360, -540, -1350], labels: ["momentum before (kg·m/s)","impulse (N·s)","average force (N)"], tolerance: 0.005,
   hints: [
    "Momentum is mass times velocity, p = mv. The velocity after the bounce is negative, so that momentum is negative too.",
@@ -131,7 +131,7 @@ window.QUESTS.push(
   id: 'q33', title: "Latching two modules on the track", topic: "Conservation of momentum: sticking and elastic collisions", tier: 'Advanced', sector: 'Docking Ring',
   brief: "Two cargo modules are about to latch together on the docking track, and control needs their speed afterwards and how much energy the latches must soak up.",
   lesson: "With no outside force, the total momentum before a collision equals the total after; when bodies stick together kinetic energy is lost.",
-  prompt: "Module A (400 kg) glides along the docking track at 3 m/s towards module B (200 kg), which is coming the other way at 1.5 m/s (a velocity of −1.5 m/s). Take A’s direction of motion as positive. The two latch together and move off as one, and no outside force acts along the track. Enter their common velocity just after latching in metres per second, then the kinetic energy lost in the collision in joules (type the numbers without commas).",
+  prompt: "Module A (400 kg) glides along the docking track at 3 m/s towards module B (200 kg), which is coming the other way at 1.5 m/s (a velocity of −1.5 m/s). Take A’s direction of motion as positive. The two latch together and move off as one, and no outside force acts along the track. Enter their common velocity just after latching in metres per second, then the kinetic energy lost in the collision in joules.",
   answer: [1.5, 1350], labels: ["common velocity (m/s)","kinetic energy lost (J)"], tolerance: 0.005,
   hints: [
    "The total momentum before, m₁v₁ + m₂v₂, equals the total momentum after, (m₁ + m₂)v. Keep the sign of each velocity.",
@@ -262,7 +262,7 @@ window.QUESTS.push(
   id: 'q36', title: "Weights on the energy wheel", topic: "Moment of inertia and rotational kinetic energy", tier: 'Advanced', sector: 'Flywheel Vault',
   brief: "The vault stores energy in a spinning frame of steel weights, and the crew wants to know how much it holds at its working speed.",
   lesson: "The moment of inertia I = Σmr² measures how hard a body is to spin; a spinning body has rotational kinetic energy ½Iω².",
-  prompt: "To store energy, three steel weights are bolted to a light spoke frame that turns on the flywheel axle: 4 kg at 0.5 m from the axle, 6 kg at 0.8 m and 3 kg at 1.2 m. Treat each weight as a point and ignore the frame’s own mass. The frame spins at 10 rad/s. Enter the moment of inertia about the axle in kilogram square metres (kg·m²), then the rotational kinetic energy in joules (type the numbers without commas).",
+  prompt: "To store energy, three steel weights are bolted to a light spoke frame that turns on the flywheel axle: 4 kg at 0.5 m from the axle, 6 kg at 0.8 m and 3 kg at 1.2 m. Treat each weight as a point and ignore the frame’s own mass. The frame spins at 10 rad/s. Enter the moment of inertia about the axle in kilogram square metres (kg·m²), then the rotational kinetic energy in joules.",
   answer: [9.16, 458], labels: ["moment of inertia (kg·m²)","rotational kinetic energy (J)"], tolerance: 0.005,
   hints: [
    "The moment of inertia of point masses is I = Σmr²: square each distance from the axle before multiplying by its mass.",
@@ -344,7 +344,7 @@ window.QUESTS.push(
   id: 'q38', title: "Coupling the two wheels", topic: "Conservation of angular momentum", tier: 'Advanced', sector: 'Flywheel Vault',
   brief: "A second wheel is being dropped onto a spinning flywheel to share its load, and the vault needs the speed they settle at and the energy the coupling costs.",
   lesson: "Angular momentum L = Iω stays the same when no outside torque acts, so a larger moment of inertia means a smaller angular velocity.",
-  prompt: "Flywheel A, with moment of inertia 15 kg·m², spins freely at 40 rad/s. Wheel B, with moment of inertia 7 kg·m² and not turning, is dropped onto the same axle. Friction between the two makes them lock together and spin as one, and no outside torque acts about the axle. Enter the angular momentum of A before the drop in kg·m²/s, then the common angular velocity afterwards in rad/s, then the rotational kinetic energy lost in joules; give the last two to 2 decimal places (use the unrounded angular velocity for the energy) and type the numbers without commas.",
+  prompt: "Flywheel A, with moment of inertia 15 kg·m², spins freely at 40 rad/s. Wheel B, with moment of inertia 7 kg·m² and not turning, is dropped onto the same axle. Friction between the two makes them lock together and spin as one, and no outside torque acts about the axle. Enter the angular momentum of A before the drop in kg·m²/s, then the common angular velocity afterwards in rad/s, then the rotational kinetic energy lost in joules; give the last two to 2 decimal places (use the unrounded angular velocity for the energy).",
   answer: [600, 27.27, 3818.18], labels: ["angular momentum (kg·m²/s)","common angular velocity (rad/s)","energy lost (J)"], tolerance: 0.005,
   hints: [
    "Angular momentum is L = Iω. With no outside torque, the total angular momentum before equals the total after.",
@@ -388,7 +388,7 @@ window.QUESTS.push(
   id: 'q39', title: "Timing the survey satellite", topic: "Universal gravitation and circular orbits", tier: 'Advanced', sector: 'Flywheel Vault',
   brief: "A survey satellite is going up, and the tracking crew needs its speed and how often it will pass overhead.",
   lesson: "Two masses attract with force Gm₁m₂ ÷ r²; in a circular orbit gravity supplies the centripetal force, so v = √(GM ÷ r).",
-  prompt: "A survey satellite circles the outpost’s planet in a circular orbit. The planet has mass 6 × 10²⁴ kg and radius 6400 km, and the satellite flies 400 km above the surface. Take G = 6.67 × 10⁻¹¹ N·m²/kg², and measure the orbit’s radius r from the planet’s centre. Enter the orbital speed in metres per second, to the nearest whole number, then the orbital period in minutes, to 2 decimal places (use the unrounded speed for the period; type the numbers without commas).",
+  prompt: "A survey satellite circles the outpost’s planet in a circular orbit. The planet has mass 6 × 10²⁴ kg and radius 6400 km, and the satellite flies 400 km above the surface. Take G = 6.67 × 10⁻¹¹ N·m²/kg², and measure the orbit’s radius r from the planet’s centre. Enter the orbital speed in metres per second, to the nearest whole number, then the orbital period in minutes, to 2 decimal places (use the unrounded speed for the period).",
   answer: [7672, 92.82], labels: ["orbital speed (m/s)","orbital period (minutes)"], tolerance: 0.005,
   hints: [
    "Gravity, GMm ÷ r², supplies the centripetal force mv² ÷ r, so v = √(GM ÷ r), with r in metres.",

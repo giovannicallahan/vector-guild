@@ -32,7 +32,7 @@ window.QUESTS.push(
   id: 'q21', title: 'Every crew gets a job', topic: 'Counting onto functions', tier: 'Intermediate', sector: 'Packing Floor',
   brief: 'Jobs are being handed out on the Packing Floor, and the shift lead will not accept a plan that leaves a crew standing idle.',
   lesson: 'The onto functions are all the functions minus those that miss at least one target, and inclusion–exclusion counts the ones that miss.',
-  prompt: 'The Packing Floor has 5 different jobs to hand out to 3 crews. Every job goes to exactly one crew, and a crew may take several jobs, so an assignment is a function from the jobs to the crews. Mira wants every crew to get at least one job: the function must be onto. Enter the number of ways to assign the jobs with no condition, then the number of ways that leave at least one crew with no job, then the number of onto assignments. Type each count without commas.',
+  prompt: 'The Packing Floor has 5 different jobs to hand out to 3 crews. Every job goes to exactly one crew, and a crew may take several jobs, so an assignment is a function from the jobs to the crews. Mira wants every crew to get at least one job: the function must be onto. Enter the number of ways to assign the jobs with no condition, then the number of ways that leave at least one crew with no job, then the number of onto assignments.',
   answer: [243, 93, 150], labels: ['all assignments', 'some crew left out', 'onto assignments'], tolerance: 0.01,
   hints: [
    'Each of the 5 jobs has 3 crews to choose from, one job after another: that is the multiplicative principle.',
@@ -77,7 +77,7 @@ window.QUESTS.push(
   id: 'q22', title: 'Nothing in its own bin', topic: 'Derangements', tier: 'Intermediate', sector: 'Packing Floor',
   brief: 'A new packer is putting crates back without reading the labels, and Mira wants to know how often that ends with every crate in the wrong bin.',
   lesson: 'A derangement puts no object in its own place; inclusion–exclusion counts them as n! minus the orders with at least one object at home.',
-  prompt: '5 labelled crates were lifted out of their bins for a stock check, and each crate has its own bin with the same label. A new packer puts them back, one crate to a bin, without reading the labels. Enter the number of ways to put the 5 crates back one to a bin, then the number of ways in which no crate ends up in its own bin. Type each count without commas.',
+  prompt: '5 labelled crates were lifted out of their bins for a stock check, and each crate has its own bin with the same label. A new packer puts them back, one crate to a bin, without reading the labels. Enter the number of ways to put the 5 crates back one to a bin, then the number of ways in which no crate ends up in its own bin.',
   answer: [120, 44], labels: ['all orders', 'derangements'], tolerance: 0.01,
   hints: [
    'Putting the crates back one to a bin is an ordering of the 5 crates, so count it with a factorial.',
@@ -207,7 +207,7 @@ window.QUESTS.push(
   id: 'q25', title: 'Pipes by the week', topic: 'Arithmetic sequences and their sums', tier: 'Intermediate', sector: 'Stock Yard',
   brief: 'Pipe deliveries to the Stock Yard grow by the same amount every week, and the racks must be sized for the whole season.',
   lesson: 'An arithmetic sequence adds the same common difference each time; its nth term is a₁ + (n − 1)d and its first n terms sum to n(a₁ + aₙ) ÷ 2.',
-  prompt: 'In week 1 the Stock Yard receives 14 pipes, and each week’s delivery is 6 pipes more than the week before. Enter the delivery in week 12, then the total number of pipes delivered over the first 12 weeks (type it without commas).',
+  prompt: 'In week 1 the Stock Yard receives 14 pipes, and each week’s delivery is 6 pipes more than the week before. Enter the delivery in week 12, then the total number of pipes delivered over the first 12 weeks.',
   answer: [80, 564], labels: ['last delivery', 'total delivered'], tolerance: 0.01,
   hints: [
    'Week 12 is 11 steps of 6 after week 1: aₙ = a₁ + (n − 1)d.',
@@ -249,7 +249,7 @@ window.QUESTS.push(
   id: 'q26', title: 'Filters on the double', topic: 'Geometric sequences and their sums', tier: 'Intermediate', sector: 'Stock Yard',
   brief: 'Orders for air filters keep multiplying week on week, and the yard needs to know the order it will face and the total it has to stock.',
   lesson: 'A geometric sequence multiplies by the same common ratio each time; its nth term is a₁rⁿ⁻¹ and its first n terms sum to a₁(rⁿ − 1) ÷ (r − 1).',
-  prompt: 'In week 1 the yard orders 3 air filters, and each week’s order is 2 times the week before. Enter the order in week 8, then the total number of filters ordered over the first 8 weeks. Type each count without commas.',
+  prompt: 'In week 1 the yard orders 3 air filters, and each week’s order is 2 times the week before. Enter the order in week 8, then the total number of filters ordered over the first 8 weeks.',
   answer: [384, 765], labels: ['last order', 'total ordered'], tolerance: 0.01,
   hints: [
    'Week 8 is 7 multiplications by 2 after week 1: aₙ = a₁ × rⁿ⁻¹.',
@@ -376,7 +376,7 @@ window.QUESTS.push(
   id: 'q29', title: 'Forecasting the yard', topic: 'Chapter review: forecasting stock', tier: 'Intermediate', sector: 'Stock Yard',
   brief: 'Three stock lines in the yard grow by three different rules, and the forecast for each has to be on Mira’s desk tonight.',
   lesson: 'Recognise the rule first: a common difference means arithmetic, a common ratio means geometric, and differences that settle at a deeper level mean a polynomial.',
-  prompt: 'Mira forecasts three stock lines. Line A: 17, 23, 29, 35, … (the same amount is added each week). Line B: 2, 6, 18, 54, … (each week is the same multiple of the week before). Line C: 3, 7, 13, 21, 31, … (assume the simplest polynomial in the week number that fits: once a row of differences is constant, it stays constant). Enter line A’s count in week 10, then line B’s total over its first 6 weeks, then line C’s count in week 6. Type each count without commas.',
+  prompt: 'Mira forecasts three stock lines. Line A: 17, 23, 29, 35, … (the same amount is added each week). Line B: 2, 6, 18, 54, … (each week is the same multiple of the week before). Line C: 3, 7, 13, 21, 31, … (assume the simplest polynomial in the week number that fits: once a row of differences is constant, it stays constant). Enter line A’s count in week 10, then line B’s total over its first 6 weeks, then line C’s count in week 6.',
   answer: [71, 728, 43], labels: ['line A week 10', 'line B total', 'line C week 6'], tolerance: 0.01,
   hints: [
    'Line A is an arithmetic sequence and line B a geometric one: find the common difference and the common ratio first.',
@@ -419,7 +419,7 @@ window.QUESTS.push(
   id: 'q30', title: 'Unrolling the tile count', topic: 'Solving a recurrence by iteration', tier: 'Advanced', sector: 'Tiling Works',
   brief: 'The Tiling Works store gains a few more tiles each week than the week before, and Mira wants the count far ahead without working out every week.',
   lesson: 'Iteration unrolls aₙ = aₙ₋₁ + f(n) into a₀ plus the sum of f(1) to f(n); when f is linear that sum is arithmetic, so the far term comes in one step.',
-  prompt: 'The Tiling Works tile store follows the recurrence relation aₙ = aₙ₋₁ + 2n + 3 for n ≥ 1, with a₀ = 5: in week n the store gains 2n + 3 tiles. Enter a₃, then a₂₀ (type it without commas).',
+  prompt: 'The Tiling Works tile store follows the recurrence relation aₙ = aₙ₋₁ + 2n + 3 for n ≥ 1, with a₀ = 5: in week n the store gains 2n + 3 tiles. Enter a₃, then a₂₀.',
   answer: [26, 485], labels: ['a₃', 'far term'], tolerance: 0.01,
   hints: [
    'Iterate: a₁ = a₀ + (2 × 1 + 3), a₂ = a₁ + (2 × 2 + 3), and so on, each step adding one more amount.',

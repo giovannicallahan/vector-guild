@@ -87,6 +87,121 @@ function suite(realm) {
     assert.ok(chipsAfterSolve >= 2, 'the chip is redrawn after a solve');
   });
 
+  test('a pending miss survives a reload, then clears after the first solve', () => {
+    const p = page();
+    open(p, first.id); wrong(p);
+    assert.deepEqual(stored(p).realms[sid].assisted, [first.id]);
+    const again = page(p.storage);
+    open(again, first.id);
+    assert.match(again.stage._html,/first-try ★ is no longer available/);
+    right(again);
+    assert.equal(again.collection.dust(), 10);
+    assert.deepEqual(plain(again.qa.getState().clean), []);
+    assert.equal(stored(again).realms[sid].assisted, undefined);
+    const replay = page(again.storage);
+    open(replay, first.id);
+    const fresh = page(again.storage);
+    open(fresh, first.id);
+    assert.notEqual(fresh.qa.current().prompt, replay.qa.current().prompt);
+    assert.equal(fresh.qa.getState().xp, first.xp);
+    assert.deepEqual(plain(fresh.qa.getState().rolls), {});
+  });
+
+  if (realm === 'stats') test('restore, reopen, stale tab, Second Look and reset keep first-try rules', () => {
+    for (const action of ['empty', 'miss', 'help', 'reveal', 'pardon', 'two misses']) {
+      const p = page(save(null, meta(['pardon', 'two misses'].includes(action) ? 'fx-look' : null)));
+      open(p, first.id);
+      if (action === 'empty') p.el('#submit-answer').onclick();
+      else if (action === 'help') p.el('#help-btn').onclick();
+      else if (action === 'reveal') p.el('#solution-btn').onclick();
+      else wrong(p);
+      const storage = new Map();
+      assert.equal(H.boot.storeOver(storage).importAny(p.store.exportAll()).ok, true);
+      const restored = page(storage);
+      open(restored, first.id);
+      if (action === 'two misses') { wrong(restored); open(restored, first.id); }
+      right(restored);
+      const star = action === 'empty' || action === 'pardon';
+      assert.deepEqual(plain(restored.qa.getState().clean), star ? [first.id] : [], action);
+      assert.equal(restored.collection.dust(), star ? 15 : 10, action);
+      assert.equal(restored.qa.getState().xp, first.xp);
+    }
+    const writer = page(), stale = page(writer.storage);
+    open(writer, first.id); open(stale, first.id);
+    writer.el('#help-btn').onclick();
+    right(stale); // Submit before the other tab's storage event.
+    assert.equal(stale.page.reloads, 1);
+    assert.deepEqual(stored(stale).realms[sid].assisted, [first.id]);
+    writer.store.reset(sid);
+    const reset = page(writer.storage); open(reset, first.id); right(reset);
+    assert.deepEqual(plain(reset.qa.getState().clean), [first.id]);
+  });
+
+  const guidedMission = { stats: 'q39c', logic: 'q34d', graph: 'q05c' }[realm];
+  if (guidedMission) test('guided lab has the written step reward gate, including on a stale tab', () => {
+    const p = page(save({ solved: quests.filter(q => !q.parent).map(q => q.id), tools: [] }));
+    const other = page(p.storage);
+    function launcher(page) {
+      let start;
+      page.window.MCDiscovery = { attach(id, q, card, begin) {
+        if (id === realm && q.id === guidedMission) start = begin;
+      }};
+      open(page, guidedMission);
+      return start;
+    }
+    const begin = launcher(p), stale = launcher(other);
+    assert.equal(begin(), true);
+    const reserved = stored(p).realms[sid].rolls[guidedMission];
+    assert.ok(reserved > 0);
+    assert.equal(begin(), true);
+    assert.equal(stored(p).realms[sid].rolls[guidedMission], reserved);
+    const before = p.qa.getState().xp;
+    right(p);
+    assert.equal(p.qa.getState().xp, before);
+    p.el('#variant-answer').value = String(p.qa.variant().target);
+    p.el('#variant-check').onclick();
+    assert.equal(p.qa.getState().xp, before + H.byId[guidedMission].xp);
+    assert.ok(!p.qa.getState().clean.includes(guidedMission));
+    assert.equal(stale(), false);
+    assert.equal(other.page.reloads, 1);
+    assert.ok(stored(p).realms[sid].solved.includes(guidedMission));
+  });
+
+  if (realm === 'la') test('guided calibration rejects zero for a change of 0.01', () => {
+    const p = page();
+    p.qa.setState({ seed: 12, solved: quests.filter(q => q.id !== 'q30').map(q => q.id) });
+    open(p, 'q30');
+    p.el('#help-btn').onclick(); p.el('#help-btn').onclick();
+    const step = values => {
+      p.qa.getGuided().forEach((field, i) => field.value = String(values[i]));
+      p.el('#check-guided').onclick();
+    };
+    step([10, .05]); p.el('#check-guided').onclick(); step([0, 1.2]);
+    assert.match(p.el('.guided-feedback').textContent, /Try this step again/i);
+    step(['0,01', 1.2]);
+    assert.match(p.el('.guided-feedback').innerHTML, /That’s it/);
+  });
+
+  if (realm === 'real') test('inverse derivative accepts a fraction or five-place rounding only', () => {
+    for (const value of ['1/15', '0.06667', '0.06662']) {
+      const p = page();
+      p.qa.setState({ seed: 13, solved: quests.filter(q => q.id !== 'q28').map(q => q.id) });
+      open(p, 'q28'); check(p, [-2, 15, value]);
+      assert.equal(p.qa.getState().clean.includes('q28'), value !== '0.06662', value);
+    }
+  });
+
+  if (realm === 'disc') test('q10c accepts optional thousands grouping', () => {
+    for (const value of ['1,050', '1050', '1,05,0']) {
+      const p = page();
+      p.qa.setState({ solved: quests.filter(q => !q.parent).map(q => q.id) });
+      p.qa.mission('q10c');
+      assert.doesNotMatch(p.stage._html, /without commas/);
+      check(p, [630, 420, value]);
+      assert.equal(p.qa.getState().clean.includes('q10c'), value !== '1,05,0', value);
+    }
+  });
+
   test('a solve with help pays 10 and no star', () => {
     const p = page(); open(p, first.id); p.el('#hint-btn').onclick(); right(p);
     assert.deepEqual(types(p.events()), ['solve:10']); assert.equal(p.collection.dust(), 10);
@@ -331,7 +446,7 @@ const app = fs.readFileSync(path.resolve(__dirname, '../game/app.js'), 'utf8');
 assert.equal((app.match(/window\.VGCollection\b(?!UI)/g) || []).length, 1, 'app.js reaches the core through one guarded lookup');
 assert.equal((app.match(/window\.VGCollectionUI\b/g) || []).length, 1, 'and the interface through one guarded lookup');
 assert.doesNotMatch(app.replace(/const coll=.*\n/, ''), /\bVGCollection(UI)?\./, 'no unguarded call');
-assert.match(app, /wrong\+\+;.*const kept=wrong===1&&!assisted&&!solved\(q\)&&useLook\(\);if\(!kept\)assisted=true;/, 'second look sits where a wrong check sets "assisted"');
+assert.match(app, /wrong\+\+;.*const kept=wrong===1&&!assisted&&!solved\(q\)&&useLook\(\);if\(!kept\)markAssisted\(false\);/, 'second look sits where a wrong check sets "assisted"');
 assert.equal((app.match(/state\.xp\s*[-+]?=/g) || []).length, 1, 'XP is changed in one place only: the first solve');
 assert.match(app, /state\.xp\+=Number\(q\.xp\)\|\|0;/);
 /* Perks are asked for in one place only: the settle that follows a first solve. Load, import, reset and a landmark are plain. */

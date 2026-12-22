@@ -533,7 +533,7 @@ window.QUESTS.push(
   "sector": "Crystal Observatory",
   "brief": "The Crystal Observatory’s spectrograph spreads light into its colours with a grating, and the crew need to read wavelengths from its angles.",
   "lesson": "A grating with N lines per millimetre has spacing d = 1 ÷ N mm and sends bright lines where d sin θ = mλ.",
-  "prompt": "The Crystal Observatory’s spectrograph has a grating with 500 lines per millimetre. Enter the spacing d between neighbouring lines, in nanometres (type it without commas); then the angle of the order m = 2 bright line for light of wavelength 550 nm, in radians to 3 decimal places; then the wavelength of a second lamp whose first-order line is seen at 0.25 rad, in nanometres to 1 decimal place.",
+  "prompt": "The Crystal Observatory’s spectrograph has a grating with 500 lines per millimetre. Enter the spacing d between neighbouring lines, in nanometres; then the angle of the order m = 2 bright line for light of wavelength 550 nm, in radians to 3 decimal places; then the wavelength of a second lamp whose first-order line is seen at 0.25 rad, in nanometres to 1 decimal place.",
   "answer": [
    2000,
    0.582,

@@ -2309,6 +2309,7 @@ window.QUESTS = [
     "guidance": [
       {
         "prompt": "For diag(10,0.1), enter largest and smallest singular values.",
+        "tolerance": 0.000001,
         "answer": [
           10,
           0.1
@@ -2321,6 +2322,7 @@ window.QUESTS = [
       },
       {
         "prompt": "What is the absolute change in b₂ from 0.1 to 0.11, and the new x₂?",
+        "tolerance": 0.000001,
         "answer": [
           0.01,
           1.1

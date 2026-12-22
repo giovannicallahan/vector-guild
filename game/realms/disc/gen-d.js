@@ -25,7 +25,7 @@ const sgnTerm = (c, x) => `${c < 0 ? '−' : '+'} ${Math.abs(c) === 1 ? '' : n(M
 window.MISSION_GEN = window.MISSION_GEN || {};
 Object.assign(window.MISSION_GEN, {
  /* aₙ = A·pⁿ + B·qⁿ with p = ±2, q = ±1, A from 1 to 4 and B from −3 to 3 (not 0). a₁₂ = 4096A + B is always
-    at least 4093, so the prompt says "without commas". Never the worked example (roots 3 and −2). */
+    at least 4093. Never the worked example (roots 3 and −2). */
  q31: {
   canonical: { p: 2, q: 1, A: 3, B: 2 },
   draw: R => { let x; do { const pr = R.pick([[2, 1], [2, -1], [-2, 1], [-2, -1]]); x = { p: pr[0], q: pr[1], A: R.int(1, 4), B: R.pick([-3, -2, -1, 1, 2, 3]) }; } while (x.p === 2 && x.q === 1 && x.A === 3 && x.B === 2); return x; },
@@ -43,7 +43,7 @@ Object.assign(window.MISSION_GEN, {
    const closed = `aₙ = ${n(A)} × ${par(p)}ⁿ ${bT('ⁿ')}`;
    const last = `a₁₂ = ${n(A)} × ${par(p)}¹² ${bT('¹²')} = ${n(A)} × 4096 ${B < 0 ? '−' : '+'} ${n(Math.abs(B))} × 1 = ${n(a12)}`;
    return {
-   prompt: `The pattern counter in the Tiling Works follows the rule ${rec}, with initial conditions a₀ = ${n(a0)} and a₁ = ${n(a1)}. Its characteristic equation has two roots, and each is a whole number or a negative whole number. Enter the larger root, then the smaller root, then a₁₂ (type it without commas).`,
+   prompt: `The pattern counter in the Tiling Works follows the rule ${rec}, with initial conditions a₀ = ${n(a0)} and a₁ = ${n(a1)}. Its characteristic equation has two roots, and each is a whole number or a negative whole number. Enter the larger root, then the smaller root, then a₁₂.`,
    answer: [big, small, a12],
    hints: ['Replace aₙ by x², aₙ₋₁ by x and aₙ₋₂ by 1 to get the characteristic equation. Move every term to one side and factor it.', 'With roots r and s, the closed formula is aₙ = A × rⁿ + B × sⁿ. Put n = 0 and n = 1 into it and match the initial conditions to find A and B.'],
    solution: `The characteristic equation is x² = ${rhs}, that is ${eq}, which factors as ${fac} = 0. The roots are ${n(big)} and ${n(small)}, so aₙ = A × ${par(p)}ⁿ + B × ${par(q)}ⁿ. Putting in n = 0 gives A + B = ${n(a0)}, and n = 1 gives ${eq1}. ${solveAB} So ${closed}, and ${last}.`,

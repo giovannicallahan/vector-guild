@@ -153,7 +153,7 @@ mk({
  draw: R => retry(() => { const fn = R.pick(['exp', 'sin', 'cos']); return { fn, x: fn === 'exp' ? 1 : R.pick([1, 2]), n0: R.int(3, 6), e: R.pick(EPS) }; },
   p => !(p.fn === 'sin' && p.x === 1 && p.n0 === 3 && p.e === 0.01), { fn: 'cos', x: 2, n0: 5, e: 0.001 }),
  build: ({ fn, x, n0, e }) => { const inv = Math.round(1 / e), t = tay({ fn, x, K: 1, inv, n0 }), k = n0 + 1; return {
-  prompt: `A relay’s tone filter uses the Taylor polynomial of degree n about 0 in place of ${FN[fn]} when x = ${n(x)}, and its certificate must state the worst error it can make. Taylor’s theorem gives that error as f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x (the Lagrange form of the remainder). ${setup(fn, x)}. Enter this bound for degree ${n(n0)} as a fraction in lowest terms, numerator then denominator (type them without commas), then the smallest degree n for which the bound is below ${n(e)}.`,
+  prompt: `A relay’s tone filter uses the Taylor polynomial of degree n about 0 in place of ${FN[fn]} when x = ${n(x)}, and its certificate must state the worst error it can make. Taylor’s theorem gives that error as f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x (the Lagrange form of the remainder). ${setup(fn, x)}. Enter this bound for degree ${n(n0)} as a fraction in lowest terms, numerator then denominator, then the smallest degree n for which the bound is below ${n(e)}.`,
   answer: [t.num0, t.dn0, t.N],
   hints: ['The bound for degree n has (n + 1)! underneath and the power n + 1 of x on top (times the constant M that bounds the derivatives). Cancel common factors to reach lowest terms.', 'The bound shrinks as the degree grows. Try degrees one after another until it first drops below ε.'],
   solution: `For degree ${n(n0)}, k = n + 1 = ${n(k)}, so the bound is ${topTxt(t, 1, x, k)} ÷ ${n(k)}! = ${n(t.raw0)} ÷ ${n(t.den0)} = ${n(t.num0)}/${n(t.dn0)} in lowest terms. ${degWork(t, x, inv, n(e))}`,
@@ -176,7 +176,7 @@ mk({
  draw: R => retry(() => { const fn = R.pick(['exp', 'sin', 'cos']); return { fn, x: fn === 'exp' ? 1 : R.pick([1, 2]), K: R.pick([2, 3, 4, 5, 6, 8, 10]), e: R.pick([0.01, 0.005, 0.001, 0.0005]) }; },
   p => { const t = tay({ ...p, inv: Math.round(1 / p.e), n0: 3 }); return t.N >= 3 && t.dnN <= 1e5 && t.numN <= 1e5; }, { fn: 'sin', x: 2, K: 3, e: 0.01 }),
  build: ({ fn, x, K, e }) => { const inv = Math.round(1 / e), t = tay({ fn, x, K, inv, n0: 3 }); return {
-  prompt: `The workshop’s pressure converter outputs V = ${n(K)} × ${FN[fn]} volts at x = ${n(x)}, and replaces ${FN[fn]} by its Taylor polynomial of degree n about 0. By Taylor’s theorem the error in ${FN[fn]} is the Lagrange form of the remainder, f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x. ${setup(fn, x)}. The polynomial for V is ${n(K)} times the polynomial for ${FN[fn]}, so the error in V is ${n(K)} times as big, at most ${n(K)} × (${bnd(fn, x)}). Mira needs the error in V below ${n(e)} volts. Enter the smallest degree n for which that bound is below ${n(e)}, then the bound at that degree as a fraction in lowest terms, numerator then denominator (type them without commas).`,
+  prompt: `The workshop’s pressure converter outputs V = ${n(K)} × ${FN[fn]} volts at x = ${n(x)}, and replaces ${FN[fn]} by its Taylor polynomial of degree n about 0. By Taylor’s theorem the error in ${FN[fn]} is the Lagrange form of the remainder, f⁽ⁿ⁺¹⁾(c) ÷ (n + 1)! × xⁿ⁺¹ for some c between 0 and x. ${setup(fn, x)}. The polynomial for V is ${n(K)} times the polynomial for ${FN[fn]}, so the error in V is ${n(K)} times as big, at most ${n(K)} × (${bnd(fn, x)}). Mira needs the error in V below ${n(e)} volts. Enter the smallest degree n for which that bound is below ${n(e)}, then the bound at that degree as a fraction in lowest terms, numerator then denominator.`,
   answer: [t.N, t.numN, t.dnN],
   hints: ['The error bound for V is the scale times the bound for the function itself. It is below ε exactly when (n + 1)! is bigger than the top of the bound (scale, constant M and the power of x) divided by ε. Try degrees in turn.', 'At the degree you found, put the top of the bound over (n + 1)! and cancel the common factors to reach lowest terms.'],
   solution: `${degWork(t, x, inv, n(e))} At degree ${n(t.N)}, k = ${n(t.kN)} and the bound is ${topTxt(t, K, x, t.kN)} ÷ ${n(t.kN)}! = ${n(t.rawN)} ÷ ${n(t.denN)} = ${n(t.numN)}/${n(t.dnN)} in lowest terms.`,
@@ -199,7 +199,7 @@ mk({
  draw: R => retry(() => { const fn = R.pick(['exp', 'sin', 'cos']); return { fn, x: fn === 'exp' ? 2 : 3, n0: R.int(5, 9), inv: R.pick([10000, 20000, 50000, 100000, 1000000]) }; },
   p => { const t = tay({ ...p, K: 1 }); return t.dn0 <= 1e5 && t.num0 <= 1e5; }, { fn: 'exp', x: 2, n0: 6, inv: 100000 }),
  build: ({ fn, x, n0, inv }) => { const t = tay({ fn, x, K: 1, inv, n0 }), k = n0 + 1, lim = `1 ÷ ${n(inv)}`; return {
-  prompt: `The deepest converter in the workshop approximates ${FN[fn]} at x = ${n(x)}, a long way from the centre 0 of its Taylor polynomial of degree n. ${bare(fn, x)}. Enter the bound on the error at x = ${n(x)} that the Lagrange form of the remainder gives for degree ${n(n0)}, as a fraction in lowest terms, numerator then denominator (type them without commas), then the smallest degree n for which that bound is below ${lim}.`,
+  prompt: `The deepest converter in the workshop approximates ${FN[fn]} at x = ${n(x)}, a long way from the centre 0 of its Taylor polynomial of degree n. ${bare(fn, x)}. Enter the bound on the error at x = ${n(x)} that the Lagrange form of the remainder gives for degree ${n(n0)}, as a fraction in lowest terms, numerator then denominator, then the smallest degree n for which that bound is below ${lim}.`,
   answer: [t.num0, t.dn0, t.N],
   hints: ['For degree n the bound has (n + 1)! underneath. On top is the constant M that bounds the derivatives times the power n + 1 of x. Cancel common factors to reach lowest terms.', 'The bound is below 1 ÷ N exactly when (n + 1)! is bigger than the top of the bound times N. Try degrees one after another until that first holds, and compare the two numbers carefully.'],
   solution: `For degree ${n(n0)}, k = n + 1 = ${n(k)}, so the bound is ${topTxt(t, 1, x, k)} ÷ ${n(k)}! = ${n(t.raw0)} ÷ ${n(t.den0)} = ${n(t.num0)}/${n(t.dn0)} in lowest terms. ${degWork(t, x, inv, lim)}`,
@@ -215,7 +215,7 @@ mk({
 mk({
  id: 'q28b', parent: 'q28', kind: 'setting', title: 'From flow back to valve turns',
  brief: 'A flow meter reports flow for each valve setting, and the operator needs to know the setting behind a reading and how sensitive it is.',
- labels: ['x₀', 'f′(x₀)', '(f⁻¹)′(y)'], tolerance: 0.00005,
+ labels: ['x₀', 'f′(x₀)', '(f⁻¹)′(y)'], tolerance: 0.000005,
  gl: [['x₀'], ['f′(x₀)'], ['(f⁻¹)′(y)']]
 }, {
  /* f(x) = kx³ + mx + c0 with k ≥ 2 and m ≥ 1, so f′ = 3kx² + m ≥ 1 is positive; x0 a whole number with f′(x0) ≥ 2. */
@@ -258,7 +258,7 @@ mk({
 mk({
  id: 'q28d', parent: 'q28', kind: 'challenge', title: 'A dial that bends before it climbs',
  brief: 'The workshop’s newest gauge has a curved response with a quadratic term, and the reading must still be turned back into a dial position.',
- labels: ['x₀', 'f′(x₀)', '(f⁻¹)′(y)'], tolerance: 0.00005,
+ labels: ['x₀', 'f′(x₀)', '(f⁻¹)′(y)'], tolerance: 0.000005,
  gl: [['x₀'], ['f′(x₀)'], ['(f⁻¹)′(y)']]
 }, {
  /* f(x) = x³ + 3px² + bx + c0 with p = ±1, ±2 and b = 3p² + j, j from 1 to 5, so f′ = 3(x + p)² + j ≥ j > 0 everywhere; x0 a whole number
@@ -380,7 +380,7 @@ mk({
  draw: R => retry(() => { const kind = R.pick(['cu+', 'cu−']), pts = parts30(R), end = pts[pts.length - 1]; return { kind, s: 1, k: kind === 'cu−' ? end ** 3 + R.int(1, 10) : R.int(0, 6), pts }; },
   p => !allOnes(p.pts) && sums30(p).U < 1500, { kind: 'cu+', s: 1, k: 2, pts: [0, 1, 3, 4] }),
  build: p => { const z = sums30(p), fx = fx30(p), a = p.pts[0], b = p.pts[p.pts.length - 1], w = sumWork(z), d = z.U - z.L; return {
-  prompt: `A cargo pump’s flow rate, in litres per minute, is f(x) = ${fx} at minute x, for x from ${n(a)} to ${n(b)}, and f is ${z.up ? 'increasing' : 'decreasing'} there. The audit splits the time at the partition P = {${p.pts.map(n).join(', ')}}, which cuts the interval into ${n(z.pieces.length)} pieces. ${sumDef[0].toUpperCase() + sumDef.slice(1)}. Enter the lower sum L(P, f), then the upper sum U(P, f), then the difference U(P, f) − L(P, f). Type each number without commas.`,
+  prompt: `A cargo pump’s flow rate, in litres per minute, is f(x) = ${fx} at minute x, for x from ${n(a)} to ${n(b)}, and f is ${z.up ? 'increasing' : 'decreasing'} there. The audit splits the time at the partition P = {${p.pts.map(n).join(', ')}}, which cuts the interval into ${n(z.pieces.length)} pieces. ${sumDef[0].toUpperCase() + sumDef.slice(1)}. Enter the lower sum L(P, f), then the upper sum U(P, f), then the difference U(P, f) − L(P, f).`,
   answer: [z.L, z.U, d],
   hints: ['A monotone function takes its smallest and its largest value on each piece at the two ends of that piece. Decide which end gives which.', 'Multiply each smallest value by its piece’s length and add for L; do the same with the largest values for U. Then subtract.'],
   solution: `f is ${z.up ? 'increasing, so on each piece the infimum is at the left end and the supremum at the right end' : 'decreasing, so on each piece the infimum is at the right end and the supremum at the left end'}: ${w.each}. L(P, f) = ${w.lw} = ${n(z.L)} and U(P, f) = ${w.uw} = ${n(z.U)}, so U(P, f) − L(P, f) = ${n(z.U)} − ${n(z.L)} = ${n(d)}. The litres pumped lie between ${n(z.L)} and ${n(z.U)}.`,
@@ -432,7 +432,7 @@ mk({
   const lw = z.pieces.map(q => `${n(q.inf)} × ${n(q.len)}`).join(' + '), uw = z.pieces.map(q => `${n(q.sup)} × ${n(q.len)}`).join(' + ');
   const each = z.pieces.map(q => q === pk ? `on [${n(q.l)}, ${n(q.r)}] the top x = ${n(p.h)} is inside, so the supremum is f(${n(p.h)}) = ${n(p.k)}, and the infimum is the smaller end value, f(${n(q.l)}) = ${n(q.fl)} or f(${n(q.r)}) = ${n(q.fr)}, which is ${n(q.inf)}`
    : `on [${n(q.l)}, ${n(q.r)}] f is ${q.r <= p.h ? 'rising' : 'falling'}, the infimum is f(${n(q.r <= p.h ? q.l : q.r)}) = ${n(q.inf)} and the supremum is f(${n(q.r <= p.h ? q.r : q.l)}) = ${n(q.sup)}`).join('; '); return {
-  prompt: `A heater ramps up and then eases off: its burn rate, in litres per minute, is f(x) = ${shape} at minute x, for x from ${n(a)} to ${n(b)}. Take the partition P = {${p.pts.map(n).join(', ')}}. ${sumDef[0].toUpperCase() + sumDef.slice(1)}. Enter the lower sum L(P, f), then the upper sum U(P, f). Type each number without commas.`,
+  prompt: `A heater ramps up and then eases off: its burn rate, in litres per minute, is f(x) = ${shape} at minute x, for x from ${n(a)} to ${n(b)}. Take the partition P = {${p.pts.map(n).join(', ')}}. ${sumDef[0].toUpperCase() + sumDef.slice(1)}. Enter the lower sum L(P, f), then the upper sum U(P, f).`,
   answer: [z.L, z.U],
   hints: ['On a piece wholly on the rising side, the smallest value is at the left end and the largest at the right; on a piece wholly on the falling side it is the other way round. A piece that contains the top needs separate care: where is the largest value, and which end is lower?', 'Multiply each smallest value by its piece’s length and add for L; do the same with the largest values for U.'],
   solution: `${each}. L(P, f) = ${lw} = ${n(z.L)} and U(P, f) = ${uw} = ${n(z.U)}.`,

@@ -564,7 +564,7 @@ for (const q of learn) {
   }
   assert.ok(targets.size >= 2, `${q.id}: the predicted value changes with the numbers`);
   for (let i = 0; i < 20; i++) { const v = variants.make(q.id); assert.ok(Number.isFinite(v.target) && v.tolerance > 0 && variants.check(v, v.target), `${q.id}: generated variant is answerable`); }
-  /* How close a drill answer must be. Linear algebra: exactly the 1.4.1 rule (2% of the target, at least 0.02).
+  /* How close a drill answer must be. Linear algebra: 2% of the target, with exact zero.
      Other packs: a neighbouring whole number, or a neighbouring value in the target's last decimal place, is a
      wrong answer (3570 for 3507, 5.15 for 5.05), so it must be rejected. The rule is checked here against the
      model's raw target, independently of the drill generator. */
@@ -572,7 +572,14 @@ for (const q of learn) {
     const model = curriculumWindow.EXPERIMENTS[q.id](t), target = Number(model.target), tol = variants.tolerance(target, model), rule = variants.accept(target, model);
     const drill = { target, tolerance: tol };
     assert.ok(tol > 0 && variants.check(drill, target), `${q.id}@${t}: the target itself is accepted`);
-    if (isLA) { assert.equal(tol, Math.max(.02, Math.abs(target) * .02), `${q.id}@${t}: linear algebra keeps the 1.4.1 drill tolerance`); assert.equal(rule.exact, false); assert.equal(rule.note, 'Answers within 2% are accepted.'); continue; }
+    if (isLA) {
+      assert.equal(tol, target === 0 ? 1e-9 : Math.abs(target) * .02);
+      assert.equal(rule.exact, target === 0);
+      assert.equal(rule.note, target === 0 ? 'Type the exact whole number.' : 'Answers within 2% are accepted.');
+      assert.ok(variants.check(drill, target * 1.019));
+      assert.ok(!variants.check(drill, target === 0 ? .001 : target * 1.021));
+      continue;
+    }
     if (model.tolerance !== undefined) { assert.ok(Number.isFinite(model.tolerance) && model.tolerance > 0, `${q.id}@${t}: a model's own tolerance is a positive number`); assert.equal(tol, model.tolerance); continue; }
     const places = [0, 1, 2, 3].find(d => Math.abs(target * 10 ** d - Math.round(target * 10 ** d)) < 1e-7);
     if (places === undefined) { assert.equal(rule.exact, false, `${q.id}@${t}: an untidy target (${target}) keeps the 2% rule`); continue; }
