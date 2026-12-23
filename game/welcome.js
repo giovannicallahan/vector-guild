@@ -24,7 +24,7 @@
         <div class="mcw-stills"><div class="mcw-rim"></div><img src="orbit/surveyor.webp" alt=""></div>
       </div>
       <div class="mcw-title" aria-hidden="true">
-        <div>Vector Guild</div><strong>Mira’s Cosmos</strong>
+        <strong>Mira’s Cosmos</strong>
       </div>
       <div class="mcw-tools">
         <button type="button" class="mcw-audio" data-quiet>

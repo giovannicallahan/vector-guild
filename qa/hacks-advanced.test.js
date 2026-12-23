@@ -86,6 +86,13 @@ function answers(id,p) {
       const {all,none}=counts(a,c+1,p.includes('forbidden'));
       return [none,all-none];
     }
+    case 'D11': {
+      assert.equal(a,d);assert.equal(b,c);assert.notEqual(2*a,b);
+      // Pascal's rule, one crew member at a time.
+      let row=[1];
+      for(let i=0;i<b;i++) row=[...row,0].map((x,j)=>x+(row[j-1]||0));
+      return [Math.min(a,b-a),row[a]];
+    }
     case 'N09': {
       const n=exp(p.match(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/)[0]), seen=new Set();
       let r=1;
@@ -161,6 +168,7 @@ function prediction(id,n) {
     case 'ST01':return signs[Math.sign(47+52+55+49+52-5*n)+1];
     case 'L07':return ['Neither','P implies Q','Q implies P','Neither'][n-1];
     case 'D07':return String(n)+n;
+    case 'D11':return `C(10, ${10-n})`;
     case 'N09':return Number(7n**BigInt(n)%10n);
     case 'G-N1':return [2,4,2,2,0,2,4,4,2,0][n-1];
     case 'A02':return zeroTo(7).find(x=>(n+x)%7===0);
@@ -204,6 +212,12 @@ for (const [realm,entries] of Object.entries({...advanced,...frontiers})) {
       const want=prediction(id,n), got=p.options[p.correct];
       if(typeof want==='number')near(Number(got),want,id+' dial '+n);
       else assert.equal(got,want,id+' dial '+n);
+      if(id==='D11'){
+        // The linked lesson asks for one of these counts, so no visible or spoken text may give it.
+        const seen=(p.visual.match(/aria-label="[^"]*"|>[^<]+</g)||[]).join(' ');
+        assert.doesNotMatch([p.question,...p.options,p.explain,seen].join(' '),/\b(?:45|120|210|252)\b/,'D11 count shown at '+n);
+        assert.doesNotMatch(p.explain+seen,/\b1 (?:go|stay)\b/);
+      }
       dials++;
     }
     const prompts=new Set();
@@ -212,6 +226,11 @@ for (const [realm,entries] of Object.entries({...advanced,...frontiers})) {
       [q.prompt,q.reason,q.solution,e.choices[q.choice]].forEach(textIsSafe);
       assert.deepEqual(q,e.draw(Gen.rng(17,'technique:'+id,r).int));
       const want=answers(id,q.prompt);
+      if(id==='D11'){
+        const [k,size]=num(q.prompt);
+        assert.notEqual(size,10,'D11 must not reuse the worked example');
+        assert.equal(e.choices[q.choice],k>size-k?'Count who stays':'Count who goes',q.prompt);
+      }
       assert.equal(q.fields.length,want.length);
       q.fields.forEach(([label,value,options],i)=>{
         textIsSafe(label);
@@ -228,5 +247,5 @@ for (const [realm,entries] of Object.entries({...advanced,...frontiers})) {
     assert.ok(prompts.size>=15,id+' insufficient variety');
   }
 }
-assert.equal(ids.size,30);
+assert.equal(ids.size,31);
 console.log(`ok   ${ids.size} techniques in 18 campaign realms and two standalone subjects, ${dials} dial settings, ${draws} fresh-number draws checked independently`);

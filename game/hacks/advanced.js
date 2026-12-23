@@ -309,6 +309,35 @@
         `There are ${all} codes. Without ${d}, the first slot has ${s-1-lead} options and the rest have ${s-1} each. ${all} − ${none} = ${all-none}.`,lead,
         lead?'To count misses, exclude both zero and the chosen digit from the first slot.':'All slots have the same rules.');
     }
+  },{
+    id:'D11',lesson:'q14',title:'Swap the two groups',
+    hook:'Must a big team mean a long product?',
+    why:'Choosing who goes also fixes who stays, so C(n, k) = C(n, n − k). Work with the smaller of k and n − k.',
+    trap:'The other group has n − k people, not k − 1 or half of k. Then divide by the factorial of the size you use. For 2 of 10 that is 10 × 9 ÷ 2!, not 10 × 9.',
+    example:'C(10, 8) = C(10, 2). Choose the 2 who stay in (10 × 9) ÷ 2! = 90 ÷ 2 = 45 ways.',
+    choices:routes('Count who stays','Count who goes'),
+    explore:dial('Crew who go',1,9,7,k => {
+      const stay=10-k, small=Math.min(k,stay), option=x=>`C(10, ${x})`;
+      // Both wrong sizes avoid k and 10 − k, the only two sizes that share this count.
+      const near=k===1?2:k-1, other=k===5?6:k===9?2:stay-1;
+      const row=(y,picked)=>many(10,i=>circle(24+24*i+(i<k?0:16),y,9,picked(i)?gold:line,picked(i)?gold:ink));
+      return predict(k,`Mira sends ${k} of 10 crew. Which count picks the crew who stay instead?`,
+        option(stay),option(near),option(other),
+        // No count here. The linked lesson asks for one of them.
+        `${k} ${k===1?'goes':'go'} and ${stay} ${stay===1?'stays':'stay'}. Each team matches one group left behind, so ${option(k)} = ${option(stay)}. `+
+          (k===stay?'The groups are the same size, so a swap saves no work.':`Work with the smaller size, ${small}.`),
+        svg(`The same ten crew in two rows, split into two groups. The top row marks the group that goes, size ${k}. The bottom row marks the group that stays.`,
+          text(140,21,'Pick who goes')+row(42,i=>i<k)+text(140,80,'Pick who stays')+row(101,i=>i>=k)));
+    }),
+    draw(int) {
+      // Sizes never tie, so exactly one group is smaller. Skip 10, used by the example and the lesson.
+      const n=pick(int,[5,6,7,8,9,11,12,13,14]), small=int(2,Math.min(3,Math.ceil(n/2)-1)), swap=pick(int,[1,1,0]), k=swap?n-small:small;
+      const factors=Array.from({length:small},(_,i)=>n-i), product=factors.reduce((a,b)=>a*b,1), orders=small===2?2:6, teams=product/orders;
+      return task(`Send ${k} of ${n} crew as one team. Order does not matter. Find C(${n}, ${k}).`,
+        [['Size of the smaller group',small],['Number of teams',teams]],
+        `${k} go and ${n} − ${k} = ${n-k} stay. ${swap?`Swap the groups, so C(${n}, ${k}) = C(${n}, ${small})`:`No swap is needed. C(${n}, ${k})`} = (${factors.join(' × ')}) ÷ ${small}! = ${product} ÷ ${orders} = ${teams}.`,
+        swap?0:1,swap?'Fewer stay than go. Counting who stays gives the shorter product.':'Fewer go than stay. The product is already the short one.');
+    }
   }];
 
   function around(i,n,r=43) {

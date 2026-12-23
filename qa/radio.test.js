@@ -29,6 +29,7 @@ const POSITION = 'mathcosmos-radio-bar', KEY = 'mathcosmos-radio';
 const originals = recordings.slice(0,3);
 
 const PLAY = {closest: sel => sel.includes('.vgh-cta') ? PLAY : null}, ELSEWHERE = {closest: () => null};
+let clock = Date.now();
 function player(storage = new Map(), supported = true, session = new Map(), files = recordings, hasPlayer = true) {
   const events = {}, timers = new Set(), instances = [], started = [], views = [];
   /* Simulate a deliberate music starter unless a test supplies another target. */
@@ -91,13 +92,17 @@ function player(storage = new Map(), supported = true, session = new Map(), file
     document, innerWidth:320, innerHeight:600, AudioContext:supported ? Context : null, addEventListener:on,
     sessionStorage:{getItem:k => session.get(k),setItem:(k,v) => session.set(k,v),removeItem:k => session.delete(k)},
     location:{origin:'https://example.test'},
-    setInterval(fn) { timers.add(fn); return fn; }, clearInterval(fn) { timers.delete(fn); },
+    setInterval(fn, ms) { assert.ok(ms > 0 && ms <= 50,'fade steps stay short: '+ms); timers.add(fn); return fn; }, clearInterval(fn) { timers.delete(fn); },
     localStorage:{getItem:k => storage.get(k),setItem:(k,v) => storage.set(k,v)},
     VGFeel:{sound:true,get() { return {sound:this.sound}; },
       set(value) { Object.assign(this,value); window.VGRadio.sync(); }}
   };
-  vm.runInNewContext(source, {window,URL});
-  return {api:window.VGRadio, voice:window.MCMiraVoice, voiceEvents, motion, displayEvents, document, emit, timers, instances, started, feel:window.VGFeel,clips,timeouts,
+  vm.runInNewContext(source, {window,URL,Date:{now:() => clock}});
+  // Run the fade timers in real tick steps on the virtual clock.
+  const advance = ms => {
+    for (const end = clock + ms; clock < end;) { clock += Math.min(40, end - clock); for (const fn of [...timers]) fn(); }
+  };
+  return {advance, api:window.VGRadio, voice:window.MCMiraVoice, voiceEvents, motion, displayEvents, document, emit, timers, instances, started, feel:window.VGFeel,clips,timeouts,
     mount:settings => window.VGRadio.mount({appendChild(v) { views.push(v); }}, {settings})};
 }
 
@@ -176,10 +181,11 @@ assert.ok(p.api.get().playing);
 assert.equal(p.timers.size,0);
 assert.equal(p.started.length,0,'no synthesizer backing the playlist');
 assert.equal(p.instances.length,0,'Web Audio is only needed for effects');
+p.clips[0].onplaying();p.advance(1100);
 const initial = p.clips[0].volume;
-p.api.duck(true);
+p.api.duck(true);p.advance(500);
 assert.ok(p.clips[0].volume<initial/3);
-p.api.duck(false);
+p.api.duck(false);p.advance(500);
 assert.equal(p.clips[0].volume,initial);
 small.querySelector('.mcr-toggle').onclick();
 assert.equal(small.querySelector('.mcr-panel').hidden,false);
@@ -486,4 +492,136 @@ for (const failure of ['onerror','reject','timeout']) {
   view.querySelector('.mcr-play').onclick();
   assert.ok(test.api.get().playing&&test.clips.length===3);
 }
-console.log('Radio passed with',recordings.length,'packaged tracks, universe travel, voice, settings, migration, media fallback and 8 cues.');
+// Fades. FULL is the open level at the default 28% volume.
+{
+  const FULL=.28*.68*.42, near=(x,y,why)=>assert.ok(Math.abs(x-y)<.002,why+': '+x+' is not '+y);
+  const begin=()=>{
+    const f=player();f.emit('click');
+    const clip=f.clips[0];
+    assert.equal(clip.volume,0,'starts silent');
+    f.advance(400);
+    assert.equal(clip.volume,0,'loading time does not use up the fade');
+    clip.onplaying();
+    return {f,clip};
+  };
+  const playing=()=>{ const s=begin();s.f.advance(1040);s.clip.currentTime=20;return s; };
+  {
+    const {f,clip}=begin();
+    f.advance(480);near(clip.volume,FULL*.48,'fade in');
+    f.api.set({volume:56});near(clip.volume,FULL*2*.48,'slider applies during a fade');
+    f.advance(560);near(clip.volume,FULL*2,'full level');
+    assert.equal(f.timers.size,0,'no timer once the level is steady');
+    f.api.set({volume:28});near(clip.volume,FULL,'slider applies at once');
+    f.api.duck(true);near(clip.volume,FULL,'duck does not jump');
+    f.advance(200);near(clip.volume,FULL*(.68+.135)/2/.68,'half ducked');
+    f.advance(240);near(clip.volume,FULL*.135/.68,'ducked');
+    assert.equal(f.timers.size,0);
+    f.api.duck(false);f.advance(200);near(clip.volume,FULL*(.68+.135)/2/.68,'half restored');
+    f.advance(200);near(clip.volume,FULL,'restored');
+  }
+  // Next, a picked track and travel all crossfade.
+  const switches=[
+    f=>f.mount(false).querySelector('.mcr-next').onclick(),
+    f=>{ const pick=f.mount(false).querySelector('.mcr-choose');pick.value='7';pick.onchange(); },
+    f=>f.api.arrive('math')
+  ];
+  for (const change of switches) {
+    const {f,clip}=playing();
+    change(f);
+    assert.equal(f.clips.length,2);
+    const fresh=f.clips[1];fresh.onplaying();
+    assert.ok(!clip.paused&&clip.volume>0,'old recording is not cut');
+    f.advance(480);
+    near(clip.volume,FULL*.52,'old fades out');near(fresh.volume,FULL*.48,'new fades in');
+    clip.onended();assert.equal(f.clips.length,2,'an old ending does not skip a track');
+    f.advance(560);
+    assert.ok(clip.paused&&!clip.src&&!fresh.paused);near(fresh.volume,FULL,'new level');
+    assert.equal(f.timers.size,0);
+  }
+  // Pause and mute fade out. Play during the fade resumes the same clip.
+  for (const change of [{enabled:false},{volume:0}]) {
+    const {f,clip}=playing();
+    f.api.set(change);
+    assert.ok(!f.api.get().playing&&!clip.paused);
+    f.advance(480);near(clip.volume,FULL*.52,'stop fades');
+    f.api.set({enabled:true,volume:28});
+    assert.ok(f.api.get().playing&&f.clips.length===1);near(clip.volume,FULL*.52,'resumes without a jump');
+    f.advance(40);near(clip.volume,FULL*.56,'rises from where the fade stopped');
+    f.advance(1040);near(clip.volume,FULL,'resumed');
+    f.api.set(change);f.advance(1040);
+    assert.ok(clip.paused&&!clip.src&&!f.timers.size);
+    f.api.set({enabled:true,volume:28});
+    f.clips[1].onloadedmetadata();assert.equal(f.clips[1].currentTime,20);
+  }
+  // The tail follows the song position; unknown lengths never fade early.
+  {
+    const {f,clip}=playing();
+    clip.currentTime=80;clip.ontimeupdate();assert.equal(f.timers.size,0);
+    clip.currentTime=88.2;clip.ontimeupdate();assert.equal(f.timers.size,1);
+    f.advance(40);near(clip.volume,FULL,'before the tail');
+    clip.currentTime=89.25;f.advance(40);near(clip.volume,FULL/2,'tail');
+    clip.currentTime=90;f.advance(40);assert.equal(clip.volume,0);
+    clip.onended();
+    assert.ok(clip.paused&&f.clips.length===2);
+    for (const duration of [NaN,Infinity,undefined]) {
+      const other=playing();
+      other.clip.duration=duration;other.clip.ontimeupdate();
+      other.f.api.duck(true);other.f.api.duck(false);other.f.advance(40);
+      near(other.clip.volume,FULL,'unknown duration');assert.equal(other.f.timers.size,0);
+    }
+  }
+  // An outgoing recording only ever gets quieter, whatever the controls do.
+  for (const moves of [
+    [{volume:5},{volume:0}],[{volume:5},{volume:100}],[{volume:0},{volume:100}],
+    ['duck','open'],['duck',{volume:0}],['duck',{volume:0},'open']
+  ]) for (const wait of [0,40,200]) {
+    const {f,clip}=playing();
+    f.api.next();f.clips[1].onplaying();f.advance(80);
+    let last=clip.volume;
+    const falls=()=>{ assert.ok(clip.volume<=last+1e-9,JSON.stringify(moves)+' raised it from '+last+' to '+clip.volume);last=clip.volume; };
+    for (const move of moves) {
+      if (typeof move==='string') f.api.duck(move==='duck'); else f.api.set(move);
+      falls();
+      for (let t=0;t<wait;t+=40) { f.advance(40);falls(); }
+    }
+    while (!clip.paused) { f.advance(40);falls(); }
+  }
+  // Resuming in the tail applies the tail once.
+  {
+    const {f,clip}=playing();
+    clip.currentTime=89.25;clip.ontimeupdate();f.advance(40);near(clip.volume,FULL/2,'in the tail');
+    f.api.set({enabled:false});f.advance(80);
+    f.api.set({enabled:true});near(clip.volume,FULL/2*.92,'tail resume');
+    f.advance(40);near(clip.volume,FULL/2*.96,'tail applied once');
+  }
+  // Resuming at a lower setting never overshoots it, even before a tick.
+  {
+    const {f,clip}=playing();
+    f.api.set({volume:100});f.api.set({volume:0});f.advance(40);
+    f.api.set({volume:10});
+    assert.equal(f.clips.length,1);near(clip.volume,FULL*10/28,'resumes at the new setting');
+    f.advance(40);near(clip.volume,FULL*10/28,'stays there');
+  }
+  // Leaving the page cuts every recording at once, in any kind of fade.
+  const leave=[f=>f.emit('pagehide'),f=>f.emit('freeze'),f=>f.api.pause(),
+    f=>{f.document.hidden=true;f.emit('visibilitychange');}];
+  const during=[()=>{},f=>{f.api.next();f.clips[1].onplaying();},f=>f.api.set({enabled:false}),f=>f.api.duck(true)];
+  for (const go of leave) for (const act of during) {
+    const {f}=begin();f.advance(480);act(f);f.advance(200);
+    assert.equal(f.timers.size,1);
+    const clips=f.clips.length;
+    go(f);
+    assert.ok(f.clips.every(c=>c.paused&&!c.src),'silent immediately');
+    assert.ok(!f.timers.size&&!f.timeouts.size&&!f.api.get().playing);
+    f.advance(2000);
+    assert.ok(f.clips.length===clips&&f.clips.every(c=>c.paused),'nothing restarts');
+  }
+  // iOS pins the volume at 1, so a switch cuts instead of overlapping.
+  {
+    const {f,clip}=playing();
+    Object.defineProperty(clip,'volume',{get:()=>1,set() {}});
+    f.api.next();
+    assert.ok(clip.paused&&!clip.src&&f.clips.length===2);
+  }
+}
+console.log('Radio passed with',recordings.length,'packaged tracks, universe travel, voice, settings, migration, media fallback, fades and 8 cues.');

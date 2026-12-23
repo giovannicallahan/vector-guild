@@ -124,7 +124,12 @@
   const active = new Set();
   const hidden = () => away || pageOut || D?.hidden;
   const effectsOn = () => W.VGFeel?.get?.().sound !== false;
-  const level = () => prefs.volume / 100 * (ducked ? .135 : .68) * .42;
+  // Fades in milliseconds, except the tail, which follows the song in seconds.
+  const FADE = 1000, DUCK = 400, TAIL = 1.5, TICK = 40, OPEN = .68, LOW = .135;
+  const leaving = new Set();
+  let duckGain = OPEN, swell = 0, audible = false, fader = 0, stamp = 0;
+  const duckGoal = () => ducked ? LOW : OPEN;
+  const level = () => prefs.volume / 100 * duckGain * .42;
   const fadeFX = value => fx.gain.setTargetAtTime(value, ctx.currentTime, .012);
   function cutFX(after) {
     for (const source of active) {
@@ -183,18 +188,92 @@
     else src.start(at);
     src.stop(at + length + .015);
   }
-  // One recording at a time. Stream through a local audio element so
-  // a phone never needs a full song decoded into an AudioBuffer. Invalidate
-  // callbacks first. A rejected play promise can arrive after a manual skip.
-  function releaseFile() {
+  // Unknown durations (NaN, Infinity) play at full level until they end.
+  function remaining(audio) {
+    const left = audio.duration - audio.currentTime;
+    return Number.isFinite(left) ? left : Infinity;
+  }
+  const target = audio => level() * clamp(remaining(audio) / TAIL, 0, 1);
+  function mix() {
+    if (clip) clip.volume = target(clip) * swell;
+    // An old recording follows the level down but never back up. Muting lets
+    // it finish its fade from where it was.
+    for (const old of leaving) {
+      if (level()) old.from = Math.min(old.from, level());
+      old.audio.volume = old.from * old.fade;
+    }
+  }
+  // One timer drives every fade and stops as soon as nothing is moving.
+  function tick() {
+    const now = Date.now(), dt = clamp(now - stamp, 0, 250);
+    stamp = now;
+    if (audible) swell = Math.min(1, swell + dt / FADE);
+    const step = (OPEN - LOW) * dt / DUCK;
+    duckGain = ducked ? Math.max(LOW, duckGain - step) : Math.min(OPEN, duckGain + step);
+    for (const old of leaving) {
+      old.fade = Math.max(0, old.fade - dt / FADE);
+      if (!old.fade) { leaving.delete(old); drop(old.audio); }
+    }
+    mix();
+    if (!leaving.size && duckGain === duckGoal() &&
+        (!audible || swell === 1 && remaining(clip) > TAIL + .5)) stopFades();
+  }
+  function stopFades() {
+    W.clearInterval?.(fader);
+    fader = 0;
+  }
+  function runFades() {
+    if (fader) return;
+    if (!W.setInterval) { swell = 1; duckGain = duckGoal(); mix(); return; }
+    stamp = Date.now();
+    fader = W.setInterval(tick, TICK);
+  }
+  // Stream through local audio elements so a phone never needs a full song
+  // decoded into an AudioBuffer. Only `clip` is current. Its callbacks ignore
+  // a rejected play promise or an ending that arrives after a manual skip.
+  function drop(audio) {
+    audio.onloadedmetadata = audio.onplaying = audio.ontimeupdate = audio.onended = audio.onerror = null;
+    try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+  }
+  function detach() {
     W.clearTimeout?.(timeout);
     const audio = clip;
     clip = null;
-    if (audio) {
-      fileAt = audio.currentTime || fileAt;
-      audio.onloadedmetadata = audio.onplaying = audio.onended = audio.onerror = null;
-      try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+    audible = false;
+    if (audio) fileAt = audio.currentTime || fileAt;
+    return audio;
+  }
+  // Fade the current recording out while the next one, if any, fades in.
+  // iOS pins volume at 1, so cut there instead of playing two at full level.
+  function fadeOut() {
+    const heard = audible, audio = detach();
+    if (!audio) return;
+    if (!heard || audio.volume === 1 || !W.setInterval) { drop(audio); return; }
+    leaving.add({audio, track, at:fileAt, from:audio.volume, fade:1});
+    runFades();
+  }
+  // Silence everything now, including recordings that were fading out.
+  function releaseFile() {
+    stopFades();
+    duckGain = duckGoal();
+    const audio = detach();
+    if (audio) drop(audio);
+    for (const old of leaving) drop(old.audio);
+    leaving.clear();
+  }
+  // Play pressed again during the fade picks the same recording back up.
+  function reclaim() {
+    for (const old of leaving) {
+      if (old.track !== track || !fileAt || old.at !== fileAt || old.audio.ended) continue;
+      leaving.delete(old);
+      clip = old.audio;
+      audible = true;
+      swell = target(clip) ? clamp(clip.volume / target(clip), 0, 1) : 0;
+      mix();
+      runFades();
+      return true;
     }
+    return false;
   }
   // Exhaust the current group before borrowing from the rest of the
   // library. Stop when every file has failed.
@@ -212,12 +291,13 @@
     if (!playing) return;
     remember();
     playing = false;
-    releaseFile();
+    fadeOut();
   }
   function startFile() {
     let audio;
     function fail(error) {
       if (!playing || clip !== audio) return;
+      audible = false;
       if (error?.name === 'NotAllowedError') {
         // Browsers can require another gesture during a page handoff.
         problem = 'Tap play';
@@ -233,8 +313,11 @@
     }
     try {
       audio = clip = new W.Audio();
-      audio.volume = level();
-      audio.onended = () => { if (clip === audio) next(); };
+      audio.volume = swell = 0;
+      audio.onended = () => { if (clip === audio) { audible = false; next(); } };
+      audio.ontimeupdate = () => {
+        if (clip === audio && audible && remaining(audio) <= TAIL + .5) runFades();
+      };
       audio.onerror = fail;
       audio.onloadedmetadata = () => {
         if (clip === audio && fileAt > 0 && fileAt < audio.duration) audio.currentTime = fileAt;
@@ -242,6 +325,8 @@
       audio.onplaying = () => {
         if (clip !== audio) return;
         W.clearTimeout?.(timeout);
+        audible = true;
+        runFades();
         // Count only songs that really started. A muted visit or a failed
         // autoplay attempt must not advance a universe's rotation.
         const song = songs[track];
@@ -259,7 +344,7 @@
   }
   function selectTrack(id) {
     if (!Number.isInteger(id) || !songs[id]) return;
-    releaseFile();
+    fadeOut();
     track = id;
     fileAt = 0;
     remember();
@@ -285,8 +370,8 @@
   function sync() {
     if (!effectsOn() && fx) { fadeFX(0); cutFX(.07); }
     if (available && !problem && prefs.enabled && prefs.volume && unlocked && armed && !hidden()) {
-      if (clip) clip.volume = level();
-      else if (!playing) { playing = true; startFile(); }
+      if (clip) mix();
+      else if (!playing) { playing = true; if (!reclaim()) startFile(); }
     } else stopMusic();
     paint();
   }
@@ -303,6 +388,7 @@
   function silence() {
     unlocked = false;
     stopMusic();
+    releaseFile();
     if (ctx) {
       // Zero gains before suspension. An interrupted phone may resume its
       // context on its own, but the player still waits for a fresh gesture.
@@ -600,7 +686,8 @@
     resume() { away = false; },
     duck(active) {
       ducked = !!active;
-      if (clip) clip.volume = level();
+      if (audible || leaving.size) runFades();
+      else duckGain = duckGoal();
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = {lengths, songs};

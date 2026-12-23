@@ -29,7 +29,7 @@ for(const id of ids){
    assert.ok(b&&b.prompt!==a.prompt,'second distinct check for '+entry.id);
  }
 }
-assert.equal(total,47);
+assert.equal(total,48);
 const square=H.list('found')[0];
 for(let seed=1;seed<501;seed++){
  const q=H.draw(square,seed,{}),n=q.side;
@@ -48,4 +48,4 @@ for(let seed=1;seed<501;seed++){
  assert.equal(H.draw(square,seed,{},new Set([q.prompt])).prompt===q.prompt,false);
 }
 assert.match(window.VGMath.speak('(30)(14)'),/times/);
-console.log('Passed 5 worlds, 47 techniques, both power-trick directions and all valid shifts on 500 draws.');
+console.log('Passed 5 worlds, 48 techniques, both power-trick directions and all valid shifts on 500 draws.');
