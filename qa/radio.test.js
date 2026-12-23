@@ -564,6 +564,31 @@ for (const failure of ['onerror','reject','timeout']) {
     assert.equal(streams().length,1);
     assert.equal(streams()[0].src,'music/'+recordings[f.api.get().track].file);
   }
+  // After Android returns to open settings, capture runs before the button's
+  // click. A single tap (including its SVG) or keyboard activation must play.
+  for (const action of ['button','svg','Enter',' ']) {
+    const {f}=playing(), view=f.mount(false);
+    view.querySelector('.mcr-toggle').onclick();
+    view.querySelector('.mcr-next').onclick();
+    const selected=f.clips.at(-1);
+    selected.onplaying();f.advance(120);selected.currentTime=3;
+    const src=selected.src;
+    f.api.pause();f.api.resume();
+    assert.equal(view.querySelector('.mcr-status').textContent,'Ready');
+    const play=view.querySelector('.mcr-play');
+    play.closest=sel=>sel==='.mcr-play' ? play : null;
+    const target=action==='svg' ? {closest:play.closest} : play;
+    if (action==='Enter'||action===' ') f.emit('keydown',{key:action,target});
+    f.emit('click',{target});
+    assert.equal(f.api.get().playing,false,'capture leaves playback to the button');
+    play.onclick();
+    assert.equal(view.querySelector('.mcr-status').textContent,'Playing');
+    const resumed=f.clips.at(-1);
+    resumed.onloadedmetadata();
+    assert.ok(!resumed.paused&&resumed.src===src&&resumed.currentTime===3);
+    f.emit('click',{target});play.onclick();
+    assert.equal(view.querySelector('.mcr-status').textContent,'Paused');
+  }
   // Pause and mute fade out. Play during the fade resumes the same clip.
   for (const change of [{enabled:false},{volume:0}]) {
     const {f,clip}=playing();
