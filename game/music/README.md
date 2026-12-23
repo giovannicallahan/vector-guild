@@ -1,17 +1,17 @@
-# MathCosmos soundtrack
+# Mira’s Cosmos soundtrack
 
-MathCosmos 4.8.2 includes 24 instrumental recordings made with Google Flow Music and Lyria 4. All the songs are bundled with Android and included in the website’s offline cache. The launch, dock and other short effects still use Web Audio.
+The playlist has 26 recordings. *Fantastical Radiance* and *Whimsical Cascading Dance* join the 24 tracks made with Google Flow Music and Lyria 4 for MathCosmos. The website’s offline cache and new Android builds include the playlist. Launch, docking and other short effects use Web Audio.
 
 | Destination | Recordings |
 | --- | --- |
-| Universe map | Light Between Galaxies, Midnight Telemetry, Celesta Drift, Velvet Transit |
+| Universe map | Light Between Galaxies, Midnight Telemetry, Celesta Drift, Velvet Transit, Fantastical Radiance, Whimsical Cascading Dance |
 | Mathematics | Glass Orrery, Archimedes at Dawn, Euclid in Rain, Fibonacci Snow |
 | Likelihood | Lucky Constellations, Starlight Roll, Monte Carlo at Midnight, Probability Café |
 | Science | Red Giant Observatory, Asterism, Lagrange Lanterns, Stellar Nursery |
 | Logic | Circuit Garden, Proof by Moonlight, Golden Thread, Recursive Lantern |
 | Quantum | Ghosts of the Wave, Silver Superposition, Entangled Tides, Through Both Slits |
 
-Open the gear to pause, skip, change the volume or choose any recording. **Follow universe** plays four tracks for each destination and rotates the opening track when you return. Choosing a song manually turns that option off so you can take a favorite to another universe. Mira’s voice lowers the music during a lesson. You can mute her independently.
+Open the gear to pause, skip, change the volume or choose any recording. **Follow universe** cycles through six tracks on the map and four in each universe. It rotates the opening track when you return. Choosing a song manually turns that option off so you can take a favorite to another universe. Mira’s voice lowers the music during a lesson. You can mute her independently.
 
 ## Maintaining the playlist
 

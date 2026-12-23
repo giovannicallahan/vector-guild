@@ -23,7 +23,47 @@ function mount(main,hero,{save}){
  dock.setAttribute('aria-label','Flight controls');
  const logButton=btn('Flight log',()=>{drawer.showModal();log.scrollTop=0},'mc-log-button');
  logButton.setAttribute('aria-haspopup','dialog');
- const courier=link('Orbital Courier','realm.html?realm=found&flight=1','mc-courier');
+ // Keep the current galaxy or planet mounted behind Flight school. A normal
+ // link remains available for bookmarks and opening the game in a new tab.
+ const school=el('dialog','mc-school');
+ school.id='mc-flight-school';
+ school.setAttribute('aria-label','Flight school');
+ const bar=el('header','mc-book-head'),pad=el('section','mc-flight-pad');
+ const exit=btn('×',closeFlight,'mc-close');
+ exit.setAttribute('aria-label','Close flight school');
+ bar.append(el('span','vg-eyebrow','Flight school'),exit);
+ school.append(bar,pad);
+ main.append(school);
+ let flight=null;
+ function stopFlight(){
+   flight?.destroy();flight=null;pad.replaceChildren();
+ }
+ function closeFlight(){
+   stopFlight();
+   school.close();
+ }
+ school.onclose=()=>{if(!school.open)stopFlight()};
+ school.oncancel=e=>{if(flight?.back())e.preventDefault()};
+ function flightLink(cls){
+   const a=link('Orbital Courier','realm.html?realm=found&flight=1',cls);
+   if(!w.VGCourier||!school.showModal)return a;
+   a.setAttribute('aria-haspopup','dialog');
+   a.dataset.musicStart='';
+   a.onclick=e=>{
+     if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+     e.preventDefault();
+     if(school.open)return;
+     stopFlight();
+     if(!bar.querySelector('.mc-radio')){
+       const gear=w.VGRadio?.mount(bar);
+       if(gear)bar.insertBefore(gear,exit);
+     }
+     school.showModal();
+     flight=w.VGCourier.mount(pad,{store:save});
+   };
+   return a;
+ }
+ const courier=flightLink('mc-courier');
  for(const [target,path] of [
    [logButton,'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v18m4-12h4m-4 4h3'],
    [courier,'M8 15C10 8 15 3 21 3c0 6-5 11-12 13ZM7 11H3l5-5h5m0 11v4l5-5v-5M6 16l-3 3m5-1-3 3M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z']
@@ -123,7 +163,7 @@ function mount(main,hero,{save}){
    const tools=el('div','mc-extra');
    tools.append(link('Mission map',base));
    if(H.list(id).length)tools.append(link('Mira’s Toolkit',H.href(id,'all')));
-   if(id==='found')tools.append(link('Orbital Courier',base+'&flight=1'));
+   if(id==='found')tools.append(flightLink());
    const lab=w.MCDiscovery?.get(id);
    const experiment=lab?btn('Discovery lab · '+lab.title,()=>w.MCDiscovery.open(id),'mc-action mc-experiment'):null;
    const around=el('nav','mc-neighbours');
@@ -182,6 +222,7 @@ function mount(main,hero,{save}){
  }
  function back(){
    if(w.MCDiscovery?.close())return true;
+   if(school.open){if(!flight?.back())closeFlight();return true}
    if(dialog.open){dialog.close();return true}
    if(drawer.open){drawer.close();return true}
    if(chart?.back())return true;
@@ -200,9 +241,9 @@ function mount(main,hero,{save}){
      logButton.classList.toggle('mc-backup-due',due);
      logButton.setAttribute('aria-label',due?'Flight log, backup due':'Flight log');
    },
-   isOpen:()=>dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying],[data-adjusted]'),
+   isOpen:()=>school.open||dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying],[data-adjusted]'),
    destroy(){
-     alive=false;covers.disconnect();film?.destroy();film=null;
+     alive=false;covers.disconnect();film?.destroy();film=null;stopFlight();
      chart?.destroy();scene?.destroy();w.removeEventListener('hashchange',change);
      document.removeEventListener('visibilitychange',visibility);
      document.removeEventListener('keydown',escape);

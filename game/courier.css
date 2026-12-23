@@ -1,5 +1,21 @@
-/* Orbital Courier runs inside the realm page’s modal. Keep the controls usable
-   on phones, including when a scaled system font pushes the panel below the fold. */
+/* The map and older campaign links share the same flight instruments. */
+.mc-school {
+  margin:auto; padding:0; width:min(604px,96vw); max-width:none;
+  max-height:94vh; max-height:94dvh; overflow:auto; overscroll-behavior:contain;
+  border:1px solid #536d6e; border-radius:18px; background:#19282b; color:#edf0dd;
+}
+.mc-school::backdrop {background:#030b16b8; backdrop-filter:blur(4px)}
+.mc-school > header {
+  position:sticky; top:0; z-index:2; background:#19282b; border-bottom:1px solid #35484c;
+  padding:6px clamp(10px,3vw,18px);
+}
+.mc-school .vg-eyebrow {margin-right:auto; letter-spacing:.04em; text-transform:none}
+.mc-flight-pad {padding:10px clamp(10px,3vw,22px) 20px}
+@media(min-width:540px) and (max-height:810px) {
+  .mc-school .cf-flight {gap:8px}
+  .mc-school .cf-scene {width:min(100%,63vh); justify-self:center}
+  .mc-school .cf-dial .cf-control {margin-top:2px}
+}
 .cf-flight {
   --cf-light:#8cddd4;
   display:grid; grid-template-columns:minmax(0,1fr); gap:12px;

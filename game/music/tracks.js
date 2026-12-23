@@ -1,9 +1,11 @@
-/* Original Flow Music recordings for the universe map and its five systems. */
+/* Recordings for the universe map and its five systems. */
 window.MCMusic = [
   {"name": "Light Between Galaxies", "file": "light-between-galaxies.mp3", "style": "Classical"},
   {"name": "Midnight Telemetry", "file": "midnight-telemetry.mp3", "style": "Lo-fi"},
   {"name": "Celesta Drift", "file": "celesta-drift.mp3", "style": "Classical"},
   {"name": "Velvet Transit", "file": "velvet-transit.mp3", "style": "Downtempo lo-fi"},
+  {"name": "Fantastical Radiance", "file": "fantastical-radiance.mp3", "style": "Instrumental"},
+  {"name": "Whimsical Cascading Dance", "file": "whimsical-cascading-dance.mp3", "style": "Instrumental"},
   {"name": "Glass Orrery", "file": "glass-orrery.mp3", "style": "Chamber", "universe": "math"},
   {"name": "Archimedes at Dawn", "file": "archimedes-at-dawn.mp3", "style": "Chamber", "universe": "math"},
   {"name": "Euclid in Rain", "file": "euclid-in-rain.mp3", "style": "Acoustic lo-fi", "universe": "math"},

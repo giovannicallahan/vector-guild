@@ -849,12 +849,25 @@ const hackLink=/[?&]hack=([A-Za-z0-9-]{1,40})(?:&|$)/.exec(tourQuery)?.[1];
 const labRealm=/[?&]world=(chem|quantum)(?:&|$)/.exec(tourQuery)?.[1];
 // A standalone lab shares the number pad with the realm page. Close to its
 // departure world so Chemistry and Quantum never strand a pilot in Foundations.
-if((labRealm&&hackLink&&window.VGToolkit)||(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)){
- document.title=(labRealm?window.VGHacks.name(labRealm):'Orbital Courier')+' · Mira’s Cosmos';
- dialog.addEventListener('close',()=>{if(!dialog.open)window.location.replace(labRealm?'index.html#planet/'+labRealm:'index.html')},{once:true});
+if(labRealm&&hackLink&&window.VGToolkit){
+ document.title=window.VGHacks.name(labRealm)+' · Mira’s Cosmos';
+ dialog.addEventListener('close',()=>{if(!dialog.open)window.location.replace('index.html#planet/'+labRealm)},{once:true});
 }
 if(hackLink&&window.VGToolkit)toolkit(hackLink,labRealm||realmId,/[?&]recall=1(?:&|$)/.test(tourQuery));
-else if(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier)courier();
+else if(/[?&]flight=1(?:&|$)/.test(tourQuery)&&window.VGCourier){
+ // Old bookmarks still open over the campaign. Closing should reveal that
+ // campaign, and refreshing it should not launch Flight school again.
+ document.title='Orbital Courier · Mira’s Cosmos';
+ dialog.addEventListener('close',()=>{
+   document.title=REALM.pageTitle;
+   try{
+     const url=new URL(window.location.href);
+     url.searchParams.delete('flight');
+     window.history.replaceState(window.history.state,'',url.href);
+   }catch(e){/* Some offline WebViews restrict changes to file URLs. */}
+ },{once:true});
+ courier();
+}
 else if(REALM.id==='found' && methodLink && methodHTML(byId.get(methodLink))){
  const roots=methodLink==='q31';
  open(`<h2>${roots?'Estimate a square root':'Find a percentage'}</h2>

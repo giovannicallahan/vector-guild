@@ -12,15 +12,18 @@ vm.runInNewContext(fs.readFileSync(path.join(musicPath,'tracks.js'),'utf8'),{win
 const recordings = manifest.MCMusic;
 const systems = ['math','chance','science','proof','quantum'];
 const groups = [undefined,...systems];
-const perGroup = 4;
+const expectedCount = key => key === undefined ? 6 : 4;
 assert.ok(Array.isArray(recordings));
-assert.equal(recordings.length,24);
+assert.equal(recordings.length,26);
 assert.equal(new Set(recordings.map(t=>t.file)).size,recordings.length);
 assert.equal(new Set(recordings.map(t=>t.name)).size,recordings.length);
+assert.deepEqual(fs.readdirSync(musicPath,{recursive:true}).filter(file=>/\.mp3$/i.test(file)).sort(),
+  Array.from(recordings,t=>t.file).sort(),'Every packaged MP3 must have a matching playlist entry');
 for (const key of groups)
-  assert.equal(recordings.filter(t=>t.universe===key).length,perGroup);
-assert.deepEqual(Array.from(recordings.slice(0,3),s=>s.file),
-  ['light-between-galaxies.mp3','midnight-telemetry.mp3','celesta-drift.mp3']);
+  assert.equal(recordings.filter(t=>t.universe===key).length,expectedCount(key));
+const mapFiles = ['light-between-galaxies.mp3','midnight-telemetry.mp3','celesta-drift.mp3',
+  'velvet-transit.mp3','fantastical-radiance.mp3','whimsical-cascading-dance.mp3'];
+assert.deepEqual(Array.from(recordings.filter(t=>t.universe===undefined),t=>t.file),mapFiles);
 for (const item of recordings) assert.ok(fs.statSync(path.join(musicPath,item.file)).size > 0);
 const POSITION = 'mathcosmos-radio-bar', KEY = 'mathcosmos-radio';
 const originals = recordings.slice(0,3);
@@ -267,17 +270,18 @@ for(const old of [{track:9,bar:8,step:1},{track:10,file:'deleted.mp3',seconds:34
   assert.equal(migrated.clips[0].currentTime,0);
 }
 
-// In 4.8.1 the six groups contained three tracks each. Test every saved
-// filename as well as the previous three-file release against today's list.
-const v481 = [
-  'light-between-galaxies','midnight-telemetry','celesta-drift',
-  'glass-orrery','archimedes-at-dawn','euclid-in-rain',
-  'lucky-constellations','starlight-roll','monte-carlo-at-midnight',
-  'red-giant-observatory','asterism','lagrange-lanterns',
-  'circuit-garden','proof-by-moonlight','golden-thread',
-  'ghosts-of-the-wave','silver-superposition','entangled-tides'
+// In 4.8.1 each group had three tracks. From 4.8.2 through 5.0.0 each had
+// four. Adding two map tracks shifts every universe's old numeric positions.
+const v500 = [
+  'light-between-galaxies','midnight-telemetry','celesta-drift','velvet-transit',
+  'glass-orrery','archimedes-at-dawn','euclid-in-rain','fibonacci-snow',
+  'lucky-constellations','starlight-roll','monte-carlo-at-midnight','probability-cafe',
+  'red-giant-observatory','asterism','lagrange-lanterns','stellar-nursery',
+  'circuit-garden','proof-by-moonlight','golden-thread','recursive-lantern',
+  'ghosts-of-the-wave','silver-superposition','entangled-tides','through-both-slits'
 ].map(name=>name+'.mp3');
-for (const [i,file] of v481.entries()) {
+const v481 = v500.filter((_,i)=>i%4!==3);
+for (const [i,file] of [...v481.entries(),...v500.entries()]) {
   const index=recordings.findIndex(t=>t.file===file);
   assert.notEqual(index,-1);
   const group=recordings[index].universe;
@@ -319,9 +323,10 @@ nextPage.emit('pageshow');
 const continued = nextPage.clips[0];
 continued.onloadedmetadata();
 assert.equal(continued.currentTime,23.5);
-continued.onended();
-assert.equal(nextPage.api.get().track,3);
-nextPage.clips.at(-1).onended();
+for (const file of [...mapFiles.slice(3),mapFiles[0]]) {
+  nextPage.clips.at(-1).onended();
+  assert.equal(nextPage.clips.at(-1).src,'music/'+file);
+}
 assert.equal(nextPage.api.get().track,0);
 continued.reject();
 assert.equal(nextPage.api.get().track,0,'stale rejection ignored');
@@ -335,15 +340,15 @@ assert.equal(restricted.clips.length,1);
 restricted.emit('click');
 assert.ok(restricted.api.get().playing);
 
-// Both the map and the five universes loop their four real recordings.
+// Each destination loops only its own recordings.
 const tripStore=new Map();
 const trip=()=>player(tripStore);
 const a=trip(), panel=a.mount(false), picker=panel.querySelector('.mcr-choose');
-assert.equal(a.api.get().count,24);
+assert.equal(a.api.get().count,recordings.length);
 assert.deepEqual(picker.options.map(g=>g.label),['Universe map','Mathematics','Likelihood','Science','Logic','Quantum']);
 for (const [i,key] of groups.entries()) {
   const tracks=recordings.filter(s=>s.universe===key);
-  assert.equal(picker.options[i].options.length,perGroup);
+  assert.equal(picker.options[i].options.length,expectedCount(key));
   a.api.arrive(key);
   a.emit('click');
   for (const song of tracks) {
