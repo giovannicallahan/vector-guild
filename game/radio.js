@@ -126,7 +126,7 @@
   const effectsOn = () => W.VGFeel?.get?.().sound !== false;
   // Fades in milliseconds, except the tail, which follows the song in seconds.
   const FADE = 1000, DUCK = 400, TAIL = 1.5, TICK = 40, OPEN = .68, LOW = .135;
-  const leaving = new Set();
+  let outgoing = null;
   let duckGain = OPEN, swell = 0, audible = false, fader = 0, stamp = 0;
   const duckGoal = () => ducked ? LOW : OPEN;
   const level = () => prefs.volume / 100 * duckGain * .42;
@@ -198,9 +198,9 @@
     if (clip) clip.volume = target(clip) * swell;
     // An old recording follows the level down but never back up. Muting lets
     // it finish its fade from where it was.
-    for (const old of leaving) {
-      if (level()) old.from = Math.min(old.from, level());
-      old.audio.volume = old.from * old.fade;
+    if (outgoing) {
+      if (level()) outgoing.from = Math.min(outgoing.from, level());
+      outgoing.audio.volume = outgoing.from * outgoing.fade;
     }
   }
   // One timer drives every fade and stops as soon as nothing is moving.
@@ -210,12 +210,12 @@
     if (audible) swell = Math.min(1, swell + dt / FADE);
     const step = (OPEN - LOW) * dt / DUCK;
     duckGain = ducked ? Math.max(LOW, duckGain - step) : Math.min(OPEN, duckGain + step);
-    for (const old of leaving) {
-      old.fade = Math.max(0, old.fade - dt / FADE);
-      if (!old.fade) { leaving.delete(old); drop(old.audio); }
+    if (outgoing) {
+      outgoing.fade = Math.max(0, outgoing.fade - dt / FADE);
+      if (!outgoing.fade) dropOutgoing();
     }
     mix();
-    if (!leaving.size && duckGain === duckGoal() &&
+    if (!outgoing && duckGain === duckGoal() &&
         (!audible || swell === 1 && remaining(clip) > TAIL + .5)) stopFades();
   }
   function stopFades() {
@@ -235,6 +235,10 @@
     audio.onloadedmetadata = audio.onplaying = audio.ontimeupdate = audio.onended = audio.onerror = null;
     try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
   }
+  function dropOutgoing() {
+    if (outgoing) drop(outgoing.audio);
+    outgoing = null;
+  }
   function detach() {
     W.clearTimeout?.(timeout);
     const audio = clip;
@@ -249,7 +253,9 @@
     const heard = audible, audio = detach();
     if (!audio) return;
     if (!heard || audio.volume === 1 || !W.setInterval) { drop(audio); return; }
-    leaving.add({audio, track, at:fileAt, from:audio.volume, fade:1});
+    // Retire the previous fade before starting another stream on a rapid skip.
+    dropOutgoing();
+    outgoing = {audio, track, at:fileAt, from:audio.volume, fade:1};
     runFades();
   }
   // Silence everything now, including recordings that were fading out.
@@ -258,22 +264,19 @@
     duckGain = duckGoal();
     const audio = detach();
     if (audio) drop(audio);
-    for (const old of leaving) drop(old.audio);
-    leaving.clear();
+    dropOutgoing();
   }
   // Play pressed again during the fade picks the same recording back up.
   function reclaim() {
-    for (const old of leaving) {
-      if (old.track !== track || !fileAt || old.at !== fileAt || old.audio.ended) continue;
-      leaving.delete(old);
-      clip = old.audio;
-      audible = true;
-      swell = target(clip) ? clamp(clip.volume / target(clip), 0, 1) : 0;
-      mix();
-      runFades();
-      return true;
-    }
-    return false;
+    if (!outgoing || outgoing.track !== track || !fileAt || outgoing.at !== fileAt ||
+        outgoing.audio.ended || outgoing.audio.paused || outgoing.audio.error) return false;
+    clip = outgoing.audio;
+    outgoing = null;
+    audible = true;
+    swell = target(clip) ? clamp(clip.volume / target(clip), 0, 1) : 0;
+    mix();
+    runFades();
+    return true;
   }
   // Exhaust the current group before borrowing from the rest of the
   // library. Stop when every file has failed.
@@ -686,7 +689,7 @@
     resume() { away = false; },
     duck(active) {
       ducked = !!active;
-      if (audible || leaving.size) runFades();
+      if (audible || outgoing) runFades();
       else duckGain = duckGoal();
     }
   };

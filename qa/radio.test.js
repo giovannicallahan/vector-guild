@@ -538,6 +538,32 @@ for (const failure of ['onerror','reject','timeout']) {
     assert.ok(clip.paused&&!clip.src&&!fresh.paused);near(fresh.volume,FULL,'new level');
     assert.equal(f.timers.size,0);
   }
+  // Five rapid skips used to leave all six songs playing for part of a second.
+  for (const stop of [{enabled:false},{volume:0}]) {
+    const {f}=playing(), next=f.mount(false).querySelector('.mcr-next');
+    const streams=()=>f.clips.filter(c=>!c.paused);
+    for (let i=1;i<=5;i++) {
+      next.onclick();
+      assert.equal(streams().length,2,'only current and outgoing clips may play');
+      const current=f.clips.at(-1);
+      assert.equal(current.src,'music/'+mapFiles[i]);
+      current.onplaying();f.advance(120);current.currentTime=.12;
+      assert.ok(f.clips.slice(0,-2).every(c=>c.paused&&!c.src&&!c.onended),'older media released');
+    }
+    const selected=f.clips.at(-1);
+    f.api.set(stop);f.advance(80);
+    assert.deepEqual(streams(),[selected],'only the selected song fades on pause or mute');
+    f.api.set({enabled:true,volume:28});
+    assert.deepEqual(streams(),[selected],'the selected song resumes in place');
+    f.api.arrive('math');f.clips.at(-1).onplaying();f.advance(120);
+    next.onclick();f.clips.at(-1).onplaying();f.advance(120);
+    assert.equal(streams().length,2,'a skip during travel replaces the previous fade');
+    f.api.pause();f.advance(1100);
+    assert.ok(f.clips.every(c=>c.paused&&!c.src)&&!f.timers.size,'backgrounding stops all streams');
+    f.api.resume();f.emit('click');
+    assert.equal(streams().length,1);
+    assert.equal(streams()[0].src,'music/'+recordings[f.api.get().track].file);
+  }
   // Pause and mute fade out. Play during the fade resumes the same clip.
   for (const change of [{enabled:false},{volume:0}]) {
     const {f,clip}=playing();

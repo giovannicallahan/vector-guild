@@ -30,6 +30,21 @@ for(const id of ids){
  }
 }
 assert.equal(total,48);
+// Different sizes can describe the same number of teams. Check the three
+// values against row 10 of Pascal's triangle at every crew setting.
+const crew=H.list('disc').find(e=>e.id==='D11').explore;
+const teamCounts=[1,10,45,120,210,252,210,120,45,10,1];
+for(let k=1;k<=9;k++){
+ const {options,correct}=crew.read(k);
+ assert.equal(options.length,3);
+ assert.equal(options[correct],`C(10, ${10-k})`);
+ const counts=options.map(option=>{
+   const match=/^C\(10, ([1-9])\)$/.exec(option);
+   assert.ok(match,option);
+   return teamCounts[Number(match[1])];
+ });
+ assert.equal(new Set(counts).size,3,`D11 repeats a team count at ${k}: ${options}`);
+}
 const square=H.list('found')[0];
 for(let seed=1;seed<501;seed++){
  const q=H.draw(square,seed,{}),n=q.side;

@@ -313,13 +313,14 @@
     id:'D11',lesson:'q14',title:'Swap the two groups',
     hook:'Must a big team mean a long product?',
     why:'Choosing who goes also fixes who stays, so C(n, k) = C(n, n − k). Work with the smaller of k and n − k.',
-    trap:'The other group has n − k people, not k − 1 or half of k. Then divide by the factorial of the size you use. For 2 of 10 that is 10 × 9 ÷ 2!, not 10 × 9.',
-    example:'C(10, 8) = C(10, 2). Choose the 2 who stay in (10 × 9) ÷ 2! = 90 ÷ 2 = 45 ways.',
+    trap:'Subtract k from n to find how many stay. The product 17 × 16 counts each pair twice, once in each order. Divide by 2! to count each pair once.',
+    example:'Mira sends 15 of 17 crew. Just 2 stay, so count those pairs. C(17, 15) = C(17, 2) = (17 × 16) ÷ 2! = 272 ÷ 2 = 136 teams.',
     choices:routes('Count who stays','Count who goes'),
     explore:dial('Crew who go',1,9,7,k => {
       const stay=10-k, small=Math.min(k,stay), option=x=>`C(10, ${x})`;
       // Both wrong sizes avoid k and 10 − k, the only two sizes that share this count.
-      const near=k===1?2:k-1, other=k===5?6:k===9?2:stay-1;
+      // At the ends and the midpoint, size 3 keeps the wrong counts distinct too.
+      const near=k===1?2:k-1, other=small===1||k===stay?3:stay-1;
       const row=(y,picked)=>many(10,i=>circle(24+24*i+(i<k?0:16),y,9,picked(i)?gold:line,picked(i)?gold:ink));
       return predict(k,`Mira sends ${k} of 10 crew. Which count picks the crew who stay instead?`,
         option(stay),option(near),option(other),
@@ -330,7 +331,7 @@
           text(140,21,'Pick who goes')+row(42,i=>i<k)+text(140,80,'Pick who stays')+row(101,i=>i>=k)));
     }),
     draw(int) {
-      // Sizes never tie, so exactly one group is smaller. Skip 10, used by the example and the lesson.
+      // Sizes never tie. Skip the dial's 10 crew and keep the worked example outside the draw range.
       const n=pick(int,[5,6,7,8,9,11,12,13,14]), small=int(2,Math.min(3,Math.ceil(n/2)-1)), swap=pick(int,[1,1,0]), k=swap?n-small:small;
       const factors=Array.from({length:small},(_,i)=>n-i), product=factors.reduce((a,b)=>a*b,1), orders=small===2?2:6, teams=product/orders;
       return task(`Send ${k} of ${n} crew as one team. Order does not matter. Find C(${n}, ${k}).`,

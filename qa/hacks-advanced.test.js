@@ -201,6 +201,12 @@ for (const [realm,entries] of Object.entries({...advanced,...frontiers})) {
     if (realm in catalog) assert.ok(catalog[realm].some(row=>row[0]===lesson),id+' '+lesson);
     else assert.equal(lesson,'free');
     [e.title,e.hook,e.why,e.trap,e.example,...e.choices].forEach(textIsSafe);
+    if(id==='D11'){
+      // The worked example is available before q14 is solved. Its generator
+      // uses 7–15 crew (seed 2 asks for C(10, 2)), and practice uses 5–14.
+      const sizes=[...(e.example+' '+e.trap).matchAll(/C\((\d+),/g)].map(m=>Number(m[1]));
+      assert.ok(sizes.length>=2 && sizes.every(n=>n<5||n>15),'D11 example overlaps a generated crew size');
+    }
     assert.equal(new Set(e.choices).size,3);
     assert.ok(explore.min<=explore.start&&explore.start<=explore.max);
     for (let n=explore.min;n<=explore.max;n+=explore.step||1) {
@@ -215,7 +221,7 @@ for (const [realm,entries] of Object.entries({...advanced,...frontiers})) {
       if(id==='D11'){
         // The linked lesson asks for one of these counts, so no visible or spoken text may give it.
         const seen=(p.visual.match(/aria-label="[^"]*"|>[^<]+</g)||[]).join(' ');
-        assert.doesNotMatch([p.question,...p.options,p.explain,seen].join(' '),/\b(?:45|120|210|252)\b/,'D11 count shown at '+n);
+        assert.doesNotMatch([e.hook,e.why,e.example,e.trap,p.question,...p.options,p.explain,seen].join(' '),/\b(?:45|120|210|252)\b/,'D11 count shown at '+n);
         assert.doesNotMatch(p.explain+seen,/\b1 (?:go|stay)\b/);
       }
       dials++;
@@ -228,7 +234,8 @@ for (const [realm,entries] of Object.entries({...advanced,...frontiers})) {
       const want=answers(id,q.prompt);
       if(id==='D11'){
         const [k,size]=num(q.prompt);
-        assert.notEqual(size,10,'D11 must not reuse the worked example');
+        assert.notEqual(size,10,'D11 must not reuse the dial’s crew size');
+        assert.ok(!e.example.includes('C('+size+','),'D11 must not reuse the worked example');
         assert.equal(e.choices[q.choice],k>size-k?'Count who stays':'Count who goes',q.prompt);
       }
       assert.equal(q.fields.length,want.length);
