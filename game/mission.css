@@ -43,6 +43,9 @@
 .problem-picture-art svg{display:block;width:100%;height:auto;max-height:110px}
 .problem-picture figcaption{margin:0;font-size:13px;line-height:1.4;color:#c4d3cd}
 .problem-picture-note{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+/* A picture with the question's own numbers has to be readable, so it is larger; on a phone it takes the row and its caption is kept for screen readers only, so the answer boxes stay on screen. */
+.problem-picture.own-numbers .problem-picture-art{flex-basis:250px;max-width:55%}
+.problem-picture.own-numbers .problem-picture-art svg{max-height:200px}
 .problem-card .answer-grid{gap:4px 12px;margin-top:6px;align-items:end}
 .problem-card .answer-grid label,.problem-card .answer-label{display:block;min-height:0;margin:0 0 5px;font-size:14px;font-weight:600;line-height:1.3;color:#d5e2dc;letter-spacing:0}
 .problem-card .answer-grid input:not([type=hidden]){min-height:50px;font-size:19px;font-weight:700;border-width:2px;border-radius:10px;background:#0f1e22}
@@ -159,6 +162,10 @@ dialog>.vg-banner{border-radius:12px 12px 0 0}
  .problem-picture-art svg{max-height:84px}
  .problem-picture figcaption{font-size:12px}
  .problem-picture-note{display:none}
+ .problem-picture.own-numbers{display:block;position:relative;margin-bottom:8px;padding:4px}
+ .problem-picture.own-numbers .problem-picture-art{max-width:none}
+ .problem-picture.own-numbers .problem-picture-art svg{max-height:150px}
+ .problem-picture.own-numbers figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%)}
  .build-payoff[data-win]{padding:18px 12px 14px}
 }
 

@@ -6,6 +6,10 @@
      v    the numbers of the model's values, in order; v[0] is the one the player predicts
      on   false before the player checks (never write v[0] as text then), true afterwards
    VGPics.has(realmId, id) · VGPics.draw(realmId, id, t, values, on) -> { svg, say } or null
+   VGPics.registerProblem(realmId, { q01: (p, q) => spec or null, ... }): the picture on the question card, with the question's own numbers
+     p    the generator's params of the question on screen (what MISSION_GEN[id].build received)
+     q    the built mission ({ prompt, answer, ... }); never print an answer
+   VGPics.problem(realmId, id, params, mission) -> { svg, say } or null (none registered, null, an error, a broken drawing)
    VGPics.render(spec) -> { svg, say } or null: a bare spec with nothing registered (the pictures of the voyages)
 
    A spec is plain data (types: plot, draw, line, cols, bars, table, net, venn, dots, or { stack: [...] }), plus
@@ -76,13 +80,13 @@
       }
       y0 = Math.min(...ys); y1 = Math.max(...ys); if (!(y1 > y0)) { y0 -= 1; y1 += 1; } const pad = (y1 - y0) * .08; if (y0 < 0 || !axes) y0 -= pad; y1 += pad;
     }
-    const yT = axes ? ticks(y0, y1, 4) : [], L = axes ? Math.max(26, 10 + Math.max(...yT.map(t => wide(num(t), 11)))) : 8, R = axes ? 12 : 8, T = axes && s.ylabel ? 22 : 10, B = axes ? (s.xlabel ? 36 : 22) : 8;
+    const yT = axes ? s.yticks || ticks(y0, y1, 4).map(t => [t, num(t)]) : [], L = axes ? Math.max(26, 10 + Math.max(0, ...yT.map(t => wide(t[1], 11)))) : 8, R = axes ? 12 : 8, T = axes && s.ylabel ? 22 : 10, B = axes ? (s.xlabel ? 36 : 22) : 8;
     const iw = W - L - R, ih = s.h ? s.h - T - B : axes ? 170 : Math.min(250, Math.max(90, iw * (y1 - y0) / (x1 - x0))), P = panel(T + ih + B);
     let kx = iw / (x1 - x0), ky = ih / (y1 - y0), ox = L, oy = T;
     if (!axes || s.equal) { const k = Math.min(kx, ky); ox = L + (iw - k * (x1 - x0)) / 2; oy = T + (ih - k * (y1 - y0)) / 2; kx = ky = k; }
     const X = x => ox + (x - x0) * kx, Y = y => oy + (y1 - y) * ky, id = 'vgp' + (++clips);
     if (axes) {
-      for (const t of yT) { P.out.push(`<line x1="${L}" x2="${W - R}" y1="${r1(Y(t))}" y2="${r1(Y(t))}" stroke="${GRID}"/>`); fixed(P, L - 5, Y(t) + 4, num(t), { size: 11, anchor: 'end', color: 'muted', halo: false, tick: true }); }
+      for (const [t, name] of yT) { P.out.push(`<line x1="${L}" x2="${W - R}" y1="${r1(Y(t))}" y2="${r1(Y(t))}" stroke="${GRID}"/>`); fixed(P, L - 5, Y(t) + 4, name, { size: 11, anchor: 'end', color: 'muted', halo: false, tick: true }); }
       const xT = s.xticks || ticks(x0, x1, 6).map(t => [t, num(t)]);
       for (const [t, name] of xT) { P.out.push(`<line y1="${T}" y2="${T + ih}" x1="${r1(X(t))}" x2="${r1(X(t))}" stroke="${GRID}"/>`); const w = wide(name, 11) / 2; fixed(P, Math.min(W - 2 - w, X(t)), T + ih + 14, name, { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); }
       if (y0 <= 0 && y1 >= 0) P.out.push(`<line x1="${L}" x2="${W - R}" y1="${r1(Y(0))}" y2="${r1(Y(0))}" stroke="${AXIS}" stroke-width="1.5"/>`);
@@ -121,10 +125,12 @@
   function line(s) {
     const P = panel(s.hops && s.hops.length ? 118 : 76), y = P.h - 30, a = s.from, b = s.to, X = x => 18 + (x - a) / (b - a) * (W - 36);
     P.out.push(`<line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="${AXIS}" stroke-width="2"/>`);
+    const named = (s.ticks || []).map(t => Array.isArray(t) ? t : [t, num(t)]);   // ticks: only these places are marked
+    named.forEach(([x, name]) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if (name !== '') fixed(P, X(x), y + 19, name, { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
     const step = s.step || ticks(a, b, 8).reduce((m, t, i, A) => i ? Math.min(m, t - A[i - 1]) : m, b - a), list = []; for (let x = Math.ceil(a / step - 1e-9) * step; x <= b + step * 1e-6; x += step) list.push(Number(x.toPrecision(10)));
     const every = Math.max(1, Math.ceil(list.length * (Math.max(...list.map(x => wide(num(x), 11))) + 6) / (W - 36)));
     const zero = Math.max(0, list.findIndex(x => Math.abs(x) < step * 1e-6));
-    list.forEach((x, i) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if ((i - zero) % every === 0) fixed(P, X(x), y + 19, num(x), { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
+    if (!s.ticks) list.forEach((x, i) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if ((i - zero) % every === 0) fixed(P, X(x), y + 19, num(x), { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
     (s.spans || []).forEach((sp, i) => { const c = col(sp.color, CYCLE[i % 5]), p = X(Math.max(a, sp.from ?? a)), q = X(Math.min(b, sp.to ?? b)); P.out.push(`<line x1="${r1(p)}" x2="${r1(q)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="7" stroke-opacity=".6" stroke-linecap="round"/>`); label(P, (p + q) / 2, y - 12, sp.label, { color: sp.color || CYCLE[i % 5], center: true }); });
     (s.hops || []).forEach((h, i) => { const c = col(h.color, CYCLE[i % 5]), p = X(h.from), q = X(h.to), up = Math.min(46, 16 + Math.abs(q - p) * .35); P.out.push(`<path d="M${r1(p)} ${y - 7}Q${r1((p + q) / 2)} ${r1(y - 7 - 2 * up)} ${r1(q)} ${y - 7}" fill="none" stroke="${c}" stroke-width="2.2"/>`); P.out.push(arrowHead((p + q) / 2, y - 7 - 2 * up, q, y - 7, c)); label(P, (p + q) / 2, y - 14 - up, h.label, { color: h.color || CYCLE[i % 5], center: true }); });
     (s.marks || []).forEach((m, i) => { const c = col(m.color, CYCLE[i % 5]), x = X(m.at); P.out.push(`<circle cx="${r1(x)}" cy="${y}" r="5.5" fill="${m.open ? BG : c}" stroke="${c}" stroke-width="2"/>`); P.blocks.push({ x: x - 7, y: y - 7, w: 14, h: 14 }); label(P, x, y, m.label, { color: m.color || CYCLE[i % 5] }); });
@@ -212,7 +218,7 @@
     return { svg: `<svg class="vgp" viewBox="0 0 ${W} ${r1(h)}" role="img" aria-label="${esc(spec.say)}" font-family="inherit"><rect width="${W}" height="${r1(h)}" rx="8" fill="${BG}"/>${out.join('')}</svg>`, say: String(spec.say || ''), info, width: W };
   }
 
-  const REALMS = {};
+  const REALMS = {}, PROBLEMS = {};
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const api = {
     register(realm, map) { REALMS[realm] = Object.assign(REALMS[realm] || {}, map); },
@@ -220,6 +226,17 @@
     /* Raises on a broken picture; the page goes through draw(), which then shows none. */
     make(realm, id, t, values, on) { return build(REALMS[realm][id](t, (values || []).map(x => Number(x[1])), !!on)); },
     draw(realm, id, t, values, on) { if (!api.has(realm, id)) return null; try { return api.make(realm, id, t, values, on); } catch (e) { return null; } },
+    registerProblem(realm, map) { PROBLEMS[realm] = Object.assign(PROBLEMS[realm] || {}, map); },
+    hasProblem: (realm, id) => own(PROBLEMS, realm) && own(PROBLEMS[realm], id),
+    problemIds: realm => own(PROBLEMS, realm) ? Object.keys(PROBLEMS[realm]) : [],
+    /* Raises on a broken picture, null when the author returns null; the page goes through problem(). */
+    makeProblem(realm, id, params, mission) {
+      const spec = PROBLEMS[realm][id](params, mission); if (!spec) return null;
+      const d = build(spec); if (!d.say.trim()) throw Error('no say');
+      if (/NaN|Infinity|undefined|\[object/.test(d.svg)) throw Error('NaN, Infinity or undefined in the drawing');
+      return d;
+    },
+    problem(realm, id, params, mission) { if (!params || !api.hasProblem(realm, id)) return null; try { return api.makeProblem(realm, id, params, mission); } catch (e) { return null; } },
     render(spec) { try { return build(spec); } catch (e) { return null; } },
     num, colors: Object.keys(COLORS), types: Object.keys(TYPES),
   };
