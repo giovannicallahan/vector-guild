@@ -6,6 +6,8 @@
      - waves: the ripple readout uses the sheet's own amplitudes; an off-screen bright band is not drawn at the edge;
        a head-on ray is not said to meet two equal materials
      - calc3: a sheet that only touches a summit or a pit marks the point; level ground has no uphill direction
+     - calc2: slices, washers, shells and planks close in on the exact value; a dry layer has no work; "level" is
+       said only when the support is at the centre of mass
      - topo: Euler characteristic is not said to tell every surface apart; cutting the end of a bar keeps two pieces
      - la: "lies in the sheet", "only stretched" and "sent to zero" are said only when the readout shows exactly 0
      - Scene3D.destroy cancels queued paints, animations and a pending whenVisible; a mounted bench's disposer stops
@@ -100,6 +102,36 @@ test('calc3: a sheet that only touches a summit or pit marks it; level ground ha
   assert.equal(rows(L, tp, { x: 0, y: 0 })['Uphill direction, measured from the x axis'], null); assert.match(notice(L, tp, { x: 0, y: 0 }), /level/);
   const lp = model('line-plane');
   for (const t of steps(lp.controls[0])) { const d = rows(L, lp, { t })['Distance from the dot to the plane']; assert.equal(/The dot is on the plane/.test(notice(L, lp, { t })), Math.abs(d) < 1e-9, `t = ${t}`); }
+});
+
+test('calc2: slices close in on the exact value; a dry layer has no work; the bar is level only at its centre of mass', () => {
+  const { L, S, model } = bench('calc2'), near = (a, b, tol, why) => assert.ok(Math.abs(a - b) <= tol, `${why}: ${a} and ${b}`);
+  const totals = [['stacked-slices', 'plan', 'All slices together', 'Exact volume'], ['discs-washers', 'curve', 'All slices together, whole solid', 'Exact volume, whole solid'],
+    ['nested-shells', 'curve', 'All shells together, whole solid', 'Exact volume, whole solid'], ['bent-ramp', 'shape', 'Planks laid end to end', 'True length of the curve']];
+  for (const [id, sel, sum, exact] of totals) {
+    const m = model(id), n = m.controls.find(c => c.id === 'n');
+    for (const o of m.controls.find(c => c.id === sel).options) { const r = rows(L, m, { [sel]: o.value, n: n.max }); near(r[sum], r[exact], 0.02 * r[exact], `${id} ${o.value}`); }
+  }
+  /* Closed forms, worked by hand. */
+  near(rows(L, model('stacked-slices'), {})['Exact volume'], 5.25, 1e-9, 'wedge of squares');
+  near(rows(L, model('discs-washers'), { hole: 0 })['Exact volume, whole solid'], 5.6 * Math.PI, 1e-9, 'bell');
+  near(rows(L, model('nested-shells'), { c: 0 })['Exact volume, whole solid'], 2 * Math.PI * (3.2 - 4 / 3), 1e-9, 'slope about its own edge');
+  near(rows(L, model('spin-a-plate'), { plate: 'swap' })['Area of the flat plate'], 1.125, 1e-9, 'bow tie: two triangles');
+  near(rows(L, model('pump-tank'), { tank: 'drum', d: 2, s: 0 })['Work to empty the whole tank'], 9.8 * Math.PI * 1.21 * 2, 1e-9, 'drum');
+  const sp = model('spin-a-plate'); near(rows(L, sp, { turn: 180 })['Volume swept so far'] * 2, rows(L, sp, { turn: 360 })['Volume swept so far'], 1e-9, 'half a turn, half the volume');
+  const pt = model('pump-tank'), ctl = (m, id) => m.controls.find(c => c.id === id);
+  for (const d of steps(ctl(pt, 'd'))) for (const y of steps(ctl(pt, 'y'))) {
+    const p = { d, y }, dry = rows(L, pt, p)['Work to lift this layer'] === null, at = JSON.stringify(p);
+    assert.equal(dry, y + 0.1 > d + 1e-9, at); assert.equal(/no water at this height/.test(notice(L, pt, p)), dry, at);
+    assert.equal(record(S, pt, p).some(c => c.kind === 'arrow'), !dry, at + ': an arrow only for a layer that is lifted');
+  }
+  const bb = model('balance-bar'); let level = 0;
+  for (const s of steps(ctl(bb, 's'))) for (const a of steps(ctl(bb, 'a'))) for (const b of steps(ctl(bb, 'b'))) {
+    const p = { s, a, b }, zero = rows(L, bb, p)['Support is off by (negative: too far right)'] === 0; if (zero) level++;
+    assert.equal(/lies level/.test(notice(L, bb, p)), zero, JSON.stringify(p));
+    assert.equal(record(S, bb, p).some(c => c.kind === 'point'), zero, JSON.stringify(p));
+  }
+  assert.ok(level > 5, 'the slider can reach the balance point');
 });
 
 test('topo: Euler characteristic and cut pieces are described as they are', () => {

@@ -81,7 +81,7 @@ for (const [realm,lessons] of Object.entries(config.VG_CATALOG)) {
   }
 }
 assert.equal(count,788);
-assert.equal(diagrams,701);
+assert.equal(diagrams,694);
 const T=found.VGTeaching;
 const cards=found.VGMethods;
 const shipment=found.QUESTS.find(q=>q.id==='q03');

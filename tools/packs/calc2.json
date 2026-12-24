@@ -7,6 +7,7 @@
  "registry": {
   "part": "calc2"
  },
+ "labs": ["concept", "scene3d"],
  "achievements": {
   "done": "Filled to the brim",
   "master": "The sum of everything"

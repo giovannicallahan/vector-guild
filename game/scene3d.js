@@ -398,9 +398,10 @@ function create(canvas, opts) {
     if (!ctx) return;
     const w = Math.round(canvas.clientWidth || 0); if (!w) return;
     /* Narrow (a phone): nearly square, so a model is not a thin strip; wider: 0.72 of the width. Never taller than
-       about 70% of the window, so the controls stay in reach. opts.aspect overrides the ratio. */
-    const vh = root.innerHeight > 0 ? root.innerHeight : 800, ratio = opts.aspect > 0 ? +opts.aspect : w < 560 ? 0.92 : 0.72;
-    const h = Math.round(Math.min(Math.max(w * ratio, 220), 460, Math.max(220, vh * 0.7)));
+       about 70% of the window, so the controls stay in reach. opts.aspect overrides the ratio, opts.minHeight the
+       smallest height (220 px). */
+    const vh = root.innerHeight > 0 ? root.innerHeight : 800, low = opts.minHeight > 0 ? +opts.minHeight : 220, ratio = opts.aspect > 0 ? +opts.aspect : w < 560 ? 0.92 : 0.72;
+    const h = Math.round(Math.min(Math.max(w * ratio, low), 460, Math.max(low, vh * 0.7)));
     dpr = Math.min(2, root.devicePixelRatio || 1);
     if (view.width !== w || view.height !== h || canvas.width !== Math.round(w * dpr)) {
       view.width = w; view.height = h; canvas.style.height = h + 'px';

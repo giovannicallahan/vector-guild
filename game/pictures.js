@@ -6,6 +6,7 @@
      v    the numbers of the model's values, in order; v[0] is the one the player predicts
      on   false before the player checks (never write v[0] as text then), true afterwards
    VGPics.has(realmId, id) · VGPics.draw(realmId, id, t, values, on) -> { svg, say } or null
+   VGPics.render(spec) -> { svg, say } or null: a bare spec with nothing registered (the pictures of the voyages)
 
    A spec is plain data (types: plot, draw, line, cols, bars, table, net, venn, dots, or { stack: [...] }), plus
    say: one plain sentence about what is on screen. Every function here is pure: text in, SVG text out. No page access. */
@@ -219,6 +220,7 @@
     /* Raises on a broken picture; the page goes through draw(), which then shows none. */
     make(realm, id, t, values, on) { return build(REALMS[realm][id](t, (values || []).map(x => Number(x[1])), !!on)); },
     draw(realm, id, t, values, on) { if (!api.has(realm, id)) return null; try { return api.make(realm, id, t, values, on); } catch (e) { return null; } },
+    render(spec) { try { return build(spec); } catch (e) { return null; } },
     num, colors: Object.keys(COLORS), types: Object.keys(TYPES),
   };
   root.VGPics = api;

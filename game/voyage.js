@@ -49,7 +49,7 @@
   document.documentElement.style.setProperty('--accent',palettes[system]);
   radio?.mount(header);
   radio?.arrive?.(worlds[system][0]);
-  let mira=null;
+  let mira=null, visual=null;
   let sky=null, active=-1, historyReady=false;
   const memory=new Map(),unsavedRetries=new Map();
   function button(label,cls,action) {
@@ -97,6 +97,8 @@
     w.VGReading?.resetZoom?.();
     mira?.destroy();
     mira=null;
+    visual?.dispose();
+    visual=null;
     const inFlight=active>=0;
     back.href=inFlight?mapUrl:planetUrl;
     back.textContent=inFlight?'‹ Mission map':'‹ Back to planet';
@@ -219,7 +221,11 @@
       solution(n,task,roll);
     });
     reveal.hidden=true;
-    panel.append(prompt,fields,actions,feedback,reveal);
+    // The question's own picture or 3D model, if it has one.
+    const view=w.VoyageVisual?.mount(task);
+    panel.append(prompt);
+    if(view)panel.append(view.node);
+    panel.append(fields,actions,feedback,reveal);
     const guide=el('details','guide'), summary=el('summary');
     summary.append(el('span','','Mira’s method'),el('span','arrow','⌄'));
     const example=lesson.exampleFor?.(task)??lesson.example;
@@ -277,6 +283,7 @@
     };
     const mentor=el('aside','voyage-mentor');
     show('flight',p,head,mentor,panel,guide);
+    visual=view;
     // Each lesson spans three stages. Save the spoken introduction for
     // Learn and leave it available on request for the remaining questions.
     mira=w.MCMiraBriefing?.lesson?.(mentor,{
@@ -297,9 +304,13 @@
     const head=heading(route.name+' · '+stageName(n),'Here’s how',p);
     const proof=el('section','proof'), title=el('div','result');
     title.append(el('span','',task.label+' · '+task.answer));
-    proof.append(el('p','',task.prompt),title,el('p','',task.solution));
+    const view=w.VoyageVisual?.mount(task);
+    proof.append(el('p','',task.prompt));
+    if(view)proof.append(view.node);
+    proof.append(title,el('p','',task.solution));
     if(!saved)proof.append(el('p','error','This device couldn’t save the retry. Keep this page open to try the new numbers.'));
     show('win',p,head,proof,button('Try new numbers','primary',()=>play(n)),briefing(lesson.tip));
+    visual=view;
   }
   function win(n,task,award,events) {
     const p=V.read(id), done=p.next<0;

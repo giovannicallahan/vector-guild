@@ -95,6 +95,15 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
 .prompt{font-size:1.08rem;line-height:1.46;color:#f0f6ff;overflow-wrap:anywhere}
 .givens{display:block;margin-top:8px;color:var(--accent);font-size:.94rem}
 .rewards{margin-top:10px;font-size:.94rem;color:#e1f48b}
+/* The question's picture or 3D model (voyage-visual.js). Kept low so the answer field stays on a phone screen. */
+.visual{grid-column:1/-1;min-width:0;margin:0}
+.visual svg{display:block;width:100%;height:auto;max-height:180px}
+.visual figcaption{margin-top:6px;color:var(--muted);font-size:.88rem;line-height:1.35}
+.visual-stage{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center}
+.visual-stage canvas{display:block;width:100%;min-width:0;border-radius:8px;cursor:grab;touch-action:pan-y}
+.visual-turn{display:grid;gap:6px}
+.visual-turn button{width:44px;height:44px;padding:0;border:1px solid #405879;border-radius:10px;background:#15253d;color:#d8e9ff;font-size:1.15rem;line-height:1}
+.proof .visual{margin:12px 0}
 .answer-grid{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;isolation:isolate}
 .answer-grid label{color:var(--accent);font-size:.92rem;font-weight:650}
 .answer-grid input,.answer-grid #vg-signkey{grid-area:2/1}
@@ -135,6 +144,20 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
   .mission-panel,.proof{padding:24px}
   .prompt{font-size:1.2rem}
   .modal-actions button{min-width:130px}
+}
+@media (max-width:480px){
+  .mission-panel .visual{margin-top:-5px;margin-bottom:-5px}
+  .visual svg{max-height:136px}
+  .visual figcaption{margin-top:4px}
+  .visual-turn{gap:2px}
+  /* Mira's open player, the question and the answer field share one screen. */
+  .flight{gap:9px;margin-top:-5px}
+  .flight .mission-panel{padding-top:13px}
+  .flight .orbit{min-height:106px;padding-top:11px;padding-bottom:11px}
+  .flight .counts{margin:8px 0 4px}
+  .flight .voyage-mentor{margin-bottom:0}
+  .flight .mission-mentor.mb-playing{--mb-face:72px}
+  .visual-stage+figcaption{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 }
 @media (max-width:360px){
   body{padding-inline:10px}
