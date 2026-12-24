@@ -26,6 +26,8 @@
   const num = n => { const x = Number(Number(n).toPrecision(6)); return String(Object.is(x, -0) ? 0 : x).replace('-', '−'); };
   /* A safe guess of a text's width: the page font is not known here. */
   const wide = (s, size) => { let w = 0; for (const ch of String(s)) w += /[ilj.,'|:;!() ]/.test(ch) ? .32 : /[mwMW—]/.test(ch) ? .86 : /[A-Z]/.test(ch) ? .68 : .55; return w * size; };
+  /* The middle of a tick name, moved in just enough to keep the whole name inside the picture. */
+  const fit = (x, s, size) => { const w = wide(s, size) / 2; return Math.max(2 + w, Math.min(W - 2 - w, x)); };
 
   function ticks(a, b, want) {
     const raw = (b - a) / Math.max(1, want), p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= raw * .999) || 10 * p;
@@ -88,7 +90,7 @@
     if (axes) {
       for (const [t, name] of yT) { P.out.push(`<line x1="${L}" x2="${W - R}" y1="${r1(Y(t))}" y2="${r1(Y(t))}" stroke="${GRID}"/>`); fixed(P, L - 5, Y(t) + 4, name, { size: 11, anchor: 'end', color: 'muted', halo: false, tick: true }); }
       const xT = s.xticks || ticks(x0, x1, 6).map(t => [t, num(t)]);
-      for (const [t, name] of xT) { P.out.push(`<line y1="${T}" y2="${T + ih}" x1="${r1(X(t))}" x2="${r1(X(t))}" stroke="${GRID}"/>`); const w = wide(name, 11) / 2; fixed(P, Math.min(W - 2 - w, X(t)), T + ih + 14, name, { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); }
+      for (const [t, name] of xT) { P.out.push(`<line y1="${T}" y2="${T + ih}" x1="${r1(X(t))}" x2="${r1(X(t))}" stroke="${GRID}"/>`); fixed(P, fit(X(t), name, 11), T + ih + 14, name, { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); }
       if (y0 <= 0 && y1 >= 0) P.out.push(`<line x1="${L}" x2="${W - R}" y1="${r1(Y(0))}" y2="${r1(Y(0))}" stroke="${AXIS}" stroke-width="1.5"/>`);
       if (x0 <= 0 && x1 >= 0) P.out.push(`<line y1="${T}" y2="${T + ih}" x1="${r1(X(0))}" x2="${r1(X(0))}" stroke="${AXIS}" stroke-width="1.5"/>`);
       if (s.xlabel) fixed(P, W - R, T + ih + 30, s.xlabel, { size: 12, anchor: 'end', color: 'muted', halo: false });
@@ -126,11 +128,13 @@
     const P = panel(s.hops && s.hops.length ? 118 : 76), y = P.h - 30, a = s.from, b = s.to, X = x => 18 + (x - a) / (b - a) * (W - 36);
     P.out.push(`<line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="${AXIS}" stroke-width="2"/>`);
     const named = (s.ticks || []).map(t => Array.isArray(t) ? t : [t, num(t)]);   // ticks: only these places are marked
-    named.forEach(([x, name]) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if (name !== '') fixed(P, X(x), y + 19, name, { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
-    const step = s.step || ticks(a, b, 8).reduce((m, t, i, A) => i ? Math.min(m, t - A[i - 1]) : m, b - a), list = []; for (let x = Math.ceil(a / step - 1e-9) * step; x <= b + step * 1e-6; x += step) list.push(Number(x.toPrecision(10)));
-    const every = Math.max(1, Math.ceil(list.length * (Math.max(...list.map(x => wide(num(x), 11))) + 6) / (W - 36)));
-    const zero = Math.max(0, list.findIndex(x => Math.abs(x) < step * 1e-6));
-    if (!s.ticks) list.forEach((x, i) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if ((i - zero) % every === 0) fixed(P, X(x), y + 19, num(x), { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
+    named.forEach(([x, name]) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if (name !== '') fixed(P, fit(X(x), name, 11), y + 19, name, { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
+    if (!s.ticks) {
+      const step = s.step || ticks(a, b, 8).reduce((m, t, i, A) => i ? Math.min(m, t - A[i - 1]) : m, b - a), list = []; for (let x = Math.ceil(a / step - 1e-9) * step; x <= b + step * 1e-6; x += step) list.push(Number(x.toPrecision(10)));
+      const every = Math.max(1, Math.ceil(list.length * (Math.max(...list.map(x => wide(num(x), 11))) + 6) / (W - 36)));
+      const zero = Math.max(0, list.findIndex(x => Math.abs(x) < step * 1e-6));
+      list.forEach((x, i) => { P.out.push(`<line x1="${r1(X(x))}" x2="${r1(X(x))}" y1="${y - 5}" y2="${y + 5}" stroke="${AXIS}"/>`); if ((i - zero) % every === 0) fixed(P, X(x), y + 19, num(x), { size: 11, anchor: 'middle', color: 'muted', halo: false, tick: true }); });
+    }
     (s.spans || []).forEach((sp, i) => { const c = col(sp.color, CYCLE[i % 5]), p = X(Math.max(a, sp.from ?? a)), q = X(Math.min(b, sp.to ?? b)); P.out.push(`<line x1="${r1(p)}" x2="${r1(q)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="7" stroke-opacity=".6" stroke-linecap="round"/>`); label(P, (p + q) / 2, y - 12, sp.label, { color: sp.color || CYCLE[i % 5], center: true }); });
     (s.hops || []).forEach((h, i) => { const c = col(h.color, CYCLE[i % 5]), p = X(h.from), q = X(h.to), up = Math.min(46, 16 + Math.abs(q - p) * .35); P.out.push(`<path d="M${r1(p)} ${y - 7}Q${r1((p + q) / 2)} ${r1(y - 7 - 2 * up)} ${r1(q)} ${y - 7}" fill="none" stroke="${c}" stroke-width="2.2"/>`); P.out.push(arrowHead((p + q) / 2, y - 7 - 2 * up, q, y - 7, c)); label(P, (p + q) / 2, y - 14 - up, h.label, { color: h.color || CYCLE[i % 5], center: true }); });
     (s.marks || []).forEach((m, i) => { const c = col(m.color, CYCLE[i % 5]), x = X(m.at); P.out.push(`<circle cx="${r1(x)}" cy="${y}" r="5.5" fill="${m.open ? BG : c}" stroke="${c}" stroke-width="2"/>`); P.blocks.push({ x: x - 7, y: y - 7, w: 14, h: 14 }); label(P, x, y, m.label, { color: m.color || CYCLE[i % 5] }); });
@@ -218,6 +222,18 @@
     return { svg: `<svg class="vgp" viewBox="0 0 ${W} ${r1(h)}" role="img" aria-label="${esc(spec.say)}" font-family="inherit"><rect width="${W}" height="${r1(h)}" rx="8" fill="${BG}"/>${out.join('')}</svg>`, say: String(spec.say || ''), info, width: W };
   }
 
+  /* What is wrong with a finished drawing, or null. NaN, Infinity (authors write ∞) and [object ...] are always a mistake.
+     "undefined" is a mistake in the shapes, and in words where a number belongs ("v = undefined", "undefined m/s",
+     "(undefined, 2)"); as a plain word it is mathematics ("the slope is undefined at x = 2"). */
+  const SLOT = /[=≈<>≤≥+−×÷·\/\d$-]\s*undefined|undefined([\w²³°%]|\s*[=≈<>≤≥+−×÷·\/]|\s+(m|s|kg|N|J|W|V|A|C|Hz|K|Pa|Ω|T|cm|mm|km|h|g)(?![\w]))|[([,]\s*undefined\s*,|,\s*undefined\s*[)\]]/;
+  function broken(svg) {
+    if (/NaN|Infinity|\[object/.test(svg)) return 'NaN, Infinity or [object] in the drawing';
+    const words = [], keep = s => { words.push(s.replace(/&lt;/g, '<').replace(/&gt;/g, '>')); return ''; };
+    const shapes = svg.replace(/ aria-label="([^"]*)"/g, (_, s) => keep(s)).replace(/(<text\b[^>]*>)([^<]*)/g, (_, tag, s) => tag + keep(s));
+    if (/undefined/.test(shapes)) return 'undefined in the shapes';
+    return words.some(s => SLOT.test(s)) ? 'undefined in place of a number' : null;
+  }
+
   const REALMS = {}, PROBLEMS = {};
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const api = {
@@ -233,12 +249,12 @@
     makeProblem(realm, id, params, mission) {
       const spec = PROBLEMS[realm][id](params, mission); if (!spec) return null;
       const d = build(spec); if (!d.say.trim()) throw Error('no say');
-      if (/NaN|Infinity|undefined|\[object/.test(d.svg)) throw Error('NaN, Infinity or undefined in the drawing');
+      const bad = broken(d.svg); if (bad) throw Error(bad);
       return d;
     },
     problem(realm, id, params, mission) { if (!params || !api.hasProblem(realm, id)) return null; try { return api.makeProblem(realm, id, params, mission); } catch (e) { return null; } },
     render(spec) { try { return build(spec); } catch (e) { return null; } },
-    num, colors: Object.keys(COLORS), types: Object.keys(TYPES),
+    broken, num, colors: Object.keys(COLORS), types: Object.keys(TYPES),
   };
   root.VGPics = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

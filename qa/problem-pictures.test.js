@@ -3,7 +3,7 @@
    Run: node qa/problem-pictures.test.js [--realm calc1]
         node qa/problem-pictures.test.js --realm calc1 --sheet out.svg --from 0 --roll 0   (8 missions; roll 0 = the authored numbers)
    For every mission with a registered problem picture, with its canonical params and 40 drawn ones:
-   it draws without an error; no NaN, Infinity or "undefined"; every text is inside the frame; texts do not cover each
+   it draws without an error; no NaN, Infinity or "undefined" (as a word only when the question has it); every text is inside the frame; texts do not cover each
    other; a plain sentence of at most 110 characters; no answer of the question is written in it (unless the prompt
    itself has that number); it does not change the params; and the pictures follow the params.
    One coverage line per realm. Missing pictures are listed there and do not fail the test. */
@@ -65,6 +65,19 @@ const unescape = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&qu
 const textsOf = d => [...d.svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(m => unescape(m[1]));
 const bare = d => d.svg.replace(/vg[pv]\d+/g, '').replace(/ aria-label="[^"]*"/, '');
 
+/* The engine's own checks: "undefined" as a word is fine, in place of a number it is not; named ticks stay in the frame
+   and need no automatic ones. */
+{
+  const w = {}; w.window = w; vm.runInNewContext(read('pictures.js'), { window: w }); const P = w.VGPics, plot = o => ({ type: 'plot', x: [0, 10], y: [0, 10], yticks: [], items: [], say: 'A line.', ...o });
+  const draws = spec => { P.registerProblem('test', { q01: () => spec }); return P.problem('test', 'q01', {}, {}); };
+  for (const say of ['The slope is undefined at x = 2.', 'A vertical line (undefined slope).']) assert.ok(draws(plot({ say, items: [{ pt: [2, 3], label: 'slope undefined' }] })), say);
+  for (const label of ['v = undefined', 'undefined m/s', '3 + undefined', 'undefinedt', '(undefined, 2)', '(2, undefined)', 'x < undefined', 'NaN', '−Infinity']) assert.equal(draws(plot({ items: [{ pt: [2, 3], label }] })), null, label);
+  assert.equal(draws({ type: 'draw', x: [0, 1], y: [0, 1], items: [{ circle: [undefined, 1, 1] }], say: 'A circle.' }), null);
+  const inside = d => d.info.every(({ P: p }) => p.blocks.every(b => b.s === undefined || b.x >= 0 && b.x + b.w <= d.width));
+  assert.ok(inside(P.render({ type: 'line', from: 0, to: 10, ticks: [[0, 'start = 0'], [10, 'target = 10']], say: 'A line.' })) && inside(P.render(plot({ xticks: [[0, 'initial = 0'], [10, 'final = 10']] }))));
+  assert.ok(P.render({ type: 'line', from: 0, to: 150000, step: 1, ticks: [0, [150000, 'end']], say: 'A long line.' }));
+}
+
 const problems = []; let pictures = 0, drawings = 0;
 for (const id of Object.keys(packs.VG_PACKS)) {
   if (only && id !== only) continue;
@@ -82,7 +95,7 @@ for (const id of Object.keys(packs.VG_PACKS)) {
       if (JSON.stringify(params) !== before) note('params', `${where}: the picture changes the params`);
       if (!d) { note('null', `${show}: no picture (null)`); continue; }
       drawings++; if (roll) { prompts.add(mission.prompt); seen.add(bare(d)); }
-      if (/NaN|Infinity|undefined|\[object/.test(d.svg)) note('nan', `${show}: NaN, Infinity or undefined in the drawing`);
+      if (/undefined/.test(d.svg) && !/undefined/.test(mission.prompt)) note('nan', `${show}: the word "undefined" in the drawing, but not in the question`);
       if (d.say.length > 110 || !/[.?!]$/.test(d.say)) note('say', `${show}: say needs a sentence of at most 110 characters (${d.say.length})`);
       const shown = leak(w, mission, textsOf(d), d.say); if (shown) note('leak', `${show}: ${shown}`);
       for (const { P: panel } of d.info) {
