@@ -27,7 +27,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       commit: ${{ steps.source.outputs.commit }}
