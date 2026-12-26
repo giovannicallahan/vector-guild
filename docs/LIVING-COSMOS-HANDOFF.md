@@ -1,6 +1,6 @@
-# Mira’s Cosmos 5.1.0 preview
+# Mira’s Cosmos 5.1.0 release
 
-Review branch `codex/living-cosmos` starts from `31fe9ab` (5.0.5). Android version code 55 is reserved in this branch. The public Android links still point to 5.0.5. This handoff describes a preview. Release approval is pending.
+[Release 5.1.0](https://github.com/giovannicallahan/vector-guild/releases/tag/v5.1.0) uses Android version code 55 and the original signing certificate. The tagged game is commit `7084a72`, based on `31fe9ab` (5.0.5). After publication the web download link and offline cache were refreshed.
 
 ## First playthrough
 
@@ -34,10 +34,10 @@ python3 -B tools/films/check.py --narrated
 ```
 
 - Checked all 150 planet landings and labs at 320 pixels wide and labels across five viewport sizes. Tested all 32 models both with and without WebGL, the caption and seek controls, mission entry and recovery of typed answers. Decoded all 12,288 film frames. Verified Core → Beyond → Applied → Beyond → Core from local files.
-- Tested installation, offline restart, film seeking and save restoration in Chrome on macOS. Testing on a physical phone and a Windows PC remains open.
-- Tested offline on an Android 16 emulator. Played the first stage of each arcade game, reopened the preview with three stamps intact, and checked the 3D gear lab. A separate rehearsal upgraded a test-signed 5.0.5 installation in place to a test-signed 5.1.0. The synthetic save covered all 30 original planets, 31 solves, 310 XP, 2,780 dust and a resume bookmark. Exports matched after excluding only the backup reminder changed by export. No player data or production certificate was used.
+- Tested installation, offline restart, film seeking and save restoration in Chrome on macOS and Edge on a Windows runner. A browser upgrade from 5.0.5 preserved the test save after the new offline cache activated. A physical phone test and a Windows desktop install remain open.
+- Tested offline on an Android 16 emulator. Played the first stage of each arcade game, reopened the preview with three stamps intact, and checked the 3D gear lab. Verified an in-place update from the signed 5.0.5 release to the signed 5.1.0 release. The synthetic save covered all 30 original planets, 31 solves, 310 XP, 2,780 dust and a resume bookmark. Exports matched after excluding only the backup reminder changed by export. All player data in the test was synthetic.
 
-## Next review and release
+## Follow-up
 
 1. Check memory, heat, navigation, music ducking, resuming and offline storage on a physical phone. Compare Auto and Full detail over repeated map changes. Exercise a real Windows install. Include low storage and WebGL loss in the device review.
 2. Run a short learner playtest and review units, accepted answers and spoken wording in the new voyages. Keep the original save IDs, package `com.vectorguild.app` and `file:///android_asset/game/` origin stable. The side-by-side preview uses `com.vectorguild.app.preview` and separate storage.

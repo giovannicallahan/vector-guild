@@ -2,9 +2,9 @@
 
 [Play the public game](https://mirascosmos.space/) · [Get the current Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 
-## 5.1.0 preview
+## 5.1.0
 
-This branch has **15 universes, 150 planets, 1,574 lessons and 5,510 missions**. The public download below remains at 5.0.5 while the expansion is in review.
+Explore **15 universes, 150 planets, 1,574 lessons and 5,510 missions**.
 
 Try a short expedition. Choose **Atlas → Trails → Find a hidden world**. Collect starlight, watch a planet cross its star and check what a second instrument sees. Your three observations unlock an adjustable transit experiment. Choose **Find my star** to see Dubhe light up in the Big Dipper.
 
@@ -22,7 +22,7 @@ Your [original game](https://giovannicallahan.github.io/vector-guild/) still wor
 
 The copy leaves the original in place and refuses to replace existing progress. For Android, blocked pop-ups or a different device, download a backup from the original game and restore that file on the destination. Export both saves first if you have played in both places. File restoration replaces progress. Keep your original files until you have verified the destination.
 
-**[Download Mira’s Cosmos 5.0.5 for Android](https://github.com/giovannicallahan/vector-guild/releases/download/v5.0.5/MirasCosmos-5.0.5.apk)** · [Release notes and SHA-256 checksum](https://github.com/giovannicallahan/vector-guild/releases/tag/v5.0.5)
+**[Download Mira’s Cosmos 5.1.0 for Android](https://github.com/giovannicallahan/vector-guild/releases/download/v5.1.0/MirasCosmos-5.1.0.apk)** · [Release notes and SHA-256 checksum](https://github.com/giovannicallahan/vector-guild/releases/tag/v5.1.0)
 
 Already playing MathCosmos on Android? Back up your save in **Flight log**, open the APK and choose **Update**. Keep the existing app installed and leave its storage intact. If Android won’t update it, keep your original installation and backup. The app works offline and saves separately from the browser.
 
