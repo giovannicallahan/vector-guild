@@ -7,16 +7,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {unpack} = require('../game/mira-motion.js');
-const scripts = require('../tools/voice/voyage-lines.json');
+const inventory = require('./voyage-packs');
+const dir=path.resolve(__dirname,'../tools/voice');
+const scripts={};
+for(const name of fs.readdirSync(dir).filter(f=>f.endsWith('-lines.json'))){
+  for(const [key,line] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir,name),'utf8')))){
+    assert.ok(!Object.hasOwn(scripts,key),'duplicate recording '+key);
+    scripts[key]=line;
+  }
+}
 const root = path.join(__dirname, '../game');
 const context = {window:{}};
-for (const file of ['voyages/applied.js','voyages/science.js','voice/voyage-frames.js']) {
+for (const file of [...inventory.scripts,'voice/voyage-frames.js']) {
   vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'), context, {filename:file});
 }
 const {MCVoyages:planets, MCVoyageLines:lines, MCMiraFrames:frames} = context.window;
 const keys = Object.entries(planets).flatMap(([realm,planet]) =>
   planet.lessons.map((lesson,i) => realm + '/q' + String(i + 1).padStart(2,'0'))).sort();
-assert.equal(keys.length,66);
+assert.equal(keys.length,inventory.lessons);
 assert.deepEqual(Object.keys(scripts).sort(), keys);
 assert.deepEqual(Object.keys(lines).sort(), keys);
 assert.deepEqual(Object.keys(frames.tracks).sort(), keys);
@@ -41,4 +49,4 @@ for (const key of keys) {
     assert.ok(Math.abs(track.path[i] - track.path[i - 1]) <= 2, key + ' sudden jump');
 }
 assert.equal(digests.size, keys.length, 'Repeated audio');
-console.log('PASS 66 distinct Mira recordings, transcripts and 24 fps timings on 11 planets.');
+console.log('PASS',keys.length,'distinct Mira recordings, transcripts and 24 fps timings on',inventory.planets,'planets.');

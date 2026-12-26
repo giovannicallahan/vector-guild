@@ -9,7 +9,11 @@
   // Bare filenames keep playback within the offline music directory.
   const songs = [], seenFiles = new Set();
   const systems = {math:'Mathematics', chance:'Likelihood', science:'Science', proof:'Logic', quantum:'Quantum'};
-  const universeFor = key => typeof key === 'string' && Object.prototype.hasOwnProperty.call(systems, key) ? key : null;
+  const universeFor = id => {
+    const groups=W.MCSectors?.music;
+    const key=groups&&Object.prototype.hasOwnProperty.call(groups,id)?groups[id]:id;
+    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(systems, key) ? key : null;
+  };
   if (Array.isArray(W.MCMusic)) for (const entry of W.MCMusic) {
     const name = typeof entry?.name === 'string' && entry.name.trim();
     const file = entry?.file;
@@ -17,10 +21,11 @@
         seenFiles.has(file)) continue;
     seenFiles.add(file);
     const genre = typeof entry.style === 'string' ? entry.style.trim() : '';
-    songs.push({name, file, genre, universe:universeFor(entry.universe)});
+    songs.push({name, file, genre, universe:universeFor(entry.universe), classical:entry.classical === true});
   }
   const available = !!songs.length && typeof W.Audio === 'function';
   const themed = songs.some(song => song.universe);
+  const chamber = songs.map((s,i) => s.classical ? i : -1).filter(i => i >= 0);
   const groupName = key => systems[key] || 'Universe map';
   const lastKey = key => KEY + '-last-' + (key || 'home');
 
@@ -31,7 +36,8 @@
     try { saved = JSON.parse(W.localStorage.getItem(KEY)); } catch (e) {}
     try { quiet = JSON.parse(W.localStorage.getItem('mathcosmos-feel'))?.sound === false; } catch (e) {}
     return {
-      follow: saved?.follow !== false,
+      classical: chamber.length > 0 && saved?.classical === true,
+      follow: saved?.follow !== false && !(chamber.length && saved?.classical === true),
       enabled: typeof saved?.enabled === 'boolean' ? saved.enabled : !quiet,
       volume: Number.isFinite(saved?.volume) ? clamp(Math.round(saved.volume), 0, 100) : 28
     };
@@ -113,6 +119,7 @@
     if (pos.track !== track || pos.file !== songs[track].file) remember();
   }
   restore();
+  if (prefs.classical && !songs[track]?.classical) { track = chamber[0]; fileAt = 0; remember(); }
   universe = songs[track]?.universe || null;
   let ctx, noise, fx;
   let away = false, pageOut = false, unlocked = false, navigating = false;
@@ -284,9 +291,15 @@
     let fallback = -1;
     for (let offset = 1; offset <= songs.length; offset++) {
       const id = (track + offset) % songs.length;
-      if (failed.has(id)) continue;
+      if (failed.has(id) || (prefs.classical && !songs[id].classical)) continue;
       if (!prefs.follow || songs[id].universe === universe) return id;
       if (fallback === -1) fallback = id;
+    }
+    // A missing destination playlist returns to the map in its original
+    // order, independent of where the latest additions were appended.
+    if (prefs.follow && universe) {
+      const home = songs.findIndex((s, i) => !s.universe && !failed.has(i));
+      if (home >= 0) return home;
     }
     return fallback;
   }
@@ -356,6 +369,10 @@
   }
   function next() { selectTrack(nextIndex()); }
   function followUniverse(arriving = false) {
+    if (prefs.classical) {
+      if (!songs[track]?.classical) selectTrack(chamber.find(i => !failed.has(i)));
+      return;
+    }
     if (!prefs.follow || !songs.length || songs[track].universe === universe) return;
     const group = songs.map((_, i) => i).filter(i => songs[i].universe === universe && !failed.has(i));
     if (!group.length) return;
@@ -381,8 +398,13 @@
   function set(changes) {
     if (typeof changes.follow === 'boolean') {
       prefs.follow = changes.follow;
-      if (prefs.follow) followUniverse();
+      if (prefs.follow) prefs.classical = false;
     }
+    if (typeof changes.classical === 'boolean' && chamber.length) {
+      prefs.classical = changes.classical;
+      if (prefs.classical) prefs.follow = false;
+    }
+    if ('follow' in changes || 'classical' in changes) followUniverse();
     if (typeof changes.enabled === 'boolean') prefs.enabled = changes.enabled;
     if (Number.isFinite(changes.volume)) prefs.volume = clamp(Math.round(changes.volume), 0, 100);
     try { W.localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {}
@@ -521,6 +543,7 @@
       [themed && groupName(song.universe), song.genre].filter(Boolean).join(' · ') : '';
     const follow = view.querySelector('[data-mcr-follow]');
     if (follow) follow.checked = prefs.follow;
+    if (chamber.length) view.querySelector('[data-mcr-classical]').checked = prefs.classical;
     view.querySelector('[data-mcr-voice]').checked = narration;
     play.setAttribute('aria-checked', String(playing));
     play.title = playing ? 'Pause music' : problem ? 'Retry music' : 'Play music';
@@ -593,6 +616,7 @@
             <span class="mcr-volume" aria-hidden="true"></span>
           </label>
           ${themed ? optionRow('follow', 'Follow universe') : ''}
+          ${chamber.length ? optionRow('classical', 'Classical set · ' + chamber.length) : ''}
           ${optionRow('voice', 'Mira voice')}
           ${sound ? optionRow('sound', 'Sound effects') : ''}
           ${haptics ? optionRow('buzz', 'Vibration') : ''}
@@ -655,12 +679,16 @@
     picker.onchange = () => {
       retry();
       selectTrack(Number(picker.value));
-      set({follow:false});
+      set({follow:false,classical:false});
     };
     view.querySelector('.mcr-next').onclick = () => {
       retry();
       next();
       sync();
+    };
+    if (chamber.length) view.querySelector('[data-mcr-classical]').onchange = e => {
+      retry();
+      set({classical:e.target.checked});
     };
     if (themed) view.querySelector('[data-mcr-follow]').onchange = e => set({follow:e.target.checked});
     view.querySelector('[data-mcr-voice]').onchange = e => W.MCMiraVoice.set(e.target.checked);

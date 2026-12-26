@@ -3,7 +3,87 @@
 (function(root){
   'use strict';
   const systems=['math','chance','science','proof','quantum'];
-  const source=index=>'orbit/sky-'+systems[index]+'.webp';
+  const skyId=index=>typeof index==='string'?index:
+    (systems[index]||root.MCSectors?.galaxies[index-5]?.[0]||systems[0]);
+  const source=(index,deep=false)=>'orbit/'+(deep?'deep/':'')+'sky-'+skyId(index)+'.webp';
+
+  // The 8K master is a background image in the compositor. It is never a
+  // 33 MP WebGL attachment or a texture required to fit MAX_TEXTURE_SIZE.
+  // On handsets use the matching rotated, supersampled 2880-pixel exposure.
+  function highResolution(width,height,dpr,detail,memory,saveData) {
+    if(detail==='low'||(memory && memory<=4)||saveData)return false;
+    const extent=Math.max(width,height)*Math.max(1,dpr||1);
+    return extent>=(detail==='high'?2280:3160);
+  }
+  function plate(container,index,loaded){
+    let current=null,pending=null,last='',key='',failed=false;
+    let size;
+    const orient=(image)=>{
+      const {w,h}=size,portrait=h>w;
+      const rotation=image.deep?(portrait?90:0):(portrait?0:-90);
+      image.style.width=(rotation?h:w)+'px';
+      image.style.height=(rotation?w:h)+'px';
+      image.style.transform='translate(-50%,-50%) rotate('+rotation+'deg)';
+    };
+    function load(deep){
+      const path=source(index,deep);
+      if(last===path)return;
+      last=path;
+      if(pending){pending.onload=pending.onerror=null;pending.removeAttribute('src');pending=null}
+      if(current?.getAttribute('src')===path)return;
+      const im=container.ownerDocument.createElement('img');
+      pending=im;im.className='mcs-plate';im.deep=deep;
+      im.alt='';im.draggable=false;im.decoding='async';
+      im.onload=()=>{
+        if(im!==pending)return;
+        pending=null;orient(im);
+        container.replaceChildren(im);current=im;
+        container.dataset.pixels=String(Math.max(im.naturalWidth,im.naturalHeight));
+        loaded?.();
+      };
+      im.onerror=()=>{
+        if(im!==pending)return;
+        pending=null;
+        if(deep){failed=true;load(false)}
+      };
+      im.src=path;
+    }
+    return {
+      resize(w,h,detail){
+        const dpr=root.devicePixelRatio||1;
+        const k=[w,h,dpr,detail].join(':');if(k===key)return;
+        key=k;size={w,h};
+        if(current)orient(current);
+        const deep=!failed&&highResolution(w,h,dpr,detail,root.navigator?.deviceMemory,root.navigator?.connection?.saveData);
+        load(deep);
+      },
+      destroy(){
+        if(pending){pending.onload=pending.onerror=null;pending.removeAttribute('src')}
+        pending=current=null;container.replaceChildren();
+      }
+    };
+  }
+  function mapPlate(canvas,sector,ready){
+    if(!canvas.parentElement||!root.CSS?.supports('mix-blend-mode','screen'))return null;
+    const holder=canvas.ownerDocument.createElement('div');
+    holder.className='mcs-distant';
+    holder.setAttribute('aria-hidden','true');
+    canvas.before(holder);
+    let loaded=false;
+    const field=plate(holder,['core','applied','beyond'][sector]||'core',()=>{
+      loaded=true;canvas.classList.add('mcs-composite');ready();
+    });
+    let previous='';
+    return {
+      get loaded(){return loaded},
+      resize(w,h,detail){field.resize(w*1.08,h*1.08,detail)},
+      position(x,y,zoom){
+        const k='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+zoom.toFixed(4)+')';
+        if(k!==previous){holder.style.transform=k;previous=k}
+      },
+      destroy(){field.destroy();holder.remove();canvas.classList.remove('mcs-composite')}
+    };
+  }
 
   // Reserve a narrow border for the camera drift. Very long maps never
   // need a map-height backing store, even on a high-density phone.
@@ -23,7 +103,7 @@
 
   // A tiny optical point-spread function. Most stars are subpixel white or
   // blue-white cores. Only the brightest get a halo and diffraction spikes.
-  function expose(canvas,index,spec){
+  function expose(canvas,index,spec,detail){
     const {pw,ph,w,sh}=spec;
     canvas.width=pw;canvas.height=ph;
     const ctx=canvas.getContext('2d');
@@ -34,17 +114,18 @@
     const scale=pw/w,area=w*sh;
     ctx.globalCompositeOperation='lighter';
     // Scatter in device pixels so a distant star is never an enlarged CSS dot.
-    const count=Math.min(6500,Math.round(area/210));
+    const full=detail==='high',light=detail==='low';
+    const count=Math.min(light?3300:full?24800:14300,Math.round(area/(light?245:full?89:142)));
     for(let i=0;i<count;i++){
       const x=random()*pw,y=random()*ph,flux=random()**5;
       ctx.fillStyle=colours[Math.floor(random()*colours.length)];
-      ctx.globalAlpha=.16+.78*flux;
-      const radius=Math.max(.49,scale*(.15+.45*flux));
+      ctx.globalAlpha=.11+.71*flux;
+      const radius=Math.max(.47,scale*(.13+.43*flux));
       ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
     }
     ctx.globalAlpha=1;
     ctx.scale(pw/w,ph/sh);
-    for(let i=0;i<Math.min(134,area/8400);i++){
+    for(let i=0;i<Math.min(light?60:full?172:126,area/(light?14500:9800));i++){
       const x=random()*w,y=random()*sh;
       const bright=i%7===0,r=bright?11+random()*13:3+random()*4;
       const color=colours[Math.floor(random()*colours.length)];
@@ -71,11 +152,10 @@
 
   function mount(sky,index){
     const doc=sky.ownerDocument,scroller=sky.closest('.vgh-scroll')||root;
-    const layer=doc.createElement('div'),gas=doc.createElement('img'),stars=doc.createElement('canvas');
+    const layer=doc.createElement('div'),gas=doc.createElement('div'),stars=doc.createElement('canvas');
     layer.className='mcs-depth';
-    gas.className='mcs-cloud';gas.alt='';gas.draggable=false;gas.decoding='async';
-    gas.onerror=()=>{gas.hidden=true};
-    gas.src=source(index);
+    gas.className='mcs-cloud';
+    const farPlate=plate(gas,index);
     stars.className='mcs-stars';
     layer.append(gas,stars);sky.prepend(layer);
     let spec,key,raf=0,paused=false;
@@ -107,7 +187,8 @@
         item.style.width=w+'px';
         item.style.height=(item===stars?sh:h+2*edge+far)+'px';
       }
-      expose(stars,index,spec);
+      farPlate.resize(w,h+2*edge+far,detail);
+      expose(stars,index,spec,detail);
       track();
     }
     scroller.addEventListener('scroll',scroll,{passive:true});
@@ -116,10 +197,10 @@
       destroy(){
         root.cancelAnimationFrame(raf);
         scroller.removeEventListener('scroll',scroll);
-        layer.remove();
+        farPlate.destroy();layer.remove();
       }
     };
   }
-  root.MCSkyfield={mount,source};
-  if(typeof module!=='undefined'&&module.exports)module.exports={dimensions,source};
+  root.MCSkyfield={mount,source,plate,mapPlate};
+  if(typeof module!=='undefined'&&module.exports)module.exports={dimensions,source,highResolution};
 })(typeof window==='undefined'?globalThis:window);

@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const game = path.resolve(__dirname, '../game');
+const inventory = require('./voyage-packs');
 const read = file => fs.readFileSync(path.join(game, file), 'utf8');
 const {stamp} = require('../tools/voice-lines');
 const data = {};
@@ -197,7 +198,7 @@ assert.equal(count,788);
 {
   // The separate voyage index and paths must never select campaign clips.
   const w = {};
-  for (const path of ['voice/voyage-frames.js','voyages/science.js','voyages/applied.js','mira-briefing.js']) {
+  for (const path of ['voice/voyage-frames.js',...inventory.scripts,'mira-briefing.js']) {
     vm.runInNewContext(read(path), {window:w});
   }
   let playing, heard = 0, count = 0;
@@ -229,7 +230,7 @@ assert.equal(count,788);
       apply.destroy();
     });
   }
-  assert.equal(count,66);
+  assert.equal(count,inventory.lessons);
 }
 
 
@@ -304,4 +305,4 @@ assert.equal(count,788);
   pref.dispatchEvent(new Event('change'));
   assert.equal(motion.length,1,'All listeners released');
 }
-console.log('PASS ' + count + ' campaign and 66 voyage briefings, autoplay and voice controls, device fallback, challenge privacy, interruption and player controls');
+console.log('PASS ' + count + ' campaign and '+inventory.lessons+' voyage briefings, autoplay and voice controls, device fallback, challenge privacy, interruption and player controls');

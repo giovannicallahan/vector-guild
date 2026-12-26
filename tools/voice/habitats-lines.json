@@ -1,0 +1,36 @@
+{
+  "forests/q01": "The old orchard has a pattern. Count the marked trees along one full row, then count the rows. Picture the empty spaces filled in and subtract them at the end.",
+  "forests/q02": "Look down through the camera grid. How much ground sits under a canopy? Divide the shaded squares by all the squares. Where two crowns overlap, count that patch only once.",
+  "forests/q03": "The sun hits the pole and the tree at the same angle. If the tree casts a shadow twice as long, it must also stand twice as tall.",
+  "forests/q04": "A bigger grove can hold more trees even when they grow farther apart. Compare the counts on one hectare each. For neighboring plots, pool both counts and both areas.",
+  "forests/q05": "Our tape goes all the way around the trunk. For a circular trunk, that trip is a little more than three times the distance straight across the middle.",
+  "forests/q06": "Imagine a square field a hundred meters on each side. That is one hectare. Find the clearing’s area in square meters first, then count how many of those fields fit.",
+
+  "wildlife/q01": "Our trail camera takes a burst of photos every time something crosses. Set the test shots aside first. How many complete bursts can you find in the remaining pictures?",
+  "wildlife/q02": "A flock passes the lighthouse, then the rocky point. Follow the distance between those landmarks. If the clock shows minutes, first find what fraction of an hour they flew.",
+  "wildlife/q03": "Two lookouts spotted the same herd. Some animals appear in both photographs. Count every animal once by adding both tallies and taking out one copy of the overlap.",
+  "wildlife/q04": "One lookout stayed longer. Let’s give both observers the same clock. Calculate how many sightings each would record in an hour at the pace shown in the log.",
+  "wildlife/q05": "Follow the prints in this photograph. A stride runs from one print to the next print of the same foot. The first mark starts the count of gaps.",
+  "wildlife/q06": "We put a dot beside every watch with a sighting. Compare the dotted rows with all the rows. A whole flock in one watch still earns just one dot.",
+
+  "rivers/q01": "Read the stripes on the river gauge from the same starting mark. The difference between readings tells us how far the surface moved. Check for a change in the scale first.",
+  "rivers/q02": "Picture the river sliced into strips. A deeper strip adds more water. When strips have different widths, let the wider one count for more in the average.",
+  "rivers/q03": "Imagine a rectangular window across the river. Each second the current pushes a block of water through it. Multiply the open area by the distance that block travels.",
+  "rivers/q04": "Watch the leaf drift past the bridge. Each second of steady flow adds the same distance. When the speed changes, start a fresh calculation for the next stretch.",
+  "rivers/q05": "Trace each stream to the junction. The water coming in must go somewhere. Add the incoming flows, then follow any side channel that carries part of the water away.",
+  "rivers/q06": "The reservoir fills and drains at the same time. Work out what stays behind each minute. Multiply that change by the elapsed minutes before updating the starting amount.",
+
+  "parks/q01": "The trail map shows two ways around the lake. Walk each path in your head. When you compare them, any section both routes share cancels out.",
+  "parks/q02": "The trail sign gives minutes for each kilometer. Multiply that pace by the walking distance. Keep breaks in a separate column so you only add them once.",
+  "parks/q03": "Our park shuttle is nearly full. Divide the waiting group into loads that fit. Even one visitor left on the platform means the shuttle needs another trip.",
+  "parks/q04": "Turn the pavilion plan into rows of picnic spaces. Check how many whole spaces fit across and how many fit down. An aisle takes away usable width before you start.",
+  "parks/q05": "We’re marking a meadow on the festival map. Pair the opposite sides to find the boundary. Leave out the opening at the gate and count a shared divider only once.",
+  "parks/q06": "Help me check the ticket desk. Group the passes by price and find each subtotal. Keep a booking fee separate, because it applies once to the entire group.",
+
+  "seasons/q01": "Watch the gold circle around our planet. Tilt changes how much of that circle faces the sun. Each turn lasts a full day, shared between daylight and darkness.",
+  "seasons/q02": "Sunrise comes earlier and sunset comes later. Both changes stretch the day. Picture sliding the ends of a ribbon apart and add the extra minutes at both ends.",
+  "seasons/q03": "Find the middle of the daylight interval. On this model clock, that’s local solar noon. Start at sunrise and move forward by half the time until sunset.",
+  "seasons/q04": "The rain gauge starts each day empty. Add the readings for the whole week. For a daily average, remember to include the dry days in the count.",
+  "seasons/q05": "The edge of the snow moves up our model mountain as the season changes. Read the elevation labels. Each step upward shows a gain in height, even on a winding path.",
+  "seasons/q06": "The observatory needs a long stretch of darkness. Take away the time spent setting up. Divide what remains into complete exposures, leaving any unused minutes at the end."
+}

@@ -92,6 +92,9 @@ test('primitives, shading and bad input', () => {
   assert.equal(st.polygons, 6); assert.equal(st.points, 1); assert.equal(st.labels, 3 + 3); assert.equal(st.skipped, 0);
   sc.line([0, 0, NaN], [1, 1, 1]).point([Infinity, 0, 0]).polygon([[0, 0, 0], [1, 0, 0]]).label(null, 'x');
   assert.equal(sc.stats().skipped, 4); sc.clear(); assert.deepEqual(sc.stats(), { verts: 0, items: 0, polygons: 0, lines: 0, points: 0, labels: 0, skipped: 0 });
+  for (const [key,hex] of Object.entries(S.COLORS))
+    assert.deepEqual(S.shade(key, S.LIGHT, .7),S.shade(hex, S.LIGHT, .7),key);
+  assert.notEqual(S.shade('cyan', S.LIGHT, 1)[1], S.shade('amber', S.LIGHT, 1)[1]);
   const facing = S.shade('#808080', S.LIGHT, 1), edge = S.shade('#808080', [S.LIGHT[1], -S.LIGHT[0], 0].map((v, i, a) => v / Math.hypot(a[0], a[1])), 0.5);
   assert.ok(facing[0] > edge[0], 'a face towards the light is brighter'); assert.ok(/,0\.5\)$/.test(edge[1]), 'alpha is kept');
   assert.equal(S.shade('#808080', S.LIGHT.map(x => -x), 1)[0], facing[0], 'both sides are lit alike');

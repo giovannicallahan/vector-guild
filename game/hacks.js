@@ -115,13 +115,14 @@
     }
     return q.fields.every((f,i)=>Math.abs(f[1]-answers[i])<1e-7);
   }
-  const worlds=[
+  const coreWorlds=[
     ['math','Mathematics','From quick sums to the shape of space',['found','geometry','la','calc1','calc2','calc3','ode','real','complex','abstract','topo','number']],
     ['chance','Likelihood','Predict a roll and make sense of data',['prob','stats','risk','data']],
     ['science','Science','Motion, electricity, light and matter',['mech','em','waves','chem','heat','fluid','astro']],
     ['proof','Logic','Test a claim and trace a network',['logic','disc','graph','circuits']],
     ['quantum','Quantum','Explore amplitudes, waves and measurement',['quantum','photons','qubits']]
   ];
+  const worlds=root.MCSectors?.extend(coreWorlds)||coreWorlds;
   function name(id){
     if(root.MCVoyages?.[id]?.name)return root.MCVoyages[id].name;
     if(id==='stats')return 'Statistics';

@@ -115,7 +115,11 @@ function normal(pts) {
   const n = Math.hypot(nx, ny, nz);
   return n > 1e-12 ? [nx / n, ny / n, nz / n] : null;
 }
+/* Illustrated questions use named palette keys. Resolve them once at the
+   rendering boundary so labels and shaded geometry use the same colors. */
+const palette = value => Object.prototype.hasOwnProperty.call(COLORS, value) ? COLORS[value] : value;
 function rgb(hex) {
+  hex = palette(hex);
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); const n = m ? parseInt(m[1], 16) : 0xedf0dd;
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
@@ -195,7 +199,7 @@ function create(canvas, opts) {
   };
   sc.label = (p, text, style) => {
     const k = vert(p); if (k < 0) { skipped++; return sc; }
-    labels.push({ vi: k, text: String(text), color: (style && style.color) || COLORS.text, size: style && style.size > 0 ? +style.size : 13, dx: style && Number.isFinite(style.dx) ? style.dx : 6, dy: style && Number.isFinite(style.dy) ? style.dy : -6, priority: style && Number.isFinite(style.priority) ? +style.priority : 1 });
+    labels.push({ vi: k, text: String(text), color: palette(style && style.color) || COLORS.text, size: style && style.size > 0 ? +style.size : 13, dx: style && Number.isFinite(style.dx) ? style.dx : 6, dy: style && Number.isFinite(style.dy) ? style.dy : -6, priority: style && Number.isFinite(style.priority) ? +style.priority : 1 });
     return sc;
   };
   sc.polygon = (pts, style) => {

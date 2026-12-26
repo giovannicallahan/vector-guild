@@ -119,7 +119,8 @@ assert.doesNotMatch(read('shell/finder.js'), /\bfetch\s*\(|XMLHttpRequest|innerH
 console.log('Mission finder checks passed across ' + Object.keys(catalog).length + ' realms.');
 
 // The launcher loads the voyage routes after finder.js, before mount().
-for (const file of ['voyages/science.js','voyages/applied.js']) {
+const inventory=require('./voyage-packs');
+for (const file of inventory.scripts) {
   vm.runInNewContext(read(file),ctx,{filename:file});
 }
 {
@@ -134,8 +135,8 @@ for (const file of ['voyages/science.js','voyages/applied.js']) {
     return nodes('vgf-link');
   };
   const hrefs=new Set();
-  assert.equal(input.placeholder,'Search all 854 lessons');
-  assert.equal(filter.children.length,31);
+  assert.equal(input.placeholder,'Search all '+inventory.allLessons+' lessons');
+  assert.equal(filter.children.length,20+inventory.planets);
   for (const [realm,rows] of Object.entries(catalog)) {
     const links=search('',realm);
     assert.deepEqual(links.map(a=>a.href),Array.from(rows,r=>'realm.html?realm='+realm+'&mission='+r[0]));
@@ -159,8 +160,8 @@ for (const file of ['voyages/science.js','voyages/applied.js']) {
       hrefs.add(url);
     });
   }
-  assert.equal(hrefs.size,854);
-  assert.equal(entered.length,66);
+  assert.equal(hrefs.size,inventory.allLessons);
+  assert.equal(entered.length,inventory.lessons);
   assert.equal(search('q01').length,19,'voyages do not displace old mission IDs');
   assert.equal(search('crates rivet')[0].href,'realm.html?realm=found&mission=q01');
   assert.equal(search('carnot','heat')[0].href,'voyage.html?realm=heat&lesson=6','the model in a tip is searchable');
@@ -177,4 +178,4 @@ for (const file of ['voyages/science.js','voyages/applied.js']) {
   all.destroy();
   assert.equal(host.children.length,0);
 }
-console.log('PASS 854 unique lesson links including all 66 voyage titles, filters, clicks and progress');
+console.log('PASS '+inventory.allLessons+' unique lesson links including all '+inventory.lessons+' voyage titles, filters, clicks and progress');

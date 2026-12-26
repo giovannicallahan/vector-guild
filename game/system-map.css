@@ -227,3 +227,15 @@
   font:500 12px/1.25 var(--body);letter-spacing:.025em;color:#becfe6;text-shadow:0 1px 4px #030613;
  }
 }
+/* Leave the stars and gas in distinct layers so panning and changing
+   orientation never resamples the 8K sky through a small WebGL surface. */
+.mcs-atlas .mcs-distant{
+ position:absolute;inset:-4%;pointer-events:none;overflow:hidden;opacity:.72;
+}
+.mcs-atlas .mcs-cosmos.mcs-composite{mix-blend-mode:screen}
+.mcs-depth .mcs-cloud,.mc-view .mc-deep{overflow:hidden}
+.mcs-sky .mcs-plate,.mc-view .mc-deep .mcs-plate{
+ position:absolute;display:block;left:50%;top:50%;max-width:none;max-height:none;
+ object-fit:cover;pointer-events:none;user-select:none;transform-origin:center;
+}
+.mc-view .mc-deep{position:absolute;pointer-events:none}

@@ -1,7 +1,7 @@
 {
   "name": "Mira’s Cosmos",
   "short_name": "Mira’s Cosmos",
-  "description": "Explore five universes with Mira. Solve missions and experiment with maths, science and logic on 30 planets.",
+  "description": "Explore 15 universes with Mira. Try flight challenges, narrated films and hands-on STEM experiments across 150 planets.",
   "lang": "en",
   "categories": ["games", "education"],
   "start_url": "./index.html",

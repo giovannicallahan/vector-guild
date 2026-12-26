@@ -6,11 +6,14 @@ const H=w.VGHacks, routes=w.MCVoyages;
 if(!H||!w.MCSystemMap||!w.MCWelcome||!routes||!w.MCVoyage)return;
 const worlds=H.worlds;
 const parts=new Map(w.VG_REALMS.flatMap(r=>r.parts.map(p=>[p.id,{...p,brief:r.learn}])));
-const accents=['#8cdeff','#deb8ff','#ffbd89','#82f5e6','#ffb6e9'];
+const accents=w.MCSectors?.colours||['#8cdeff','#deb8ff','#ffbd89','#82f5e6','#ffb6e9'];
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
 const btn=(text,fn,cls='mc-action')=>{const n=el('button',cls,text);n.type='button';n.onclick=fn;return n};
 const link=(text,href,cls='mc-action')=>{const a=el('a',cls,text);a.href=href;return a};
-const art=(i,j)=>(i+j*2)%worlds.length;
+const art=(i,j)=>w.MCSectors?.appearance(i,j)||{theme:(i+j*2)%5,variant:Math.floor(j/5)};
+const pages=w.MCSectors?.pages||['Core'];
+const pageHash=n=>n?'sector/'+pages[n].toLowerCase():'';
+const pageIndex=hash=>Math.max(0,pages.findIndex((_,n)=>pageHash(n)===hash));
 function mount(main,hero,{save}){
  const log=el('div','mc-logbook'),drawer=el('dialog','mc-book'),marked=el('section','mc-marked');
  const atlas=el('section','mc-atlas'),header=el('div','mc-system-head'),display=el('div','mc-display');
@@ -64,8 +67,20 @@ function mount(main,hero,{save}){
    return a;
  }
  const courier=flightLink('mc-courier');
+ courier.setAttribute('aria-label','Orbital Courier');
+ courier.textContent='Courier';
+ const guide=btn('Atlas',()=>w.MCAtlasGuide?.open({progress,move,save}),'mc-atlas-button');
+ const cinema=btn('Observatory',()=>w.MCObservatory?.open(),'mc-cinema-button');
+ cinema.setAttribute('aria-label','Observatory · Films and 3D labs');
+ const play=btn('Arcade',()=>w.MCArcade?.open(save),'mc-play-button');
+ play.hidden=!w.MCArcade;
+ for(const control of [guide,cinema,play])control.setAttribute('aria-haspopup','dialog');
+ guide.hidden=!w.MCAtlasGuide;cinema.hidden=!w.MCObservatory;
  for(const [target,path] of [
    [logButton,'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v18m4-12h4m-4 4h3'],
+   [guide,'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16'],
+   [play,'M2 16l2-8a4 4 0 0 1 4-3h8a4 4 0 0 1 4 3l2 8c.9 4-3.6 5-5.7 1L15 15H9l-1.3 2C5.6 21 1.1 20 2 16Zm4-6h4m-2-2v4m6-1h.5m2-2h.5'],
+   [cinema,'M3 9l13-6 3 6-13 6ZM4 11l-2 1 1 2 2-1m5 1-3 7m5-8 5 8m-6-7 1 7m6-17 2-1 2 5-2 1'],
    [courier,'M8 15C10 8 15 3 21 3c0 6-5 11-12 13ZM7 11H3l5-5h5m0 11v4l5-5v-5M6 16l-3 3m5-1-3 3M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z']
  ]){
    const icon=el('span');
@@ -73,7 +88,21 @@ function mount(main,hero,{save}){
    icon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
    target.prepend(icon);
  }
- dock.append(logButton,courier);
+ dock.append(logButton,guide,play,cinema,courier);
+ const tabs=el('nav','mc-sectors');
+ tabs.setAttribute('aria-label','Universe maps');
+ const pageButtons=pages.map((text,n)=>{
+   const button=btn(text,()=>{
+     if(n===sector||chartIsFlying())return;
+     move(pageHash(n),true);
+     button.focus({preventScroll:true});
+   },'mc-sector');
+   button.setAttribute('aria-description',worlds.slice(n*5,n*5+5).map(row=>row[1]).join(', '));
+   tabs.append(button);
+   return button;
+ });
+ const chartIsFlying=()=>!!display.querySelector('[data-flying]');
+ atlas.append(tabs);
  const shortcuts=el('div','mc-extra');
  for(const [text,id] of [['Power trick','F01'],['Percentages','F06'],['Square roots','F10']])shortcuts.append(link(text,H.href('found',id)));
  log.append(hero.parentNode,shortcuts,marked);
@@ -84,7 +113,8 @@ function mount(main,hero,{save}){
  bookHead.append(bookTitle,close);drawer.append(bookHead,log);
  drawer.onclick=e=>{if(e.target===drawer)drawer.close()};
  atlas.append(dock);main.append(atlas,drawer);
- const atlasView={};
+ const views=pages.map(()=>({}));
+ let sector=0;
  let chart,scene,info,system=-1,planet='',cache='',alive=true;
  const dialog=el('dialog','mc-welcome');
  main.append(dialog);
@@ -140,7 +170,7 @@ function mount(main,hero,{save}){
    return [i,i>=0&&type==='planet'?id:''];
  }
  function move(hash,replace=false){
-   const up=replace&&(!hash||hash.startsWith('system/'));
+   const up=replace&&(!hash||hash.startsWith('system/')||hash.startsWith('sector/'));
    if(up&&history.state?.mcFrom===hash){history.back();return}
    const state=replace?(up?null:history.state):{mcFrom:location.hash.slice(1)};
    const method=replace?'replaceState':'pushState';
@@ -151,12 +181,12 @@ function mount(main,hero,{save}){
  function land(i,id){
    const ids=worlds[i][3],j=ids.indexOf(id),{done,total}=progress(id);
    const route=routes[id],base=(route?'voyage':'realm')+'.html?realm='+id;
-   const theme=art(i,j),variant=Math.floor(j/worlds.length);
+   const {theme,variant}=art(i,j);
    if(!scene){
      info=el('div','mc-info');
      display.append(info);
-     scene=w.MCFlightDeck?.mount(display,worlds,theme,variant,i);
-   }else scene.fly(theme,variant);
+     scene=w.MCFlightDeck?.mount(display,worlds,theme,variant,i,H.name(id));
+   }else scene.fly(theme,variant,H.name(id));
    const meter=el('progress');meter.max=total;meter.value=done;
    meter.setAttribute('aria-label',H.name(id)+' progress');
    const count=el('div','mc-meter',done+' / '+total+' missions');count.append(meter);
@@ -166,6 +196,7 @@ function mount(main,hero,{save}){
    if(id==='found')tools.append(flightLink());
    const lab=w.MCDiscovery?.get(id);
    const experiment=lab?btn('Discovery lab · '+lab.title,()=>w.MCDiscovery.open(id),'mc-action mc-experiment'):null;
+   const screening=w.MCObservatory?.link(id);
    const around=el('nav','mc-neighbours');
    around.setAttribute('aria-label','Fly between planets in '+worlds[i][1]);
    for(const delta of [-1,1]){
@@ -175,36 +206,45 @@ function mount(main,hero,{save}){
    }
    const start=done===total?'Practise':done?'Continue':'Start mission';
    info.replaceChildren(el('p','mc-story',route?.brief||parts.get(id)?.brief),count,
-     link(start+'  →',base+'&resume=1','mc-land'),...(experiment?[experiment]:[]),tools,around);
+     link(start+'  →',base+'&resume=1','mc-land'),...(experiment?[experiment]:[]),...(screening?[screening]:[]),tools,around);
    info.querySelector('.mc-land').dataset.musicStart='';
  }
  function render(focus=false){
    const [i,id]=destination(),home=i===-1;
    const ids=home?[]:worlds[i][3];
-   const data=home?worlds.map(([id,title,,ids],idx)=>({id,title,tint:accents[idx],progress:fraction(ids)})):
-     ids.map((key,j)=>({id:key,title:H.name(key),art:worlds[art(i,j)][0],progress:fraction([key])}));
+   const nextSector=home?pageIndex(location.hash.slice(1)):Math.floor(i/5);
+   const offset=nextSector*5;
+   const data=home?worlds.slice(offset,offset+5).map(([id,title,,ids],idx)=>({
+     id,title,tint:accents[offset+idx],progress:fraction(ids)
+   })):ids.map((key,j)=>{
+     const {theme,variant}=art(i,j);
+     return {id:key,title:H.name(key),art:worlds[theme][0],variant,progress:fraction([key])};
+   });
    const fingerprint=JSON.stringify([i,id,data]);
    if(cache===fingerprint)return;
-   if(system!==i||planet!==id)w.VGReading?.resetZoom?.();
+   if(system!==i||planet!==id||sector!==nextSector)w.VGReading?.resetZoom?.();
    cache=fingerprint;
    w.VGRadio?.arrive?.(home?null:worlds[i][0]);
    chart?.destroy();chart=null;
    if(!id||system!==i||!scene){
      scene?.destroy();scene=null;display.replaceChildren();
    }
-   system=i;planet=id;
-   atlas.style.setProperty('--orbit',accents[home?0:i]);
+   system=i;planet=id;sector=nextSector;
+   atlas.dataset.sector=sector;
+   tabs.hidden=!home||pages.length<2;
+   pageButtons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===sector)));
+   atlas.style.setProperty('--orbit',accents[home?offset:i]);
    atlas.dataset.level=home?'home':id?'planet':'system';
    dock.hidden=!home;
    if(!home&&drawer.open)drawer.close();
    if(!home)overview.textContent=id?'‹ '+worlds[i][1]:'‹ Universes';
-   overview.hidden=home;overview.onclick=()=>move(id?'system/'+worlds[i][0]:'',true);
+   overview.hidden=home;overview.onclick=()=>move(id?'system/'+worlds[i][0]:pageHash(sector),true);
    kicker.hidden=home;
    kicker.textContent=home?'':
      id?worlds[i][1]+'  /  Orbit '+(ids.indexOf(id)+1):ids.length+' planets';
    title.textContent=home?'Choose a universe':id?H.name(id):worlds[i][1];
    if(id)land(i,id);
-   else chart=w.MCSystemMap.mount(display,{atlasView,nodes:data,index:i,paused:obscured(),select:key=>move((home?'system/':'planet/')+key)});
+   else chart=w.MCSystemMap.mount(display,{atlasView:views[sector],sector,nodes:data,index:i,paused:obscured(),select:key=>move((home?'system/':'planet/')+key)});
    if(focus){
      const scroll=main.closest('.vgh-scroll');if(scroll)scroll.scrollTop=0;
      title.focus({preventScroll:true});
@@ -221,29 +261,36 @@ function mount(main,hero,{save}){
    }
  }
  function back(){
-   if(w.MCDiscovery?.close())return true;
+   if(w.MCArcade?.back()||w.MCObservatory?.back()||w.MCAtlasGuide?.back()||w.MCDiscovery?.close())return true;
    if(school.open){if(!flight?.back())closeFlight();return true}
    if(dialog.open){dialog.close();return true}
    if(drawer.open){drawer.close();return true}
    if(chart?.back())return true;
    if(planet){move('system/'+worlds[system][0],true);return true}
-   if(system>=0){move('',true);return true}
+   if(system>=0){move(pageHash(sector),true);return true}
    return false;
  }
- const change=()=>render(true);
+ function routeGuide(){
+   const m=/^#(?:trails|trail\/([a-z]+)|sky\/([a-z]+))$/.exec(location.hash);
+   if(!m)return;
+   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+   w.MCAtlasGuide?.open({progress,move,save,trail:m[1]||!m[2],star:m[2]});
+ }
+ const change=()=>{w.MCArcade?.close();w.MCAtlasGuide?.close();w.MCObservatory?.close();render(true);routeGuide()};
  const escape=e=>{
    if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open]')&&back())e.preventDefault();
  };
  w.addEventListener('hashchange',change);document.addEventListener('keydown',escape);
  if(pending)requestAnimationFrame(welcome);
+ else if(/^#(trail|sky)/.test(location.hash))requestAnimationFrame(routeGuide);
  return {log,refresh,back,
    backupDue(due){
      logButton.classList.toggle('mc-backup-due',due);
      logButton.setAttribute('aria-label',due?'Flight log, backup due':'Flight log');
    },
-   isOpen:()=>school.open||dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying],[data-adjusted]'),
+   isOpen:()=>!!w.MCArcade?.isOpen()||!!w.MCObservatory?.isOpen()||!!w.MCAtlasGuide?.isOpen()||school.open||dialog.open||system>=0||drawer.open||!!display.querySelector('[data-flying],[data-adjusted]'),
    destroy(){
-     alive=false;covers.disconnect();film?.destroy();film=null;stopFlight();
+     alive=false;w.MCArcade?.close();w.MCAtlasGuide?.close();w.MCObservatory?.close();covers.disconnect();film?.destroy();film=null;stopFlight();
      chart?.destroy();scene?.destroy();w.removeEventListener('hashchange',change);
      document.removeEventListener('visibilitychange',visibility);
      document.removeEventListener('keydown',escape);

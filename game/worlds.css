@@ -180,3 +180,96 @@
 /* Keep flight controls above reward messages. The log has the toolkit links. */
 body:has(.mc-system[data-flying],.mc-view .mc-skip:not([hidden])) .vgc-toasts{visibility:hidden}
 .mc-logbook .vgh-methods{display:none}
+
+/* Map tabs and the instrument dock share the atlas projection's safe margins. */
+.mc-atlas[data-level=home]{
+ --mc-rail:calc(var(--mc-heading) + 42px);
+ --mc-chart-top:calc(var(--mc-rail) + 54px);
+}
+.mc-atlas[data-sector="1"]{--orbit:#ffcf8a}
+.mc-atlas[data-sector="2"]{--orbit:#b4f2da}
+.mc-atlas .mc-sectors{
+ position:absolute;z-index:3;top:var(--mc-rail);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;background:#071021b8;border:1px solid #b7d9ff35;
+ border-radius:32px;backdrop-filter:blur(12px);padding:3px;box-shadow:0 8px 22px #0003;
+}
+.mc-atlas .mc-sector{
+ border:0;min-width:clamp(84px,21vw,112px);min-height:40px;font:600 .93rem/1.15 var(--display);
+ padding:8px 12px;cursor:pointer;touch-action:manipulation;color:#c8daef;border-radius:26px;
+ background:transparent;transition:background .25s,color .25s;
+}
+.mc-sector[aria-pressed=true]{color:var(--orbit);background:color-mix(in srgb,var(--orbit) 15%,#0b192e);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--orbit) 44%,transparent)}
+.mc-sector:not([aria-pressed=true]):hover{color:#fff;background:#d9eeff18}
+.mc-atlas:has(.mcs-atlas[data-flying]) .mc-sectors{display:none}
+.mc-atlas .mc-system.mcs-atlas{padding-top:var(--mc-chart-top);padding-bottom:calc(var(--mc-bottom) + 74px)}
+.mc-atlas .mc-dock{gap:clamp(16px,3vw,45px)}
+.mc-atlas .mc-dock::before{display:none}
+.mc-atlas .mc-dock :is(a,button){gap:8px;min-height:48px}
+.mc-atlas .mc-dock .mc-cinema-button span{color:#95f9d9}
+.mc-atlas .mc-dock .mc-atlas-button span{color:#cfb2ff}
+.mc-atlas .mc-dock svg{width:22px;height:22px;overflow:visible}
+.mc-atlas .mcs-atlas:not([data-flying]) .mcs-hint{top:calc(var(--mc-rail) + 53px)}
+@media(pointer:coarse) and (min-height:690px){
+ .mc-atlas[data-level=home]{--mc-chart-top:calc(var(--mc-rail) + 73px)}
+}
+@media(max-width:640px){
+ .mc-atlas .mc-dock{
+   gap:0;justify-content:space-around;left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right));
+   bottom:max(9px,env(safe-area-inset-bottom));padding:4px 0;
+ }
+ .mc-atlas .mc-dock :is(a,button){
+   flex-direction:column;min-width:16%;font-size:clamp(12px,3.5vw,14px);gap:6px;padding:4px;
+ }
+ .mc-atlas .mc-system.mcs-atlas{padding-bottom:calc(max(12px,env(safe-area-inset-bottom)) + 69px)}
+ .mc-atlas .mc-backup-due::after{top:5px;right:12%}
+}
+@media(max-height:689px){
+ .mc-atlas .mcs-atlas:not([data-flying]) .mcs-hint{display:none}
+ .mc-atlas[data-level=home]{--mc-rail:calc(var(--mc-heading) + 34px)}
+ .mc-atlas .mc-sector{min-height:38px;font-size:14px}
+}
+@media(min-width:555px) and (max-height:550px){
+ .mc-atlas[data-level=home]{--mc-rail:var(--mc-top);--mc-chart-top:calc(var(--mc-top) + 50px)}
+ .mc-atlas[data-level=home] .mc-current{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .mc-atlas .mc-system.mcs-atlas{padding-bottom:calc(var(--mc-bottom) + 44px)}
+ .mc-atlas .mc-dock{flex-direction:row;gap:12px}
+ .mc-atlas .mc-dock :is(a,button){flex-direction:row;font-size:13px;min-width:auto;gap:5px;min-height:44px}
+ .mc-atlas .mc-sector{min-width:0;padding:6px 10px;font-size:13px}
+ .mc-atlas:has(.mcs-atlas[data-adjusted]) .mc-sectors{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){.mc-atlas .mc-sector{transition:none}}
+
+.mc-atlas .mc-dock .mc-play-button span{color:#ffe58d}
+.mc-atlas .mc-dock .mc-play-button svg{width:26px;height:24px}
+@media(max-width:640px){
+  .mc-atlas .mc-dock :is(a,button){min-width:15%;font-size:clamp(11.5px,3.12vw,14px);padding-inline:2px}
+}
+@media(max-width:365px){
+  .mc-atlas .mc-dock :is(a,button){gap:4px;min-width:14%;padding-inline:1px}
+}
+@media(min-width:555px) and (max-height:550px){
+  .mc-atlas .mc-dock :is(a,button){min-width:0;font-size:13px;padding-inline:3px}
+}
+
+/* Scale map typography with the shorter dimension of a large display.
+   Landing panels and text lessons retain a readable line length. */
+@media(min-width:1750px) and (min-height:980px){
+ .vgh.vgh-space{--mc-heading:calc(var(--mc-top) + clamp(49px,3vmin,116px))}
+ .mc-atlas[data-level=home]{
+   --mc-rail:calc(var(--mc-heading) + clamp(42px,3.9vmin,156px));
+   --mc-chart-top:calc(var(--mc-rail) + clamp(54px,5.1vmin,204px));
+ }
+ .mc-atlas[data-level=home] h1{font-size:clamp(27px,2.55vmin,96px)}
+ .mc-atlas[data-level=system] h1{font-size:clamp(34px,3.1vmin,120px)}
+ .mc-atlas[data-level=system] .mc-label{font-size:clamp(.8rem,1.25vmin,3rem)}
+ .mc-atlas[data-level=system] .mc-system-head{padding-top:calc(var(--mc-heading) + 1vmin)}
+ .mc-atlas[data-level=system] .mc-up{font-size:clamp(1rem,1.5vmin,3rem);padding:.75em 1em}
+ .mc-atlas .mc-system .mcs-name{font-size:clamp(19px,1.8vmin,68px)}
+ .mc-atlas .mc-sectors{padding:.3vmin;border-radius:5vmin}
+ .mc-atlas .mc-sector{min-width:max(112px,10.4vmin);min-height:max(40px,3.6vmin);border-radius:4vmin;font-size:clamp(15px,1.42vmin,56px)}
+ .mc-atlas .mcs-atlas:not([data-flying]) .mcs-hint{top:calc(var(--mc-rail) + 4.8vmin);font-size:clamp(14px,1.26vmin,42px)}
+ .mc-atlas .mc-system.mcs-atlas{padding-bottom:calc(var(--mc-bottom) + 6.8vmin)}
+ .mc-atlas .mc-dock :is(a,button){font-size:clamp(16px,1.55vmin,54px);gap:.52em;min-height:3em}
+ .mc-atlas .mc-dock svg,.mc-atlas .mc-dock .mc-play-button svg{width:1.5em;height:1.5em}
+ .vgh-space .vg-xp,.vgh-space .vgh-tools .vg-coll{font-size:clamp(14px,1.3vmin,46px)}
+}

@@ -145,6 +145,7 @@ test('the card: locked under three solves, then five problems, one try each, an 
   /* A clean run: the time is staged as a new best, and kept. Then a run with too few right does not pay. */
   btn(p.host, 'Start a run').click(); answerAll(p);
   assert.match(p.host.textContent, /All 5 right\. A clean run\./); assert.equal(byClass(p.host, 'vgr-best').length, 1);
+  assert.equal(byClass(p.host, 'vgr-pick').length, 0, 'a clean run has nothing to rematch');
   assert.ok(byClass(p.host, 'vgr-best')[0].className.includes('is-new')); assert.match(p.host.textContent, /New best! Your first clean run\./);
   assert.equal(p.S.meta().runBest.n, 5); assert.ok(p.S.meta().runBest.ms > 0);
   nowIs = at(2026, 11, 28, 9); const d1 = p.C.dust(); btn(p.host, 'Another run').click();
@@ -169,6 +170,112 @@ test('the card: a run finished in another tab first is not paid twice', () => {
 
 /* Plays a whole run with "Show me" on every problem. */
 function playRun(p) { (btn(p.host, 'Start a run') || btn(p.host, 'Another run')).click(); for (let i = 0; byClass(p.host, 'vgd-btn').some(b => b.textContent === 'Show me' && !b.hidden); i++) { btn(p.host, 'Show me').click(); (btn(p.host, 'Next problem') || btn(p.host, 'See how it went')).click(); } }
+
+test('rematch: missed and shown skills get new problems, worked feedback and a path back to the original result', () => {
+  const storage = new Map([[V2, JSON.stringify({ v: 2, seed: 1, intro: true, realms: { found: slice(ids(5)) } })]]);
+  let timers = 0, idle = 0, writes = 0;
+  const p = pageWith(storage, () => at(2026, 11, 26), {
+    setInterval() { return ++timers; }, clearInterval() { timers--; }
+  });
+  const host = p.host, first = c => byClass(host, c)[0], click = t => btn(host, t).click();
+  const feel = [], problems = [];
+  p.window.VGFeel = { hit: () => feel.push('hit'), miss: () => feel.push('miss'), hold: () => feel.push('hold') };
+  p.R.mount(host, { embedded: true, onIdle() { idle++; } });
+  p.C.settle(); p.R.start();
+  assert.equal(timers, 1);
+  for (let i = 0; i < 5; i++) {
+    problems.push(p.last);
+    if (i === 1) click('Show me');
+    else { first('vgd-input').value = String(p.last.target + (i === 0 ? 1000 : 0)); click('Check'); }
+    click(i === 4 ? 'See how it went' : 'Next problem');
+  }
+  assert.equal(timers, 0);
+  const saved = [...storage], original = first('vgr'), picks = byClass(host, 'vgr-pick');
+  p.window.localStorage.setItem = () => { writes++; };
+  assert.equal(picks.length, 2); assert.match(host.textContent, /3 of 5 right.*\+10 stardust.*0 of 2 solved/);
+  picks[1].click();
+  assert.equal(first('vgr').attrs['data-state'], 'rematch'); assert.equal(p.R.busy(), true);
+  assert.equal(p.last.id, problems[1].id);
+  assert.notDeepEqual([p.last.prompt, p.last.setup], [problems[1].prompt, problems[1].setup]);
+  assert.equal(first('vgr-clock'), undefined); assert.equal(first('vgr-review'), undefined);
+  assert.ok(!host.textContent.includes(p.last.formula), 'no worked answer in advance');
+  const shown = p.last;
+  p.R.refresh(); p.R.start(); assert.equal(p.last, shown, 'an active rematch survives refresh and start');
+  const input = first('vgd-input');
+  assert.equal(input.attrs['aria-describedby'], first('vgd-feedback').id);
+  input.value = '1/0'; click('Check'); assert.equal(first('vgd-feedback').textContent, 'Enter a number first.');
+  input.value = '-111111'; click('Check'); click('Show me');
+  assert.match(first('vgd-feedback').textContent, /^Not this time/);
+  assert.ok(first('vgd-feedback').textContent.includes(shown.formula));
+  assert.equal(first('vgr-review').href, 'realm.html?realm=found&review=' + shown.id);
+  assert.equal(first('vgr-count').textContent, '0 of 2 solved');
+  const retry = btn(host, 'Try new numbers'); retry.click();
+  const different = p.last; retry.click(); assert.equal(p.last, different, 'stale presses cannot advance');
+  assert.equal(different.id, shown.id); assert.notDeepEqual([different.prompt, different.setup], [shown.prompt, shown.setup]);
+  click('Show me'); assert.equal(first('vgr-count').textContent, '0 of 2 solved');
+  click('Try new numbers');
+  const fresh = first('vgd-input'); fresh.value = (p.last.target * 2) + '/2';
+  fresh.listeners.keydown[0]({ key: 'Enter', preventDefault() {} });
+  assert.equal(first('vgr-count').textContent, '1 of 2 solved');
+  assert.ok(first('vgd-feedback').textContent.includes(p.last.formula));
+  click('Next rematch'); assert.equal(p.last.id, problems[0].id);
+  first('vgd-input').value = String(p.last.target); click('Check');
+  assert.equal(first('vgr-count').textContent, '2 of 2 solved'); assert.equal(btn(host, 'Next rematch'), undefined);
+  click('Run results');
+  assert.equal(first('vgr'), original); assert.equal(p.R.busy(), false);
+  assert.match(host.textContent, /3 of 5 right.*\+10 stardust.*2 of 2 solved/);
+  assert.equal(byClass(host, 'is-solved').length, 2); assert.ok(picks[0].focused);
+  picks[0].click(); first('vgd-input').value = String(p.last.target); click('Check');
+  assert.equal(first('vgr-count').textContent, '2 of 2 solved', 'replays do not double-count a skill');
+  click('Run results'); picks[1].click(); click('Run results'); click('Done');
+  assert.equal(idle, 2); assert.equal(host.hidden, true); assert.equal(timers, 0);
+  assert.equal(writes, 0); assert.deepEqual([...storage], saved);
+  assert.deepEqual(feel, ['miss', 'miss', 'hit', 'hit', 'hit'], 'only scored run problems touch the combo');
+  assert.deepEqual(p.toasts, ['+10 stardust · quick run'], 'the reward appears only once');
+});
+
+test('rematch: a solved voyage uses the exact missed stage without changing practice rolls, clean solves or run rewards', () => {
+  const storage = new Map([[V2, JSON.stringify({ v: 2, seed: 1, intro: true, realms: { kitchen: slice(['v1', 'v2', 'v3']) } })]]);
+  const p = pageWith(storage, () => at(2026, 11, 26)), ctx = { window: p.window };
+  for (const file of ['gen-core.js', 'voyages/frontier.js', 'voyages.js']) vm.runInNewContext(read(file), ctx);
+  const V = p.window.MCVoyage, draw = V.draw, made = [];
+  V.draw = (id, n, ...args) => { const q = draw(id, n, ...args); made.push({ n, q }); return q; };
+  p.R.mount(p.host); playRun(p);
+  assert.equal(made.length, 3); assert.equal(p.S.meta().run.paid, null);
+  const saved = [...storage], picked = made[1];
+  byClass(p.host, 'vgr-pick')[1].click();
+  const rematch = made.at(-1);
+  assert.equal(rematch.n, picked.n); assert.notEqual(rematch.q.prompt, picked.q.prompt); assert.notEqual(rematch.q.answer, picked.q.answer);
+  assert.ok(p.host.textContent.includes(rematch.q.prompt)); assert.ok(!p.host.textContent.includes(rematch.q.solution));
+  byClass(p.host, 'vgd-input')[0].value = String(rematch.q.answer).replace('.', ','); btn(p.host, 'Check').click();
+  assert.ok(p.host.textContent.includes(rematch.q.solution));
+  assert.equal(byClass(p.host, 'vgr-review')[0].href, 'voyage.html?realm=kitchen&mission=v' + (picked.n + 1));
+  btn(p.host, 'Run results').click();
+  assert.equal(byClass(p.host, 'is-solved').length, 1);
+  assert.deepEqual([...storage], saved);
+});
+
+test('rematch: repeated skills get one row and a stuck or missing generator never reveals a duplicate', () => {
+  const storage = new Map([[V2, JSON.stringify({ v: 2, seed: 1, intro: true, realms: { found: slice(['q01', 'q01a', 'q01b']) } })]]);
+  const p = pageWith(storage, () => at(2026, 11, 26)), host = p.host;
+  p.R.mount(host); playRun(p);
+  assert.equal(byClass(host, 'vgr-pick').length, 1);
+  let attempts = 0;
+  const last = p.last, saved = [...storage];
+  p.V.make = () => { attempts++; return last; };
+  byClass(host, 'vgr-pick')[0].click();
+  assert.ok(attempts > 0 && attempts <= 16); assert.match(host.textContent, /different problem is unavailable/);
+  assert.equal(byClass(host, 'vgd-input').length, 0); assert.ok(!host.textContent.includes(last.formula));
+  assert.equal(byClass(host, 'vgr-review')[0].href, 'realm.html?realm=found&review=q01');
+  btn(host, 'Run results').click();
+  p.V.make = () => { throw new Error('missing model'); };
+  byClass(host, 'vgr-pick')[0].click();
+  assert.match(host.textContent, /unavailable/); btn(host, 'Run results').click();
+  p.V.make = () => ({ ...last, setup: last.setup + ' New scenario.' });
+  byClass(host, 'vgr-pick')[0].click();
+  assert.match(host.textContent, /New scenario\./, 'a genuinely different question can have an invariant answer');
+  btn(host, 'Run results').click(); assert.deepEqual([...storage], saved);
+});
 
 test('a run finished after midnight is settled on the day it finishes, for the bonus and the day played', () => {
   const storage = new Map([[V2, JSON.stringify({ v: 2, seed: 1, intro: true, realms: { found: slice(ids(8)) } })]]);

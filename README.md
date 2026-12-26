@@ -1,6 +1,20 @@
 # Mira’s Cosmos
 
-**[Play Mira’s Cosmos v5.0](https://mirascosmos.space/)** · Five universes, 30 planets, 854 lessons and 3,350 missions.
+[Play the public game](https://mirascosmos.space/) · [Get the current Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
+
+## 5.1.0 preview
+
+This branch has **15 universes, 150 planets, 1,574 lessons and 5,510 missions**. The public download below remains at 5.0.5 while the expansion is in review.
+
+Try a short expedition. Choose **Atlas → Trails → Find a hidden world**. Collect starlight, watch a planet cross its star and check what a second instrument sees. Your three observations unlock an adjustable transit experiment. Choose **Find my star** to see Dubhe light up in the Big Dipper.
+
+- **Core, Applied and Beyond** each hold five universes. Drag or pinch the map. Land on a planet to try its Discovery lab. The Atlas searches every lesson and has 46 three-stop trails.
+- **My sky** turns the trails you finish into real stars across nine sky patterns. Try the observation challenges. Saved missions count even if you solved them before visiting the trail.
+- **Arcade** has 18 stages. Fly through speed gates, land a spacecraft or plan the last few shots in a game. You can undo a move. Practice a missed Quick Run topic in a rematch.
+- **Observatory** has 32 narrated short films, each with an interactive 3D model, captions, transcript, prediction question and a related mission. Pin a run and change one setting to compare the results.
+- **Settings** offers 38 recordings, including a 12-piece classical set. Star detail adjusts the graphics budget. The 18 sky backgrounds have separate phone and 7,680 × 4,320 versions. Reduced motion and controls that work without dragging are available.
+
+For a local preview, run `node qa/preview-site.js` and open [the universe map](http://127.0.0.1:45151/). Browser saves belong to their own site and profile. See [the design and subject notes](docs/EXPLORATION.md), [how to maintain the soundtrack](game/music/README.md) and [the 5.1 handoff](docs/LIVING-COSMOS-HANDOFF.md).
 
 ## Returning from MathCosmos
 

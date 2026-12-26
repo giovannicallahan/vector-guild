@@ -195,5 +195,5 @@
       }
     };
   }
-  root.VGFinder = { mount };
+  root.VGFinder = { mount, index, matches, fold };
 })(typeof window !== 'undefined' ? window : globalThis);

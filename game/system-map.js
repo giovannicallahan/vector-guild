@@ -4,6 +4,11 @@
   'use strict';
   const artSize={math:.88,chance:.57,science:.88,proof:.68,quantum:.65};
   const extent={math:.55,chance:.82,science:.55,proof:.66,quantum:.71};
+  root.MCSectors?.galaxies.forEach(([name],n)=>{
+    const radius=root.MCSectors.terrain[n][1];
+    artSize[name]=1/radius;
+    extent[name]=radius*.5;
+  });
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const radians=Math.PI/180;
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -16,7 +21,7 @@
       view.destination.decode?.().catch(()=>{});
     }
     if(view.posters||!root.Image)return;
-    view.posters=[...Object.keys(artSize),'surveyor'].map(art=>{
+    view.posters=[...Object.keys(artSize).slice(0,5),'surveyor'].map(art=>{
       const image=new root.Image();
       image.src='orbit/'+art+'.webp';
       image.decode?.().catch(()=>{});
@@ -26,7 +31,11 @@
   function bounds(width,count,available=Infinity) {
     const short=available<485&&width>=555;
     const cols=Math.max(1,Math.min(count,width>=900||short?4:width>=565?3:2));
-    const cell=Math.min(width/cols,245);
+    // A fixed handset ceiling leaves a desktop planet only a few
+    // percent of a large screen. Budget from the shorter axis so a wide,
+    // shallow window can still fit three rows without excessive scrolling.
+    const maxCell=Number.isFinite(available)?clamp(available*.29,245,1160):245;
+    const cell=Math.min(width/cols,maxCell);
     const unit=short?Math.min(cell,Math.max(110,available-126)):cell;
     const label=Math.min(cell*.915,width/cols-12);
     return {cols,unit,label};
@@ -66,7 +75,7 @@
     const spots=[],arcs=[];
     let top=cols===2?14:45;
     const sizes=[.668,.542,.552,.638,.576,.615,.634,.514,.581];
-    const park={x:cols===2?w*.232:Math.min(92,w*.11),y:cols===2?u*.286:44};
+    const park={x:cols===2?w*.232:Math.min(Math.max(92,u*.4),w*.11),y:cols===2?u*.286:Math.max(44,u*.14)};
     for(let i=0;i<arts.length;i+=cols){
       const n=Math.min(cols,arts.length-i),row=i/cols;
       if(n===1&&cols===2)top+=u*.26+14;
@@ -115,7 +124,7 @@
     return `<g class="mcs-arcs">${svg}</g>`;
   }
 
-  function mount(host,{nodes,index=-1,select,paused=false,atlasView={}}) {
+  function mount(host,{nodes,index=-1,select,paused=false,atlasView={},sector=0}) {
     const doc=host.ownerDocument;
     const home=index===-1&&nodes.length===5;
     const create=(tag,cls,parent)=>{
@@ -141,7 +150,7 @@
     const counts=Object.create(null);
     const arts=nodes.map(n=>Object.prototype.hasOwnProperty.call(artSize,n.art)?n.art:'math');
     const targets=nodes.map((node,i)=>{
-      const art=arts[i],repeat=counts[art]||0;
+      const art=arts[i],repeat=node.variant??(counts[art]||0);
       counts[art]=repeat+1;
       const p=clamp(Number(node.progress)||0,0,1);
       const button=create('button','mcs-planet',map);
@@ -231,7 +240,7 @@
     }
     function prepareSky(w,h){
       if(!galaxies&&!paused){
-        try{galaxies=root.MCGalaxies?.mount(space)}catch(e){/* Keep the chart navigable without WebGL. */}
+        try{galaxies=root.MCGalaxies?.mount(space,sector)}catch(e){/* Keep the chart navigable without WebGL. */}
         map.classList.toggle('mcs-offline',!galaxies);
       }
       galaxies?.resize(w,h,layout.spots);
@@ -272,7 +281,7 @@
       }else{
         const {cols,unit,label}=bounds(w,nodes.length,h-header);
         map.dataset.columns=cols;
-        map.style.setProperty('--mcs-ship',clamp(Math.min(w*.29,unit*.82),88,144)+'px');
+        map.style.setProperty('--mcs-ship',clamp(Math.min(w*.29,unit*.82),88,Math.max(144,unit*.57))+'px');
         targets.forEach(({button})=>{button.style.width=label+'px'});
         layout=system(w,cols,unit,targets.map(t=>t.name.offsetHeight),arts,h,header);
         map.style.height=Math.ceil(layout.h)+'px';
@@ -358,7 +367,7 @@
       if(!layout)arrange(true);
       if(!layout)return;
       camera?.stop();
-      if(home)prepareArrival(atlasView,i);
+      if(home)prepareArrival(atlasView,sector*5+i);
       flight={i,elapsed:0,last:null};
       if(still())return finish();
       map.dataset.flying=nodes[i].id;

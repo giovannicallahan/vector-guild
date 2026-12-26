@@ -23,12 +23,29 @@
   }
   const route=routes[id], radio=w.VGRadio, collection=w.VGCollection;
   const position=worlds[system][3].indexOf(id);
-  const art=worlds[(system+position*2)%worlds.length][0];
+  const appearance=w.MCSectors?.appearance(system,position);
+  const art=worlds[appearance?.theme??(system+position*2)%worlds.length][0];
   const planetUrl='index.html#planet/'+id, mapUrl='voyage.html?realm='+id;
   const resume=params.get('resume')==='1';
   const requested=params.get('lesson');
   const direct=/^[1-6]$/.test(requested) && Number(requested)<=route.lessons.length;
   const mission=n=>'v'+(n+1);
+  const trails=w.MCStarTrails;
+  const routeFor=n=>trails?.match(params.get('trail'),id,mission(n));
+  const trailHome=t=>'index.html#trail/'+t.id;
+  function stars(t,completed=false){
+    const row=el('div','mc-stops'),st=trails.state(t);
+    row.setAttribute('role','img');
+    row.setAttribute('aria-label',t.title+' · '+st.count+' of '+t.steps.length+' stops completed');
+    for(const step of st.steps){
+      if(row.childElementCount)row.append(el('i'));
+      const star=el('span','',step.done?'✦':'·');
+      star.classList.toggle('lit',step.done);
+      if(step.realm===id)star.classList.add(completed?'arrived':'here');
+      row.append(star);
+    }
+    return row;
+  }
   function slotOf(value){
     if(typeof value!=='string'||!/^v[1-9]\d?$/.test(value))return -1;
     const n=Number(value.slice(1))-1;
@@ -45,12 +62,17 @@
     }
     w.VGSave.putMeta(meta);
   }
-  const palettes=['#8cdeff','#ffcf92','#ffad89','#82f5c6','#c7adff'];
+  const palettes=w.MCSectors?.colours||['#8cdeff','#ffcf92','#ffad89','#82f5c6','#c7adff'];
   document.documentElement.style.setProperty('--accent',palettes[system]);
   radio?.mount(header);
   radio?.arrive?.(worlds[system][0]);
   let mira=null, visual=null;
-  let sky=null, active=-1, historyReady=false;
+  let sky=null,plate=null,active=-1,historyReady=false;
+  function orientSky(){
+    const card=sky?.parentElement;
+    if(card&&plate)plate.resize(card.clientWidth,card.clientHeight,'low');
+  }
+  w.addEventListener?.('resize',orientSky);
   const memory=new Map(),unsavedRetries=new Map();
   function button(label,cls,action) {
     const b=el('button',cls,label);
@@ -80,6 +102,11 @@
     const card=el('section','orbit'), label=el('div','orbit-copy');
     const h=el('h1',/\S{14}/.test(title)?'long-word':'',title);
     h.tabIndex=-1;
+    if(!sky && w.MCSkyfield?.plate){
+      sky=el('div','mc-voyage-sky');
+      sky.setAttribute('aria-hidden','true');
+      plate=w.MCSkyfield.plate(sky,system);
+    }
     if(!sky && w.MCDeepSpace) {
       sky=w.MCDeepSpace.build(system,792,308);
       sky.setAttribute('aria-hidden','true');
@@ -89,8 +116,15 @@
     meter.max=p.total;
     meter.value=p.solved.length;
     meter.setAttribute('aria-label',route.name+' missions completed');
-    label.append(el('div','kicker',kicker),h,el('div','counts',p.solved.length+' / '+p.total+' missions'),meter);
-    card.append(img('orbit/'+art+'.webp','globe'),label);
+    const t=routeFor(active);
+    if(t){
+      if(radio?.display?.().reduced)card.classList.add('still');
+      label.append(el('div','kicker',t.title),h,stars(t));
+    }
+    else label.append(el('div','kicker',kicker),h,el('div','counts',p.solved.length+' / '+p.total+' missions'),meter);
+    const globe=img('orbit/'+art+'.webp','globe');
+    if(appearance?.variant)globe.style.filter='hue-rotate('+appearance.variant*137.51+'deg)';
+    card.append(globe,label);
     return card;
   }
   function show(kind,progress,...nodes) {
@@ -100,8 +134,9 @@
     visual?.dispose();
     visual=null;
     const inFlight=active>=0;
-    back.href=inFlight?mapUrl:planetUrl;
-    back.textContent=inFlight?'‹ Mission map':'‹ Back to planet';
+    const t=routeFor(active);
+    back.href=t?trailHome(t):inFlight?mapUrl:planetUrl;
+    back.textContent=t?'‹ Star trail':inFlight?'‹ Mission map':'‹ Back to planet';
     back.onclick=e=>{
       e.preventDefault();
       leave();
@@ -111,6 +146,7 @@
     document.title=route.name+' · '+(inFlight?'Mission '+(active+1):'Mission map')+' · Mira’s Cosmos';
     main.className=kind;
     main.replaceChildren(...nodes);
+    orientSky();
     main.querySelector('h1').focus({preventScroll:true});
     w.scrollTo({top:0,behavior:'instant'});
   }
@@ -174,7 +210,7 @@
     const p=V.read(id), lesson=route.lessons[Math.floor(n/3)], replay=p.has(n);
     if(historyReady && !fromHistory) {
       try {
-        history[active<0?'pushState':'replaceState']({realm:id,slot:n},'',mapUrl+'&mission='+mission(n));
+        history[active<0?'pushState':'replaceState']({realm:id,slot:n},'',mapUrl+'&mission='+mission(n)+(routeFor(n)?'&trail='+routeFor(n).id:''));
       } catch(e) { historyReady=false; }
     }
     active=n;
@@ -292,6 +328,8 @@
       onListen:help
     });
     if(!mira&&!mentor.childElementCount)mentor.remove();
+    const screening=w.MCObservatory?.link(id,mission(n-n%3),()=>{mira?.stop();help()});
+    if(screening)mentor.after(screening);
     if(!fromHistory)radio?.cue('launch');
   }
   function solution(n,task,roll) {
@@ -314,7 +352,12 @@
   }
   function win(n,task,award,events) {
     const p=V.read(id), done=p.next<0;
-    const head=heading(route.name+' · '+stageName(n),done&&award?'Voyage complete!':'Mission solved!',p);
+    const trail=routeFor(n),itinerary=trail&&trails.state(trail);
+    const head=heading(route.name+' · '+stageName(n),itinerary?.complete?'Star trail complete!':done&&award?'Voyage complete!':'Mission solved!',p);
+    if(trail){
+      head.querySelector('.mc-stops').replaceWith(stars(trail,true));
+      if(itinerary.complete)head.classList.add('mc-trail-complete');
+    }
     const proof=el('section','proof'), title=el('div','result');
     title.append(el('span','',task.label+' · '+task.answer),el('strong','award',award?'+'+award+' XP':'✓ Practice'));
     proof.append(title,el('p','',task.solution));
@@ -325,13 +368,33 @@
     const forward=done?button('Back to planet →','primary',()=>location.replace(planetUrl)):
       button('Next mission →','primary',()=>play(next));
     const practice=button('Try new numbers','again',()=>play(n));
+    if(trail){
+      const dest=itinerary.next;
+      const fly=button(dest?'Fly to '+dest.name+'  →':'Explore more trails  →','primary mc-hop',()=>{
+        location.replace(dest?.href||'index.html#trails');
+      });
+      const more=itinerary.steps.filter(s=>!s.done&&s!==dest);
+      const scene=w.MCTrailScenes?.create(trail,itinerary);
+      const lead=step=>w.MCTrailScenes?.lead(trail,itinerary.steps.indexOf(step))||step.title;
+      const message=dest?'Next stop · '+lead(dest):'You lit a star! Find it in the Atlas under My sky.';
+      const options=more.map(s=>button(lead(s)+' · '+s.name+' →','again mc-alt',()=>location.replace(s.href)));
+      const other=button('Keep exploring '+route.name,'again',map);
+      const tail=scene?[scene]:[];
+      if(dest)show('win',p,head,proof,fly,...options,...tail,briefing(message),other,practice);
+      else {
+        const sky=button('Find my star  ✦','again mc-find-star',()=>location.replace('index.html#sky/'+trail.id));
+        show('win',p,head,proof,...tail,fly,sky,briefing(message),other,practice);
+      }
+      return;
+    }
     const note=done?'Every mission is checked, traveller. You can revisit any lesson for practice.':
       'Next up · '+stageName(next)+' · '+route.lessons[Math.floor(next/3)].title;
     show('win',p,head,proof,forward,practice,briefing(note));
   }
   function leave() {
-    if(radio?.back())return true;
-    if(active<0)location.replace(planetUrl);
+    if(w.MCObservatory?.back()||radio?.back())return true;
+    if(routeFor(active))location.replace(trailHome(routeFor(active)));
+    else if(active<0)location.replace(planetUrl);
     else if(historyReady)history.back();
     else map();
     return true;

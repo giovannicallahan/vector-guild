@@ -1,7 +1,6 @@
 # Install from the website
 
-The website copy of the game (`https://giovannicallahan.github.io/vector-guild/`) can be installed as an app and then
-plays offline. The Android app loads the same files from `file://`, where none of this runs.
+Install [Mira’s Cosmos](https://mirascosmos.space/) to play offline after the first cache has finished. The [original site](https://giovannicallahan.github.io/vector-guild/) uses a separate browser save. Android reads the packaged assets through its own local WebView.
 
 ## Files
 
@@ -21,11 +20,9 @@ node tools/build-sw.js
 node qa/install.test.js
 ```
 
-`build-sw.js` lists every file in `game/` (not `home-preview.html`, not `collection/preview.html`, not `sw.js` itself, no
-dot files) and hashes their bytes into the cache version; `HASHES` keeps each file's own hash. Any change under
-`game/` makes `sw.js` stale, and
-`qa/install.test.js` fails until `build-sw.js` is run again. Run it last, after every other change. The changed
-`sw.js` is also what tells a browser that a new release exists.
+`build-sw.js` hashes the paths and bytes of the shipped files in `game/`. It omits per-lesson voice folders, dot files, the worker itself and two old preview pages. A changed file on the list requires a new `sw.js`. Run the generator last. The browser detects releases from the changed worker.
+
+For a clean install test with Playwright, run `node qa/windows-pwa.js --local`. It serves the checkout on loopback, stops the server and reopens a temporary profile offline. Set `PLAYWRIGHT_PATH` and `CHROME_PATH` to choose the Playwright module and Chromium browser.
 
 ## Service worker rules
 
@@ -37,7 +34,7 @@ dot files) and hashes their bytes into the cache version; `HASHES` keeps each fi
   offline copy if it has the file; otherwise the network is waited for. A weak signal no longer freezes the page.
 - **One page, one source.** A page that took one answer from the offline copy gets the rest of its files from it too, at
   once: no 3 s wait per script, and no mix of two releases within the page.
-- Audio (Mira's clips, byte-range requests) is left to the browser and is not in the offline copy.
+- The welcome, narrated films and music are part of the offline copy. The worker serves media byte ranges so the player can seek offline. Browsers fetch individual lesson voice tracks on demand. The lesson text stays available. The APK includes the recordings.
 - **One cache is one release.** Cache name: `mathcosmos-<version>`. It is filled during install only; nothing is written
   into it while the game runs, so files of two releases never end up in one cache.
 - **Install is all or nothing, 8 files at a time.** Each file is downloaded straight from the server (`cache: 'reload'`)

@@ -12,9 +12,9 @@ vm.runInNewContext(fs.readFileSync(path.join(musicPath,'tracks.js'),'utf8'),{win
 const recordings = manifest.MCMusic;
 const systems = ['math','chance','science','proof','quantum'];
 const groups = [undefined,...systems];
-const expectedCount = key => key === undefined ? 6 : 4;
+const expectedCount = key => key === undefined ? 8 : 6;
 assert.ok(Array.isArray(recordings));
-assert.equal(recordings.length,26);
+assert.equal(recordings.length,38);
 assert.equal(new Set(recordings.map(t=>t.file)).size,recordings.length);
 assert.equal(new Set(recordings.map(t=>t.name)).size,recordings.length);
 assert.deepEqual(fs.readdirSync(musicPath,{recursive:true}).filter(file=>/\.mp3$/i.test(file)).sort(),
@@ -22,7 +22,7 @@ assert.deepEqual(fs.readdirSync(musicPath,{recursive:true}).filter(file=>/\.mp3$
 for (const key of groups)
   assert.equal(recordings.filter(t=>t.universe===key).length,expectedCount(key));
 const mapFiles = ['light-between-galaxies.mp3','midnight-telemetry.mp3','celesta-drift.mp3',
-  'velvet-transit.mp3','fantastical-radiance.mp3','whimsical-cascading-dance.mp3'];
+  'velvet-transit.mp3','fantastical-radiance.mp3','whimsical-cascading-dance.mp3','spiral-dawn.mp3','stellar-meadow.mp3'];
 assert.deepEqual(Array.from(recordings.filter(t=>t.universe===undefined),t=>t.file),mapFiles);
 for (const item of recordings) assert.ok(fs.statSync(path.join(musicPath,item.file)).size > 0);
 const POSITION = 'mathcosmos-radio-bar', KEY = 'mathcosmos-radio';
@@ -391,6 +391,35 @@ assert.equal(b.api.get().track,recordings.findIndex(s=>s.universe==='proof'));
 b.api.set({enabled:false});b.api.arrive('chance');
 assert.ok(!b.api.get().playing&&b.api.get().track===recordings.findIndex(s=>s.universe==='chance'));
 assert.equal(b.clips.length,2);
+
+// The twelve new classical recordings play as one set, including across pages.
+{
+  const saved = new Map(), c = player(saved), panel = c.mount(true);
+  const set = Array.from(recordings.filter(t => t.classical), t => t.file);
+  assert.equal(set.length, 12);
+  for (const u of groups) assert.equal(recordings.filter(t => t.classical && t.universe===u).length,2);
+  c.emit('click');
+  panel.querySelector('[data-mcr-classical]').onchange({target:{checked:true}});
+  assert.equal(c.api.get().follow,false);
+  for (const file of [...set,set[0]]) {
+    c.api.arrive('science');
+    assert.equal(c.clips.at(-1).src,'music/'+file);
+    c.clips.at(-1).onended();
+  }
+  c.emit('pagehide');
+  const resumed = player(saved), controls = resumed.mount(true);
+  resumed.api.arrive('chance');
+  assert.ok(resumed.api.get().classical);
+  assert.equal(recordings[resumed.api.get().track].file,set[1]);
+  controls.querySelector('[data-mcr-follow]').onchange({target:{checked:true}});
+  assert.equal(resumed.api.get().classical,false);
+  assert.equal(recordings[resumed.api.get().track].universe,'chance');
+  c.api.set({classical:true});
+  const choice=panel.querySelector('.mcr-choose');
+  choice.value='0'; choice.onchange();
+  assert.equal(c.api.get().classical,false);
+  assert.equal(c.api.get().track,0);
+}
 
 // A drag, pinch or camera control cannot act like a tap on a galaxy. In
 // particular, a camera reset must not resume a suspended player's audio.

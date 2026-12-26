@@ -1,4 +1,4 @@
-/* Shared controls for the 30 planet labs. Each open gets a fresh session.
+/* Shared controls for planet labs. Each open gets a fresh session.
    Keep interactive DOM nodes between frames for keyboard focus and touch capture. */
 (function(w){
   'use strict';

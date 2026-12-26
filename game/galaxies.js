@@ -15,6 +15,24 @@
     ['tidal',.65,.4,.96,[1,.49,.77]],
     ['companion',1.04,-.61,.96,[.43,.7,1]]
   ];
+  // Angle, roll, depth, stellar tint, winding and number of spiral arms.
+  // Only the current sector's plates are decoded. Each system keeps the
+  // same camera and five target slots, including the interacting pair.
+  const sectors=[bodies,[
+    ['pinwheel',.57,-.16,1.05,[1,.67,.36],3.4,3],
+    ['whorl',1.03,.77,1.1,[.33,.88,1],5.2,2],
+    ['lens',1.19,-.36,1.24,[.37,1,.73],4,7],
+    ['rose',.43,.13,1.09,[1,.45,.4],3.1,6],
+    ['wheel',.85,-.42,1.14,[.72,.57,1],3.7,3],
+    ['stream',.99,.59,1.14,[.95,.5,.36],-3.8,2]
+  ],[
+    ['orchid',.86,.48,1,[1,.45,.64],2.65,4],
+    ['iris',.46,-.64,1.18,[.32,.52,1],4.8,3],
+    ['edge',1.23,.28,1.15,[.49,1,.46],3.55,4],
+    ['halo',.98,-.57,1.08,[1,.84,.37],4.1,3],
+    ['plume',.47,.32,1.08,[.14,1,.96],4.45,2],
+    ['shell',1.14,-.73,1.08,[.31,.6,1],-2.7,4]
+  ]];
   function rng(seed){
     return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   }
@@ -42,9 +60,10 @@
       }
     }
   }
-  function starData(i,count){
-    const r=rng(249+i*177),data=new Float32Array(count*8);
-    const spiral=[4.5,3.8,4,2.75,4.85,-3.9][i],arms=[2,5,3,4,2,2][i];
+  function starData(i,count,sector=0){
+    const body=sectors[sector][i];
+    const r=rng(249+i*177+sector*601),data=new Float32Array(count*8);
+    const spiral=body[5]??[4.5,3.8,4,2.75,4.85,-3.9][i],arms=body[6]??[2,5,3,4,2,2][i];
     const gaussian=()=>r()+r()+r()-1.5;
     for(let k=0,j=0;k<count;k++){
       const old=r()<.19;
@@ -52,7 +71,7 @@
       if(!old&&i===3&&r()<.7)d=.60+.142*gaussian();
       const angle=TAU*Math.floor(arms*r())/arms-spiral*Math.log(.16+d)-.3*i+
         gaussian()*(old?6:.32)+(r()<.22?TAU*r():0);
-      const tint=old?[1,.79,.49]:bodies[i][4],white=r()**3;
+      const tint=old?[1,.79,.49]:body[4],white=r()**3;
       data[j++]=Math.cos(angle)*d;
       data[j++]=Math.sin(angle)*d;
       data[j++]=gaussian()*(old ? 0.29:.026+.078*r())+.024*Math.cos(angle*2)*d;
@@ -68,7 +87,8 @@
     attribute vec3 radiance;
     attribute float diameter;
     attribute float phase;
-    uniform float clock, pixel, distanceScale;
+    uniform float clock, pixel, distanceScale, strength, isDisc, hasBelt;
+    uniform mat3 localFrame;
     varying vec3 glow;
     varying float flare;
     void main(){
@@ -77,8 +97,20 @@
       float ratio=distanceScale/max(-eye.z,.01);
       float fade=1.-smoothstep(10.,34.,ratio);
       glow=radiance*(.90+.10*sin(clock*(.6+fract(phase))+phase))*fade;
-      flare=step(3.2,diameter);
-      gl_PointSize=clamp(diameter*pixel*pow(ratio,.73),1.,48.);
+      // Only the far half of a rotating stream is obscured by its dust.
+      // localFrame is the child disc expressed in the tilted parent frame.
+      if(hasBelt>.5){
+        vec3 b=localFrame*position;
+        float m=(b.y+.036)/.155+.02-.06*sin(16.*b.x)-.036*sin(36.*b.x);
+        float opacity=(.55*exp(-55.*m*m)+.32*exp(-15.*m*m))*(1.-smoothstep(.16,1.,abs(b.x)));
+        glow*=1.-opacity*(1.-smoothstep(-.025,.025,b.z));
+      }
+      // Sparse blue giants get a wider diffraction kernel in the disc.
+      // This branch also works when the catalog diameter is below 3 px.
+      float spark=isDisc*step(2.11,diameter)*step(5.79,phase);
+      flare=max(step(3.2,diameter),spark);
+      glow*=strength*(1.+.83*spark);
+      gl_PointSize=clamp((diameter+6.8*spark)*pixel*pow(ratio,.73),1.,48.);
     }`;
   const fragment=`
     varying vec3 glow;
@@ -94,12 +126,29 @@
       gl_FragColor=vec4(glow*k,1.);
     }`;
 
-  function scene3D(canvas,T,renderer,images){
+  // Bound translucent point overdraw independently of the static sky.
+  // Keep the vertex order stable so the faintest layer fades in on zoom.
+  function particleBudget(w,h,ratio,detail,limit=4096){
+    const light=detail==='low',full=detail==='high';
+    const pixels=light?980000:full?6100000:3290000;
+    const dpr=min(max(light?1:full?1.6:1.2,ratio||1),light?1:full?3.5:2.9,
+      Math.sqrt(pixels/(w*h)),min(6144,limit)/max(w,h));
+    const density=light?.075:full?1:limitDensity(w*h*dpr*dpr);
+    return {dpr,density};
+  }
+  function limitDensity(area){return limit(.28+area/9900000,.28,.58)}
+  function scene3D(canvas,T,renderer,images,sector,back){
     const scene=new T.Scene(), camera=new T.PerspectiveCamera(46,1,.1,30000);
     let w,h,z,spots,dpr,budget,chartGroup;
     const pixel={value:1},clock={value:0},distanceScale={value:1000};
-    const stars=new T.ShaderMaterial({uniforms:{pixel,clock,distanceScale},
-      vertexShader:vertex,fragmentShader:fragment,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+    function starMaterial(disc=false,dust=false){
+      return new T.ShaderMaterial({uniforms:{pixel,clock,distanceScale,
+        strength:{value:1},isDisc:{value:+disc},hasBelt:{value:+dust},localFrame:{value:new T.Matrix3()}},
+        vertexShader:vertex,fragmentShader:fragment,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+    }
+    const stars=starMaterial(),spaceStars=starMaterial();
+    const maxSize=renderer.capabilities.maxTextureSize||4096;
+    const baseFactor=4;
     const geo=new T.PlaneGeometry(2,2,40,40);
     const pos=geo.attributes.position;
     for(let i=0;i<pos.count;i++){
@@ -114,12 +163,16 @@
     const skymat=new T.MeshBasicMaterial({map:plate,depthWrite:false});
     skymat.color.setRGB(1.45,1.56,1.83);
     const sky=new T.Mesh(new T.PlaneGeometry(2,2),skymat);
+    if(sector) {
+      sky.rotation.z=sector===1?1.14:-.77;
+      skymat.color.setRGB(...(sector===1?[2.2,1.15,1.26]:[1.36,2.01,1.64]));
+    }
     scene.add(sky);
-    function cloud(array){
+    function cloud(array,material=stars){
       const shape=new T.BufferGeometry(), buffer=new T.InterleavedBuffer(array,8);
       const attr=(name,size,offset)=>shape.setAttribute(name,new T.InterleavedBufferAttribute(buffer,size,offset));
       attr('position',3,0);attr('radiance',3,3);attr('diameter',1,6);attr('phase',1,7);
-      const points=new T.Points(shape,stars);
+      const points=new T.Points(shape,material);
       points.frustumCulled=false; points.renderOrder=4;
       return points;
     }
@@ -137,9 +190,9 @@
     }
     const flame=new T.DataTexture(kernel,128,128);
     flame.magFilter=T.LinearFilter;flame.needsUpdate=true;
-    const groups=bodies.map(([name,tilt,roll,dist,rgb],i)=>{
+    const groups=sectors[sector].map(([name,tilt,roll,dist,rgb],i)=>{
       const group=new T.Group(),disc=new T.Group(),map=tex('galaxy-'+name);
-      const gas=mist(map,.88), stream=cloud(starData(i,i===0?14500:8500));
+      const gas=mist(map,.88), stream=cloud(starData(i,(i===0?14500:8500)*baseFactor,sector),starMaterial(true,i===2));
       const core=mist(flame,i===2 ? 0.50:.24);
       core.scale.setScalar(i===2 ? 0.44:.265);core.renderOrder=2;
       if(i===1||i===3||i===5)core.material.color.setRGB(.67,.9,1.25);
@@ -162,17 +215,17 @@
       }
       scene.add(group);return {group,disc,stream,gas,halo,tilt,roll,dist};
     });
-    const fieldCount=8500,rand=rng(835),field=new Float32Array(fieldCount*8);
+    const fieldCount=8500*baseFactor,rand=rng(835+sector*93),field=new Float32Array(fieldCount*8);
     for(let i=0;i<field.length;i+=8){
       const depth=.12+rand()**.48*2.18;
       const g=(.145+.955*rand()**4)*min(1,depth*1.4),warm=rand()>.78;
       field.set([(rand()-.5)*depth*1.58,(rand()-.5)*depth*1.58,1-depth,
         (warm?1:.68)*g,.85*g,(warm ? 0.63:1)*g,(rand()>.987?9+22*rand():.87+2.18*rand()**3)*Math.pow(depth,.73),rand()*6],i);
     }
-    const background=cloud(field);scene.add(background);
+    const background=cloud(field,spaceStars);scene.add(background);
     // Draw short star trails at the midpoint of the jump. Positions are
     // relative to the camera, so the forward vanishing point follows the eye.
-    const trailCount=720, streaks=new Float32Array(trailCount*6), seeds=[];
+    const trailCount=1450, streaks=new Float32Array(trailCount*6), seeds=[];
     const trailGeo=new T.BufferGeometry();
     const coords=new T.BufferAttribute(streaks,3).setUsage(T.DynamicDrawUsage);
     trailGeo.setAttribute('position',coords);
@@ -213,21 +266,31 @@
     }
     function resize(width,height,layout,settings){
       w=width;h=height;spots=layout;
-      budget=settings.detail==='high'?1:settings.detail==='low' ? 0.3:.68;
-      dpr=min(root.devicePixelRatio||1,settings.detail==='high'?2.5:settings.detail==='low'?1:2,Math.sqrt((budget*1600000+480000)/(w*h)));
+      const cap=particleBudget(w,h,root.devicePixelRatio,settings.detail,maxSize);
+      budget=cap.density;dpr=cap.dpr;
+      spaceStars.uniforms.strength.value=1/Math.sqrt(max(1,budget*baseFactor));
       renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
       pixel.value=dpr;camera.aspect=w/h;
       z=.5*h/Math.tan(23*PI/180);distanceScale.value=z;
       camera.far=z*6;camera.updateProjectionMatrix();
-      sky.position.z=-2.1*z; sky.scale.set(max(w*1.93,h*1.54),max(h*1.93,w*1.25),1);
+      sky.position.z=-2.1*z;
+      // Leave enough room for the rotated sky and pointer parallax in the corners.
+      if(sector){
+        const side=1.72*Math.hypot(w,h);
+        sky.scale.set(side,side,1);
+      }else sky.scale.set(max(w*1.93,h*1.54),max(h*1.93,w*1.25),1);
       background.scale.set(w,h,z);
       background.geometry.setDrawRange(0,Math.floor(budget*fieldCount));
       makeChart();chartGroup.visible=settings.constellations;
-      for(const body of groups)body.stream.geometry.setDrawRange(0,Math.floor(body.stream.geometry.attributes.position.count*budget));
+      for(const body of groups){
+        body.stream.geometry.setDrawRange(0,Math.floor(body.stream.geometry.attributes.position.count*budget));
+        body.stream.material.uniforms.strength.value=1/Math.pow(max(1,budget*baseFactor),.76);
+      }
     }
     const target=new T.Vector3(),destination=new T.Vector3();
     function render(t,sway,focus,flight,nav){
       clock.value=t;
+      sky.visible=!back?.loaded;
       const f=flight?.progress||0,p=ease(f),pull=Math.sin(p*PI),idx=flight?.index;
       const layout=nav?.spots||spots;
       const sx=sway.x*min(30,w*.049),sy=sway.y*min(30,h*.034);
@@ -246,6 +309,10 @@
         g.disc.rotation.x=g.tilt+.065*Math.sin(.18*t+i)+sway.y*.092;
         g.disc.rotation.y=sway.x*.13;
         g.disc.rotation.z=(i===5?-1:1)*t*(i===2 ? 0.018:.047)+.45*i;
+        if(i===2){
+          g.disc.updateMatrix();
+          g.stream.material.uniforms.localFrame.value.setFromMatrix4(g.disc.matrix);
+        }
         g.group.visible=!flight||p<.79||idx===i||(idx===4&&i===5);
         g.halo.material.opacity=.115+.13*focus[i===5?4:i];
         g.gas.material.opacity=(.9+.12*focus[i===5?4:i])*(1-.82*p*p*p);
@@ -279,7 +346,7 @@
   }
   // Older WebViews may deny a WebGL context. Keep all five silhouettes,
   // flight and settings with a projection of the discs and a lighter sky.
-  function projection(canvas,images){
+  function projection(canvas,images,sector,back){
     const ctx=canvas.getContext('2d');
     if(!ctx)return null;
     let w,h,spots,settings,dpr;
@@ -290,8 +357,8 @@
     }
     function render(t,sway,focus,flight,nav){
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';
-      ctx.fillStyle='#030615';ctx.fillRect(0,0,w,h);
-      if(images.interstellar)ctx.drawImage(images.interstellar,0,0,w,h);
+      ctx.fillStyle=back?.loaded?'#000':'#030615';ctx.fillRect(0,0,w,h);
+      if(images.interstellar&&!back?.loaded)ctx.drawImage(images.interstellar,0,0,w,h);
       ctx.save();
       const layout=nav?.spots||spots,e=ease(flight?.progress||0);
       if(nav){
@@ -314,7 +381,7 @@
         chart(w,h,([x,y],[a,b])=>{ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()},
           ([x,y])=>{ctx.globalAlpha=.92;ctx.beginPath();ctx.arc(x,y,1.65,0,TAU);ctx.fill()});
       }
-      for(const [i,[name,tilt,roll]] of bodies.entries()){
+      for(const [i,[name,tilt,roll]] of sectors[sector].entries()){
         const k=min(4,i),{x,y,d}=layout[k],pic=images['galaxy-'+name];
         const diameter=d*(i===4 ? 0.78:i===5 ? 0.59:1.12)*(1+focus[k]*.13);
         const a=x+d*(i===4?-.13:i===5 ? 0.22:0),b=y+d*(i===4?-.09:i===5 ? 0.11:0);
@@ -331,7 +398,24 @@
     }
     return {resize,render,destroy(){}};
   }
-  function mount(canvas){
+  // Android's local WebView allows a file image as a CSS background, but
+  // rejects it as a WebGL texture. Each map supplies same-document data
+  // URLs, just like Core. Only load the additional maps on the first visit.
+  const loading=new Map();
+  function readDiscs(doc,sector){
+    if(!sector||sectors[sector].every(([name])=>root.MCDiscs?.['galaxy-'+name]))return Promise.resolve();
+    if(!loading.has(sector)){
+      const pending=new Promise(resolve=>{
+        const script=doc.createElement('script');
+        script.src='orbit/discs-'+sector+'.js';
+        script.onload=script.onerror=()=>{script.remove();resolve()};
+        doc.head.appendChild(script);
+      }).finally(()=>loading.delete(sector));
+      loading.set(sector,pending);
+    }
+    return loading.get(sector);
+  }
+  function mount(canvas,sector=0){
     if(!canvas?.getContext)return null;
     const doc=canvas.ownerDocument,T=root.THREE;
     let active=true,dead=false,ready=false,lost=false,handle=0,renderer,view;
@@ -340,6 +424,7 @@
       reduced:!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,detail:'auto',constellations:true
     };
     let prefs=settings();
+    const back=root.MCSkyfield?.mapPlate?.(canvas,sector,()=>{dirty=true;wake()});
     const tilt={x:0,y:0},aim={x:0,y:0},focus=[0,0,0,0,0],images={};
     const listeners=[];
     function listen(host,name,fn){
@@ -362,13 +447,19 @@
       tilt.y=prefs.reduced?0:tilt.y+(aim.y+.33*Math.sin(t*.159)-tilt.y)*damp;
       focus.forEach((f,i)=>focus[i]=prefs.reduced?0:f+((i===selected?1:0)-f)*damp);
       if(flight)flight.progress=limit((time-flight.start)/flight.duration,0,1);
+      if(back?.loaded){
+        const travel=prefs.reduced?0:ease(flight?.progress||0);
+        const bounded=(v,d)=>Math.tanh((v||0)/d)*d*.018;
+        back.position(tilt.x*size[0]*.009+bounded(nav?.dx,size[0]),tilt.y*size[1]*.009+bounded(nav?.dy,size[1]),
+          1+.1*((nav?.zoom||1)-1)+.26*travel);
+      }
       view.render(t,tilt,focus,prefs.reduced?null:flight,nav);
       dirty=false;
       if(!prefs.reduced&&(!flight||flight.progress<1))wake();
     }
     function resize(w,h,spots){
       if(!w||!h||spots.length!==5||dead)return;
-      size=[w,h,spots];
+      size=[w,h,spots];back?.resize(w,h,prefs.detail);
       if(ready&&!lost){view.resize(...size,prefs);wake()}
     }
     function pointer(e){
@@ -385,13 +476,15 @@
     listen(root,'mc-display',()=>{prefs=settings();if(size)resize(...size)});
     listen(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true;halt()});
     listen(canvas,'webglcontextrestored',()=>{lost=false;if(size)resize(...size)});
-    const keys=['interstellar',...bodies.map(([name])=>'galaxy-'+name)];
-    Promise.all(keys.map(name=>new Promise(resolve=>{
+    const keys=['interstellar',...sectors[sector].map(([name])=>'galaxy-'+name)];
+    readDiscs(doc,sector).then(()=>dead?null:Promise.all(keys.map(name=>new Promise(resolve=>{
+      const url=root.MCDiscs?.[name];
+      if(!url){resolve();return}
       const img=new root.Image();img.decoding='async';
       img.onload=()=>{images[name]=img;resolve()};
       img.onerror=()=>resolve();
-      img.src=root.MCDiscs?.[name]||'orbit/'+name+'.webp';
-    }))).then(()=>{
+      img.src=url;
+    })))).then(()=>{
       if(dead)return;
       if(T&&images.interstellar&&keys.every(k=>images[k])&&root.WebGLRenderingContext){
         try{
@@ -400,7 +493,7 @@
           if(context)renderer=new T.WebGLRenderer({canvas,context,...opts});
         }catch(e){renderer=null}
       }
-      view=renderer?scene3D(canvas,T,renderer,images):projection(canvas,images);
+      view=renderer?scene3D(canvas,T,renderer,images,sector,back):projection(canvas,images,sector,back);
       if(!view)return;
       canvas.dataset.renderer=renderer?'three':'canvas';
       ready=true;
@@ -414,10 +507,10 @@
       cancel(){selected=-1;flight=null;wake()},
       setActive(visible){active=visible;if(active)wake();else halt()},
       destroy(){
-        dead=true;halt();listeners.forEach(f=>f());view?.destroy();view=null;
+        dead=true;halt();back?.destroy();listeners.forEach(f=>f());view?.destroy();view=null;
       }
     };
   }
   root.MCGalaxies={mount};
-  if(typeof module!=='undefined'&&module.exports)module.exports={bodies,starData,chart,ease};
+  if(typeof module!=='undefined'&&module.exports)module.exports={bodies,sectors,starData,chart,ease,particleBudget};
 })(typeof window==='undefined'?globalThis:window);

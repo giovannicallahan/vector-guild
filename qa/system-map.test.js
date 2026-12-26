@@ -66,4 +66,15 @@ for(const w of widths){
     }
   }
 }
+for(const [w,h] of [[1920,1080],[2560,1440],[3840,2160],[7680,4320]]){
+  const header=h*.086;
+  for(const n of [8,9,10,12]){
+    const {cols,unit,label}=bounds(w,n,h-header);
+    const sizes=Array.from({length:n},(_,i)=>Math.ceil(.024*h)*(i%3===0?2:1));
+    const arts=Array.from({length:n},(_,i)=>art[i%5]);
+    const layout=system(w,cols,unit,sizes,arts,h,header);
+    check(w,layout,Array(n).fill(label),sizes,arts);
+    assert.ok(layout.spots.every(p=>p.d>h*.123),'legible globe size at '+w);
+  }
+}
 console.log('System map passed',count,'layouts with full planet and label bounds.');

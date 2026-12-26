@@ -1,4 +1,4 @@
-/* Recordings for the universe map and its five systems. */
+/* Keep existing indices and filenames stable for returning travellers. */
 window.MCMusic = [
   {"name": "Light Between Galaxies", "file": "light-between-galaxies.mp3", "style": "Classical"},
   {"name": "Midnight Telemetry", "file": "midnight-telemetry.mp3", "style": "Lo-fi"},
@@ -25,5 +25,17 @@ window.MCMusic = [
   {"name": "Ghosts of the Wave", "file": "ghosts-of-the-wave.mp3", "style": "Ambient classical", "universe": "quantum"},
   {"name": "Silver Superposition", "file": "silver-superposition.mp3", "style": "Ambient classical", "universe": "quantum"},
   {"name": "Entangled Tides", "file": "entangled-tides.mp3", "style": "Ambient lo-fi", "universe": "quantum"},
-  {"name": "Through Both Slits", "file": "through-both-slits.mp3", "style": "Ambient nocturne", "universe": "quantum"}
+  {"name": "Through Both Slits", "file": "through-both-slits.mp3", "style": "Ambient nocturne", "universe": "quantum"},
+  {"name": "Spiral Dawn", "file": "spiral-dawn.mp3", "style": "Symphonic overture", "classical": true},
+  {"name": "Spiral Horizon", "file": "spiral-horizon.mp3", "style": "Symphonic overture", "classical": true, "universe": "science"},
+  {"name": "Clockwork Constellations", "file": "clockwork-constellations.mp3", "style": "Chamber scherzo", "classical": true, "universe": "chance"},
+  {"name": "Clockwork Nocturne", "file": "clockwork-nocturne.mp3", "style": "Chamber scherzo", "classical": true, "universe": "proof"},
+  {"name": "Midnight Observatory", "file": "midnight-observatory.mp3", "style": "Piano & viola", "classical": true, "universe": "quantum"},
+  {"name": "Midnight Observatory II", "file": "midnight-observatory-ii.mp3", "style": "Piano & viola", "classical": true, "universe": "math"},
+  {"name": "Twin Tides", "file": "twin-tides.mp3", "style": "Barcarolle", "classical": true, "universe": "chance"},
+  {"name": "Twin Moon Waters", "file": "twin-moon-waters.mp3", "style": "Barcarolle", "classical": true, "universe": "quantum"},
+  {"name": "Celestial Clockwork", "file": "celestial-clockwork.mp3", "style": "Baroque concerto", "classical": true, "universe": "math"},
+  {"name": "Celestial Clockwork II", "file": "celestial-clockwork-ii.mp3", "style": "Baroque concerto", "classical": true, "universe": "proof"},
+  {"name": "Stellar Meadow", "file": "stellar-meadow.mp3", "style": "Pastoral classical", "classical": true},
+  {"name": "Starlit Meadow", "file": "starlit-meadow.mp3", "style": "Pastoral classical", "classical": true, "universe": "science"}
 ];

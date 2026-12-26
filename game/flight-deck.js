@@ -5,6 +5,9 @@
 const clamp=x=>Math.max(0,Math.min(1,x)), TAU=Math.PI*2;
 const label=['Blue ocean and continents','Storm bands and rings','Volcanic highlands','Ice and crystal ridges','Magnetic jets and plasma'];
 const scale=[1.00,.77,.97,.88,.73];
+for (const [description,,factor] of w.MCSectors?.terrain||[]){
+ label.push(description);scale.push(factor);
+}
 function lights(T,scene){
  const key=new T.DirectionalLight(0xfff4df,2.28);key.position.set(-5,4,2);
  const rim=new T.DirectionalLight(0x91c7ff,1.25);rim.position.set(2,1,-4);
@@ -134,7 +137,7 @@ function system(canvas,targets){
    destroy
  };
 }
-function mount(parent,worlds,initial,variant=0,systemIndex=initial){
+function mount(parent,worlds,initial,variant=0,systemIndex=initial,planetName=''){
  const T=w.THREE,doc=w.document,mq=w.matchMedia('(prefers-reduced-motion: reduce)');
  const view=doc.createElement('div');view.className='mc-view';parent.prepend(view);
  view.tabIndex=0;view.setAttribute('role','group');
@@ -144,10 +147,10 @@ function mount(parent,worlds,initial,variant=0,systemIndex=initial){
    else{n.setAttribute('aria-hidden','true');if(tag==='img'){n.alt='';n.draggable=false}}
    view.append(n);return n;
  };
- const deep=make('img','mc-deep'),still=make('img','mc-still'),scout=make('img','mc-scout');
+ const deep=make('div','mc-deep'),still=make('img','mc-still'),scout=make('img','mc-scout');
  // Carry the same sky into orbit even when the next planet has different terrain.
- deep.onerror=()=>{deep.hidden=true};
- if(w.MCSkyfield)deep.src=w.MCSkyfield.source(systemIndex);
+ const sky=w.MCSkyfield?.plate?.(deep,systemIndex);
+ const description=()=>[planetName,worlds[systemIndex][1],label[id]].filter(Boolean).join('. ');
  scout.src='orbit/surveyor.webp';
  const canvas=make('canvas','mc-model'),motion=make('button','mc-motion'),skip=make('button','mc-skip','Skip flight');
  skip.hidden=true;
@@ -164,12 +167,12 @@ function mount(parent,worlds,initial,variant=0,systemIndex=initial){
  function useStatic(){
    cleanup();canvas.hidden=true;still.hidden=scout.hidden=false;
    motion.hidden=true;view.removeAttribute('tabindex');
-   view.setAttribute('aria-label',worlds[id][1]+'. '+label[id]+'.');
+   view.setAttribute('aria-label',description()+'.');
  }
  function refresh(){
    still.src='orbit/'+worlds[id][0]+'.webp';
    still.style.filter=variant?'hue-rotate('+variant*137.51+'deg)':'';
-   view.setAttribute('aria-label',worlds[id][1]+'. '+label[id]+'. Drag sideways or use the left and right arrow keys to rotate.');
+   view.setAttribute('aria-label',description()+'. Drag sideways or use the left and right arrow keys to rotate.');
    motion.textContent=pause?'▶':'Ⅱ';
    motion.setAttribute('aria-label',pause?'Play space animation':'Pause space animation');
  }
@@ -193,6 +196,7 @@ function mount(parent,worlds,initial,variant=0,systemIndex=initial){
    if(!alive||doc.hidden)return;
    const rect=view.getBoundingClientRect();
    if(!rect.width||!rect.height||rect.bottom<0||rect.top>innerHeight){previous=0;return}
+   sky?.resize(rect.width*1.08,rect.height*1.08,detail);
    if(!pause&&previous&&time-previous<(flyAt==null?39:28)){wake();return}
    const dt=previous?Math.min(.12,(time-previous)/1000):0;
    previous=time;
@@ -257,8 +261,9 @@ function mount(parent,worlds,initial,variant=0,systemIndex=initial){
  w.addEventListener('resize',wake);w.addEventListener('mc-display',preference);mq.addEventListener?.('change',preference);
  refresh();wake();
  return {
-   fly(next,nextVariant=0){
-     if(next===id&&nextVariant===variant)return;
+   fly(next,nextVariant=0,nextName=''){
+     planetName=nextName;
+     if(next===id&&nextVariant===variant){refresh();if(!first&&!renderer)useStatic();return}
      id=next;variant=nextVariant;spin=0;refresh();
      if(!renderer){if(!first)useStatic();wake();return}
      if(departing)dispose(departing.pivot);
@@ -269,11 +274,11 @@ function mount(parent,worlds,initial,variant=0,systemIndex=initial){
      previous=0;wake();
    },
    destroy(){
-     alive=false;cancelAnimationFrame(raf);cleanup();
+     alive=false;cancelAnimationFrame(raf);sky?.destroy();cleanup();
      doc.removeEventListener('scroll',wake,true);doc.removeEventListener('visibilitychange',wake);
      w.removeEventListener('resize',wake);w.removeEventListener('mc-display',preference);mq.removeEventListener?.('change',preference);
    }
  };
 }
-w.MCFlightDeck={mount,lights,system};
+w.MCFlightDeck={mount,lights,system,dispose};
 })(window);

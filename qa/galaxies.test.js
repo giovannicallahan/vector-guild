@@ -2,7 +2,7 @@
    Run with Node alone, including on systems without cwebp or a WebGL device. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const {bodies,chart,starData,ease}=require('../game/galaxies.js');
+const {bodies,sectors,chart,starData,ease}=require('../game/galaxies.js');
 const names=bodies.map(([name])=>'galaxy-'+name);
 assert.equal(names.length,6,'five destinations and the tidal companion');
 assert.equal(new Set(names).size,names.length);
@@ -13,7 +13,12 @@ const window={};
 vm.runInNewContext(fs.readFileSync(require.resolve('../game/stellar-maps.js'),'utf8'),{window});
 const maps=window.MCDiscs;
 assert.deepEqual(Object.keys(maps).sort(),['interstellar',...names].sort());
-assert.equal(new Set(Object.values(maps)).size,names.length+1,'duplicate texture');
+for(let i=1;i<sectors.length;i++){
+  const before=new Set(Object.keys(maps));
+  vm.runInNewContext(fs.readFileSync(require.resolve('../game/orbit/discs-'+i+'.js'),'utf8'),{window});
+  assert.deepEqual(Object.keys(maps).filter(k=>!before.has(k)).sort(),sectors[i].map(([k])=>'galaxy-'+k).sort());
+}
+assert.equal(new Set(Object.values(maps)).size,19,'duplicate texture');
 for(const [key,url] of Object.entries(maps)){
   const prefix='data:image/webp;base64,';
   assert.ok(url.startsWith(prefix),key);
@@ -84,4 +89,4 @@ for(const [w,h] of screens){
 
 assert.equal(ease(0),0);assert.equal(ease(1),1);
 for(let i=1;i<=100;i++)assert.ok(ease(i/100)>ease((i-1)/100),'flight reverses direction');
-console.log('Seven embedded WebPs, six seeded star fields, five constellations across eight screens and flight easing passed.');
+console.log('Nineteen embedded WebPs, six seeded star fields, five constellations across eight screens and flight easing passed.');

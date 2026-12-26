@@ -1,8 +1,8 @@
 # Mira’s lesson recordings and animation
 
-Mira introduces new lessons aloud in MathCosmos 4.8.1. The 19 original campaigns have 788 recorded briefings. The other 11 planets have 66, each shared across Learn, Apply and Challenge. Use **Voice off** to stop automatic introductions. **Hear Mira** and **Replay Mira** play an individual lesson on request. The gear stores the same voice preference separately from the music volume and sound effects.
+In the 5.1 preview, Mira introduces 1,574 lessons aloud. The 19 original campaigns have 788 recorded briefings. The 131 shorter voyages have 786, each shared across Learn, Apply and Challenge. Use **Voice off** to stop automatic introductions. **Hear Mira** and **Replay Mira** play an individual lesson on request. The gear stores the same voice preference separately from the music volume and sound effects.
 
-The game reads AAC files at `game/voice/<pack>/<id>.m4a` and `game/voice/voyages/<planet>/<id>.m4a`. Android includes all 854 recordings. The web edition requests individual recordings as lessons open. When a browser requires a tap, use **Hear Mira**. A missing recording can fall back to the device voice. The written lesson remains available.
+The game reads AAC files at `game/voice/<pack>/<id>.m4a` and `game/voice/voyages/<planet>/<id>.m4a`. Android includes all 1,574 recordings. The web edition requests individual recordings as lessons open. When a browser requires a tap, use **Hear Mira**. A missing recording can fall back to the device voice. The written lesson remains available.
 
 ## How the animation works
 
@@ -36,11 +36,22 @@ The converter writes SHA-256 digests for the input, reference and output, then c
 
 ## Rebuild the short voyages
 
-The 66 scripts live in `tools/voice/voyage-lines.json`. From the OpenVoice environment, point `--kokoro` at the directory containing `kokoro-v1.0.onnx`, `voices-v1.0.bin` and `venv/bin/python`. The installer writes the audio and the separate `game/voice/voyage-frames.js` timing and transcript index.
+The 786 short introductions live in `tools/voice/*-lines.json`. A key like `telescopes/q01` addresses a lesson across its three stages. The renderer rejects duplicate keys and can reuse unchanged recordings. From the OpenVoice environment, point `--kokoro` at the directory containing `kokoro-v1.0.onnx`, `voices-v1.0.bin` and `venv/bin/python`. The installer writes the audio and the separate `game/voice/voyage-frames.js` timing and transcript index.
 
 ```sh
 python3 tools/voice/voyages.py --kokoro /path/to/kokoro --device mps --install
 node qa/voyage-voice.test.js
+node tools/build-sw.js
+```
+
+## Narrated films
+
+The [film renderer](../tools/films/README.md) produces 32 silent masters. Each 16-second film has four captions in `game/films/reels.js`. The voice tool lets the source performance follow those cues, then muxes the narration into each local MP4. Use a working copy with the local voice models and FFmpeg available. Run this step again after changing a master or its lines.
+
+```sh
+python3 tools/voice/films.py --kokoro /path/to/kokoro --device mps --install
+python3 -B tools/films/check.py --narrated
+node qa/observatory.test.js
 node tools/build-sw.js
 ```
 

@@ -43,7 +43,7 @@ async function test(browser, phone, planet) {
     });
     const tap = locator => phone ? locator.tap() : locator.click();
     const start = site + 'index.html' + (planet ? '#planet/found' : '');
-    const entry = page.locator(planet ? '.mc-info' : '.mc-dock').getByText('Orbital Courier', {exact:true});
+    const entry = page.locator(planet ? '.mc-info' : '.mc-dock').getByRole('link', {name:'Orbital Courier',exact:true});
     const flight = page.locator('#mc-flight-school[open][aria-label="Flight school"]');
     async function origin() {
       await flight.waitFor({state:'hidden'});
@@ -76,9 +76,9 @@ async function test(browser, phone, planet) {
     const settings = flight.locator('.mcr-panel[open]');
     await settings.waitFor();
     const picker = settings.locator('.mcr-choose');
-    assert.equal(await picker.locator('option').count(), 26);
+    assert.equal(await picker.locator('option').count(), 38);
     if (!planet) {
-      for (const name of ['Fantastical Radiance','Whimsical Cascading Dance']) {
+      for (const name of ['Fantastical Radiance','Whimsical Cascading Dance','Spiral Dawn','Stellar Meadow']) {
         const choice = picker.locator('optgroup[label="Universe map"] option').filter({hasText:name});
         await picker.selectOption(await choice.getAttribute('value'));
         await page.waitForFunction(name => {

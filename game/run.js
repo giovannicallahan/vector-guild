@@ -6,7 +6,8 @@
    Practice card (shell/home.js): mounted with opts.embedded it draws nothing at rest and draws the run after start(). Separate from the daily review (daily.js), but built on the same parts: the same
    problem models (Variants.make / Variants.check, loaded per realm by VGDaily.lib), the same choice of concepts
    (VGDaily.logic.pool, weighted to the least recently practised and to notebook misses), the same number reading.
-   One try per problem, so a run stays short. The end screen says how many were right and what to revisit.
+   One try per problem, so a run stays short. After settlement, each missed or shown skill offers a fresh,
+   untimed rematch. That practice lives in the card only and never changes the score, combo or save.
    State: meta.run = { paid: <day of the last paid run> | null, runs: <runs finished> } and meta.runBest in the v2
    save (both optional; a save without them simply has had no run). Nothing here changes progress or XP, and nothing is ever taken away.
    Classic script, no modules, no network. Safe to load where there is no document (qa/run.test.js).
@@ -205,18 +206,32 @@
   }
   function drawProblem(focus) {
     if (focus) root.VGReading?.resetZoom?.();
-    var s = M.session, item = s.items[s.i], lib = s.libs[item.realm], v = null, L = D().logic;
+    var s = M.session, item = s.items[s.i], lib = s.libs[item.realm], v = null;
     try { v = lib.make(item.id); } catch (e) { v = null; }
     if (!v || !Number.isFinite(v.target)) { s.items.splice(s.i, 1); if (s.i >= s.items.length) { end(); return; } drawProblem(focus); return; }
-    /* Spoken maths follows the problem's own realm (mathtext.js: bars). */
-    try { if (root.VGMath && typeof root.VGMath.realm === 'function') root.VGMath.realm(item.realm); } catch (e) { /* ignore */ }
-    var f = frame('problem'), body = f.body, inputId = 'vgr-answer';
+    var f = frame('problem'), body = f.body;
     var bar = el('div', 'vgr-progress'); bar.setAttribute('aria-hidden', 'true');
     for (var k = 0; k < s.items.length; k++) { var r = s.results[k]; bar.appendChild(el('span', 'vgr-pip' + (k === s.i ? ' is-now' : r ? (r.ok ? ' is-right' : ' is-miss') : ''))); }
     /* The clock is for the eyes only (it changes every second); the end screen says the time in words. */
     var watch = el('span', 'vgr-clock', clock(nowMs() - s.t0)); watch.setAttribute('aria-hidden', 'true'); bar.appendChild(watch);
     f.head.appendChild(bar);
-    body.appendChild(el('p', 'vgd-step', 'Problem ' + (s.i + 1) + ' of ' + s.items.length + ' · ' + realmName(item.realm) + (item.topic ? ' · ' + item.topic : '')));
+    var step = el('p', 'vgd-step', 'Problem ' + (s.i + 1) + ' of ' + s.items.length + ' · ' + realmName(item.realm) + (item.topic ? ' · ' + item.topic : ''));
+    body.appendChild(step);
+    answerBox(body, item, lib, v, function (ok, row, input) {
+      if (root.VGFeel) root.VGFeel[ok ? 'hit' : 'miss'](ok ? row : input);
+      s.results[s.i] = { ok: ok, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic, problem: v };
+      var index = s.i;
+      return button('vgd-btn vgd-primary', index === s.items.length - 1 ? 'See how it went' : 'Next problem', function () {
+        if (M && M.session === s && s.i === index) advance();
+      });
+    });
+    if (focus && root.VGReading) root.VGReading.start(step);
+  }
+  /* Run and rematch share input, one-try grading, and the worked solution. Only the run caller scores it. */
+  function answerBox(body, item, lib, v, graded) {
+    var session = M.session, inputId = 'vgr-answer', L = D().logic;
+    /* Spoken maths follows the problem's own realm (mathtext.js: bars). */
+    try { if (root.VGMath && typeof root.VGMath.realm === 'function') root.VGMath.realm(item.realm); } catch (e) { /* ignore */ }
     if (v.setup) body.appendChild(mathInto(el('p', 'vgd-text'), v.setup));
     var ask = el('p', 'vgd-text'); ask.appendChild(mathInto(el('b'), v.prompt)); ask.appendChild(document.createTextNode(' ' + (v.note || 'Answers within 2% are accepted.'))); body.appendChild(ask);
     var field = el('div', 'vgd-field'), label = el('label', 'vgd-label', v.label || 'ANSWER'), input = el('input', 'vgd-input');
@@ -224,32 +239,33 @@
     input.setAttribute('aria-describedby', 'vgr-feedback');
     field.appendChild(label); field.appendChild(input); body.appendChild(field);
     var row = el('div', 'vgd-actions'), out = el('p', 'vgd-feedback'); out.id = 'vgr-feedback'; out.setAttribute('aria-live', 'polite');
-    var last = s.i === s.items.length - 1;
-    var check = button('vgd-btn vgd-primary', 'Check', function () {
-      var raw = L.readNumber(input.value, function (x) { return lib.check(v, x); });
-      if (!Number.isFinite(raw)) { out.textContent = 'Enter a number first.'; return; }
-      var ok = !!lib.check(v, raw);
-      check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', ok ? 'yes' : 'no');
-      if (root.VGFeel) root.VGFeel[ok ? 'hit' : 'miss'](ok ? row : input);
-      s.results[s.i] = { ok: ok, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
-      mathInto(out, ok ? 'Correct. ' + (v.formula || '') : 'Not this time: ' + (v.label || 'the answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || ''));
-      var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
-      row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ }
-    });
-    /* Not sure? Skip shows the answer and counts it as one to revisit, without a wrong answer typed. */
-    var skip = button('vgd-btn', 'Show me', function () {
-      if (root.VGFeel) root.VGFeel.miss(input);
-      s.results[s.i] = { ok: false, key: item.key, realm: item.realm, id: item.id, title: item.title, topic: item.topic };
-      check.disabled = true; check.hidden = true; skip.hidden = true; input.readOnly = true; out.setAttribute('data-ok', 'no');
-      mathInto(out, (v.label || 'The answer') + ' = ' + lib.show(v.target) + '. ' + (v.formula || ''));
-      var next = button('vgd-btn vgd-primary', last ? 'See how it went' : 'Next problem', advance);
-      row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ }
-    });
+    function grade(show) {
+      if (!M || M.session !== session || check.disabled) return;
+      var ok = false;
+      if (!show) {
+        var raw = L.readNumber(input.value, function (x) { return lib.check(v, x); });
+        if (!Number.isFinite(raw)) { out.textContent = 'Enter a number first.'; return; }
+        ok = !!lib.check(v, raw);
+      }
+      check.disabled = skip.disabled = true; check.hidden = skip.hidden = true; input.readOnly = true;
+      if (session.rematch && hint) hint.hidden = true;
+      out.setAttribute('data-ok', ok ? 'yes' : 'no');
+      var result = ok ? 'Correct. ' : (show ? '' : 'Not this time: ') + (v.label || 'The answer') + ' = ' + lib.show(v.target) + '. ';
+      mathInto(out, result + (v.formula || ''));
+      var next = graded(ok, row, input);
+      if (next) { row.appendChild(next); try { next.focus({preventScroll:true}); } catch (e) { /* ignore */ } }
+      else row.hidden = true;
+    }
+    var check = button('vgd-btn vgd-primary', 'Check', function () { grade(false); });
+    var skip = button('vgd-btn', 'Show me', function () { grade(true); });
     check.classList && check.classList.add('feel-check');
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !check.disabled) { e.preventDefault(); check.click(); } });
-    row.appendChild(check); row.appendChild(skip); body.appendChild(row); body.appendChild(out);
-    var hint = D().logic.numberHint ? D().logic.numberHint(v) : ''; if (hint) body.appendChild(el('p', 'vgd-hint', hint));
-    if (focus && root.VGReading) root.VGReading.start(body.querySelector('.vgd-step'));
+    row.appendChild(check); row.appendChild(skip);
+    if (session.rematch) body.appendChild(out);
+    body.appendChild(row);
+    if (!session.rematch) body.appendChild(out);
+    var help = L.numberHint ? L.numberHint(v) : '', hint = help ? el('p', 'vgd-hint', help) : null;
+    if (hint) body.appendChild(hint);
   }
   function advance() {
     var s = M.session; if (!s || s.closing) return;
@@ -288,19 +304,102 @@
     var paid = events.filter(function (e) { return e && e.type === 'run'; });
     if (paid.length) body.appendChild(el('p', 'vgd-note', '+' + paid[0].dust + ' stardust for today’s first good run.'));
     else if (out && out.short) body.appendChild(el('p', 'vgd-note', 'Get ' + needRight(sum.total) + ' of ' + sum.total + ' right to earn today’s ' + RULES.dust + ' stardust. Try another run.'));
-    if (sum.revisit.length) {
-      body.appendChild(el('p', 'vgd-note', 'Worth another look:'));
-      var ul = el('ul', 'vgr-list');
-      sum.revisit.forEach(function (x) { var li = el('li', null, x.title + (x.topic && x.topic !== x.title ? ' (' + x.topic + ')' : '') + ' · ' + realmName(x.realm)); ul.appendChild(li); });
-      body.appendChild(ul);
-      body.appendChild(el('p', 'vgd-hint', 'Open the realm and use a review drill on it, or try another run.'));
-    }
+    if (sum.revisit.length) rematchMenu(f, s, sum.revisit);
     var row = el('div', 'vgd-actions');
     row.appendChild(button('vgd-btn vgd-primary', 'Another run', start));
     row.appendChild(button('vgd-btn', 'Done', drawIdle));
     body.appendChild(row);
     try { top.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     if (paid.length) { var UI = root.VGCollectionUI; try { if (UI && typeof UI.toast === 'function') UI.toast('+' + paid[0].dust + ' stardust · quick run'); } catch (e) { /* ignore */ } }
+  }
+  /* Compare what a player actually sees. A campaign may vary just the setup, a voyage just the prompt.
+     Prefer a new answer too, but allow distinct questions whose correct value is invariant. */
+  function fresh(lib, item, last) {
+    var other = null;
+    for (var n = 0; n < 16; n++) {
+      var v;
+      try { v = lib.make(item.id); } catch (e) { break; }
+      if (!v || !v.prompt || !Number.isFinite(v.target)) continue;
+      if (v.prompt === last.prompt && v.setup === last.setup) continue;
+      if (!lib.check(v, last.target)) return v;
+      other = v;
+    }
+    return other;
+  }
+  /* A player may leave practice for the existing review drill, or the same stage on a voyage.
+     Only those destinations own lasting review progress. */
+  function reviewLink(item) {
+    if (!/^[a-z0-9]+$/.test(item.realm)) return null;
+    var voyage = /^v([1-9]|1[0-8])$/.test(item.id);
+    if (!voyage && !/^q\d{2,4}$/.test(item.id)) return null;
+    var a = el('a', 'vgr-review', voyage ? 'Open realm practice' : 'Open review drill');
+    a.href = (voyage ? 'voyage' : 'realm') + '.html?realm=' + item.realm + (voyage ? '&mission=' : '&review=') + item.id;
+    return a;
+  }
+  function rematchMenu(results, run, items) {
+    var host = M.host, list = el('ul', 'vgr-list'), status = el('p', 'vgd-step'), solved = 0;
+    function progress() { return solved + ' of ' + items.length + ' solved'; }
+    function update() { status.textContent = 'Rematches · ' + progress(); }
+    update();
+    results.body.appendChild(status);
+    results.body.appendChild(el('p', 'vgd-note', 'Pick a skill for a fresh problem. Take your time. Your run score stays the same.'));
+    results.body.appendChild(list);
+    var skills = items.map(function (item) {
+      var li = el('li'), label = el('span', 'vgr-skill', item.title), action = el('span', 'vgr-play', 'Rematch');
+      var name = realmName(item.realm) + (item.topic && item.topic !== item.title ? ' · ' + item.topic : '');
+      label.appendChild(el('span', 'vgr-detail', name));
+      var pick = button('vgr-pick', null, function () {
+        if (M && M.host === host && !M.session && results.card.parentNode === host) play(skill);
+      });
+      pick.appendChild(label); pick.appendChild(action); li.appendChild(pick); list.appendChild(li);
+      var skill = { item: item, pick: pick, action: action, done: false, last: item.problem };
+      /* A short run can draw the same concept twice. Compare with its latest appearance. */
+      run.results.forEach(function (r) { if (r.key === item.key) skill.last = r.problem; });
+      return skill;
+    });
+    function play(skill) {
+      root.VGReading?.resetZoom?.();
+      var ticket = M.session = { rematch: true }, item = skill.item, lib = run.libs[item.realm], v = fresh(lib, item, skill.last);
+      var f = frame('rematch'), count = el('span', 'vgr-count', progress());
+      f.head.appendChild(count);
+      var stage = /^v\d+$/.test(item.id) && item.topic ? ' · ' + item.topic : '';
+      var step = el('p', 'vgd-step', 'Rematch · ' + item.title + ' · ' + realmName(item.realm) + stage);
+      f.body.appendChild(step);
+      var nav = el('div', 'vgr-nav'), back = button('vgd-btn', 'Run results', function () {
+        if (!M || M.session !== ticket) return;
+        root.VGReading?.resetZoom?.();
+        M.session = null;
+        /* Restore the actual summary. Never settle or play its reward again. */
+        host.textContent = ''; host.appendChild(results.card);
+        skill.pick.focus();
+      });
+      nav.appendChild(back);
+      function offerReview() { var a = reviewLink(item); if (a) nav.appendChild(a); }
+      if (!v) {
+        f.body.appendChild(el('p', 'vgd-note', 'A different problem is unavailable. Revisit this skill in its realm or pick another rematch.'));
+        offerReview();
+      } else {
+        skill.last = v;
+        answerBox(f.body, item, lib, v, function (ok) {
+          offerReview();
+          if (ok && !skill.done) {
+            skill.done = true; solved++; update(); count.textContent = progress();
+            skill.pick.classList.add('is-solved'); skill.action.textContent = '✓ Again';
+            skill.pick.setAttribute('aria-label', item.title + ', ' + realmName(item.realm) + stage + '. Solved. Play again.');
+          }
+          var next = ok ? skills.find(function (x) { return !x.done; }) : skill;
+          if (!next) {
+            back.classList.add('vgd-primary'); back.focus({preventScroll:true});
+            return null;
+          }
+          return button('vgd-btn vgd-primary', ok ? 'Next rematch' : 'Try new numbers', function () {
+            if (M && M.session === ticket) play(next);
+          });
+        });
+      }
+      f.body.appendChild(nav);
+      if (root.VGReading) root.VGReading.start(step);
+    }
   }
   function refresh() { if (M && !M.session) drawIdle(); }
   function mount(host, opts) {

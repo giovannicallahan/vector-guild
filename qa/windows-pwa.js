@@ -1,12 +1,13 @@
 // node qa/windows-pwa.js  (Playwright + Edge, or set PLAYWRIGHT_PATH and CHROME_PATH)
-// Real site, disposable profile. No installed app, account or existing saves are touched.
+// Use --local to test the checkout. Both modes create a disposable profile.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
-const site = 'https://mirascosmos.space/';
+let site = 'https://mirascosmos.space/';
+let preview;
 const errors = [];
 
 async function launch(profile, offline) {
@@ -116,6 +117,8 @@ async function run(profile) {
     const stored = await backup(page);
     assert.deepEqual(stored.realms.data.solved, ['v1']);
     console.log('Data mission and JSON backup OK. Restarting offline...');
+    // Also shut off the loopback server. A worker may bypass offline emulation.
+    if(preview){ await preview.close(); preview=null; }
     assert.equal(await page.evaluate(() => navigator.serviceWorker.controller?.state), 'activated');
     await context.close();
     context = await launch(profile, true);
@@ -133,6 +136,30 @@ async function run(profile) {
       const response = await fetch('music/' + MCMusic[0].file, { headers: { Range: 'bytes=0-31' } });
       return [response.status, (await response.arrayBuffer()).byteLength];
     }), [206, 32]);
+    if (app.version === '5.1.0' || await page.evaluate(() => window.MCReels?.length > 0)) {
+      assert.deepEqual(await page.evaluate(async () => {
+        const url = MCReels[0].src;
+        const slice = async range => {
+          const r = await fetch(url, { headers: { Range:range } });
+          return [r.status,(await r.arrayBuffer()).byteLength];
+        };
+        return Promise.all(['bytes=24-63','bytes=-71','bytes=999999999-'].map(slice));
+      }), [[206,40],[206,71],[416,0]]);
+      const position = await page.evaluate(async () => {
+        const v=document.createElement('video');
+        v.muted=true; v.playsInline=true; document.body.append(v);
+        const result = await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>reject(Error('Offline video timed out')),15000);
+          v.onerror=()=>reject(Error('Video '+v.error?.code));
+          v.onloadedmetadata=()=>{v.currentTime=12};
+          v.onseeked=()=>{clearTimeout(timer);resolve([v.videoWidth,v.videoHeight,v.currentTime])};
+          v.src=MCReels[0].src;
+        });
+        v.removeAttribute('src');v.load();v.remove();return result;
+      });
+      assert.deepEqual(position,[1280,720,12]);
+      console.log('Offline film byte ranges and seek to second 12 OK');
+    }
     const help = page.locator('a[href$="support.html"]');
     if (await help.count()) {
       await page.getByRole('button', { name: 'Flight log' }).click();
@@ -155,7 +182,14 @@ async function run(profile) {
 
 async function main() {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'miras-cosmos-qa-'));
-  try { await run(profile); }
-  finally { await fs.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+  try {
+    if (process.argv.includes('--local')) {
+      preview=await require('./preview-site')(); site=preview.url;
+    }
+    await run(profile);
+  }
+  finally {
+    if (preview) await preview.close();
+    await fs.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 
 const game = path.resolve(__dirname, '../game');
 const read = file => fs.readFileSync(path.join(game, file), 'utf8');
@@ -86,7 +86,7 @@ async function setSlider(page, name, value) {
 const statusText = page => page.locator('.hands-on-status').textContent();
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   const context = await browser.newContext({
     viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2
   });

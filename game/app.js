@@ -576,6 +576,13 @@ function mission(id,fromHome=false){
  dialog.setAttribute?.('aria-labelledby','mission-title');
  session=missionSession;{const mb=document.getElementById('mira-brief'),more=document.querySelector('.brief-more');if(mb&&more){more.onclick=()=>{const o=mb.classList.toggle('open');more.setAttribute('aria-expanded',String(o));more.textContent=o?'Show less':'Read more'};if(typeof requestAnimationFrame==='function'&&typeof getComputedStyle==='function')requestAnimationFrame(()=>{if(getComputedStyle(more).display!=='none'&&mb.scrollHeight<=mb.clientHeight+2)more.hidden=true})}}
  bindMira(q,blind?BLIND_LINE:null,!practice&&!locked&&!isDone);
+ if(!blind&&!practice){
+  const screening=window.MCObservatory?.link(REALM.id,q.id,()=>{
+   if(!locked&&!isDone&&!beginLab())return false;
+   miraPlayer?.stop?.();
+  });
+  if(screening)document.querySelector('.mission-mentor')?.after(screening);
+ }
  const prefBox=$('#lesson-pref');if(prefBox&&TF)prefBox.onchange=()=>TF.set(store,prefBox.checked?'learn':'try');
  const settle=()=>{gloss($('#mission-stage'));clampCheck();dc.querySelector('.lesson-review')?.addEventListener?.('toggle',clampCheck);stopDialogLabs();dialogLabsOff=mountLabs(dc,practice?concept:q)};
  if(locked){settle();$('#mission-title')?.focus?.({preventScroll:true});return}
@@ -810,7 +817,7 @@ const starMap=()=>{try{
 }catch(e){}};
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.view;setMenu(false);render();window.scrollTo(0,0);content.focus({preventScroll:true})});$('.brand').onclick=e=>{e?.preventDefault?.();setMenu(false);if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0)}else starMap()};
 /* Called by the Android host on Back. It returns true while it handled something; the star map's own handler returns false to let the host exit. */
-window.VectorGuildBack=()=>{if(window.MCDiscovery?.close?.())return true;if(window.VGRadio?.back())return true;/* An open word definition closes first. */try{if(window.VGGlossary?.close?.())return true}catch(e){}if(dialog.open&&activity?.back?.())return true;if(dialog.open){if(mayClose())dialog.close();return true}if(closeMenu())return true;if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0);return true}starMap();return true};
+window.VectorGuildBack=()=>{if(window.MCObservatory?.back())return true;if(window.MCDiscovery?.close?.())return true;if(window.VGRadio?.back())return true;/* An open word definition closes first. */try{if(window.VGGlossary?.close?.())return true}catch(e){}if(dialog.open&&activity?.back?.())return true;if(dialog.open){if(mayClose())dialog.close();return true}if(closeMenu())return true;if(view!=='campaign'){view='campaign';render();window.scrollTo?.(0,0);return true}starMap();return true};
 $('#help').onclick=help;for(const sel of ['#settings','#settings-mobile']){const b=document.querySelector(sel);if(b)b.onclick=settings}
 /* The section menu (tablets) closes on a tap anywhere else. */document.addEventListener?.('click',e=>{if(menu?.getAttribute?.('aria-expanded')==='true'&&!e?.target?.closest?.('#realm-nav,#realm-menu'))setMenu(false)});
 /* When the keyboard or the +/− key moves during focus, the press and release

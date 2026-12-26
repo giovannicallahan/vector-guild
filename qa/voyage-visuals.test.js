@@ -8,7 +8,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), vm = requ
 const game = path.resolve(__dirname, '../game');
 const at = process.argv.indexOf('--realm'), only = at < 0 ? null : process.argv[at + 1];
 const window = {}, ctx = vm.createContext({ window });
-for (const f of ['gen-core', 'voyages/applied', 'voyages/science', 'voyages', 'pictures', 'scene3d', 'voyage-visual']) vm.runInContext(fs.readFileSync(path.join(game, f + '.js'), 'utf8'), ctx, { filename: f });
+for (const f of ['gen-core', ...fs.readdirSync(path.join(game, 'voyages')).filter(f=>f.endsWith('.js')).map(f=>'voyages/'+f.slice(0,-3)), 'voyages', 'pictures', 'scene3d', 'voyage-visual']) vm.runInContext(fs.readFileSync(path.join(game, f + '.js'), 'utf8'), ctx, { filename: f });
 const { MCVoyages: routes, MCVoyage: V, VGPics, Scene3D, VoyageVisual } = window;
 const ROLLS = 40, BUDGET = 1500, SAY = { pic: 85, model: 60 }, // characters: two lines of caption on a phone
   store = { seed: () => 1 };
@@ -92,6 +92,20 @@ function check(task, givens = '') {
     try {
       const scene = Scene3D.create(phoneCanvas(), { view: model.view, aspect: 0.1, minHeight: VoyageVisual.height() }), label = scene.label;
       scene.label = (p, text, style) => { texts.push(String(text)); return label(p, text, style); }; // lines, arrows and points label through it too
+      // A perfectly shaped diagram can still teach the wrong color if a
+      // missing palette key silently turns all of its parts off-white.
+      const isColor=v=>typeof v==='string'&&(/^#?[a-f0-9]{6}$/i.test(v)||Object.hasOwn(scene.colors,v));
+      for(const method of ['box','point','line','arrow','label','surface','polygon']){
+        const original=scene[method];
+        scene[method]=(...args)=>{
+          const style=args[args.length-1];
+          if(style&&typeof style==='object')for(const k of ['color','stroke']){
+            if(Object.hasOwn(style,k)&&!(k==='stroke'&&style[k]===false)&&!isColor(style[k]))
+              throw Error(method+' invalid '+k+' '+style[k]);
+          }
+          return original(...args);
+        };
+      }
       model.build(scene); scene.drawOrder();
       const s = scene.stats();
       if (s.skipped) out.push(`the model has ${s.skipped} skipped points`);
