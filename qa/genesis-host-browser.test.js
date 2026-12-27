@@ -41,7 +41,20 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       for (const m of ['Page.enable', 'Runtime.enable', 'Log.enable']) await p.send(m);
       p.eval = async x => { const r = await p.send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
       p.until = async (x, what, tries) => { for (let i = 0; i < (tries || 400); i++) { try { if (await p.eval(x)) return; } catch (e) { /* the page is changing */ } await sleep(100); } throw new Error('never happened: ' + (what || x) + ' ' + await p.eval("JSON.stringify({hidden:document.hidden,status:window.GenesisApp&&GenesisApp.session.scenes.status(),view:!!(window.GenesisApp&&GenesisApp.view()),errors:window.GenesisApp&&GenesisApp.errors,at:location.href})")); };
-      p.key = async (code, k, ms) => { const e = { code, key: k, windowsVirtualKeyCode: k.length === 1 ? k.toUpperCase().charCodeAt(0) : k === 'Escape' ? 27 : 0 }; await p.send('Input.dispatchKeyEvent', { type: 'keyDown', ...e }); await sleep(ms || 60); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', ...e }); await sleep(120); };
+      // The physics step caps long frames. On a software renderer 1.2 s of wall
+      // time can be only two steps. Measure a held movement key in game time.
+      p.movement = async ms => {
+        const start = await p.eval('GenesisApp.session.state().time');
+        assert.ok(Number.isFinite(start), 'movement clock is available');
+        await p.until('GenesisApp.session.state().time >= ' + (start + ms / 1000), 'movement for ' + ms + ' game ms');
+      };
+      p.key = async (code, k, ms) => {
+        const e = { code, key: k, windowsVirtualKeyCode: k.length === 1 ? k.toUpperCase().charCodeAt(0) : k === 'Escape' ? 27 : 0 };
+        await p.send('Input.dispatchKeyEvent', { type: 'keyDown', ...e });
+        try { if (ms) await p.movement(ms); else await sleep(60); }
+        finally { await p.send('Input.dispatchKeyEvent', { type: 'keyUp', ...e }); }
+        await sleep(120);
+      };
       p.click = async text => assert.equal(await p.eval(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent===${JSON.stringify(text)});if(b)b.click();return !!b})()`), true, 'button ' + text);
       p.shot = async name => { if (!shots) return; const { data } = await p.send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(shots, { recursive: true }); fs.writeFileSync(path.join(shots, name), Buffer.from(data, 'base64')); };
       p.close = () => send('Target.closeTarget', { targetId });
@@ -62,7 +75,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await p.until('GenesisApp.view().info().terrain.pending===0', 'terrain loaded'); await p.shot('cc02-bridge-file.png');
     await p.click('Walk outside'); await p.until("GenesisApp.session.scenes.scene()==='surface'");
     await p.until('GenesisApp.view().info().terrain.pending===0'); const n0 = await p.eval('GenesisApp.session.place().toShip'); await p.key('KeyW', 'w', 1200);
-    const moved = await p.eval('GenesisApp.session.place().toShip'); assert.ok(moved > n0 + 2, 'W walks: ' + moved); await sleep(700); await p.eval("GenesisApp.session.input.turnStep(1,2.6)"); await sleep(500); await p.until('GenesisApp.view().info().terrain.pending===0'); await p.shot('cc04-surface.png');
+    const moved = await p.eval('GenesisApp.session.place().toShip'); assert.ok(moved > n0 + 2, 'W walks: ' + n0 + ' to ' + moved); await sleep(700); await p.eval("GenesisApp.session.input.turnStep(1,2.6)"); await sleep(500); await p.until('GenesisApp.view().info().terrain.pending===0'); await p.shot('cc04-surface.png');
     assert.deepEqual(await p.eval('GenesisApp.errors'), []); clean(p, 'file'); ok('file:// boots in 3D on the real core, and W walks');
 
     /* One flight, watched on every drawn frame: the ship's height and the camera may move only as far as their speed allows. */
@@ -149,12 +162,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const heap = async () => (await p.send('Performance.getMetrics')).metrics.find(m => m.name === 'JSHeapUsedSize').value, down = (code, k, v) => p.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key: k, windowsVirtualKeyCode: v }), up = (code, k, v) => p.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key: k, windowsVirtualKeyCode: v });
     if (await p.eval("GenesisApp.session.scenes.scene()!=='bridge'")) { await p.eval("GenesisApp.session.hold()"); await p.until("GenesisApp.session.landing()&&GenesisApp.session.landing().ok"); await p.click('Land'); await p.until("GenesisApp.session.scenes.scene()==='bridge'"); }
     const m = { gpu, viewport: '1280x800 at 1x', heapStartMB: 0, heapPeakMB: 0, bufferPeakMB: 0, patchPeakMB: 0, patchCapMB: 6 }; m.heapStartMB = await heap() / 1048576;
-    const hold = async (keys, ms) => { for (const k of keys) await down(...k); for (let t = 0; t < ms; t += 1000) { await sleep(1000); m.heapPeakMB = Math.max(m.heapPeakMB, await heap() / 1048576); const i = await p.eval('(({buffers,terrain})=>({buffers,peak:terrain.peakBytes}))(GenesisApp.view().info())'); m.bufferPeakMB = Math.max(m.bufferPeakMB, i.buffers / 1048576); m.patchPeakMB = Math.max(m.patchPeakMB, i.peak / 1048576); } for (const k of keys) await up(...k); };
+    const hold = async (keys, ms) => { for (const k of keys) await down(...k); for (let t = 0; t < ms; t += 1000) { if (await p.eval("GenesisApp.session.scenes.scene()==='surface'")) await p.movement(1000); else await sleep(1000); m.heapPeakMB = Math.max(m.heapPeakMB, await heap() / 1048576); const i = await p.eval('(({buffers,terrain})=>({buffers,peak:terrain.peakBytes}))(GenesisApp.view().info())'); m.bufferPeakMB = Math.max(m.bufferPeakMB, i.buffers / 1048576); m.patchPeakMB = Math.max(m.patchPeakMB, i.peak / 1048576); } for (const k of keys) await up(...k); };
     const W = ['KeyW', 'w', 87], A = ['KeyA', 'a', 65], RUN = ['ShiftLeft', 'Shift', 16], UPKEY = ['KeyR', 'r', 82], DOWN = ['KeyF', 'f', 70];
     await p.click('Walk outside'); await sleep(1000); const t0 = Date.now(); await p.eval('GenesisApp.intervals=[]'); await hold([W, RUN], 14000); await hold([W, RUN, A], 4000);
     /* Far from the ship there is Track ship and no Board; walk home, then fly. */
     const foot = await p.eval("({b:[...document.querySelectorAll('#gx-travel button')].map(b=>b.textContent).join(),t:(document.getElementById('gx-track')||{}).textContent,d:GenesisApp.session.place().toRamp})"); assert.ok(foot.d > 100); assert.equal(foot.b, 'Track ship'); assert.match(foot.t, /^Ship ramp \d+ m, (turn (left|right) \d+°|straight ahead)\.$/); await p.click('Track ship'); await sleep(2300); assert.ok(Math.abs(await p.eval('GenesisApp.session.guide().turn')) < .02, 'Track ship turns to it'); await p.key('KeyM', 'm'); assert.equal(await p.eval('GenesisApp.session.scenes.scene()'), 'surface');
-    for (let k = 0; k < 30 && await p.eval('GenesisApp.session.place().toRamp') > 3; k++) { const ms = await p.eval(`(()=>{const s=GenesisApp.session,G=s.core,a=s.guide().turn,d=s.place().toRamp,fast=d>40,t=fast?Math.min(4,(d-10)/14):d/4.7;s.input.turnStep(a<0?-1:1,Math.abs(a)||1e-6);s.input.pulse('moveForward',t);if(fast)s.input.pulse('run',t);return t*1000+500})()`); await sleep(ms); }
+    for (let k = 0; k < 30 && await p.eval('GenesisApp.session.place().toRamp') > 3; k++) { const ms = await p.eval(`(()=>{const s=GenesisApp.session,G=s.core,a=s.guide().turn,d=s.place().toRamp,fast=d>40,t=fast?Math.min(4,(d-10)/14):d/4.7;s.input.turnStep(a<0?-1:1,Math.abs(a)||1e-6);s.input.pulse('moveForward',t);if(fast)s.input.pulse('run',t);return t*1000+500})()`); await p.movement(ms); }
     await p.click('Board the ship'); await p.click('Take off'); await sleep(3000); await hold([W, UPKEY], 10000); await hold([W, RUN], 8000); await hold([W, A], 4000); await hold([W, DOWN], 14000); await hold([W], 6000); await hold([W, UPKEY], 4000);
     m.seconds = (Date.now() - t0) / 1000; const iv = (await p.eval('(()=>{const a=GenesisApp.intervals;GenesisApp.intervals=null;return a})()')).sort((a, b) => a - b), at = q => +iv[Math.min(iv.length - 1, Math.floor(iv.length * q))].toFixed(2);
     Object.assign(m, { frames: iv.length, p50: at(.5), p95: at(.95), p99: at(.99), max: at(1), over33ms: iv.filter(x => x > 33.4).length }); for (const k of Object.keys(m)) if (typeof m[k] === 'number') m[k] = +m[k].toFixed(2);
