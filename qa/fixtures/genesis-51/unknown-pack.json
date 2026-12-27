@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "A slice and ids from packs this build does not have. They must be kept as they are.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":5,\"intro\":true,\"realms\":{\"zeta9\":{\"solved\":[\"z1\",\"z2\"],\"tools\":[],\"xp\":777,\"odd\":{\"nested\":[1,null,\"x\"]}},\"la\":{\"solved\":[\"q01\"],\"xp\":100,\"points\":1,\"tools\":[],\"clean\":[\"q01\"],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{}}},\"meta\":{\"v\":1,\"dust\":5,\"earned\":5,\"owned\":{\"futureperson\":1},\"equipped\":\"futureperson\",\"ach\":[\"future-badge\"],\"pulls\":1,\"sinceRare\":1,\"sinceLegend\":1,\"paid\":{},\"drills\":0,\"looks\":{},\"laterField\":{\"keep\":true}}}"
+  }
+}

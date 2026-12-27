@@ -1,0 +1,14 @@
+/* Genesis host: the short outcome beside a pressed button, the way to the result and back, and the opening invitation
+   (CX-07 findings 4 and 7). Loaded after starlight.css, whose colours it uses. No motion: panel.js scrolls at once. */
+.gx-mission .gx-m-row > .gx-m-outcome { flex: 1 1 100%; min-width: 0; margin: 4px; padding: 6px 10px; border-left: 3px solid var(--gold); background: #163542; color: var(--milk); }
+.gx-mission .gx-m-outcome p { margin: 0; line-height: 1.35; overflow-wrap: break-word; }
+.gx-mission .gx-m-outcome .gx-m-see { margin: 6px 0 2px; }
+.gx-mission .gx-m-back { display: block; margin: 8px 0 10px; }
+/* On its own line in the folded title; it goes once the panel is open. */
+.gx-mission .gx-m-invite { flex: 1 1 100%; min-width: 0; margin-top: 4px; font: 500 1rem/1.3 var(--label); color: var(--ice); overflow-wrap: break-word; }
+.gx-mission[open] .gx-m-invite { display: none; }
+@media (max-height: 500px) and (min-width: 540px) {
+  .gx-mission .gx-m-invite { font-size: .875rem; line-height: 1.2; }
+}
+@media (prefers-contrast: more) { .gx-mission .gx-m-row > .gx-m-outcome { border: 2px solid var(--milk); background: #051721; } }
+@media (forced-colors: active) { .gx-mission .gx-m-row > .gx-m-outcome { border: 2px solid CanvasText; } }

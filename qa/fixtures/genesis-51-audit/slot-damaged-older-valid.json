@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "about": "Newest expedition slot cut off, older slot valid.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":271828,\"intro\":true,\"realms\":{\"la\":{\"solved\":[\"q01\",\"q02\"],\"xp\":200,\"points\":1,\"tools\":[],\"clean\":[],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{}}}}",
+    "genesis-expedition-v1:a": "{\"f\":\"genesis-checkpoint\",\"seq\":3,\"by\":\"old\",\"sum\":\"1925c5972f8d23\",\"body\":\"{\\\"v\\\":1,\\\"planetId\\\":\\\"pelara\\\",\\\"seed\\\":847291,\\\"generatorVersion\\\":\\\"pelara-r01\\\",\\\"n\\\":[0,0,1],\\\"h\\\":[0,1,0],\\\"mode\\\":\\\"walk\\\",\\\"safeSpawn\\\":{\\\"n\\\":[0,0,1],\\\"h\\\":[0,1,0]},\\\"ship\\\":null,\\\"station\\\":null,\\\"markers\\\":[],\\\"mission\\\":{},\\\"scene\\\":\\\"surface\\\",\\\"t\\\":50}\"}",
+    "genesis-expedition-v1:b": "{\"f\":\"genesis-checkpoint\",\"seq\":4,\"by\":\"old\",\"sum\":\"14317923c69ae5\",\"body\":\"{\\\"v"
+  }
+}

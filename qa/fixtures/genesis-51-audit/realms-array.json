@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "about": "v2 whose realms is an array, with a v1 entry to fall back on.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":1,\"realms\":[]}",
+    "vector-guild-save-v1": "{\"solved\":[\"q01\"],\"tools\":[],\"seed\":4}"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "about": "Landing sites agreed in NOTES-CC-contract-v0.3-landing.md, in degrees, plus both poles as extreme cases.",
+  "sites": [
+    { "id": "R", "lon": 13.8125, "lat": 15.6953125 },
+    { "id": "F", "lon": -152.6640625, "lat": 13.453125 },
+    { "id": "B", "lon": 5.015625, "lat": 15.390625 },
+    { "id": "unmarked", "lon": -73.8828125, "lat": -1.0078125 },
+    { "id": "north pole", "lon": 0, "lat": 90 },
+    { "id": "antipode of the ridge", "lon": -168, "lat": -16.5 }
+  ]
+}

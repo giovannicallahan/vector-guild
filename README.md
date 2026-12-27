@@ -2,6 +2,16 @@
 
 [Play the public game](https://mirascosmos.space/) · [Get the current Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 
+## 5.2.0 · The First Expedition
+
+Choose **Expedition** on the map and open **Mission** aboard the Kestrel. Close the breaker, bring the radio and drone bay online, and guide Kite to a moving astronaut. Compare two telescope records to find the way to Pelara.
+
+Walk around a spherical world, fly through the atmosphere and return to orbit. You choose the landing site. The ship checks the slope, water, obstacles and space for the ramp before it can set down. Scout the ridge or the basin, build an observatory or a greenhouse, and return to your outpost after docking. Use **Explore freely** to try the flight controls before finishing the investigation.
+
+The existing map and lessons remain available. Before updating, open **Flight log** and save a backup. A combined backup carries the map and the expedition. Restoring an older map-only file leaves the expedition in place. If you see a partial-backup warning, keep your earlier backup. Close and reopen all game tabs after the update finishes to use the new offline copy.
+
+On small screens with enlarged text, scroll the Mission panel to reach the full hint or result link. After a restore, reopening the map refreshes the expedition label.
+
 ## 5.1.0
 
 Explore **15 universes, 150 planets, 1,574 lessons and 5,510 missions**.

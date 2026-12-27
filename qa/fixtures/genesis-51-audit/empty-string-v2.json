@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "about": "The v2 entry is the empty string; v1 present.",
+  "storage": {
+    "vector-guild-save-v2": "",
+    "vector-guild-save-v1": "{\"solved\":[\"q01\"],\"tools\":[],\"seed\":3}"
+  }
+}

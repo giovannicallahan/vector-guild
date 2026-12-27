@@ -1,0 +1,14 @@
+{
+  "about": "Boundary-flow records from the CC-03 r01 review. NaN and infinity cannot be written in JSON, so they are given as text.",
+  "cases": [
+    { "name": "waterOut is NaN on an unchanged 1 L", "before": { "tank": 1 }, "after": { "tank": 1 }, "flows": { "waterOut": "NaN" }, "ok": false },
+    { "name": "equal negative in and out cancel", "before": { "tank": 1 }, "after": { "tank": 1 }, "flows": { "waterIn": -1, "waterOut": -1 }, "ok": false },
+    { "name": "equal negative salt flows cancel", "before": { "tank": 1, "tankSalt": 5 }, "after": { "tank": 1, "tankSalt": 5 }, "flows": { "saltIn": -2, "saltOut": -2 }, "ok": false },
+    { "name": "infinite in and out", "before": { "tank": 1 }, "after": { "tank": 1 }, "flows": { "waterIn": "Infinity", "waterOut": "Infinity" }, "ok": false },
+    { "name": "a flow given as text", "before": { "tank": 1 }, "after": { "tank": 2 }, "flows": { "waterIn": "one" }, "ok": false },
+    { "name": "a misspelled flow", "before": { "tank": 1 }, "after": { "tank": 1 }, "flows": { "waterout": 0 }, "ok": false },
+    { "name": "no flows at all", "before": { "tank": 1 }, "after": { "tank": 1 }, "flows": {}, "ok": true },
+    { "name": "honest top-up", "before": { "tank": 1 }, "after": { "tank": 2 }, "flows": { "waterIn": 1 }, "ok": true },
+    { "name": "an undeclared leak", "before": { "tank": 1 }, "after": { "tank": 0.99 }, "flows": {}, "ok": false }
+  ]
+}

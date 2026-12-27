@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "about": "Every documented field with a non-empty, non-zero value, plus code-only fields and the other 5.1 keys.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":271828,\"intro\":true,\"realms\":{\"la\":{\"solved\":[\"q01\",\"q02\"],\"xp\":200,\"points\":3,\"tools\":[\"vector\"],\"clean\":[\"q01\"],\"revealed\":[\"q02\"],\"landmarks\":[\"l1\"],\"contracts\":[\"c1\"],\"reviews\":{\"q01\":{\"n\":2,\"last\":20805}},\"errors\":{\"q03\":{\"n\":1,\"last\":20809,\"pit\":{\"0\":1}}},\"rolls\":{\"q03\":2},\"assisted\":[\"q03\"],\"expedition\":{\"boss\":1}},\"found\":{\"solved\":[\"q01\"],\"xp\":100,\"points\":1,\"tools\":[],\"clean\":[],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{},\"skips\":{\"0\":{\"last\":20811,\"miss\":[\"q02\"],\"seen\":true,\"n\":2}}}},\"meta\":{\"v\":1,\"dust\":90,\"earned\":400,\"owned\":{\"banneker\":3},\"equipped\":\"banneker\",\"ach\":[\"field-set\"],\"pulls\":4,\"sinceRare\":2,\"sinceLegend\":4,\"paid\":{\"la\":{\"solved\":[\"q01\"],\"clean\":[\"q01\"],\"chapters\":[0]}},\"drills\":7,\"looks\":{\"la\":[\"q03\"]},\"daily\":{\"day\":20811,\"streak\":4,\"best\":9,\"paid\":[3],\"seen\":{\"la:q01\":20811},\"rests\":[20808],\"at\":{\"day\":20813,\"n\":2,\"right\":1}},\"resume\":{\"realm\":\"found\",\"mission\":\"v3\"},\"played\":[20809,20811],\"run\":{\"paid\":20810,\"runs\":6},\"runBest\":{\"ms\":91000,\"n\":5},\"finds\":{\"got\":[\"vane\"],\"last\":3,\"n\":4},\"tryFirst\":\"learn\",\"sectorScenes\":{\"found\":[0,1]},\"backup\":{\"last\":1797800000000,\"solvesSince\":0,\"at\":3}},\"seeds\":{\"la\":12345,\"found\":0}}",
+    "mathcosmos-practice-la": "{\"seed\":271828,\"rolls\":{\"q02\":4}}",
+    "mc-mira-intro": "1",
+    "mathcosmos-persist-asked": "1"
+  }
+}

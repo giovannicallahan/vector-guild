@@ -104,7 +104,7 @@ test('export keeps its object URL for a minute (the Android app reads it after c
     document: { createElement: () => ({ click() { calls.push('click'); } }) },
     URL: { createObjectURL: () => { calls.push('create'); return 'blob:1'; }, revokeObjectURL: u => calls.push('revoke ' + u) },
     Blob: class { constructor(parts) { this.parts = parts; } }, setTimeout: (f, ms) => timers.push([f, ms]),
-    store: { meta: () => ({ ...meta }), putMeta: x => Object.assign(meta, x) }, exportAll: () => ({ v: 2 }), dc: { querySelector: () => fb }, JSON, Date,
+    store: { meta: () => ({ ...meta }), putMeta: x => Object.assign(meta, x) }, exportAll: () => ({ v: 2 }), lastSkipped: null /* 5.2: set when the expedition could not go in the file */, dc: { querySelector: () => fb }, JSON, Date,
   };
   const handler = vm.runInNewContext('(' + m[1] + ')', env);
   handler();

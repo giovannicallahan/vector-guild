@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "1.x save with no seed and integer review counts; no v2 key.",
+  "storage": {
+    "vector-guild-save-v1": "{\"solved\":[\"q01\"],\"tools\":[],\"reviews\":{\"q01\":2}}"
+  }
+}

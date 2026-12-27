@@ -24,7 +24,7 @@ build="$(mktemp -d "$out_dir/mathcosmos.XXXXXXXX")"
 trap 'rm -rf "$build"' EXIT
 mkdir -p "$build/assets/game" "$build/classes" "$build/dex"
 cp -R game/. "$build/assets/game/"
-rm -f "$build/assets/game/home-preview.html" "$build/assets/game/collection/preview.html"
+rm -f "$build/assets/game/home-preview.html" "$build/assets/game/collection/preview.html" "$build/assets/game/genesis/preview/index.html" "$build/assets/game/genesis/preview/landmarks.js" "$build/assets/game/genesis/preview/preview.css" "$build/assets/game/genesis/preview/preview.js" "$build/assets/game/genesis/starlight-preview.html"
 if [[ ${VOICE_COMPACT:-0} != 0 ]]; then
   bash tools/voice/compact.sh "$build/assets/game/voice"
 fi

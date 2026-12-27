@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "about": "A second unreadable entry while a copy of an older one already exists.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,",
+    "vector-guild-save-v2-unreadable": "{\"older\":"
+  }
+}

@@ -7,8 +7,8 @@ android {
         applicationId 'com.vectorguild.app'
         minSdk 23
         targetSdk 37
-        versionCode 55
-        versionName '5.1.0'
+        versionCode 56
+        versionName '5.2.0'
     }
 }
 
@@ -16,7 +16,7 @@ android {
 // as EXCLUDE in tools/build-sw.js). Voice compaction (tools/voice/compact.sh) runs in build-apk.sh only.
 tasks.register('syncGame', Sync) {
     from(rootProject.file('game')) {
-        exclude 'home-preview.html', 'collection/preview.html'
+        exclude 'home-preview.html', 'collection/preview.html', 'genesis/preview/index.html', 'genesis/preview/landmarks.js', 'genesis/preview/preview.css', 'genesis/preview/preview.js', 'genesis/starlight-preview.html'
     }
     into file('src/main/assets/game')
 }

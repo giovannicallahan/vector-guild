@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
             + "var o;try{o=JSON.parse(t)}catch(e){alert('That file is not a MathCosmos save.');return}"
             + "if(!confirm('Restore this backup? It replaces the progress saved on this device.'))return;"
             + "var r;try{r=S.importAny(o)||{}}catch(e){r={ok:false,error:String(e&&e.message||e)}}"
-            + "if(r.ok){alert('Save restored.');location.reload()}else alert('Not restored: '+(r.error||'the file was not accepted.'))})("
+            + "if(r.ok){alert(r.message||'Save restored.');location.reload()}else alert('Not restored: '+(r.error||'the file was not accepted.'))})("
             + JSONObject.quote(text) + ")", null);
     }
     private String readText(Uri uri) throws Exception {

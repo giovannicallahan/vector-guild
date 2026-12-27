@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "about": "v1 and v2 present and disagreeing: v2 wins.",
+  "storage": {
+    "vector-guild-save-v1": "{\"solved\":[\"q01\",\"q02\",\"q03\",\"q04\"],\"tools\":[],\"seed\":11}",
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":271828,\"intro\":true,\"realms\":{\"la\":{\"solved\":[\"q01\",\"q02\"],\"xp\":200,\"points\":1,\"tools\":[],\"clean\":[],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{}}}}"
+  }
+}

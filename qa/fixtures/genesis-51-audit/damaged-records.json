@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "Readable save with damaged records inside optional fields.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":271828,\"intro\":true,\"realms\":{\"la\":{\"solved\":[\"q01\"],\"xp\":100,\"points\":1,\"tools\":[],\"clean\":[],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{},\"skips\":{\"0\":null,\"x\":{\"last\":\"no\"}},\"assisted\":[\"q02\",5]}},\"meta\":{\"v\":1,\"dust\":1,\"earned\":1,\"owned\":{},\"equipped\":null,\"ach\":[],\"pulls\":0,\"sinceRare\":0,\"sinceLegend\":0,\"paid\":{},\"drills\":0,\"looks\":{},\"played\":\"yes\",\"run\":[1],\"finds\":{\"got\":\"vane\",\"last\":-1,\"n\":\"x\"},\"daily\":{\"day\":\"x\",\"rests\":\"no\",\"at\":{\"day\":-1}},\"runBest\":{\"ms\":-5},\"sectorScenes\":{\"la\":\"all\"},\"tryFirst\":9,\"backup\":[]}}"
+  }
+}

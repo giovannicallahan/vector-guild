@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "A v2 entry cut off in the middle of a write.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":314159,\"seeds\":{\"la\":0},\"intro\":true,\"realms\":{\"la\":{\"solved\":[\"q01\",\"q02\",\"q03\",\"q04\",\"q05\",\"q06\",\"q07\",\"q08\",\"q09\",\"q10\",\"q11\",\"q12\"],\"xp\":1200,\"points\":1,\"tools\":[\"vector\"],\"clean\":[\"q01\",\"q02\"],\"revealed\":[],\"landmarks\":[],\"contracts\":[\"c1\"],\"reviews\":{\"q01\":{\"n\":2,\"last\":20805},\"q04\":{\"n\":1,\"last\":20810}},\"errors\":{\"q05\":{\"n\":1,\"last\":20809,\"pit\":{\"0\":1}}},\"rolls\":{\"q03\":2,\"q07\":1},\"assisted\":[\"q13\"]},\"found\":{\"solved\":[\"q01\",\"q02\",\"q03\",\"q04\",\"q05\",\"q06\",\"q07\",\"q08\",\"q09\"],\"xp\":900,\"points\":1,\"tools\":[],\"clean\":[\"q01\",\"q02\"],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{}},\"calc1\":{\"solved\":[\"q01\",\"q02\",\"q03\",\"q04\"],\"xp\":400,\"points\":1,\"too"
+  }
+}

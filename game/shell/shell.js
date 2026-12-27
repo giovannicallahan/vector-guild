@@ -225,13 +225,14 @@ if(canBackup){
   dlg.querySelector('[data-close]').addEventListener('click',function(){dlg.close()});
   $('vg-export').addEventListener('click',function(){
     try{
-      var a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([JSON.stringify(Save.exportAll(),null,2)],{type:'application/json'}));
+      /* The file holds the expedition too when there is one (save-store.js exportBackup). */
+      var out=typeof Save.exportBackup==='function'?Save.exportBackup():{data:Save.exportAll()},a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(out.data,null,2)],{type:'application/json'}));
       a.download=BACKUP_NAME;document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href)},60000);
-      backupMsg(backupMessage(!!root.AndroidSave));
+      backupMsg(backupMessage(!!root.AndroidSave)+(out.skipped?' It holds your map progress only. The expedition is not in it: '+out.skipped.reason:''),!!out.skipped);
       /* The backup reminder counts solves from here (VGSave.backupInfo); the home footer drops it at once. */
-      try{if(typeof Save.markBackup==='function')Save.markBackup()}catch(err){}
+      try{if(!out.skipped&&typeof Save.markBackup==='function')Save.markBackup()}catch(err){}
       if(homeOn)try{root.VGHome.refresh()}catch(err){}
     }catch(e){backupMsg('Could not make the backup file.',true)}
   });
@@ -242,9 +243,9 @@ if(canBackup){
     rd.onerror=function(){backupMsg('Could not read that file.',true)};
     rd.onload=function(){
       var obj;try{obj=JSON.parse(String(rd.result))}catch(err){backupMsg('That file is not a MathCosmos save.',true);return}
-      if(!root.confirm('Restore this backup? It replaces the progress saved on this device.'))return;
+      if(!root.confirm('Restore this backup? It replaces the progress saved on this device.'+(obj&&obj.genesis!==undefined?' That includes the expedition.':'')))return;
       var res;try{res=Save.importAny(obj)||{}}catch(err){res={ok:false,error:String(err&&err.message||err)}}
-      if(res.ok){refresh();backupMsg('Save restored.')}else backupMsg('Not restored: '+(res.error||'the file was not accepted.'),true);
+      if(res.ok){refresh();backupMsg(res.message||'Save restored.',!!res.partial)}else backupMsg('Not restored: '+(res.error||'the file was not accepted.'),true);
     };
     rd.readAsText(f);
   });
@@ -289,6 +290,20 @@ function showHome(arrive){
   var actions=[];
   /* The Collection button is drawn by collection/ui.js: emblem, the word and the stardust count. Pressing it opens the overlay. */
   if(hasColl)actions.push({label:'Collection',place:'top',className:'vg-coll',setup:function(b){CollUI.chip(b,{label:'Collection'})}});
+  /* Genesis 5.2: the way into The First Expedition from the mounted home. It is a plain link; the expedition keeps its own save
+     (genesis-expedition-v1) and never writes this game's. The label says Resume once an expedition has been started. */
+  actions.push({label:'Expedition',place:'top',href:'genesis/index.html',className:'vg-genesis',setup:function(b){
+    var begun=false;try{for(var i=0;i<localStorage.length;i++)if(String(localStorage.key(i)).indexOf('genesis-expedition-v1')===0)begun=true}catch(e){}
+    /* The expedition leaves one plain line about where it stopped (genesis-home-note-v1: { title, text }); only text is read from it. */
+    var note=null;try{note=JSON.parse(localStorage.getItem('genesis-home-note-v1')||'null')}catch(e){note=null}
+    var part=note&&typeof note.title==='string'?note.title.slice(0,40):'',next=note&&typeof note.text==='string'?note.text.slice(0,160):'';
+    var say=(begun?'Resume':'Start')+' The First Expedition'+(begun&&part?'. '+part+(next?': '+next:''):'');
+    /* Two short lines, never clipped (CX native-rechecks-14): Resume, and under it the part of the story reached. */
+    if(begun){b.textContent='';var l1=document.createElement('span'),l2=document.createElement('span');l1.textContent='Resume';l1.style.cssText='display:block;font-size:14px;line-height:1.15';
+      l2.textContent=part||'The First Expedition';l2.style.cssText='display:block;font-size:11.5px;line-height:1.15;font-weight:450;opacity:.9;white-space:normal;overflow-wrap:anywhere';b.appendChild(l1);b.appendChild(l2)}
+    b.setAttribute('data-genesis','');b.setAttribute('aria-label',say);b.title=say;
+    /* pointer-events: the home's top row lets taps through to the map except on buttons (worlds.css); this link must take its own (CX review r01). */
+    b.style.cssText='pointer-events:auto;display:inline-flex;flex-direction:column;justify-content:center;box-sizing:border-box;max-width:min(32vw,300px);min-height:44px;padding:3px 12px;white-space:nowrap;text-align:left;text-decoration:none;flex:none;background:transparent;border:1px solid rgba(171,199,237,.45);border-radius:14px;color:#dbe9ff;text-transform:none;letter-spacing:.005em;font-size:14px;font-weight:550'}});
   if(renderer)actions.push({label:'3D star map',place:'top',onClick:openMap,setup:function(b){mapBtn=b;syncMapButton()}});
   if(canBackup)actions.push({label:'Back up or restore save',kind:'backup',onClick:openBackup});
   if(location.protocol==='https:'&&['mirascosmos.space','www.mirascosmos.space','giovannicallahan.github.io'].includes(location.hostname)){

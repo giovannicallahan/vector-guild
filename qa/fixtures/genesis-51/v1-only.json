@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "A 1.x save the player has not opened since. Only the game itself may migrate it.",
+  "storage": {
+    "vector-guild-save-v1": "{\"solved\":[\"q01\",\"q02\",\"q03\"],\"xp\":300,\"points\":2,\"tools\":[\"vector\"],\"clean\":[\"q01\"],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{\"q01\":2},\"errors\":{},\"rolls\":{\"q02\":1},\"seed\":31337}"
+  }
+}

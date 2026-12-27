@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis look: camera and labels</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#040b14;font:13px system-ui,sans-serif;color:#fff1cf}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#info{position:fixed;left:8px;top:8px;margin:0;padding:6px 8px;background:rgba(5,22,32,.85);white-space:pre;font:12px ui-monospace,monospace}
+#words{position:fixed;left:8px;bottom:8px;right:8px;margin:0;padding:6px 8px 6px 24px;background:rgba(5,22,32,.85);max-height:28%;overflow:auto}
+.tag{position:fixed;transform:translate(-50%,-50%);padding:2px 8px;background:rgba(5,22,32,.9);border:1px solid #ffbf5e;white-space:nowrap}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<pre id="info">Loading.</pre>
+<ul id="words" aria-label="Places and markers in words"></ul>
+<script src="../../../game/shell/vendor/three.min.js"></script>
+<script src="../../../game/genesis/core/math.js"></script>
+<script src="../../../game/genesis/core/world.js"></script>
+<script src="../../../game/genesis/core/motion.js"></script>
+<script src="../../../game/genesis/core/landing.js"></script>
+<script src="../../../game/genesis/core/moon.js"></script>
+<script src="../../../game/genesis/core/flight.js"></script>
+<script src="../../../game/genesis/core/patches.js"></script>
+<script src="../../../game/genesis/core/index.js"></script>
+<script src="../../../game/genesis/host/input.js"></script>
+<script src="../../../game/genesis/host/scenes.js"></script>
+<script src="../../../game/genesis/host/checkpoint.js"></script>
+<script src="../../../game/genesis/host/session.js"></script>
+<script src="../../../game/genesis/host/landmarks.js"></script>
+<script src="../../../game/genesis/art/Gear.js"></script>
+<script src="../../../game/genesis/art/Packed.js"></script>
+<script src="../../../game/genesis/host/art.js"></script>
+<script src="../../../game/genesis/host/sites.js"></script>
+<script src="../../../game/genesis/host/view.js"></script>
+<script src="../../../game/genesis/look/camera.js"></script>
+<script src="../../../game/genesis/look/labels.js"></script>
+<script src="route.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

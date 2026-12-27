@@ -181,23 +181,144 @@ window.VGSave = (() => {
     } catch (_) {}
     return {error:'Could not verify the copy. The original save is safe on the old site.'};
   }
+  /* The expedition in the backup file (5.2). It has its own save (genesis/host/checkpoint.js: two slots) and one label for
+     the home page. The backup carries them in an optional top-level `genesis`, which 5.1 accepts and ignores:
+       { kind: 'genesis-expedition', v: 1, sum, body, keys: { <storage key>: <raw text> } }
+     keys is what a restore uses, text for text. kind to body is the expedition's own export of the newest record, so the
+     expedition's "Open a file" reads a map backup too; a section with only those fields is accepted here as well.
+     The checks are the checkpoint's own (window.GenesisHost.Checkpoint). A page without that script restores the map and
+     says that the expedition was not restored. */
+  const EXP_KIND = 'genesis-expedition', EXP_V = 1, EXP_NOTE = 'genesis-home-note-v1', EXP_NOTE_MAX = 4000;
+  /* Same as WORLD in genesis/host/session.js (qa/genesis-backup.test.js compares them). */
+  const EXP_WORLD = { planetId: 'pelara', seed: 847291, generatorVersion: 'pelara-r01' };
+  const EXP_WHY = {
+    'newer-version': 'this file\u2019s expedition data is from a newer version.',
+    damaged: 'this file\u2019s expedition data is incomplete or damaged.',
+    'world-mismatch': 'this file\u2019s expedition belongs to a different version of the planet.',
+    'no-checker': 'this page cannot check expedition data. Reload the map and restore the file there.',
+    unavailable: 'this device is not allowing the game to store it.',
+    'stored-newer': 'the expedition on this device is from a newer version, so it was left alone.',
+    'stored-other-world': 'the expedition on this device belongs to a different version of the planet, so it was left alone.',
+    'not-stored': 'this device could not store it. Any expedition already here is unchanged.',
+    'changed-elsewhere': 'the expedition was saved in another tab at the same moment. Close that tab and restore the file again.',
+    'not-undone': 'this device stopped storing data part way. Open the expedition to check it before you restore again.'
+  };
+  const expNo = code => ({ code, reason: EXP_WHY[code] });
+  const expCheck = () => { const h = window.GenesisHost, c = h && h.Checkpoint; return c && typeof c._open === 'function' ? c : null; };
+  const isWorld = r => Object.keys(EXP_WORLD).every(k => r[k] === EXP_WORLD[k]);
+  function isNote(raw) {
+    if (typeof raw !== 'string' || raw.length > EXP_NOTE_MAX) return false;
+    try { const n = JSON.parse(raw); return isObject(n) && typeof n.title === 'string' && typeof n.text === 'string'; } catch (e) { return false; }
+  }
+  /* The map backup and, when this device has an expedition, its section. skipped says why an expedition was left out. */
+  function exportBackup() {
+    const data = exportAll(), s = storage(), C = expCheck(); let raws, note;
+    const left = why => ({ data, skipped: { part: 'expedition', reason: why } });
+    try { raws = [':a', ':b'].map(x => ['genesis-expedition-v1' + x, s ? s.getItem('genesis-expedition-v1' + x) : null]).filter(x => x[1] !== null); note = s ? s.getItem(EXP_NOTE) : null; }
+    catch (e) { return left('The expedition could not be read.'); }
+    if (!raws.length) return { data, skipped: null };
+    if (!C) return left('Part of this page did not load. Reload it and try again.');
+    /* A slot torn by a power cut is left out when the other one is good: a load would pass over it too. */
+    const keys = {}; let top = null;
+    raws.forEach(x => { const slot = C._open(x[1]); if (!slot.record) return; keys[x[0]] = x[1]; if (!top || slot.seq > top.seq) top = slot; });
+    if (!top) return left('The expedition on this device could not be read.');
+    if (isNote(note)) keys[EXP_NOTE] = note;
+    data.genesis = Object.assign(C.wrap(top.record), { kind: EXP_KIND, v: Math.max(EXP_V, top.record.v), keys });
+    return { data, skipped: null };
+  }
+  /* Reads a section without writing: { keys } to store, or { code, reason }. */
+  function expeditionPlan(g) {
+    const C = expCheck();
+    if (!isObject(g) || g.kind !== EXP_KIND || !Number.isInteger(g.v) || g.v < 1) return expNo('damaged');
+    if (g.v > EXP_V) return expNo('newer-version');
+    if (!C) return expNo('no-checker');
+    const got = C.unwrap(g);
+    if (!got.ok) return expNo(got.code === 'newer-version' ? 'newer-version' : 'damaged');
+    if (!isWorld(got.record)) return expNo('world-mismatch');
+    let keys = {};
+    if (g.keys === undefined) keys[C.SLOTS[0]] = C._seal(got.record, 1, 'restore');
+    else {
+      if (!isObject(g.keys)) return expNo('damaged');
+      let bad = null, top = null;
+      Object.keys(g.keys).forEach(k => {
+        const raw = g.keys[k];
+        if (k === EXP_NOTE) { if (!isNote(raw)) bad = bad || 'damaged'; return; }
+        const slot = C.SLOTS.indexOf(k) >= 0 && typeof raw === 'string' && raw.length <= C.MAX_CHARS ? C._open(raw) : null;
+        if (!slot || !slot.record) bad = bad || 'damaged';
+        else if (slot.state === 'newer') bad = 'newer-version';
+        else if (!isWorld(slot.record)) bad = bad || 'world-mismatch';
+        else if (!top || slot.seq > top.seq) top = slot;
+      });
+      if (bad) return expNo(bad);
+      if (!top || JSON.stringify(top.record) !== JSON.stringify(got.record)) return expNo('damaged');
+      keys = g.keys;
+    }
+    return C.SLOTS.some(k => keys[k] !== undefined && keys[k].length > C.MAX_CHARS) ? expNo('damaged') : { keys };
+  }
+  /* Replaces the stored expedition with checked keys, all or nothing. Returns null, or why it did not happen.
+     An expedition tab that is open notices by itself (checkpoint.js compares the stored text before each save and pauses).
+     Its save can still land between two of these writes: then the read-back differs, and undo leaves the tab's text alone. */
+  function putExpedition(keys) {
+    const C = expCheck(), s = storage(), todo = [];
+    const same = (k, v) => s.getItem(k) === v;
+    const set = (k, v) => { if (v === null) s.removeItem(k); else s.setItem(k, v); };
+    try {
+      if (!s) return expNo('unavailable');
+      const now = C.SLOTS.map(k => C._open(s.getItem(k)));
+      if (now.some(x => x.state === 'newer')) return expNo('stored-newer');
+      if (now.some(x => x.record && !isWorld(x.record))) return expNo('stored-other-world');
+      /* Unreadable text is never dropped: a copy is kept first, as checkpoint.js does. */
+      now.forEach(x => { if (x.state === 'damaged') { const k = C.KEY + ':kept-unreadable-' + C.wrap(x.raw).sum; todo.push({ k, was: s.getItem(k), to: x.raw }); } });
+      C.SLOTS.concat(EXP_NOTE).forEach(k => todo.push({ k, was: s.getItem(k), to: keys[k] === undefined ? null : keys[k] }));
+    } catch (e) { return expNo('unavailable'); }
+    const work = todo.filter(x => x.to !== x.was).sort((a, b) => (a.to === null) - (b.to === null)); /* removals last */
+    let threw = false;
+    try { work.forEach(x => { x.tried = true; set(x.k, x.to); }); } catch (e) { threw = true; }
+    /* Text of another tab: a whole slot or label that is neither ours nor what was here. Torn text is not. */
+    const foreign = x => { const at = s.getItem(x.k); return at !== null && at !== x.to && at !== x.was && (x.k === EXP_NOTE ? isNote(at) : C.SLOTS.indexOf(x.k) >= 0 && !!C._open(at).record); };
+    try { if (!threw && work.every(x => same(x.k, x.to) || (x.k === EXP_NOTE && foreign(x)))) return null; } catch (e) { threw = true; }
+    /* Undo. Two passes: putting back a long text can need the room that putting back a shorter one frees. */
+    let elsewhere = false;
+    for (let pass = 0; pass < 2; pass++) work.forEach(x => {
+      if (!x.tried) return;
+      try {
+        if (foreign(x)) elsewhere = elsewhere || x.k !== EXP_NOTE;
+        else if (!same(x.k, x.was)) set(x.k, x.was);
+      } catch (e) { /* checked below */ }
+    });
+    if (elsewhere) return expNo('changed-elsewhere');
+    try { if (work.every(x => same(x.k, x.was) || foreign(x))) return expNo('not-stored'); } catch (e) { /* storage stopped answering */ }
+    return expNo('not-undone');
+  }
   /* Accepts a v2 backup (replaces the whole save) or a 1.x backup (replaces the linear algebra slice and
      gives that realm the backup's seed, so it keeps the numbers it had). For a 1.x file every other realm,
      the collection, and the global seed their numbers come from, stay as they are.
      A v2 backup brings its own collection; one made before 2.1 has none, and then the collection on this
      device is kept (its record of what was already paid goes with it, so nothing is paid twice).
+     A v2 backup may hold the expedition too (`genesis`). One without it leaves the expedition on this device alone. With
+     it, the answer also has restored: ['map', 'expedition'], skipped: [{ part, code, reason }], partial and message:
+     a section that cannot be used never stops the map, and is never dropped without saying so.
      Nothing is changed, and ok is false, when the file is not a complete save or the device could not store it. */
   const NOT_STORED = 'This device could not store the save. Your progress was not changed.';
   function importAny(o) {
     if (isObject(o) && o.v === 2) {
       if (!isV2Backup(o)) return { ok: false, error: 'That file is not a complete MathCosmos save.' };
+      /* The expedition section is checked in full before the map is written, and written only after the map is stored. */
+      const plan = o.genesis === undefined ? null : expeditionPlan(o.genesis);
       const d = tidyV2(o);
       if (!d.meta) {
         const now = current().meta;
         if (isObject(now)) { d.meta = tidyMeta(now); delete d.meta.resume; }
       }
       if (!write(d)) return { ok: false, error: NOT_STORED, kind: 2 };
-      cache = d; return { ok: true, error: null, kind: 2 };
+      cache = d;
+      const done = { ok: true, error: null, kind: 2 };
+      if (!plan) return done;
+      const wrong = plan.code ? plan : putExpedition(plan.keys);
+      done.partial = !!wrong; done.restored = wrong ? ['map'] : ['map', 'expedition'];
+      done.skipped = wrong ? [{ part: 'expedition', code: wrong.code, reason: wrong.reason }] : [];
+      done.message = wrong ? 'Map progress restored. Expedition progress was not restored: ' + wrong.reason : 'Map and expedition progress restored.';
+      return done;
     }
     if (isV1(o)) {
       const d = clone(current()), v = fromV1(o); d.realms.la = v.realms.la;
@@ -262,6 +383,6 @@ window.VGSave = (() => {
   }
   function forget() { parsedRaw = parsed = null; }
   if (typeof window.addEventListener === 'function') window.addEventListener('storage', e => { if (!e || !e.key || e.key === KEY) forget(); });
-  return { KEY, V1_KEY, load, realm, putRealm, seed, totalXp, introSeen, setIntroSeen, meta, putMeta, exportAll, importAny, reset, resetAll,
+  return { KEY, V1_KEY, load, realm, putRealm, seed, totalXp, introSeen, setIntroSeen, meta, putMeta, exportAll, exportBackup, importAny, reset, resetAll,
     transferSnapshot, emptyForTransfer, copyToEmpty, totalSolved, backupInfo, markBackup, askPersist, forget };
 })();

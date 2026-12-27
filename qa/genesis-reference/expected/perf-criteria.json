@@ -1,0 +1,37 @@
+{
+  "about": "Acceptance criteria for CC-04 to measure against. Criteria only: no value in this file is a measurement.",
+  "status": "proposed by CC-03; numbers marked source=brief come from the joint brief or Claude-Code-Start.md, source=proposed are this reviewer's and need the lead's agreement",
+  "session": {"minutes": 15, "content": "mixed walking, water travel and flight with rapid heading changes and repeated landings", "source": "brief", "warmupSecondsExcluded": {"value": 10, "source": "proposed"}},
+  "targets": [
+    {"device": "representative Android phone", "fps": 30, "budgetMs": 33.33, "source": "brief"},
+    {"device": "capable desktop", "fps": 60, "budgetMs": 16.67, "source": "brief"}
+  ],
+  "frameTimeMs": {
+    "log": ["count", "p50", "p90", "p95", "p99", "p99.9", "max"],
+    "source": "brief asks for percentiles; the set and the limits are proposed",
+    "limits": {
+      "android": {"p50": 33.4, "p95": 40, "p99": 66.7, "max": 250},
+      "desktop": {"p50": 16.7, "p95": 20, "p99": 33.4, "max": 100}
+    },
+    "droppedFrame": "a frame interval over 1.5 x budget",
+    "maxDroppedPercent": {"android": 5, "desktop": 2},
+    "rules": ["measure requestAnimationFrame intervals, not only script time", "never report an average alone", "report the last 5 minutes against the first 5 minutes to show thermal decline", "maximum p95 rise from first to last third: 20 percent"]
+  },
+  "log": ["device", "OS", "browser or WebView version", "renderer string", "CSS and drawing-buffer resolution", "pixel ratio", "peak JS heap where available", "GPU geometries and textures", "terrain patch generation latency p50 p95 max", "startup to first control", "patches alive and evicted", "context losses"],
+  "repeatedScene": {"cycles": 20, "rule": "geometries, textures and listeners return to the same count after each enter and leave; heap after forced or idle collection grows under 5 percent from cycle 5 to 20", "source": "proposed"},
+  "frameRateIndependence": {
+    "straight": "after 60 s of simulated time at 30, 60, 120 fps and at variable frame times, positions differ by at most speed x 1/20 s",
+    "steering": "same limit with a constant turn input",
+    "reason": "two first-order integrators that differ only in step size differ in arc length by at most about speed x dt",
+    "longFrames": "a frame longer than the core's cap may drop time but must never overshoot speed x dt; report total dropped simulated time",
+    "outcomesIndependentOf": ["frame rate", "video playback", "sound", "WebGL availability"]
+  },
+  "restart": {
+    "core": "serialize, JSON round trip, restore, then 2000 steps give bit-identical n and h",
+    "places": ["mid route", "exact pole", "180 degree seam", "while steering", "in water", "aboard and in flight"],
+    "app": "kill during a checkpoint write leaves the previous or the new checkpoint, never a mixture; offline cold launch returns to the same place within 1 m and 1 degree",
+    "source": "brief for behaviour, proposed for the numbers"
+  },
+  "circuit": {"closureMeters": 1, "headingDegrees": 1, "source": "brief"},
+  "environments": {"mustLabel": ["physical", "emulated", "untested"], "source": "brief"}
+}

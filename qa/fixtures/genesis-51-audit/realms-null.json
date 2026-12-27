@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "v2 whose realms is null.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":1,\"intro\":true,\"realms\":null}"
+  }
+}

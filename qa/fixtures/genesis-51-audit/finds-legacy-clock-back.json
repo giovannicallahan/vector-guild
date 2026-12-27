@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "finds without n, a played day in the future (clock set back), seed 0.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":0,\"intro\":true,\"realms\":{\"la\":{\"solved\":[\"q01\",\"q02\"],\"xp\":200,\"points\":1,\"tools\":[],\"clean\":[],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{}}},\"meta\":{\"v\":1,\"dust\":1,\"earned\":1,\"owned\":{},\"equipped\":null,\"ach\":[],\"pulls\":0,\"sinceRare\":0,\"sinceLegend\":0,\"paid\":{},\"drills\":0,\"looks\":{},\"finds\":{\"got\":[\"moss\"],\"last\":5},\"played\":[20806,20900],\"daily\":{\"day\":20900,\"streak\":2,\"best\":2,\"paid\":[],\"seen\":{}}}}"
+  }
+}

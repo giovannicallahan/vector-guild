@@ -1,0 +1,8 @@
+{
+  "about": "Fixtures copied from the joint brief, section 3. The tests recompute each one. Units are in the names.",
+  "power": { "units": { "available": 6, "radio": 2, "droneBay": 3, "telescope": 4 }, "opensRescue": ["radio", "droneBay"], "recallFreesUnits": 3 },
+  "rescue": { "kite": [0, 0], "vale": [6, 2], "drift": [1, 0.5], "seconds": 4, "valeThen": [10, 4], "velocity": [2.5, 1], "staleAimMissMetres": "4.47", "toleranceMetres": 0.5 },
+  "transit": { "radiusPercentToDipPercent": { "20": 4, "10": 1, "30": 9 } },
+  "signal": { "outboundMarks": 3, "replySlot": 4 },
+  "habitat": { "cycles": 2, "sites": ["ridge", "basin"], "modules": ["observatory", "greenhouse"] }
+}

@@ -1,0 +1,300 @@
+{
+ "about": "Worked fixtures. Parameters are fictional teaching values unless a source is named in docs/genesis/CC-03-AUDIT.md.",
+ "rescue": {
+  "kite": [
+   0,
+   0
+  ],
+  "vale": [
+   6,
+   2
+  ],
+  "drift": [
+   1,
+   0.5
+  ],
+  "time": 4,
+  "valeAtTime": [
+   10,
+   4
+  ],
+  "velocity": [
+   2.5,
+   1
+  ],
+  "missWhenAimedAtStart": 4.472135955,
+  "tolerance": 0.5,
+  "floatAllowance": 1e-9,
+  "acceptedSettings": {
+   "0.5": [
+    [
+     2.5,
+     1
+    ]
+   ],
+   "0.25": [
+    [
+     2.5,
+     1
+    ]
+   ],
+   "0.1": [
+    [
+     2.4,
+     1
+    ],
+    [
+     2.5,
+     0.9
+    ],
+    [
+     2.5,
+     1
+    ],
+    [
+     2.5,
+     1.1
+    ],
+    [
+     2.6,
+     1
+    ]
+   ]
+  }
+ },
+ "transit": {
+  "dipPercentByRadiusPercent": {
+   "10": 1,
+   "20": 4,
+   "30": 9
+  },
+  "contactsStellarRadii": {
+   "k=0.2, b=0": {
+    "first": -1.2,
+    "second": -0.8,
+    "third": 0.8,
+    "fourth": 1.2,
+    "full": true,
+    "none": false
+   },
+   "k=0.2, b=0.5": {
+    "first": -1.090871,
+    "second": -0.6245,
+    "third": 0.6245,
+    "fourth": 1.090871,
+    "full": true,
+    "none": false
+   }
+  },
+  "equalCompanion": {
+   "observedDipPercent": 4.5,
+   "radiusPercent": 30
+  }
+ },
+ "power": {
+  "capacity": 6,
+  "loads": {
+   "radio": 2,
+   "droneBay": 3,
+   "telescope": 4
+  },
+  "settings": [
+   {
+    "on": [],
+    "used": 0,
+    "spare": 6,
+    "valid": true
+   },
+   {
+    "on": [
+     "radio"
+    ],
+    "used": 2,
+    "spare": 4,
+    "valid": true
+   },
+   {
+    "on": [
+     "droneBay"
+    ],
+    "used": 3,
+    "spare": 3,
+    "valid": true
+   },
+   {
+    "on": [
+     "radio",
+     "droneBay"
+    ],
+    "used": 5,
+    "spare": 1,
+    "valid": true
+   },
+   {
+    "on": [
+     "telescope"
+    ],
+    "used": 4,
+    "spare": 2,
+    "valid": true
+   },
+   {
+    "on": [
+     "radio",
+     "telescope"
+    ],
+    "used": 6,
+    "spare": 0,
+    "valid": true
+   },
+   {
+    "on": [
+     "droneBay",
+     "telescope"
+    ],
+    "used": 7,
+    "spare": -1,
+    "valid": false
+   },
+   {
+    "on": [
+     "radio",
+     "droneBay",
+     "telescope"
+    ],
+    "used": 9,
+    "spare": -3,
+    "valid": false
+   }
+  ]
+ },
+ "landing": {
+  "limits": {
+   "vertical": 1.5,
+   "lateral": 0.5,
+   "tiltDegrees": 8,
+   "footSpread": 0.6,
+   "dry": 0.1
+  },
+  "limitsAre": "fictional; both inclusive; CC-04 must publish the real ones",
+  "gear": [
+   [
+    -2.55,
+    -3.7
+   ],
+   [
+    2.55,
+    -3.7
+   ],
+   [
+    -2.55,
+    3.7
+   ],
+   [
+    2.55,
+    3.7
+   ]
+  ],
+  "flatModelDropOver50m": 2.5971
+ },
+ "water": {
+  "parameters": {
+   "irrigation": 0.25,
+   "soilCapacity": 4,
+   "fieldCapacity": 3,
+   "drainage": 0.2,
+   "transpiration": 0.2,
+   "condense": 0.5,
+   "connected": true
+  },
+  "closedAfter48h": {
+   "tank": 9.8,
+   "soil": 3,
+   "plant": 0,
+   "vapor": 0.2,
+   "condensate": 0,
+   "tankSalt": 16.905542,
+   "soilSalt": 22.094458
+  },
+  "openAfter48h": {
+   "tank": 0.4,
+   "soil": 3,
+   "plant": 0,
+   "vapor": 0.2,
+   "condensate": 0,
+   "tankSalt": 2.737486,
+   "soilSalt": 36.262514
+  },
+  "openLoss": 9.4,
+  "desalination": {
+   "feed": {
+    "litres": 10,
+    "mmolPerL": 40
+   },
+   "recovery": 0.6,
+   "rejection": 0.95,
+   "product": 6,
+   "productConc": 2,
+   "concentrate": 4,
+   "concentrateConc": 97
+  }
+ },
+ "plants": {
+  "signs": {
+   "low light": {
+    "light": "low",
+    "moisture": "ok",
+    "conductivity": "ok",
+    "rootAir": "ok",
+    "reservoir": "steady"
+   },
+   "excess salts": {
+    "light": "ok",
+    "moisture": "ok",
+    "conductivity": "high",
+    "rootAir": "ok",
+    "reservoir": "steady"
+   },
+   "poor root aeration": {
+    "light": "ok",
+    "moisture": "high",
+    "conductivity": "ok",
+    "rootAir": "low",
+    "reservoir": "steady"
+   },
+   "open return line": {
+    "light": "ok",
+    "moisture": "low",
+    "conductivity": "high",
+    "rootAir": "ok",
+    "reservoir": "falling"
+   }
+  },
+  "smallestInstrumentSets": [
+   [
+    "light",
+    "moisture"
+   ],
+   [
+    "moisture",
+    "conductivity"
+   ],
+   [
+    "light",
+    "conductivity",
+    "reservoir"
+   ],
+   [
+    "light",
+    "rootAir",
+    "reservoir"
+   ],
+   [
+    "conductivity",
+    "rootAir",
+    "reservoir"
+   ]
+  ],
+  "breakEvenLight": 0.171429
+ }
+}

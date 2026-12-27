@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "v2 whose slice is a number.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":1,\"realms\":{\"la\":5}}"
+  }
+}

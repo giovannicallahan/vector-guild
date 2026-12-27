@@ -1,0 +1,13 @@
+/* The look back at the crew seat (host/glance.js). Loaded after starlight.css; layouts are the ones named there. */
+#gx-glance { min-width: 0; }
+#gx-glance button { width: 100%; min-height: 48px; padding: 8px 14px; font: 600 1.0625rem/1.2 var(--face); text-align: left; }
+#gx-crew { margin: 0; padding: 8px 14px; border-radius: 3px; background: var(--panel); font: 500 1rem/1.35 var(--label); }
+/* While looking back the notebook would cover her. It keeps its place and its scroll, so nothing moves on the way back. */
+body.gx-glancing:not(.gx-flat) #gx-mission { visibility: hidden; }
+@media (max-width: 539px) and (min-height: 501px) { #gx-glance button { padding: 6px 8px; font-size: 1rem; text-align: center; } }
+@media (max-height: 500px) { #gx-glance button { padding: 6px 12px; font-size: 1rem; } }
+/* Short landscape: the wrapper of the commands has no box, so this takes the place of the step controls, which the bridge does not show. */
+@media (max-height: 500px) and (min-width: 540px) {
+  #gx-glance { grid-area: 5 / 3 / 6 / 4; align-self: end; margin-top: 6px; }
+  body.gx-steps-open #gx-glance { grid-area: 6 / 1 / 7 / 3; margin-top: 4px; }
+}

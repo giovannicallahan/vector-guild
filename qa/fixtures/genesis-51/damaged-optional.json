@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "about": "Readable save whose optional fields have wrong types. The store tidies them on read.",
+  "storage": {
+    "vector-guild-save-v2": "{\"v\":2,\"seed\":9,\"seeds\":{\"la\":-3,\"found\":\"x\"},\"intro\":\"yes\",\"realms\":{\"la\":{\"solved\":[\"q01\",\"q02\"],\"xp\":200,\"points\":1,\"tools\":[],\"clean\":[\"q01\",\"q02\"],\"revealed\":[],\"landmarks\":[],\"contracts\":[],\"reviews\":{},\"errors\":{},\"rolls\":{},\"skips\":\"broken\",\"assisted\":7}},\"meta\":{\"v\":1,\"dust\":-4,\"earned\":\"many\",\"owned\":{\"banneker\":0},\"equipped\":\"banneker\",\"ach\":\"none\",\"daily\":[1],\"resume\":{\"realm\":\"LA!\",\"mission\":5},\"paid\":{\"la\":null},\"looks\":{\"la\":\"q01\"}}}"
+  }
+}

@@ -14,7 +14,8 @@ const crypto = require('node:crypto');
 const game = path.resolve(__dirname, '../game');
 const SW = path.join(game, 'sw.js');
 /* Not on the website (the two preview pages), or not a file to cache (the worker itself). */
-const EXCLUDE = new Set(['home-preview.html', 'collection/preview.html', 'sw.js']);
+/* 5.2: the Genesis diagnostic preview and the Starlight style preview are development pages; they stay in the source tree and out of the offline list and the APK. */
+const EXCLUDE = new Set(['home-preview.html', 'collection/preview.html', 'genesis/preview/index.html', 'genesis/preview/landmarks.js', 'genesis/preview/preview.css', 'genesis/preview/preview.js', 'genesis/starlight-preview.html', 'sw.js']);
 const START = '/* precache:start */', END = '/* precache:end */';
 
 function listFiles() {
