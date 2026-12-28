@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {serve}=require('./restoration-review.cjs'),engine=process.env.STEM_ENGINE||'chromium';
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 (async()=>{
- const folder=process.env.STEM_GALLERY||'../Mira-Field-Review-1803762f79d8',server=await serve(path.resolve(folder),0);
+ const folder=process.env.STEM_GALLERY||'../Mira-Field-Review-0c07e5abc723',server=await serve(path.resolve(folder),0);
  const dest=fs.mkdtempSync(path.resolve('../evidence/field-gallery-'+engine+'-'));
  let ctx;const errors=[];
  try{
@@ -36,7 +36,12 @@ const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
      }));
    });
    console.log(dims);
-   assert.equal(dims.length,5);
+   assert.equal(dims.length,7);
+   for(const src of ['pond.mp4','orchard.mp4']){
+     const [,seconds,w,h]=dims.find(d=>d[0]===src);
+     assert.ok(Math.abs(seconds-4)<.1&&w===1280&&h===720,src);
+     assert.ok(await p.locator('video[src="'+src+'"]').evaluate(v=>v.muted));
+   }
    assert.ok(dims.every(([,seconds])=>seconds>0));
    const intro=dims.find(([src])=>src==='Field.mp4');
    assert.ok(intro[1]>60&&intro[2]===1440&&intro[3]===1060);

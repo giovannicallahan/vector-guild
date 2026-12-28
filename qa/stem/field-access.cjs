@@ -114,11 +114,27 @@ async function review(name,hash,task){
    return text;
  };
  let accept=true;
+ // Keep interception enabled between consecutive imports, including after
+ // a cancelled confirmation. Re-subscribing only as Enter is sent can race
+ // the browser's asynchronous file-chooser interception switch.
+ let opened=0;
+ if(mode)p.on('filechooser',()=>opened++);
  const importFile=async(text,consent=true)=>{
    accept=consent;const before=report.dialogs.length;
-   await tab('#field-open');const file=p.waitForEvent('filechooser');await press('Enter');
-   await (await file).setFiles({name:'Synthetic-field.json',mimeType:'application/json',buffer:Buffer.from(text)});
-   await p.waitForTimeout(100);await next();
+   await tab('#field-open');
+   const previous=opened;
+   const [file]=await Promise.all([p.waitForEvent('filechooser'),press('Enter')]);
+   assert.equal(opened,previous+1);
+   assert.equal(await file.element().getAttribute('id'),'field-file');
+   await Promise.all([
+     consent?null:p.waitForEvent('dialog'),
+     file.setFiles({name:'Synthetic-field.json',mimeType:'application/json',buffer:Buffer.from(text)})
+   ]);
+   // Successful and failed reads focus the feedback. Cancelling the
+   // confirmation leaves the original import button in place.
+   if(consent)await p.waitForFunction(()=>document.activeElement?.id==='field-msg');
+   else await p.waitForFunction(()=>document.activeElement?.id==='field-open');
+   await next();
    return {messages:report.dialogs.slice(before),notice:await q('#field-msg').innerText(),issue:await q('#issue').innerText(),
      cleared:await q('#field-file').inputValue()==='',disk:await raw()};
  };

@@ -2,27 +2,39 @@
 
 ## Test boundary
 
-All paths below are relative to `../android-check/` from the source tree. These are local QA artifacts. The private ARM64 AVD was MiraStudyS36D on emulator-5598, API 36, three cores, 3 GiB RAM, SwiftShader, 1080 × 2400 at 480 dpi with WebView 133.0.6943.137. It ran headless with audio output disabled. No user app, device, release signature or live save participated.
+All paths below are relative to `../android-check/` from the source tree. These are local QA artifacts. The instrumented runs used the private ARM64 AVD MiraStudyS36D on emulator-5598, API 36, three cores, 3 GiB RAM, SwiftShader, 1080 × 2400 at 480 dpi with WebView 133.0.6943.137. It ran headless with audio output disabled. No user app, device, release signature or live save participated.
 
 The instrumented app opens the bundled index and the test hook selects `learn.html#field/M19`. It captures WebView state, issues native taps and manipulates selected controls through their UI events. It never writes the journal directly. The check on Statistics and legacy saves covers two initially absent keys. Preservation of populated historical saves needs separate fixtures.
 
 ## Final local APK
 
-The uninstrumented file is `builds/field-visual-plain-zcxgahhf/Miras-Cosmos-Field-Studies-Local-QA-1803762f79d8.apk`. This 852,375,140-byte standalone QA app uses a unique package ID and a local debug certificate. It cannot update the installed game. **The final archive was checked offline and was never installed.**
+The uninstrumented file is `builds/field-visual-plain-g_ten2fs/Miras-Cosmos-Field-Studies-Local-QA-b85fde77fdef.apk`. This 852,547,331-byte standalone QA app uses a unique package ID and a local debug certificate. It cannot update the installed game. **The installed file matched the archive byte for byte on a separate offline QA emulator.**
+
+The final start check used `field_plain_verifye1f26b8.py` on the private MiraChromeS36E fixture, API 36, emulator-5602 with an isolated ADB server on port 5072. The script checked the emulator identity, the absence of a default network route and that the package ID was unused before installation. The app requested no permissions. The installed `base.apk` had the exact SHA-256 below. Android reported 327 ms for the cold activity start. The entry screenshots and `entry.json` are in `evidence/field-plain-e1f26b8-xq0v8mxf/`. The earlier `archive.json` describes the package before this separate launch test.
 
 | Check | Result |
 | --- | --- |
-| Commit | `3bffc2e753b7fea554f3b8f6b9aad1cda0bdeae4` |
-| Cache | `1803762f79d8` |
-| APK SHA-256 | `11e174539189ead09bbb1ee192062ebe8aaaeca2f4681653c93cbc018835d3ff` |
-| Package | `com.vectorguild.statisticscheck.run1798436864396812000` |
+| Commit | `e1f26b839dd3393fe336e3d8f6f3d5398f3f5ffd` |
+| Cache | `b85fde77fdef` |
+| APK SHA-256 | `8dd8d9f6f9bd90edd792aac1bd02edd18b66bd3dd9c75120e990c6c565eba9c3` |
+| Package | `com.vectorguild.statisticscheck.run1798437965693449000` |
 | Signature | Android Debug, STEM QA, US. APK signatures v1, v2 and v3 verified. |
 | Debug certificate SHA-256 | `5d653673a38e94fe672ad7334ae311580658daf08eecaff527e1d4f88c49f594` |
 | Native DEX SHA-256 | `c777a4c3132f5067406e0cb00ab1b86e8d02baf6d3c30d04c540ef349fef79cd` |
 
-The offline checks compared all 3,328 packaged game assets against Git and verified 20 native project inputs, including the original activity. The sole DEX matched the unmodified activity compilation. No instrumentation hooks or Android permissions were present. The QA manifest changes package identity, version label, app label and backup settings. The package ID was unique among local fixture manifests. Files `archive.json`, `checked-3bffc2e753b7.json`, `badging.txt` and `signer.txt` beside the archive retain the checks.
+The offline checks compared all 3,330 packaged game assets against Git and verified 20 native project inputs, including the original activity. The sole DEX matched the unmodified activity compilation. No instrumentation hooks or Android permissions were present. The QA manifest changes package identity, version label, app label and backup settings. The package ID was unique among local fixture manifests. Files `archive.json`, `checked-e1f26b839dd3.json`, `badging.txt` and `signer.txt` beside the archive retain the checks.
 
-Compared with the last AVD run the final archive changed only `stem/field/studio.css`, `stem/field/studio.js`, `stem/statistics/planet.css` and `sw.js` under game. The newer changes cover picker styling, temporary workshop revisits and separate labels for the saved observation and the completed challenge. See [field entry verification](field-entry.md) for the two-engine route tests. A separate Chrome and WebKit test in `field_revisit_review.cjs` verified the temporary workshop left the saved challenge and original pin intact. Its keyboard checks covered focus on entry and return, restoring incomplete numeric input and its error, retaining answers and clues, and reopening a live challenge after reloading while exploring. The Android performance figures below refer to their named earlier revisions.
+## Standalone touch tests
+
+On the final package the test used `field_plain_verify_touch_e1f26b8.py` to tap through Mira’s welcome, the universe map, Field studies and Before sunrise. In `evidence/plain-touch-e1f26b8-74pg69bp/`, `002.png` shows the pond at 0:00 with the regular Play button. After a tap, `003.png` shows the moving shot at 0:01, `004.png` the underwater cutaway at 0:09 and `005.png` the prediction and Replay control at 0:16. The earlier oversized WebView play image was gone. This focused run confirmed opening and playback on the final package. It did not repeat assessment, the orchard movie or the cold save test. The muted emulator cannot verify audible output or physical-device performance.
+
+The full uninstrumented touch journey used the immediately preceding revision `a2eb843042924a46e531a1bb5eccaed45957aa8f`, worker `0c07e5abc723`. Its separate package was `com.vectorguild.statisticscheck.run1798437506446380000` with installed SHA-256 `cc640bd5ed56ab7b02abfacc028c8c6b7bb056d20bc25a6f46b775ba7fd2cdf0`. Native startup took 592 ms. Evidence lives in `evidence/field-plain-a2eb843-j9aupe3r/` and `evidence/plain-touch-a2eb843-mgstfcbs/`. The script `field_plain_touch_a2eb843.py` issued foreground taps and swipes, using the on-screen numeric keypad and native pickers. Each app restart stopped only that synthetic package. No clipboard, injected JavaScript, direct save edits or account actions were used.
+
+- Before Play, WebView held a large play graphic over the pond for over nine seconds (`004.png` and `005.png`). The regular Play control still started the movie (`006.png` and `007.png`). The fix added 1280 × 720 posters for the pond and orchard films and assigned them in `stem/field/player.js`. Only those two assets, the player and worker changed in the final package.
+- At sunset the experiment showed photosynthesis and respiration together (`010.png`). Four three-hour steps produced the pinned series 8, 7, 6, 5, 4 mg/L. After a cold restart the app returned to the map. Reopening Field studies restored the 06:00 point, 4 mg/L pin and all five readings. Compare `013.png` with `015.png` and `017.png`.
+- Changing the starting value and halving the loss enabled the application. The independent M19 case applied four losses of 0.5 mg/L to 7 mg/L, earning a discovery for the resulting 5 mg/L and the explanation (`029.png`). M21 compared the 4–8 and 5–7 mg/L spans. The fresh rover problem identified ranges of 4 and 2 °C and explained why the summaries cannot recover time order (`039.png`). A second cold restart retained both discoveries, visible as 2/21 in `040.png`.
+
+Compared with the instrumented run below, these standalone builds also included picker styling, temporary workshop revisits, separate labels for the saved observation and the completed challenge, the daylight photosynthesis label and explicit M19 numerical results. See [field entry verification](field-entry.md) for two-engine route tests. A separate Chrome and WebKit test in `field_revisit_review.cjs` verified that the temporary workshop left the saved challenge and original pin intact. Keyboard checks covered focus on entry and return, restoring incomplete numeric input and its error, retaining answers and clues, and reopening a live challenge after reloading while exploring. The Android performance figures below refer to their named earlier revisions.
 
 ## The first-mount stall
 
