@@ -290,20 +290,6 @@ function showHome(arrive){
   var actions=[];
   /* The Collection button is drawn by collection/ui.js: emblem, the word and the stardust count. Pressing it opens the overlay. */
   if(hasColl)actions.push({label:'Collection',place:'top',className:'vg-coll',setup:function(b){CollUI.chip(b,{label:'Collection'})}});
-  /* Genesis 5.2: the way into The First Expedition from the mounted home. It is a plain link; the expedition keeps its own save
-     (genesis-expedition-v1) and never writes this game's. The label says Resume once an expedition has been started. */
-  actions.push({label:'Expedition',place:'top',href:'genesis/index.html',className:'vg-genesis',setup:function(b){
-    var begun=false;try{for(var i=0;i<localStorage.length;i++)if(String(localStorage.key(i)).indexOf('genesis-expedition-v1')===0)begun=true}catch(e){}
-    /* The expedition leaves one plain line about where it stopped (genesis-home-note-v1: { title, text }); only text is read from it. */
-    var note=null;try{note=JSON.parse(localStorage.getItem('genesis-home-note-v1')||'null')}catch(e){note=null}
-    var part=note&&typeof note.title==='string'?note.title.slice(0,40):'',next=note&&typeof note.text==='string'?note.text.slice(0,160):'';
-    var say=(begun?'Resume':'Start')+' The First Expedition'+(begun&&part?'. '+part+(next?': '+next:''):'');
-    /* Two short lines, never clipped (CX native-rechecks-14): Resume, and under it the part of the story reached. */
-    if(begun){b.textContent='';var l1=document.createElement('span'),l2=document.createElement('span');l1.textContent='Resume';l1.style.cssText='display:block;font-size:14px;line-height:1.15';
-      l2.textContent=part||'The First Expedition';l2.style.cssText='display:block;font-size:11.5px;line-height:1.15;font-weight:450;opacity:.9;white-space:normal;overflow-wrap:anywhere';b.appendChild(l1);b.appendChild(l2)}
-    b.setAttribute('data-genesis','');b.setAttribute('aria-label',say);b.title=say;
-    /* pointer-events: the home's top row lets taps through to the map except on buttons (worlds.css); this link must take its own (CX review r01). */
-    b.style.cssText='pointer-events:auto;display:inline-flex;flex-direction:column;justify-content:center;box-sizing:border-box;max-width:min(32vw,300px);min-height:44px;padding:3px 12px;white-space:nowrap;text-align:left;text-decoration:none;flex:none;background:transparent;border:1px solid rgba(171,199,237,.45);border-radius:14px;color:#dbe9ff;text-transform:none;letter-spacing:.005em;font-size:14px;font-weight:550'}});
   if(renderer)actions.push({label:'3D star map',place:'top',onClick:openMap,setup:function(b){mapBtn=b;syncMapButton()}});
   if(canBackup)actions.push({label:'Back up or restore save',kind:'backup',onClick:openBackup});
   if(location.protocol==='https:'&&['mirascosmos.space','www.mirascosmos.space','giovannicallahan.github.io'].includes(location.hostname)){

@@ -21,8 +21,8 @@ with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) a
         paths=['game','qa/preview-site.js','qa/stem','docs/stem','tools/build-sw.js',
             'qa/fixtures/genesis-51','qa/fixtures/genesis-51-audit','qa/voyage-packs.js',
             'qa/harness.js','qa/install.test.js','qa/save-safety.test.js','qa/save-store.test.js','qa/hacks-save.test.js',
-            'qa/genesis-save-audit.test.js','qa/genesis-save-k.test.js','qa/genesis-backup.test.js',
-            'qa/genesis-realm-backup.test.js','qa/genesis-host.test.js','app/src/main/java/com/vectorguild/app/MainActivity.java']
+            'qa/genesis-save-audit.test.js','qa/genesis-backup.test.js',
+            'qa/genesis-realm-backup.test.js','app/src/main/java/com/vectorguild/app/MainActivity.java']
         if stage=='field-studies':
             paths+=['tools/stem/field-voice.py']
         if stage in ('restoration','statistics-swarm','field-studies'):

@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..'), read = f => fs.readFileSync(path.join(root, 'game', f), 'utf8');
-const Session = require(root + '/game/genesis/host/session.js'), core = require(root + '/game/genesis/core/index.js'), expedition = require(root + '/game/genesis/expedition/index.js');
+const WORLD = { planetId: 'pelara', seed: 847291, generatorVersion: 'pelara-r01' };
 const Node = require(root + '/game/genesis/host/checkpoint.js'), audit = require('./fixtures/genesis-51-audit/make.js'), { record } = audit;
 const source = read('save-store.js'), checkpoint = read('genesis/host/checkpoint.js'), shell = read('shell/shell.js');
 const V1 = 'vector-guild-save-v1', V2 = 'vector-guild-save-v2', NOTE = 'genesis-home-note-v1', [A, B] = Node.SLOTS;
@@ -57,14 +57,12 @@ test('round trip on a blank device: both restored, expedition text for text, see
   assert.equal(JSON.parse(d.map.get(V2)).genesis, undefined, 'the 5.1 key keeps its format');
   assert.deepEqual(plain(s.exportBackup().data), plain(f), 'and it can be backed up again');
 });
-test('a real played session travels: same mission step, and "Open a file" on the expedition page reads the same file', () => {
-  const begin = storage => Session.create({ core, storage, expedition, missionSeed: 847291, onEvent() {} });
-  const d = disk({ [V2]: JSON.stringify(MAP) }), a = begin(d); a.start(); assert.equal(a.missionAct({ op: 'breaker.on' }).ok, true); assert.equal(a.save('pause').ok, true); const step = a.objective().step; a.destroy();
-  assert.equal(step, 'rescue-power'); const f = plain(page(d).exportBackup().data), e = disk(); assert.equal(page(e).importAny(f).partial, false);
-  const b = begin(e); assert.equal(b.start().resumed, true); assert.equal(b.objective().step, step); b.destroy();
-  const c = begin(disk()); c.start(); assert.equal(c.import(Node.sectionOf(f)).ok, true); c.destroy();
+test('a really played 5.2 expedition still travels, text for text, and its mission is intact', () => {
+  const played = JSON.parse(read('../qa/fixtures/genesis-52-played.json')).storage, open = d => Node.create({ storage: d, world: WORLD }).load();
+  const d = disk({ [V2]: JSON.stringify(MAP), ...played }), first = open(d); assert.equal(first.ok, true); assert.ok(first.record.mission && Object.keys(first.record.mission).length);
+  const f = plain(page(d).exportBackup().data), e = disk(); assert.equal(page(e).importAny(f).partial, false); assert.equal(bytes(e), bytes(d)); assert.deepEqual(plain(open(e).record), plain(first.record));
   /* A section that is only the expedition's own export (no keys) is accepted too. */
-  const g = disk(HERE), only = plain(f); delete only.genesis.keys; assert.equal(page(g).importAny(only).partial, false); assert.equal(g.map.has(B), false); const h = begin(g); h.start(); assert.equal(h.objective().step, step); h.destroy();
+  const g = disk(HERE), only = plain(f); delete only.genesis.keys; assert.equal(page(g).importAny(only).partial, false); assert.equal(g.map.has(B), false); assert.deepEqual(plain(open(g).record), plain(first.record));
 });
 test('an existing expedition is replaced whole, even when it was saved more often than the one in the file', () => {
   const one = file({}, { [A]: seal(record(5), 1) }), d = disk(HERE); assert.equal(page(d).importAny(one).partial, false); assert.equal(bytes(d), bytes(disk({ [A]: seal(record(5), 1) })));
@@ -127,7 +125,7 @@ test('an expedition tab that saves during the restore keeps its save, and the re
   partial(page(d).importAny(file()), 'changed-elsewhere', /another tab/); assert.equal(d.map.get(A), theirs); assert.equal(d.map.get(B), HERE[B]);
 });
 test('an expedition tab left open during the restore cannot write over it afterwards, with or without the storage event', () => {
-  const d = disk(HERE), tab = Node.create({ storage: d, world: Session.WORLD }); assert.equal(tab.load().ok, true); assert.equal(page(d).importAny(file()).partial, false);
+  const d = disk(HERE), tab = Node.create({ storage: d, world: WORLD }); assert.equal(tab.load().ok, true); assert.equal(page(d).importAny(file()).partial, false);
   const after = bytes(d); assert.equal(tab.save(record(50)).code, 'conflict'); assert.equal(bytes(d), after);
 });
 test('damaged slots: a good one still travels; nothing readable is said on export; damaged text here is copied before a restore', () => {
@@ -140,7 +138,7 @@ test('a page without the checker (a realm page) restores the map and says the ex
   assert.match(page(d, { checker: false }).exportBackup().skipped.reason, /did not load/);
 });
 test('wiring: the world is the expedition\u2019s own, the map loads the checker, the dialog shows the message', () => {
-  for (const k of ['planetId', 'seed', 'generatorVersion']) assert.ok(source.includes(k + ': ' + (k === 'seed' ? Session.WORLD[k] : "'" + Session.WORLD[k] + "'")), k);
+  for (const k of ['planetId', 'seed', 'generatorVersion']) assert.ok(source.includes(k + ': ' + (k === 'seed' ? WORLD[k] : "'" + WORLD[k] + "'")), k);
   const html = read('index.html'); assert.ok(html.indexOf('"genesis/host/checkpoint.js"') > 0 && html.indexOf('"genesis/host/checkpoint.js"') < html.indexOf('"save-store.js"'));
   assert.match(shell, /Save\.exportBackup\(\)/); assert.match(shell, /backupMsg\(res\.message\|\|'Save restored\.',!!res\.partial\)/); assert.match(shell, /out\.skipped\.reason/);
 });

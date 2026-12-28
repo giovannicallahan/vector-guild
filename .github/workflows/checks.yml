@@ -65,46 +65,6 @@ jobs:
         run: |
           # The per-pack and full browser suites have their own jobs.
           for t in qa/*.test.js; do
-            case "$t" in qa/skip.test.js|qa/realm-collection.test.js|qa/genesis-*-browser.test.js) continue;; esac
+            case "$t" in qa/skip.test.js|qa/realm-collection.test.js) continue;; esac
             echo "::group::$t"; timeout 180 node "$t"; echo "::endgroup::"
           done
-      - name: Verify expedition reference answers and traversal
-        run: |
-          node qa/genesis-reference/run.js --require-core
-          node qa/genesis-circuits.js --dry
-
-  expedition:
-    name: Expedition (${{ matrix.suite }}${{ matrix.run && format(' {0}', matrix.run) }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        # The story's three runs are independent. Software graphics cannot finish them in one job.
-        include:
-          - { suite: story, run: a }
-          - { suite: story, run: b }
-          - { suite: story, run: c }
-          - { suite: recovery }
-          - { suite: host }
-          - { suite: a11y }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run in headless Chrome
-        env:
-          SUITE: ${{ matrix.suite }}
-          RUN: ${{ matrix.run }}
-          GENESIS_PIXEL_SCALE: '0.25'
-        run: |
-          set -euo pipefail
-          CHROME_PATH="$(command -v google-chrome)"
-          test -x "$CHROME_PATH"
-          export CHROME_PATH
-          "$CHROME_PATH" --version
-          node "qa/genesis-$SUITE-browser.test.js" ${RUN:+--run "$RUN"}

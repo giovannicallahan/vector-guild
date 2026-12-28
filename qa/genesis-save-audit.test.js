@@ -2,7 +2,7 @@
    Usage: node qa/genesis-save-audit.test.js [--strict]   (--strict fails when a known defect still reproduces) */
 const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..'), host = path.join(root, 'game/genesis/host');
-const Checkpoint = require(host + '/checkpoint.js'), Session = require(host + '/session.js'), core = require(root + '/game/genesis/core/index.js');
+const Checkpoint = require(host + '/checkpoint.js');
 const audit = require('./fixtures/genesis-51-audit/make.js');
 const { record, V1, V2 } = audit, [A, B] = Checkpoint.SLOTS, strict = process.argv.includes('--strict');
 const WORLD = { planetId: 'pelara', seed: 847291, generatorVersion: 'pelara-r01' }, plain = o => JSON.parse(JSON.stringify(o));
@@ -22,8 +22,6 @@ function disk(map = new Map(), limit = Infinity) {
 }
 function target() { const on = {}; return { addEventListener: (n, f) => (on[n] = on[n] || []).push(f), removeEventListener: (n, f) => { on[n] = (on[n] || []).filter(x => x !== f); }, fire: (n, e) => (on[n] || []).slice().forEach(f => f(e)) }; }
 const store = (storage, more) => Checkpoint.create({ storage, world: WORLD, ...more });
-const begin = (storage, more) => Session.create({ core, storage, ...more });
-const run = (s, seconds) => { for (let i = 0; i < Math.round(seconds * 60); i++) s.tick(1 / 60); };
 const saveStore = fs.readFileSync(path.join(root, 'game/save-store.js'), 'utf8');
 /* The real 5.1 store on a copy of the storage. */
 function asGame(map) {
@@ -43,22 +41,13 @@ for (const p of profiles) test('boot keeps v1 and v2 byte-identical and read the
   assert.equal(p.synthetic, true);
   const map = toMap(p.storage), before = legacy(map), read = asGame(map).read, d = disk(map);
   const c = store(d); c.load(); assert.equal(d.writes.length, 0, 'loading writes nothing'); c.destroy();
-  let s = begin(d); assert.equal(s.start().ok, true); s.save('pagehide'); assert.equal(d.writes.length, 0, 'only looking writes nothing');
-  s.pin('Audit'); s.act('pause'); s.destroy(); s = begin(d); assert.equal(s.start().resumed, true); s.destroy();
+  const s = store(d); s.load(); assert.equal(s.save(record(7)).ok, true); s.destroy(); assert.equal(store(d).load().record.t, 7);
   assert.equal(legacy(d.map), before); assert.ok(d.writes.length && d.writes.every(k => k.startsWith(Checkpoint.KEY + ':')), 'only genesis keys written');
   assert.deepEqual(asGame(d.map).read, read);
 });
 
 /* ---- conflict and failure cases: [name, expected, severity if it fails, fn -> observed; throws when wrong] ---- */
 const CASES = [
-  ['two sessions alternating checkpoints', 'second writer stopped and told; nothing overwritten until it chooses', 'high', () => {
-    const d = disk(), w = target(), one = begin(d, { tab: 'one' }); one.start(); one.go('surface');
-    const two = begin(d, { tab: 'two', window: w }); two.start(); two.pin('two-1'); const theirs = d.map.get(A) + d.map.get(B);
-    one.pin('one-1'); assert.equal(one.store.conflicted(), true); assert.equal(one.scenes.paused(), true); assert.equal(one.resume(), false); assert.equal(d.map.get(A) + d.map.get(B), theirs, 'the stopped tab wrote nothing');
-    assert.equal(one.takeOver().ok, true); assert.equal(one.resume(), true); w.fire('storage', { key: B }); assert.equal(two.scenes.paused(), true);
-    const mine = d.map.get(A) + d.map.get(B); two.pin('two-2'); two.save('pagehide'); assert.equal(d.map.get(A) + d.map.get(B), mine);
-    return 'stale tab paused and refused both times; takeOver is explicit';
-  }],
   ['storage event arrives while this tab is writing', 'the other tab is noticed, at the latest on the next save', 'high', () => {
     const d = disk(), w = target(), one = store(d, { tab: 'one', window: w }); one.load(); one.save(record(1)); const two = store(d, { tab: 'two' }); two.load();
     d.before = () => { two.save(record(20)); two.save(record(21)); w.fire('storage', { key: B }); };
@@ -74,8 +63,8 @@ const CASES = [
   }],
   ['another planet seed or generator version', 'refused and locked; bytes unchanged, main save unchanged', 'high', () => {
     for (const change of [{ seed: 1 }, { generatorVersion: 'pelara-r02' }, { planetId: 'other' }]) {
-      const map = new Map([[V2, '{"v":2,"seed":1,"realms":{}}'], [A, Checkpoint._seal(record(5), 1, 'x')], [B, Checkpoint._seal(record(6, change), 2, 'x')]]), d = disk(map), before = [...map].join(), s = begin(d);
-      assert.equal(s.start().code, 'world-mismatch'); s.save('pagehide'); assert.equal(s.tick(0.1), null); assert.equal([...d.map].join(), before);
+      const map = new Map([[V2, '{"v":2,"seed":1,"realms":{}}'], [A, Checkpoint._seal(record(5), 1, 'x')], [B, Checkpoint._seal(record(6, change), 2, 'x')]]), d = disk(map), before = [...map].join(), s = store(d);
+      assert.equal(s.load().code, 'world-mismatch'); s.save(record(9)); assert.equal([...d.map].join(), before);
     }
     return 'world-mismatch, nothing written';
   }],
@@ -114,9 +103,6 @@ const CASES = [
   ['backup with the expedition attached, restored by 5.1', 'all old progress, section ignored', 'high', () => {
     const map = toMap(audit.PROFILES['all-fields'].storage), old = asGame(map).store, backup = plain(old.exportAll()), both = Checkpoint.attachToBackup(backup, Checkpoint.wrap(record(1)));
     const a = asGame(new Map()).store, b = asGame(new Map()).store; assert.equal(a.importAny(backup).ok, true); assert.equal(b.importAny(both).ok, true); assert.deepEqual(plain(b.exportAll()), plain(a.exportAll())); return 'identical';
-  }],
-  ['200 pins', 'fits under the slot cap', 'medium', () => {
-    const d = disk(), s = begin(d); s.start(); for (let i = 0; i < 200; i++) assert.ok(s.pin()); assert.equal(s.save('x').ok !== false, true); assert.equal(s.store.load().record.markers.length, 200); return 'largest slot ' + Math.max(d.map.get(A).length, d.map.get(B).length) + ' of ' + Checkpoint.MAX_CHARS;
   }]
 ];
 console.log('\n# conflict cases');
@@ -166,7 +152,7 @@ const DEFECTS = [
     return one.save(record(3)).ok === true;
   }],
   ['K4 low: with only damaged slots the message says a copy is kept, but none is made and Export is not offered', () => {
-    const d = disk(new Map([[A, '{cut']])), r = begin(d).start();
+    const d = disk(new Map([[A, '{cut']])), r = store(d).load();
     return r.code === 'damaged' && /copy is kept/.test(r.reason) && !r.record && ![...d.map.keys()].some(k => k.includes(':kept-'));
   }]
 ];

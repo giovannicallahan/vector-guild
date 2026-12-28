@@ -189,7 +189,7 @@ window.VGSave = (() => {
      The checks are the checkpoint's own (window.GenesisHost.Checkpoint). A page without that script restores the map and
      says that the expedition was not restored. */
   const EXP_KIND = 'genesis-expedition', EXP_V = 1, EXP_NOTE = 'genesis-home-note-v1', EXP_NOTE_MAX = 4000;
-  /* Same as WORLD in genesis/host/session.js (qa/genesis-backup.test.js compares them). */
+  /* The world of every 5.2 expedition save. The expedition was removed in 5.3.0; its saves can still be backed up and restored. */
   const EXP_WORLD = { planetId: 'pelara', seed: 847291, generatorVersion: 'pelara-r01' };
   const EXP_WHY = {
     'newer-version': 'this file\u2019s expedition data is from a newer version.',

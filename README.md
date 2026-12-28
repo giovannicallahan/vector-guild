@@ -8,7 +8,7 @@ Choose a galaxy in **Core**, **Applied** or **Beyond** to fly to its planets. Ne
 
 Android and web share 68 playable planets. The other 18 are marked **Coming soon** across Data Science, Cognitive Science, Scientific Research and Applied Technology. You can find them by name and read their goals. Their lessons and projects stay locked until release.
 
-Statistics has 15 chapters. Each of the other planets has six chapters of three lessons and a chapter test, then a final project to defend. A lesson is a short film, a prediction, an experiment and an answer on your own. Your existing history remains in the notebook. Planetary travel has been retired from the active learning path.
+Statistics has 15 chapters. Each of the other planets has six chapters of three lessons and a chapter test, then a final project to defend. A lesson is a short film, a prediction, an experiment and an answer on your own. Your existing history remains in the notebook. The 3D expedition from 5.2 has been removed. Its saves stay on your device, and **Progress** can still back them up.
 
 Run `node qa/preview-site.js` from the repository root, then open [the local cosmos](http://127.0.0.1:45151/). Use the same browser and address for subsequent sessions. For practice without writing progress, run `node qa/stem/world-reels.cjs 45367` and open [the separate gallery](http://127.0.0.1:45367/reels.html). If a preview is already running, use its existing address.
 
@@ -22,7 +22,7 @@ The release history below describes earlier builds.
 
 ## 5.2.0 · The First Expedition
 
-The expedition has since been retired. These notes describe the 5.2.0 build.
+The expedition was removed in 5.3.0. These notes describe the 5.2.0 build.
 
 Choose **Expedition** on the map and open **Mission** aboard the Kestrel. Close the breaker, bring the radio and drone bay online, and guide Kite to a moving astronaut. Compare two telescope records to find the way to Pelara.
 

@@ -140,7 +140,7 @@ test('an old system WebView is asked to update', () => {
 test('the APK leaves out the dev-only pages; Gradle syncs; compaction only on the build copy', () => {
   const { EXCLUDE } = require('../tools/build-sw.js');
   const dev = [...EXCLUDE].filter(f => f !== 'sw.js').sort();
-  assert.deepEqual(dev, ['collection/preview.html', 'genesis/preview/index.html', 'genesis/preview/landmarks.js', 'genesis/preview/preview.css', 'genesis/preview/preview.js', 'genesis/starlight-preview.html', 'home-preview.html']);
+  assert.deepEqual(dev, ['collection/preview.html', 'home-preview.html']);
   const sh = read('build-apk.sh'), gradle = read('app/build.gradle');
   for (const f of dev) {
     assert.ok(sh.includes('"$build/assets/game/' + f + '"'), 'build-apk.sh removes ' + f);
