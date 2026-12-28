@@ -120,6 +120,18 @@
    'U06-P10':[
     [1,'The trace is sampled in milliseconds. What must be done before comparing with times in seconds?','Use the same time unit.','Round both numbers to integers.','Drop all the timestamps.','Convert one time unit into the other before comparing.'],
     [1,'Two samples are 0.01 seconds apart. What interval in milliseconds describes the same gap?','10 ms','0.01 ms','100 ms','Each second contains one thousand milliseconds.']
+   ],
+   'U02-P04':[
+    [1,'A ray reaches a flat mirror at 20° from the normal. What is the angle of reflection from the normal?','20°','70°','40°','Incidence and reflection use the same angle to the normal.'],
+    [1,'How should you draw the normal at the point of reflection?','Perpendicular to the mirror','Along the mirror','Along the reflected ray in every case','The normal is a reference line at right angles to the surface.']
+   ],
+   'U02-P05':[
+    [2,'A signal takes four years to reach us. When did it leave the source in this frame?','Four years before reception','At reception','Four years later','Light takes time to cross a distance.'],
+    [2,'In flat empty space a stationary source moves to twice its original distance between trials and stops. What happens to the light travel time for a new pulse?','It doubles.','It halves.','It stays the same.','For a fixed speed, travel time scales with distance.']
+   ],
+   'U09-P03':[
+    [1,'Two identical small disks face us. In nearby space which one appears larger?','The nearer one','The farther one','Both always span the same angle','A smaller distance gives a bigger angle for the same width.'],
+    [1,'Two small disks are equally far away and face us. Which spans the larger angle?','The wider disk','The narrower disk','Width cannot change the angle','At fixed distance a wider disk spans a larger angle.']
    ]
  };
  function tasks(p,sites){

@@ -18,7 +18,8 @@ parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent'
     'veins', 'canopy', 'flora', 'visits', 'reserve',
     'rover', 'dispatch', 'dashboard', 'drum', 'airwatch', 'archives', 'transfer', 'index', 'planner', 'solver',
     'nightshift', 'survey', 'junction', 'rims', 'library', 'relay',
-    'retina', 'dendrites', 'focus', 'tuning'])
+    'retina', 'dendrites', 'focus', 'tuning',
+    'transit', 'twoclusters', 'starlanes', 'ruler'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -2746,4 +2747,149 @@ def radial_channels():
     studio_day(.453,.581)
 if args.shot=='tuning':
     radial_channels()
+    finish()
+
+def stellar_transit():
+    # Orthographic view of a short arc. The dark disk is deliberately oversized.
+    S.cycles.max_bounces=0
+    S.cycles.use_denoising=False
+    star=metal('Photosphere',(.05,.029,.012),0)
+    plasma=node(star,'TexNoise')
+    plasma.inputs['Scale'].default_value=79
+    plasma.inputs['Roughness'].default_value=.59
+    plasma.inputs['Detail'].default_value=4
+    color=node(star,'ValToRGB')
+    rc=color.color_ramp
+    rc.elements[0].position=.31;rc.elements[0].color=(.56,.095,.022,1)
+    rc.elements[1].position=.7;rc.elements[1].color=(1,.7,.202,1)
+    rc.elements.new(.51).color=(.96,.348,.051,1)
+    link(star,plasma.outputs['Fac'],color.inputs[0])
+    link(star,color.outputs[0],surface(star).inputs['Emission Color'])
+    edge=node(star,'LayerWeight')
+    gain=node(star,'MapRange')
+    gain.inputs['To Min'].default_value=4.3
+    gain.inputs['To Max'].default_value=.34
+    link(star,edge.outputs['Facing'],gain.inputs[0])
+    link(star,gain.outputs[0],surface(star).inputs['Emission Strength'])
+    sun=sphere(O,1.18,star,216)
+    planet=sphere(O,.163,metal('Shadow',(.005,.004,.007),0,.7),96)
+    for t in range(1,97):
+        a=(t-48.5)*.0048
+        planet.location=(6*M.sin(a),-6*M.cos(a),.276*M.cos(a))
+        planet.keyframe_insert(data_path='location',frame=t)
+        sun.rotation_euler.z=.00043*t
+        sun.keyframe_insert(data_path='rotation_euler',frame=t)
+    stars((-7,7),(2,7),(-4,4),240)
+    cam_data.type='ORTHO'
+    cam_data.ortho_scale=4.85
+    frame(1,(0,-11,0),O)
+    bloom(1.2)
+if args.shot=='transit':
+    stellar_transit()
+    finish()
+
+# Batch the stars by population. Each point is a luminous octahedron with
+# genuine depth, so camera moves preserve parallax even in the crowded core.
+def points_of_light(name,points):
+    verts=[];faces=[];indices=[]
+    mats=[metal('Spectrum',rgb,0,.7,glow=g) for rgb,g in [
+        ((.29,.613,1),7),((.793,.843,1),5),((1,.725,.388),4),
+        ((1,.19,.034),6),((.146,.417,1),32),((1,.413,.062),24),
+        ((.835,.93,1),24),((.227,.474,.895),.65)]]
+    for pos,r,k in points:
+        p=V(pos);n=len(verts)
+        verts.extend([p+v*r for v in (X,Y,-X,-Y,Z,-Z)])
+        for j in range(4):
+            u,v=n+j,n+(j+1)%4
+            faces.extend([(u,v,n+4),(v,u,n+5)])
+            indices.extend([k,k])
+    return sculpt(name,verts,faces,mats,indices,False)
+def dark_sky():
+    S.cycles.max_bounces=0
+    S.cycles.use_denoising=False
+    points_of_light('Distant field',[
+        ((R.uniform(-15,15),R.uniform(12,35),R.uniform(-10,15)),
+         R.uniform(.008,.024),R.choice([1,2,0,7,7])) for _ in range(2100)])
+    bloom(1.04)
+def star_clusters():
+    dark_sky()
+    for k in (0,1):
+        field=[]
+        for j in range(6450):
+            a=R.uniform(0,pi*2)
+            c=R.uniform(-1,1);s=M.sqrt(1-c*c)
+            r=min(2.4,abs(R.gauss(0,.69 if k else .886))+.014)
+            p=(r*s*M.cos(a),r*s*M.sin(a),c*r)
+            color=R.choice([1,2,2,3] if k else [1,1,0,0,2])
+            size=R.uniform(.002,.009)
+            if j<41:
+                color=5 if k else R.choice([4,6,4])
+                size*=3.3
+            field.append((p,size,color))
+        cluster=points_of_light('Amber' if k else 'Blue',field)
+        cluster.location.x=(2*k-1)*1.83
+    cam_data.lens=51
+    frame(1,(-2.5,-11,1.26),(-.44,0,-.12))
+    frame(96,(1.82,-9.04,-.11),(.46,0,0))
+if args.shot=='twoclusters':
+    star_clusters()
+    finish()
+
+def spiral_disk():
+    dark_sky()
+    clouds=[]
+    for j in range(26100):
+        if j<6080:
+            r=abs(R.gauss(0,.367))
+            a=R.uniform(-pi,pi);h=R.gauss(0,.167)
+            color=R.choice([2,1,5,3,2]);size=R.uniform(.002,.012)
+        else:
+            r=.138+abs(R.gauss(1.46,.87))
+            a=2.71*M.log(.57*r)+pi*(j%2)+R.gauss(0,.25 if j%3 else 1.69)
+            h=R.gauss(0,.06)
+            color=R.choice([0,1,2,7,7] if j%3 else [1,3,7,2])
+            size=R.uniform(.002,.012)
+            if j%98==1:
+                size=.021;color=4
+        clouds.append(((r*M.cos(a),r*M.sin(a),h),size,color))
+    obj=points_of_light('Disk and central bulge',clouds)
+    # Camera orbits the source. This is a static density pattern.
+    cam_data.lens=50
+    for t in range(1,97):
+        a=.57*(t-48.5)/95
+        d=9.6-.017*t
+        frame(t,(d*M.sin(a),-d*M.cos(a),6.34-.031*t),O)
+if args.shot=='starlanes':
+    spiral_disk()
+    finish()
+
+def ruler_distance():
+    dark_sky()
+    _,dark,_,brass,aqua,gold=workshop_metals()
+    # Two rigid equal rulers at different distances in a local perspective
+    # model. The cosmological calibration is provided in the interactive.
+    for i,y in enumerate((0,6.6)):
+        c=V((0,y,-.69 if not i else 1.32))
+        marker=[aqua,gold][i]
+        rod(c-X*1.78,c+X*1.78,.019,marker)
+        for n in range(-8,9):
+            p=c+X*(1.78*n/8)
+            d=.183 if n%4==0 else .07
+            rod(p-Z*d,p+Z*d,.019 if n%4==0 else .012,marker)
+        objects=[]
+        for sign in (-1,1):
+            center=c+sign*1.78*X
+            for n in range(2120):
+                a=R.uniform(0,pi*2);r=abs(R.gauss(0,.162))
+                p=V((r*M.cos(a),r*M.sin(a),R.gauss(0,.018)))
+                p=Matrix.Rotation(.92,3,'X') @ p
+                p=Matrix.Rotation(.48*sign,3,'Y') @ p
+                objects.append((center+p,R.uniform(.003,.008),R.choice([1,0,7] if not i else [2,1,3])))
+            ring(center,Y,.466,.011,marker)
+        points_of_light('Anchor galaxies',objects)
+    cam_data.lens=55
+    frame(1,(-1.4,-10,.06),(-.41,0,-.046))
+    frame(96,(0,-8.2,0),O)
+if args.shot=='ruler':
+    ruler_distance()
     finish()

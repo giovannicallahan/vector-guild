@@ -2891,4 +2891,168 @@
        choice(i,'Which encoder has the lower combined absolute error over A and B?',tuneChoices,d+other<0?0:d+other>0?1:2,'The sign of the combined gain indicates the lower total. This comparison does not identify a biological mechanism.','Use both blocks.'));
    }
  });
+ const skyBias=['Small planets','Large planets','Same estimate'];
+ machine('U09-P01','Planetary Science',{
+   title:'The planets we miss',clip:'transit',
+   goal:'Recover the population hidden behind two detection rates. Separate a blind spot from a measured absence.',
+   lines:['A planet crosses a distant star.','Small shadows can escape a survey.','Other planets never cross our view.','Which worlds does our catalog miss?'],
+   prediction:ask(1,'Which orbit can hide a planet from a transit search?','An orbit seen face-on','Only an edge-on orbit that crosses the star','None if we wait long enough','A face-on orbit stays off the projected stellar disk.','Follow the line of sight.'),
+   reason:ask(2,'Why try artificial transits in real observations?','To see which signals the search recovers','To change the planets’ actual sizes','To orient all orbits edge-on','Injection and recovery can measure search efficiency.','Distinguish the detector from the sky.'),
+   controls:[ctrl('survey','Survey',['Original','Deeper','Blind to small']),ctrl('epoch','Field',['Harbor','Pass','Mesa']),ctrl('view','Plot',['Catalog','Corrected'])],
+   steps:[['View the original Harbor catalog.',0,0,0],['Correct for both recovery rates.',0,0,1],['Compare a deeper catalog.',1,0,0],['Correct it too.',1,0,1],['Inspect Pass with no small-planet coverage.',2,1,1],['Restore deeper coverage in Pass.',1,1,1]],
+   script:[[0,0,0],[1,0,0],[2,0,1],[1,1,1]],
+   note:'The film exaggerates the shadow. Synthetic fields use exact expected counts. For each size bin, the net recovery fraction includes transit geometry and pipeline efficiency. Divide detections by that fraction. A blind survey yields no estimate. The same underlying field is used for both depths. Actual surveys also have sampling noise, uncertain efficiencies and false positives.',
+   task:'Find a field whose catalog suggests more large planets while its corrected estimate favors small ones. Change the recovery rate. Which conclusion survives?',
+   run({survey,epoch,view}){
+     const rates=[[10,50],[20,50],[0,50]][survey],targets=[[80,40],[60,60],[40,80]][epoch];
+     const seen=rates.map((x,i)=>targets[i]*x/100),estimate=seen.map((n,i)=>rates[i]?100*n/rates[i]:null);
+     const shown=view?estimate:seen;
+     return [{rates,seen,estimate,shown},[['Size order','Small · Large'],['Recovery',rates.join('% · ')+'%'],['Detected',seen.join(' · ')],['Estimated',estimate.map(x=>x??'Unknown').join(' · ')]]];
+   },
+   diagram({rates,shown,params}){
+     return text(400,111,params.view?'Inferred population':'Recorded detections',white,26)+grid(2,j=>{
+       const y=192+j*117,c=j?amber:teal,x=shown[j];
+       return dot(69,y,j?24:11,c)+text(121,y+7,j?'Large':'Small',white,22)+box(192,y-23,402,46,'#071327')+
+       (x?box(192,y-23,x*5,46,c):'')+text(681,y+8,x??'Unknown',c,24)+text(193,y+55,rates[j]+'% recovery',ice,20,'start');
+     })+text(400,423,'Each full track represents 80 planets',white,21);
+   },
+   guide:[num('A net recovery rate of 10% produced eight detections. Estimate the underlying count.',80,'planets','Divide eight by 0.10.','One in ten is seen.'),
+     ask(0,'No planets are reported in a bin with zero recovery. What can we infer from that bin?','The count is unconstrained.','The count must be zero.','Exactly one was missed.','No true population would have produced a detection there.','Try two different true counts.')],
+   brief(i,defend){
+     const a=2+i%16,b=2+Math.floor(i/16)%16,k=defend?10:8,n=k*a,m=b*2;
+     return report(`Survey A recorded ${a} small planets and ${b} large ones. Net detection probabilities are 1/${k} for small planets and 1/2 for large ones, including geometry. Assume exact expected counts and no false positives. Survey B doubles small-planet recovery in the same field and leaves large-planet recovery unchanged. Estimate each population as detections divided by probability.`,
+       num('How many detections are in A?',a+b,'planets','Sum the two recorded counts.','Count only detections.'),
+       num('What multiplier corrects each small detection in A?',k,'times','Use the reciprocal probability.','How many per one seen?'),
+       num('Estimate the true small population.',n,'planets','Apply the correction only to the small count.','Use A.'),
+       num('If A’s small recovery were actually half the stated rate, how many more small planets would the same detections imply?',n,'planets','Halving recovery doubles the estimate. The increase equals the original.','Report the increase.'),
+       num('Under the original assumptions, how many small planets should B record?',2*a,'planets','Double the original expected detections.','Keep the true field unchanged.'),
+       choice(i,'Which size bin has the greater corrected estimate under the original assumptions?',skyBias,n>m?0:m>n?1:2,'Use different recovery factors for the two bins.','Compare both corrected counts.'));
+   }
+ });
+ const ageOrder=['A older','B older','Strict order is unresolved'];
+ function ageWindows(a,b,d,e,c){
+   return [[a-d-e-c,a+c],[b-c,b+d+e+c]];
+ }
+ machine('U09-P02','Stellar Evolution',{
+   title:'Two clocks in the sky',clip:'twoclusters',
+   goal:'Test an age ordering against uncertain turnoff calibration for two synthetic clusters.',
+   lines:['Stars form in clusters.','Massive stars use fuel faster.','Hot stars leave the main sequence.','Can dust disguise the older cluster?'],
+   prediction:ask(1,'Which feature helps identify the age of a coeval population?','Where stars begin leaving the main sequence','How centered the cluster looks','The number of nearby constellations','The hottest stars remaining on the main sequence constrain its turnoff.','Look for which masses have finished core hydrogen burning.'),
+   reason:ask(2,'Why can an uncorrected faint turnoff mislead us?','Distance or dust can dim the light.','Dust increases the lifetime of each star.','Distance makes stars produce less light.','Apparent brightness combines intrinsic luminosity with propagation effects.','What happens along the light path?'),
+   controls:[ctrl('field','Pair',['North','South','East']),ctrl('distance','Distance offset',[0,1,2]),ctrl('dust','Dust offset',[0,1,2]),ctrl('mix','Composition allowance',[0,1,2])],
+   steps:[['Begin with the North pair and no uncertainty.',0,0,0,0],['Allow two distance steps.',0,2,0,0],['Allow one dust step too.',0,2,1,0],['Add one composition step.',0,2,1,1],['Apply the same bounds to South.',1,2,1,1],['Compare East under those assumptions.',2,2,1,1]],
+   script:[[0,0,0,0],[0,1,0,0],[0,2,0,1],[0,2,2,2]],
+   note:'These are invented turnoff fits in units of 100 million years. A may be farther and dustier than fitted, so subtract up to both stated offsets from its age. B may be nearer and clearer, so add up to both. Composition permits a separate shift in either direction for each cluster. Independent bounds are worst cases, not probabilities. The film illustrates populations. Actual ages require stellar models and cluster membership.',
+   task:'Find when the age bands first touch. Which independent measurement could narrow them? Explain why touching alone prevents a claim that one must be older.',
+   run({field,distance,dust,mix}){
+     const start=[[26,16],[18,19],[32,15]][field],bands=ageWindows(...start,distance,dust,mix);
+     const key=bands[0][0]>bands[1][1]?0:bands[1][0]>bands[0][1]?1:2;
+     return [{start,bands},[['Nominal A · B',start.join(' · ')],['A age range',bands[0].join(' to ')],['B age range',bands[1].join(' to ')],['Robust result',key===2?'Unresolved':ageOrder[key]]]];
+   },
+   diagram({bands,start}){
+     const at=n=>85+n*17;
+     return text(400,104,'Age in hundreds of millions of years',white,23)+grid(2,j=>{
+       const y=178+j*118,c=j?amber:teal,[a,b]=bands[j];
+       return text(50,y+8,j?'B':'A',c,27)+line(85,y,697,y,'#294661',7)+line(at(a),y,at(b),y,c,17)+
+        dot(at(start[j]),y,9,white)+text(395,y+47,'Fit '+start[j]+'   /   Range '+a+' to '+b,c,21);
+     })+grid(7,j=>text(at(j*6),404,j*6,ice,21));
+   },
+   guide:[num('A starts at 26. Distance can lower it by two steps, dust by one and composition by one. What is the minimum?',22,'steps','Subtract all four steps.','Use every allowed downward correction.'),
+     ask(1,'The bands share one endpoint. Which claim follows?','Equal ages are allowed.','A must be older.','B must be older.','Strict ordering requires disjoint intervals.','Include the endpoints.')],
+   brief(i,defend){
+     const a=(defend?18:13)+i%16,b=(defend?20:11)+Math.floor(i/16)%16,d=1+i%3,e=1+(i%5)%2,c=1+(i%7)%2;
+     const [[lo,hi],[l,h]]=ageWindows(a,b,d,e,c);
+     return report(`Cluster A has a fitted turnoff age of ${a} steps and B has ${b}. Each step represents one hundred million years. Distance can lower A and raise B by up to ${d} steps each. Dust can do the same by up to ${e} each. Composition can shift either age independently by up to ${c} in either direction. Each correction can be zero. Include the endpoints.`,
+       num('What is the uncorrected signed age gap A minus B?',a-b,'steps','Subtract B from A.','Keep the sign.'),
+       num('How far can distance and dust together move A without composition?',d+e,'steps','Both offsets can act together.','Add the bounds.'),
+       num('What is the lowest allowed age of A?',lo,'steps','Take all three downward shifts.','Start from A.'),
+       num('What is the highest allowed age of B?',h,'steps','Combine the upward limits.','Start from B.'),
+       num('A second team tries to maximize A minus B. What signed gap do they get?',hi-l,'steps','Use the maximum age of A and the minimum age of B.','Distance and dust need not change either value.'),
+       choice(i,'Which age ordering is justified across the full range?',ageOrder,lo>h?0:l>hi?1:2,'Compare the youngest allowed member of each pair with the other upper bound.','Strict separation is required.'));
+   }
+ });
+ const skyFit=['Compact','Extended','Equal loss'];
+ function curveScore(k,y,lens,factor){
+   const local=[Math.abs(y-k),Math.abs(y-4*k)],outer=[Math.abs(lens-4*k),Math.abs(lens-25*k)];
+   return {local,outer,loss:local.map((d,i)=>d+factor*outer[i])};
+ }
+ machine('U09-P03','Astrophysics',{
+   title:'Weighing a galaxy',clip:'starlanes',
+   goal:'Fit two spherical profiles to circular motion and check their forecasts for an independent lensing aperture.',
+   lines:['A spiral glows against the dark.','Stars trace the pull of gravity.','An unseen mass can bend light.','Do both clues favor one model?'],
+   prediction:ask(1,'A circular orbit doubles in radius with the same speed. For spherical gravity, what happens to enclosed mass?','It doubles.','It halves.','It stays fixed.','Enclosed mass scales as radius times speed squared.','Hold speed fixed.'),
+   reason:ask(0,'Why check another observation after fitting the rotation curve?','Rival models can agree at the fitted radius.','Lensing measures only the visible stars.','A fit automatically proves a unique profile.','A second observable can test a different prediction.','Look for an independent constraint.'),
+   controls:[ctrl('curve','Rotation data',['Falling','Flat','Between']),ctrl('aperture','Lensing signal',['Low','High','Middle']),ctrl('weight','Lens weight',[0,1,2])],
+   steps:[['Fit the falling curve without lensing.',0,0,0],['Check it against the low signal.',0,0,1],['Compare a high lensing signal.',0,1,1],['Double its weight.',0,1,2],['Test a flat curve against the high signal.',1,1,1],['Check the intermediate data.',2,2,1]],
+   script:[[0,0,0],[1,0,0],[1,1,1],[2,2,2]],
+   note:'Use scaled units with G equal to one. The inner radius is one and the outer radius is four. For inner squared speed 4k, both fits enclose 4k there. A compact profile adds no mass outward so its outer squared speed is k. An extended profile with mass proportional to radius predicts 4k. A separate projected aperture model gives lens scores 4k and 25k. Loss is absolute outer residual plus weight times absolute lens residual. Score scales and weights are illustrative.',
+   task:'Hold the rotation data fixed and vary the lens signal. When does the preferred model reverse? An objection to a weight needs an argument about measurement uncertainty.',
+   run({curve,aperture,weight}){
+     const k=4,y=[4,16,10][curve],lens=[16,100,58][aperture],res=curveScore(k,y,lens,weight);
+     return [{y,lens,...res},[['Inner v²',16],['Outer v²',y],['Lens score',lens],['Compact loss',res.loss[0]],['Extended loss',res.loss[1]]]];
+   },
+   diagram({y,lens,loss}){
+     return text(400,102,'Measured in white   /   Fits in color',white,22)+grid(2,j=>{
+       const v=j?lens:y,y0=170+110*j,f=j?4.5:28,model=j?[16,100]:[4,16];
+       return text(100,y0+8,j?'Lens':'Outer v²',white,21)+line(192,y0,646,y0,'#335275',5)+
+        grid(2,n=>dot(192+model[n]*f,y0,13,n?amber:teal))+dot(192+v*f,y0,7,white)+text(709,y0+7,v,white,22)+
+        text(400,y0+47,model.join('   /   '),ice,20);
+     })+lane(52,358,327,57,'Compact loss '+loss[0])+lane(420,358,327,57,'Extended loss '+loss[1],amber);
+   },
+   guide:[num('At radius four the squared circular speed is sixteen. With G set to one, what mass is enclosed?',64,'units','Multiply radius by squared speed.','The stated speed is already squared.'),
+     ask(2,'Can an aperture lens score be substituted directly for the mass within a sphere?','No, the aperture integrates along the line of sight.','Yes, whatever lies outside the sphere is invisible.','Yes, bending measures speed squared.','Projected and enclosed mass require different forward models.','Think about objects behind the sphere.')],
+   brief(i,defend){
+     const k=2+i%8,y=k+Math.floor(i/8)%8,lens=4*k+(Math.floor(i/64)*7+(i%4))*k,f=defend?2:1;
+     const {local,outer,loss}=curveScore(k,y,lens,f);
+     return report(`At radius one the measured squared speed is ${4*k}, at radius four it is ${y}. Fit both models exactly at the inner point. In these units spherical mass equals radius times squared speed. Compact mass stays fixed beyond one. Extended mass grows in proportion to radius. Predicted projected lens scores are ${4*k} for Compact and ${25*k} for Extended. Observed lens score is ${lens}. Loss equals absolute outer squared-speed error plus ${f} times absolute lens error.`,
+       num('What mass must both profiles enclose at radius one?',4*k,'units','Multiply the squared speed by one.','Use the inner point.'),
+       num('What outer squared speed does Compact predict?',k,'units','Divide the fixed mass by four.','Use radius four.'),
+       num('What absolute outer squared-speed error does Extended have?',local[1],'units','The extended profile keeps the squared speed constant.','Compare its prediction to the outer observation.'),
+       num('What is the unweighted absolute lens error for Compact?',outer[0],'units','Use the projected lens forecast.','Do not apply the weight yet.'),
+       num('Rebuild the full loss for Extended.',loss[1],'points','Add the absolute outer error and the weighted lens error.','Keep both terms.'),
+       choice(i,'Which model gives lower full loss?',skyFit,loss[0]<loss[1]?0:loss[0]>loss[1]?1:2,'This conclusion depends on the supplied lens model and weighting.','Compare both complete losses.'));
+   }
+ });
+ function jointScale(candle,ruler,pad){
+   const left=Math.max(candle,ruler)-pad,right=Math.min(candle,ruler)+pad;
+   return {left,right,total:Math.max(0,right-left+1)};
+ }
+ const fitBands=['No common scale','One common scale','Several common scales'];
+ machine('U09-P04','Cosmology',{
+   title:'Two measures of distance',clip:'ruler',
+   goal:'Constrain a one-parameter cosmic distance scale with a candle and a ruler at the same redshift.',
+   lines:['Equal rulers span different angles.','Known luminosity offers another distance.','Expansion relates the two measures.','Can both calibrations describe one universe?'],
+   prediction:ask(0,'A source of known luminosity looks fainter. All else equal, which distance estimate increases?','The luminosity distance','The ruler’s known physical length','The source’s true luminosity','Luminosity distance relates known luminosity to measured flux.','Identify what is known about the source.'),
+   reason:ask(2,'Why avoid directly comparing the two raw distances at redshift one?','The definitions differ by a factor of four here.','All rulers have the same apparent angle.','Candle distance is always smaller.','For this transparent metric model, the factor is (1 + z)².','Square the whole factor.'),
+   controls:[ctrl('set','Ruler distance',[12,16,20]),ctrl('cal','Candle distance',[48,56,64,72,80]),ctrl('pad','Tolerance per band',[1,2,3])],
+   steps:[['Match both at scale twelve.',0,0,0],['Raise the calibrated candle distance to 56.',0,1,0],['Raise it again to 64.',0,2,0],['Widen both tolerances to two.',0,2,1],['Recalibrate the ruler to sixteen.',1,2,1]],
+   script:[[0,0,0],[0,2,0],[0,2,1],[1,2,1]],
+   note:'The physical rulers in the opening show ordinary perspective. The experiment fixes redshift z at one and uses distance duality, D_L = (1 + z)² D_A. One step is 100 Mpc. Keep the expansion history shape fixed and vary its overall distance scale. Here the scale index is D_A in steps. Divide the calibrated candle D_L by four before applying equal tolerances. All bands include both edges. This simplified test cannot establish the full expansion history.',
+   task:'Find a pair with no shared index. Change calibration or tolerance separately until exactly one common integer remains. Which change modifies the input evidence?',
+   run({set,cal,pad}){
+     const candle=12+cal*2,ruler=12+set*4,radius=1+pad,u=jointScale(candle,ruler,radius);
+     return [{candle,ruler,radius,...u},[['Candle index',candle],['Ruler index',ruler],['Shared band',u.total?u.left+' to '+u.right:'None'],['Allowed indices',u.total]]];
+   },
+   diagram({candle,ruler,radius,left,right,total}){
+     const x=v=>64+42*(v-8);
+     return text(400,107,'Scale index at redshift one',white,24)+
+       grid(17,i=>text(x(i+8),155,i+8,ice,18))+grid(2,j=>{
+         const y=201+95*j,n=j?ruler:candle,c=j?amber:teal;
+         return line(x(n-radius),y,x(n+radius),y,c,11)+grid(1+radius*2,k=>dot(x(n-radius+k),y,10,c))+
+          text(400,y+45,(j?'Ruler':'Candle')+'   /   '+(n-radius)+' to '+(n+radius),c,22);
+       })+lane(160,369,480,52,total?'Joint range   '+left+' to '+right:'No common scale',white);
+   },
+   guide:[num('Redshift is one. A candle gives 64 distance steps. What scale index does that imply?',16,'steps','Divide 64 by the square of two.','Convert to angular diameter distance.'),
+     ask(2,'Two bands have no overlap. What can we infer?','The stated model, calibration and tolerances cannot all fit.','Expansion must be impossible.','Both instruments are necessarily broken.','Several assumptions could explain a tension.','Evaluate the combination before blaming a single cause.')],
+   brief(i,defend){
+     const c=12+i%16,r=12+(i>>4)%16,e=1+((i%3)+(defend?1:0)),joint=jointScale(c,r,e),revised=jointScale(c+(defend?-2:2),r,e);
+     return report(`At redshift one, test integer scale indices. Each equals the angular diameter distance in steps. The luminosity distance is four times that index. The candle gives ${4*c} luminosity steps and the ruler gives ${r} angular diameter steps. After conversion allow plus or minus ${e} index steps per probe, including endpoints. A separate calibration test ${defend?'decreases':'increases'} the candle distance by eight luminosity steps.`,
+       num('What index does the original ruler favor?',r,'steps','Use the ruler reading directly.','Its distance is already in index units.'),
+       num('What index does the original candle favor?',c,'steps','Convert by dividing by four.','Use the luminosity reading.'),
+       num('How many integer indices satisfy both original bands?',joint.total,'indices','Count every integer in the intersection.','Empty intersections count as zero.'),
+       num('Ignoring tolerances, what is the original absolute difference between the two favored indices?',Math.abs(c-r),'steps','Compare only after conversion.','Use a nonnegative gap.'),
+       num('How many common integer indices remain under the separate calibration test?',revised.total,'indices','Eight luminosity steps change the candle index by two. Recompute the overlap.','Keep the ruler fixed.'),
+       choice(i,'Which summary describes the calibration test?',fitBands,Math.min(2,revised.total),'Summarize the common indices after the calibration change.','Use the revised count.'));
+   }
+ });
 })(typeof window==='undefined'?globalThis:window);

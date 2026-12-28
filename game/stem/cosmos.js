@@ -133,10 +133,21 @@
      const fieldMatches=field.active().filter(m=>(!id||field.subjectId(field.universe(m))===id)&&q.split(/\s+/).every(t=>[m.subject,field.locations(m),m.id,m.city,m.title,field.title(m),m.goal].join(' ').toLowerCase().includes(t)));
      const hits=courses.search(q,id),old=R.search(q,id||undefined),n=old.length+added.length+stat.length+fieldMatches.length+hits.length;
      root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):'No active lessons match. Try another topic.';
-     root.querySelector('#matches').innerHTML=newRows(added)+field.rows(notes,m=>fieldMatches.includes(m))+stat.slice(0,limit).map(x=>row('#city/'+x.id,x.topic,'Statistics / '+x.name,S.tag(S.db.state(),x.id))).join('')+courses.rows(hits.slice(0,Math.max(0,limit-stat.length)))+oldRows(old.slice(0,Math.max(0,limit-stat.length-hits.length)));
-     more.hidden=old.length+stat.length+hits.length<=limit;
+     const pane=root.querySelector('#matches');
+     pane.innerHTML=newRows(added)+field.rows(notes,m=>fieldMatches.includes(m));
+     // The three collections share one page budget. Keep earlier results,
+     // their DOM identity and the search calculation until the filters change.
+     const end=stat.length+hits.length+old.length;
+     function addPage(start){
+       const windowFrom=(rows,offset)=>rows.slice(Math.max(0,start-offset),Math.max(0,limit-offset));
+       const cities=windowFrom(stat,0).map(x=>row('#city/'+x.id,x.topic,'Statistics / '+x.name,S.tag(S.db.state(),x.id))).join('');
+       pane.insertAdjacentHTML('beforeend',cities+courses.rows(windowFrom(hits,stat.length))+oldRows(windowFrom(old,stat.length+hits.length)));
+       more.hidden=end<=limit;
+     }
+     more.onclick=()=>{if(limit<end){const from=limit;limit+=32;addPage(from)}};
+     addPage(0);
    }
-   input.oninput=sel.onchange=()=>{limit=32;search()};more.onclick=()=>{limit+=32;search()};search();
+   input.oninput=sel.onchange=()=>{limit=32;search()};search();
    rememberResults('list',root.querySelector('#matches'),input,()=>({limit,subject:sel.value}),saved=>{
      sel.value=subject(saved.subject)?.id||'';
      if(Number.isSafeInteger(saved.limit)&&saved.limit>=32)limit=saved.limit;
