@@ -301,7 +301,11 @@
        if(file.size>64000)throw Error();
        const review=JSON.parse(await file.text());
        if(!live())return;
-       if(!changeProject({type:'review',review}))throw Error();
+       if(!changeProject({type:'review',review})){
+         const issue=db.issue();
+         if(issue&&!/memory/i.test(issue))return projectMessage(issue);
+         throw Error();
+       }
        draw(db.state().project.status==='defended'?'h1':'#project-title');
      }catch{if(live())projectMessage('Review rejected. Check the submission reference, six scores, evidence and critique decision.')}
    }
