@@ -59,8 +59,10 @@
 .fl p.fl-error:empty{display:none}
 .fl p.fl-good,.fl-response strong{color:var(--water)}
 .fl-number,.fl-slider>div{display:flex;gap:.7rem;align-items:center}
-.fl-number input{flex:1;width:50%;text-align:left;background:#051324}
-.fl-number span{max-width:40%}
+.fl-number{gap:.42rem;flex-wrap:wrap}
+.fl-number input{min-width:0;flex:1 1 6rem;text-align:left;background:#051324}
+.fl-number [data-sign]{flex:0 0 46px;min-height:46px;padding:0;font-size:1.22rem;touch-action:manipulation;color:var(--water)}
+.fl-number span{max-width:100%;overflow-wrap:anywhere}
 .fl-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.8rem;margin-block:1rem}
 .fl-select,.fl-slider{display:flex;flex-direction:column;justify-content:space-between;gap:.42rem;color:var(--muted);font-size:.86rem}
 .fl-select select{width:100%;min-width:0;background-color:#0b1a2c}

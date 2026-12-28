@@ -19,7 +19,8 @@ parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent'
     'rover', 'dispatch', 'dashboard', 'drum', 'airwatch', 'archives', 'transfer', 'index', 'planner', 'solver',
     'nightshift', 'survey', 'junction', 'rims', 'library', 'relay',
     'retina', 'dendrites', 'focus', 'tuning',
-    'transit', 'twoclusters', 'starlanes', 'ruler'])
+    'transit', 'twoclusters', 'starlanes', 'ruler',
+    'parcel', 'weatherbox', 'crossing', 'earthwatch', 'sorter', 'pointer'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -1594,7 +1595,7 @@ if args.shot=='visits':
     meadow()
     finish()
 
-def river_country():
+def river_country(crossing=False):
     from math import sin,cos,sqrt
     # A continuous corrugated surface falls below water along a winding channel.
     river=metal('Snowmelt',(.011,.082,.092),.12,.166,379,.018,.014)
@@ -1608,7 +1609,11 @@ def river_country():
     def h(x,y):
         bank=abs(x-mid(y))-(2.97+sin(.437*y+.17)*.61)
         rough=.09*sin(1.13*x+3.9*y)+.055*cos(x*5.22-3*y)+.13*sin(2*x-1.24*y)
-        return .236*min(1+max(0,bank)**.82,bank)+rough+.072*max(bank,0)*sin(y*.18+x*.41)
+        z=.236*min(1+max(0,bank)**.82,bank)+rough+.072*max(bank,0)*sin(y*.18+x*.41)
+        if crossing and abs(y-4)<2.8:
+            k=min(1,max(0,2.8-abs(y-4)))*min(1,max(0,abs(x-8)-3.9))
+            z=z*(1-k)+1.41*k
+        return z
     # Low ripples break up the sky reflection.
     verts=[];faces=[]
     for i in range(381):
@@ -1656,8 +1661,8 @@ def river_country():
     for j in range(4220):
         x=R.uniform(-30,30);y=R.uniform(-32,40)
         z=h(x,y)
-        if z<.37:continue
-        size=R.uniform(.49,1.09)
+        if z<.37 or (crossing and abs(y-4)<2.83):continue
+        size=R.uniform(.49,1.09)*(.27 if crossing and y<6 and -4<x<20 else .68 if crossing else 1)
         k=int(4+2.4*sin(.35*x-.19*y)+R.uniform(-2,2))%8
         H=R.uniform(3.3,5.41)*size
         crown(x,y,z,size,H,k)
@@ -2892,4 +2897,266 @@ def ruler_distance():
     frame(96,(0,-8.2,0),O)
 if args.shot=='ruler':
     ruler_distance()
+    finish()
+
+def parcel_lift():
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    cardboard=metal('Kraft',(.445,.224,.071),.016,.68,140,.002)
+    box((0,0,-.19),(12,11,.28),dark,.046)
+    box((0,0,.044),(3.02,2.26,.2),al,.042)
+    box((0,0,.17),(2.92,2.11,.08),dark,.017)
+    parts=[]
+    for s in (-1,1):
+        x=s*1.095
+        box((x,.48,1.521),(.133,.29,2.806),dark,.025)
+        rod((x,.27,.24),(x,.27,2.91),.043,al)
+        box((x,.317,2.74),(.187,.017,.18),gold,.008)
+        for i in range(17):
+            box((x+.073*s,.462,.36+i*.138),(.024,.125 if i%4==0 else .061,.013),aqua)
+        parts.append(box((x,.267,.67),(.207,.149,.35),copper,.024))
+        parts.append(box((x,-.06,.598),(.139,.85,.132),al,.016))
+        for y in (-.78,.78):
+            rod((x*1.165,y,.2),(x*1.165,y,.247),.061,al,6,.004)
+    box((0,.475,2.95),(2.406,.305,.18),al,.036)
+    for x in [-.53,.53]:
+        rod((x,.1,.192),(x,.1,.50),.148,copper,56,.025)
+        piston=rod((x,.1,.27),(x,.1,.569),.093,al,60)
+        for t,d in [(1,0),(89,1.424)]:
+            piston.scale.z=(.299+d)/.299
+            piston.location.z=.4195+d/2
+            piston.keyframe_insert(data_path='scale',frame=t)
+            piston.keyframe_insert(data_path='location',frame=t)
+    parts.extend([box((0,-.153,.609),(2.05,1.34,.127),dark,.021),
+                  box((0,-.153,.685),(2,1.31,.027),al,.006),
+                  box((0,-.834,.615),(1.82,.012,.037),aqua,.003),
+                  box((0,-.147,1.047),(1.373,.897,.695),cardboard,.017),
+                  box((0,-.147,1.396),(.17,.895,.01),copper,.004),
+                  box((0,-.599,1.308),(.17,.011,.177),copper,.004),
+                  box((.275,-.603,1.015),(.419,.01,.267),white,.012)])
+    for j in range(23):
+        parts.append(box((.13+j*.011,-.612,1.02),(.003+R.random()*.006,.005,.131),dark))
+    for p in parts:
+        p.keyframe_insert(data_path='location',frame=1)
+        p.location.z+=1.424
+        p.keyframe_insert(data_path='location',frame=89)
+    studio_day(1.27)
+    cam_data.lens=47
+    frame(1,(2.69,-5.424,2.491),(0,0,1.085))
+    frame(96,(-1.77,-5.315,3.131),(0,0,2.109))
+if args.shot=='parcel':
+    parcel_lift()
+    finish()
+
+def weather_station():
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    sky_panel([(.0,(.357,.535,.818)),(.41,(1.258,.709,.402)),(.538,(.376,.61,.884)),(.71,(.062,.205,.478))],h=13)
+    studio_day(1.3)
+    rod((0,0,-3),(0,0,1.57),.079,al,60)
+    rod(O,Z*.77,.139,dark,48,.018)
+    for j in range(7):
+        z=.084*j+.17
+        rod(Z*z,Z*(z+.041),.231,white,60,.013)
+    for z in (.966,1.283):
+        rod(Z*z,Z*(z+.168),.129,white,50,.022)
+        ring(Z*z,Z,.124,.014,copper)
+    box((0,.013,-.126),(1.99,.177,.166),al,.018)
+    rod((-.81,.013,-.196),(-.81,.013,.34),.09,dark)
+    for j in range(6):
+        z=.077*j+.087
+        rod((-.81,.013,z),(-.81,.013,z+.06),.275,white,60,.024)
+    box((.74,-.027,.183),(.669,.426,.758),white,.046)
+    box((.74,-.253,.183),(.547,.06,.639),dark,.019)
+    for i in range(4):
+        box((.61+i*.087,-.286,.155),(.051,.019,.164+.057*i),aqua if i<3 else gold,.005)
+    for x in (.6,.884):
+        tube_path([(x,-.083,-.149),(x,-.125,-.353),(.4,-.052,-.423),(.036,-.04,-.337)],.024,dark)
+    rotor=bpy.data.objects.new('Anemometer',None)
+    S.collection.objects.link(rotor)
+    rotor.location.z=1.568
+    for j in range(3):
+        a=j*2*pi/3;u=X*M.cos(a)+Y*M.sin(a);v=Z.cross(u)
+        rod(u*.043,u*.681,.024,al).parent=rotor
+        verts=[];faces=[]
+        for m in range(13):
+            th=(m+.01)*pi/24.02
+            for n in range(32):
+                phi=2*pi*n/32
+                verts.append(u*.87+.195*(v*M.cos(th)+(u*M.cos(phi)+Z*M.sin(phi))*M.sin(th)))
+                if m>0:
+                    k=(m-1)*32+n;q=(m-1)*32+(n+1)%32
+                    faces.append((k,q,q+32,k+32))
+        cup=sculpt('Wind cup',verts,faces,[copper])
+        cup.modifiers.new('Cup thickness','SOLIDIFY').thickness=.009
+        cup.parent=rotor
+        ring(.87*u,v,.194,.009,al).parent=rotor
+    sphere((0,0,1.568),.13,dark)
+    for t in range(1,97):
+        rotor.rotation_euler.z=.073*t
+        rotor.keyframe_insert(data_path='rotation_euler',frame=t)
+    cam_data.lens=56
+    frame(1,(2.14,-6.484,2.22),(0,0,.752))
+    frame(96,(-1.524,-6.376,1.099),(0,0,.731))
+if args.shot=='weatherbox':
+    weather_station()
+    finish()
+
+def lowland_crossing():
+    river_country(True)
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    red=metal('Rust-red primer',(.442,.062,.018),.356,.44)
+    asphalt=metal('Tarmac',(.073,.084,.093),.03,.83,83,.009)
+    cast=metal('Cast concrete',(.416,.387,.328),.025,.843,106,.023)
+    box((3,4,1.39),(53,1.844,.081),asphalt,.012)
+    box((8,4,1.262),(10.24,2.106,.194),cast,.027)
+    for j in range(54):box((-23+j,4,1.433),(.54,.048,.009),white)
+    for s in (-1,1):
+        x=8+s*4.8
+        box((x,4,.522),(.78,2.18,1.34),cast,.046)
+        box((x,4,1.127),(.884,2.256,.208),red,.036)
+        y=4+s*.999
+        box((8,y,1.461),(10.41,.123,.211),al,.017)
+        box((8,y,2.685),(8.02,.127,.112),red,.011)
+        box((3,4+s*.788,1.432),(53,.036,.011),white)
+        for j in range(6):
+            a=V((3.2+1.6*j,y,1.503));b=a+V((.8,0,1.17))
+            rod(a,b,.069,red,8);rod(b,a+1.6*X,.069,red,8)
+            rod(b-Z*1.165,b,.035,al,8)
+            for k in (a,b):rod(k-.075*Y,k+.075*Y,.099,red,8)
+        for j in range(24):
+            x=3.2+j*.4
+            rod((x,y,1.525),(x,y,1.758),.015,al,12)
+        rod((3.2,y,1.746),(12.8,y,1.746),.02,al)
+    for j in range(6):
+        x=4+j*1.6
+        box((x,4,2.691),(.084,2.088,.075),red,.011)
+        if j<5:
+            for s in (-1,1):rod((x,4+s,2.704),(x+1.6,4-s,2.704),.022,al,10)
+    cam_data.lens=34
+    frame(1,(2.11,-7.63,8.89),(7.992,4,1.24))
+    frame(96,(7.84,-5.51,8.16),(8.1,4,1.36))
+if args.shot=='crossing':
+    lowland_crossing()
+    finish()
+
+def observation_pass():
+    orbit()
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    # Optical payload points down toward the rendered horizon.
+    axis=V((0,.454,-.891)).normalized()
+    base=V((0,-.51,-.75))
+    glass=metal('Blue objective',(.012,.085,.16),.34,.084,glow=.28)
+    for i,(depth,r,ma) in enumerate([(0,.292,white),(.19,.274,copper),(.38,.265,dark),(.57,.254,al),(.76,.241,dark)]):
+        rod(base+axis*depth,base+axis*(depth+.207),r,ma,64,.018)
+        ring(base+axis*(depth+.023),axis,r,.018,al)
+    rod(base+axis*.958,base+axis*.982,.198,glass,80,.009)
+    ring(base+axis*.964,axis,.219,.013,copper)
+    for s in (-1,1):
+        mount=V((s*.628,-.786,.06))
+        for n in range(7):
+            box(mount+n*.067*Z,(.088,.085,.033),aqua if n!=4 else copper,.006)
+    cam_data.lens=46
+    frame(1,(-3.37,-6.57,.311),(-.415,0,-.536))
+    frame(96,(3.24,-8.08,2.713),(.219,0,-.849))
+if args.shot=='earthwatch':
+    observation_pass()
+    finish()
+
+def sorting_arm():
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    base=V((0,.241,0));radius=1.269
+    def at(a):
+        return base+radius*V((M.sin(a),-M.cos(a),0))
+    t0,t1=-.94,.94
+    box((0,0,-.169),(9,9,.286),dark,.084)
+    for a,color in [(t0,gold),(t1,aqua)]:
+        p=at(a)
+        rod(p,p+.132*Z,.528,al,64,.026)
+        ring(p+.127*Z,Z,.47,.023,color)
+        rod(p+.13*Z,p+.16*Z,.407,dark,64,.014)
+    rod(base,base+.187*Z,.423,al,64,.039)
+    for j in range(12):
+        p=base+.346*V((M.cos(pi*j/6),M.sin(pi*j/6),0))
+        rod(p+.177*Z,p+.209*Z,.028,dark,6)
+    rod(base+.18*Z,base+1.367*Z,.173,white,56,.029)
+    for h in [.21,.262,.924,1.092,1.304]:
+        ring(base+h*Z,Z,.178,.023,copper)
+    yaw=bpy.data.objects.new('Rotating carriage',None)
+    S.collection.objects.link(yaw);yaw.location=base
+    box((0,-.66,1.414),(.287,1.644,.189),white,.032).parent=yaw
+    for j in range(7):
+        box((0,-.25-.127*j,1.527),(.18,.039,.055),al,.011).parent=yaw
+    rod(1.38*Z,1.62*Z,.258,dark,60,.024).parent=yaw
+    ring(1.577*Z,Z,.248,.018,aqua).parent=yaw
+    axis=-Y*radius
+    rod(axis+Z*1.31,axis+Z*1.596,.21,copper,56,.025).parent=yaw
+    guide=bpy.data.objects.new('Linear actuator',None)
+    S.collection.objects.link(guide);guide.parent=yaw
+    rod(axis+Z*.65,axis+Z*1.72,.064,al).parent=guide
+    rod(axis+Z*.54,axis+Z*.727,.176,dark,48,.018).parent=guide
+    ring(axis+Z*.61,Z,.179,.011,aqua).parent=guide
+    rod(axis+Z*.505,axis+Z*.55,.121,al,40).parent=guide
+    cargo=bpy.data.objects.new('Polymer sample',None)
+    S.collection.objects.link(cargo)
+    jade=metal('Reclaimed polymer',(.024,.332,.416),.1,.364,82,.001)
+    box(.3325*Z,(.416,.416,.345),jade,.037).parent=cargo
+    for x in (-.094,0,.094):
+        box((x,-.209,.33),(.031,.017,.202),white,.006).parent=cargo
+    def ease(t):
+        x=max(0,min(1,t));return x*x*(3-2*x)
+    for t in range(1,97):
+        a=t0+(t1-t0)*ease((t-29)/41)
+        h=.421*(1-ease((t-1)/14)+ease((t-16)/13)-ease((t-70)/13)+ease((t-83)/13))
+        yaw.rotation_euler.z=a;guide.location.z=h
+        cargo.location=at(a)+Z*(h if 15<=t<=83 else 0)
+        cargo.rotation_euler.z=a-t0
+        for obj,key in [(yaw,'rotation_euler'),(guide,'location'),(cargo,'location'),(cargo,'rotation_euler')]:
+            obj.keyframe_insert(data_path=key,frame=t)
+    studio_day()
+    cam_data.lens=45
+    frame(1,(-2.36,-5.73,3.17),(-.23,-.34,.82))
+    frame(96,(1.571,-5.536,3.68),(.19,-.22,.761))
+if args.shot=='sorter':
+    sorting_arm()
+    finish()
+
+def access_console():
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    teal=metal('Keycap',(.026,.26,.355),.14,.308,122,.002)
+    box((0,.05,-.287),(15,14,.41),dark,.091)
+    box(O,(3.48,1.96,.287),al,.135)
+    box((0,0,.121),(3.411,1.892,.147),dark,.071)
+    for x in (-1.49,1.49):
+        for y in (-.781,.781):
+            rod((x,y,.184),(x,y,.208),.037,al,8,.002)
+    for i in range(11):
+        box((-1.1+i*.047,-.692,.204),(.014,.138,.035),al,.005)
+    for x in (-1.399,1.399):
+        box((x,0,.202),(.046,.849,.012),copper,.003)
+    caps=[]
+    for i,x in enumerate([-.826,.806]):
+        r=[.227,.474][i]
+        rod((x,0,.19),(x,0,.258),r+.117,al,88,.017)
+        rod((x,0,.239),(x,0,.287),r+.071,dark,88,.02)
+        ring((x,0,.289),Z,r+.067,.012,[gold,aqua][i])
+        cap=rod((x,0,.263),(x,0,.422),r,teal,96,.045)
+        inset=ring((x,0,.422),Z,r*.628,.009,white)
+        caps.append((cap,inset))
+    cursor=bpy.data.objects.new('Replayed pointer probe',None)
+    S.collection.objects.link(cursor)
+    for a,b,r,m in [(0,.096,.034,dark),(.079,.154,.066,copper),(.147,.262,.099,al),(.262,1.54,.102,white)]:
+        rod(a*Z,b*Z,r,m,60,.007).parent=cursor
+    ring(.271*Z,Z,.105,.013,aqua).parent=cursor
+    for t,x,z in [(1,-.99,.782),(16,-.771,.422),(21,-.771,.377),(29,-.771,.422),
+                  (42,-.652,.782),(65,.601,.782),(74,.64,.422),(79,.64,.377),(86,.64,.422),(96,.64,.782)]:
+        cursor.location=(x,.031,z);cursor.keyframe_insert(data_path='location',frame=t)
+        for i,(key,inset) in enumerate(caps):
+            offset=(z-.422) if z<.422 and ((x>0)==bool(i)) else 0
+            for piece,rest in [(key,.3425),(inset,.422)]:
+                piece.location.z=rest+offset;piece.keyframe_insert(data_path='location',frame=t)
+    studio_day(.912)
+    cam_data.lens=51
+    frame(1,(-1.654,-4.521,3.291),(-.113,0,.308))
+    frame(96,(.78,-4.499,3.552),(.136,0,.322))
+if args.shot=='pointer':
+    access_console()
     finish()

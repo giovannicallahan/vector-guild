@@ -44,9 +44,38 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-touch-'
        await p.touchscreen.tap(x+w/2,rows[0][action].screen+h/2);
      }else await tap(action);
      await q('.fl-work input[inputmode=decimal]').waitFor({timeout:2000}).catch(()=>issues.push(width+' missed Apply'));
+     const edit=q('.fl-number input').first(),toggle=q('[data-sign]').first();
+     const draft=await p.evaluate(()=>JSON.stringify(localStorage));
+     const size=await toggle.boundingBox();
+     assert.ok(size.width>=44&&size.height>=44);
+     assert.equal(await q('input[inputmode=decimal]').count(),await q('[data-sign]').count());
+     for(const [value,expected] of [['','-'],['-',''],['+45','-45'],['−9','9'],['1e-3','-1e-3'],['-2.5','2.5'],['7'.repeat(32),'7'.repeat(32)],['4.5','-4.5']]){
+       await edit.fill(value);await toggle.tap({timeout:3000});
+       assert.equal(await edit.inputValue(),expected);
+       assert.ok(await edit.evaluate(e=>document.activeElement===e&&e.selectionStart===e.value.length));
+       assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),draft);
+     }
+     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+     await toggle.focus();await p.keyboard.press('Enter');assert.equal(await edit.inputValue(),'4.5');
+     if(width===320){
+       await p.goto(site.url+'learn.html#study/U01-P07-C01-T01');
+       for(const kind of ['idea','reason'])await q('input[name='+kind+']').first().check();
+       await tap('[data-form=predict] button');
+       for(let k=0;k<2;k++)await tap('[data-step=shift][data-inc="1"]');
+       await q('[data-knob=rise]').selectOption('1');
+       await tap(action);await edit.fill('2');await toggle.tap();
+       assert.match(await q('legend').first().innerText(),/north displacement/);
+       assert.equal(await edit.inputValue(),'-2');
+       await p.screenshot({path:path.join(out,'sign-320.png')});
+       await tap('[data-form=check] button.primary');
+       await q('[data-act=next]').waitFor({timeout:3200});
+       assert.match(await q('.fl-work').innerText(),/First application complete[\s\S]+−2/i);
+       await p.reload();await q('[data-act=next]').waitFor({timeout:3200});
+       assert.match(await q('.fl-work').innerText(),/First application complete[\s\S]+−2/i);
+     }
      await p.close();
    }
    assert.deepEqual(issues,[]);
-   console.log('PASS stable controls and Apply activation');
+   console.log('PASS stable controls, Apply activation and numeric sign entry');
  }finally{await browser?.close();await site.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

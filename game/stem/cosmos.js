@@ -1,7 +1,41 @@
 /* No migration is needed to inspect 5.2 progress. Never initialize or rewrite
    a legacy save just to draw the map. STEM lessons own a separate notebook. */
-(function(w){
+(function startCosmos(w,attempted){
  'use strict';
+ // Never start a session with an unavailable or substitute journal. Retry
+ // each missing local adapter once before mounting or registering listeners.
+ const dropped=[...document.querySelectorAll('body>script[data-startup-miss]')];
+ const missing=dropped.map(tag=>tag.getAttribute('src'));
+ if(typeof w.MiraNotebook?.open!=='function'||typeof w.MiraNotebook?.openFields!=='function')missing.push('stem/notebook.js');
+ if(!w.StatisticsPlanet?.db)missing.push('stem/statistics/ui.js');
+ if(missing.length){
+   const main=document.querySelector('main');
+   if(!attempted){
+     main.textContent='Reopening the notebook…';
+     const files=new Set(missing);
+     let pending=files.size;
+     for(const src of files){
+       const again=document.createElement('script');
+       again.async=false;again.src=src;
+       again.onload=again.onerror=event=>{
+         again.onload=again.onerror=null;
+         if(event.type==='load')for(const tag of dropped){
+           if(tag.getAttribute('src')===src)delete tag.dataset.startupMiss;
+         }
+         if(--pending===0)startCosmos(w,true);
+       };
+       document.head.appendChild(again);
+     }
+   }else{
+     const message=document.createElement('p'),retry=document.createElement('button');
+     message.setAttribute('role','alert');
+     message.textContent='Some lesson files could not load. Your saved progress is unchanged.';
+     retry.type='button';retry.className='primary';retry.textContent='Try again';
+     retry.onclick=()=>w.location.reload();
+     main.replaceChildren(message,retry);
+   }
+   return;
+ }
  const S=w.StatisticsPlanet,R=w.STEMRoutes, L=w.MiraLab, esc=L.esc, defs=w.MiraLessons;
  const roster=w.STEMSyllabus.universes.map(u=>R.subjects.find(s=>s.id===u.legacy)||{id:u.id,name:u.name});
  const subject=id=>roster.find(s=>s.id===id);

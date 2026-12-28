@@ -3055,4 +3055,262 @@
        choice(i,'Which summary describes the calibration test?',fitBands,Math.min(2,revised.total),'Summarize the common indices after the calibration change.','Use the revised count.'));
    }
  });
+ const liftPolicies=['Fast','Steady','Neither fits'];
+ function liftRun(n,h,wear){
+   const work=n+h*2,fast=work*2,slow=work,rule=fast<=wear?0:slow<=wear?1:2;
+   return {work,fast,slow,rule};
+ }
+ machine('U10-P01','Mechanical Engineering',{
+   title:'The last shift',clip:'parcel',
+   goal:'Select the quickest parcel service that meets a wear budget. Stress the same decision on a new manifest.',
+   lines:['The lift raises each parcel.','Heavy parcels demand more work.','Fast cycles strain the equipment.','Will your settings survive another shift?'],
+   prediction:ask(1,'Which change increases ideal lifting work for the same parcel?','Raising it higher','Merely shortening the time','A different paint color','The change in gravitational energy depends on height for the same mass.','Look at the endpoints.'),
+   reason:ask(0,'What can fail if a speed is tuned using only light deliveries?','A new load mix can exceed the wear allowance.','Fast lifts always require less power.','The weight of every parcel changes with speed.','An unrepresentative manifest hides some equipment costs.','Test the setting before retuning it.'),
+   controls:[ctrl('batch','Manifest',['Practice','North','Pier','Canal']),ctrl('speed','Service',['Steady','Fast']),ctrl('limit','Wear budget',[20,30,40])],
+   steps:[['Run a steady practice shift at twenty.',0,0,0],['Try fast without changing the allowance.',0,1,0],['Test the same plan at North.',1,1,0],['Try steady on the same loads.',1,0,0],['Carry steady to Canal.',3,0,0],['Expand its allowance to thirty.',3,0,1]],
+   script:[[0,0,0],[1,0,0],[1,1,0],[3,1,2]],
+   note:'Each shift has ten parcels traveling the same height. A light parcel needs one unit of ideal work and a heavy parcel needs three. The fictional wear index equals work for Steady and double work for Fast. Fast takes one tick per parcel. Steady takes two. Fit the whole shift at or below the limit. A change of speed does not alter ideal work.',
+   task:'Choose a service on Practice. Test it unchanged against each new shift. Report the quickest feasible service for each and flag where neither fits.',
+   run({batch,speed,limit}){
+     const h=[0,4,5,9][batch],cap=20+10*limit,res=liftRun(10,h,cap),used=speed?res.fast:res.slow;
+     return [{...res,h,cap,used},[['Light · Heavy',(10-h)+' · '+h],['Work',res.work],['Time',speed?'10 ticks':'20 ticks'],['Wear',used+' of '+cap],['Plan',used<=cap?'Within limit':'Over limit']]];
+   },
+   diagram({h,cap,used,work}){
+     return pins(10,60,137,54,15,(j,x,y,w)=>{
+       const large=j<h,d=large?94:48;
+       return box(x,y+94-d,w,d,large?amber:teal)+text(x+w/2,215,large?'3':'1','#071426',23);
+     })+text(400,105,'Work per parcel   /   Total '+work,white,23)+line(51,243,744,243,ice,5)+
+       box(70,313,660,40,'#0b192e')+box(70,313,11*used,40,used>cap?amber:teal)+
+       line(70+cap*11,295,70+cap*11,370,white,5)+text(400,406,'Wear '+used+'    /    Limit '+cap,white,24);
+   },
+   guide:[num('Eight light and two heavy parcels need one and three work units each. What is the total?',14,'units','Eight plus two times three.','Separate the two types.'),
+     ask(2,'A tested plan meets the wear limit exactly. Can we accept it under the stated rule?','Yes, equality is allowed.','No, the limit must be strictly higher.','Only by changing the load mix.','The rule admits every value up to the cap.','Read the boundary condition.')],
+   brief(i,defend){
+     const n=16+i%16,h=(i>>4)%16,base=defend?6:2,cap=(defend?46:52)+(i%3);
+     const a=liftRun(n,base,cap),b=liftRun(n,h,cap);
+     return report(`Each manifest has ${n} parcels. Practice includes ${base} heavy parcels and the unseen shift includes ${h}. Others are light. A light parcel needs one work unit and a heavy one three. Steady uses one wear point per work unit. Fast halves delivery time and doubles wear. Each shift allows at most ${cap} wear points. Deliver the whole shift in the least time.`,
+       num('How many light parcels are on the unseen shift?',n-h,'parcels','Remove just the heavy ones.','Use the new manifest.'),
+       num('What is the ideal work on Practice?',a.work,'units','Count one for each parcel plus two extra for every heavy one.','Speed leaves lifting work unchanged.'),
+       num('What is the wear for Fast on the unseen shift?',b.fast,'points','Double the new work total.','First find the work for the new mix.'),
+       num('What signed margin remains under that fast plan on the unseen shift?',cap-b.fast,'points','Subtract wear from the allowed budget.','A negative result signals an excess.'),
+       choice(i,'Which service is quickest within budget on Practice?',liftPolicies,a.rule,'Check Fast first, then Steady if necessary.','Use the original loads.'),
+       choice(i+1,'Which recommendation fits the unseen shift?',liftPolicies,b.rule,'The faster service wins only when the full manifest is feasible.','Test both against the same cap.'));
+   }
+ });
+ const sensorModes=['Single','Paired','Neither fits'];
+ function probeStats(a,b,c,pair,trim){
+   const raw=pair?[a+1,a-1,b-1,b+1]:[a+3,a-1,b-3,b+1];
+   const residual=raw.map(n=>n-trim);
+   return {raw,residual,ae:residual.reduce((sum,d)=>sum+Math.abs(d),0),bias:residual.reduce((s,n)=>s+n,0)/4,cost:pair?8:4,fit:(pair?8:4)<=c};
+ }
+ machine('U10-P02','Electrical Engineering',{
+   title:'A drifting weather post',clip:'weatherbox',
+   goal:'Calibrate a simulated weather readout and compare noise, later drift and energy consumption against a reference.',
+   lines:['A weather post samples the wind.','A steady bias shifts readings.','Extra samples cost stored energy.','Check the next record for drift.'],
+   prediction:ask(1,'Which reading pattern suggests a constant positive bias?','Repeatedly above a trusted reference','Centered on the reference with random scatter','No readings at all','A consistent signed departure suggests an offset.','Consider the direction of error.'),
+   reason:ask(0,'What can reveal drift after calibration?','A later comparison with a stable reference','Reusing only the original calibration values','Discarding the measurement times','Changes in error over time require fresh checks.','Try an independent time block.'),
+   controls:[ctrl('station','Record',['West','North','Coast']),ctrl('trim','Subtract offset',[0,2,4]),ctrl('paired','Mode',sensorModes.slice(0,2)),ctrl('budget','Energy cap',[4,8])],
+   steps:[['Inspect West without correction.',0,0,0,0],['Subtract the initial offset of two.',0,1,0,0],['Check the correction on Coast.',2,1,0,0],['Try paired sampling.',2,1,1,0],['Give the pair enough energy.',2,1,1,1],['Check North on the same settings.',1,1,1,1]],
+   script:[[0,0,0,0],[0,1,0,0],[0,1,1,0],[2,1,1,1]],
+   note:'Each of four entries is a reading minus its reference. The last two are later observations. Subtract the fixed offset from each error. Paired sampling uses a separate synthetic record with less scatter and twice the energy. The pattern in this example is not a general noise law. Report the mean signed error and the sum of absolute errors.',
+   task:'Try the West correction on both withheld posts. Find an affordable configuration. Can a small mean hide large misses or a late shift?',
+   run({station,trim,paired,budget}){
+     const [a,b]=[[2,2],[2,0],[2,5]][station],limit=budget?8:4,s=probeStats(a,b,limit,paired,trim*2);
+     return [s,[['Uncorrected',s.raw.join(' · ')],['Adjusted',s.residual.join(' · ')],['Mean error',s.bias],['Total absolute',s.ae],['Energy',s.cost+' of '+limit+(s.fit?'':' · over')]]];
+   },
+   diagram({residual}){
+     return text(400,108,'Readout minus reference after adjustment',white,22)+line(65,247,731,247,ice,3)+
+       pins(4,79,247,118,57,(i,x,y,w)=>{
+         const n=residual[i],h=n*16,c=i<2?teal:amber;
+         return line(x+w/2,y,x+w/2,y-h,c,10)+dot(x+w/2,y-h,10,c)+text(x+w/2,y-h+(n>=0?-22:33),n,c,21)+text(x+w/2,414,i<2?'Early':'Late',c,22);
+       });
+   },
+   guide:[num('An initial error of five has a correction of two subtracted. What remains?',3,'units','Five minus two.','Keep the sign.'),
+     ask(2,'Two adjusted errors are minus three and plus three. What survives averaging?','A zero mean can conceal both misses.','Both readings must be exact.','The reference must have failed.','Opposite errors cancel in a signed average.','Check the absolute errors.')],
+   brief(i,defend){
+     const a=i%8,b=Math.floor(i/8)%8,trim=1+(i>>6),c=defend?4:8;
+     const one=probeStats(a,b,c,0,trim),two=probeStats(a,b,c,1,trim);
+     return report(`Use the previously fixed offset ${trim}. Four signed errors in time order are [${one.raw.join(', ')}] in Single mode and [${two.raw.join(', ')}] in Paired mode. Subtract the offset from every entry. Energy costs are four and eight respectively, with a cap of ${c}. Choose the affordable mode with the least total absolute error, breaking ties by lower energy.`,
+       num('What is the first corrected Single error?',one.residual[0],'units','Subtract the offset from the first entry.','Keep its sign.'),
+       num('What is the mean signed error of the two later Paired readings after correction?',b-trim,'units','Average the last two corrected entries.','Use only the later block.'),
+       num('What total absolute error does Single give?',one.ae,'units','Sum the magnitudes after correcting all four.','Avoid cancellation.'),
+       num('For Paired, what is the later mean minus the early mean?',b-a,'units','The common correction cancels in the difference.','Use two readings in each block.'),
+       num('Recompute the total absolute error for Paired.',two.ae,'units','Subtract the same correction before taking each magnitude.','Use all four entries.'),
+       choice(i,'Which mode is preferred under the budget and tie rule?',sensorModes,c>=8&&two.ae<one.ae?1:0,'A higher energy mode must fit and strictly reduce error.','Check cost before selecting.'));
+   }
+ });
+ function bridgeBill(demand,flood,days){
+   const fixed=[46,72],lost=[days+flood*3,days+flood],total=lost.map((t,j)=>fixed[j]+t*demand);
+   return {fixed,lost,total};
+ }
+ const crossings=['Valley','Ridge','Equal modeled cost'];
+ machine('U10-P03','Civil Engineering',{
+   title:'Crossing the floodplain',clip:'crossing',
+   goal:'Compare two fictional corridors using lifetime cost and travel disruption. Identify missing evidence before making a recommendation.',
+   lines:['This crossing links two communities.','A closed route costs travelers time.','A flood can change the comparison.','Which corridor handles disruption better?'],
+   prediction:ask(1,'Why could a cheaper bridge cost more over its lifetime?','Repeated closures and repairs add costs.','Purchase price determines every later cost.','Travelers never face delays.','A lifecycle comparison includes the consequences of operating the route.','Consider costs after opening.'),
+   reason:ask(2,'Which local observation could challenge assumed closure times?','Records of river levels and access during floods','The color of a scale model','The number of characters in each route name','Exposure and access vary with site conditions.','Look for field evidence.'),
+   controls:[ctrl('traffic','Cost per closed day',[1,3,5]),ctrl('events','Floods',[0,2,4,6]),ctrl('repair','Planned closures',[1,3,5])],
+   steps:[['Compare one unit per day with no floods.',0,0,0],['Try four floods.',0,2,0],['Raise demand to three.',1,2,0],['Try six floods.',1,3,0],['Add planned closures to both routes.',1,3,2]],
+   script:[[0,0,0],[2,0,2],[1,2,0],[1,3,0]],
+   note:'Fictional common study period with all costs in equivalent points. Valley construction and maintenance cost 32 and 14. Ridge costs 64 and 8. Each flood closes Valley for three days, Ridge for one. Planned closures apply equally, and events never overlap. Each day costs the chosen demand rate. Actual analysis needs site surveys, hydrology, changing demand, accessibility, discounting and residual value.',
+   task:'Find a case where the cost ranking reverses. Compare days of access lost and identify an unmeasured effect on people relying on this crossing.',
+   run({traffic,events,repair}){
+     const d=traffic*2+1,n=2*events,u=bridgeBill(d,n,1+2*repair);
+     return [u,[['Route order','Valley · Ridge'],['Fixed + upkeep',u.fixed.join(' · ')],['Days lost',u.lost.join(' · ')],['Total cost',u.total.join(' · ')],['Valley minus Ridge',u.total[0]-u.total[1]]]];
+   },
+   diagram({fixed,lost,total}){
+     return grid(2,j=>{
+       const y=151+127*j;
+       return text(87,y+8,j?'Ridge':'Valley',white,23)+box(163,y-24,2.87*fixed[j],48,teal)+
+         box(163+2.87*fixed[j],y-24,2.87*(total[j]-fixed[j]),48,amber)+text(711,y+7,total[j],white,23)+
+         text(165,y+61,lost[j]+' days closed',ice,21,'start');
+     })+text(400,407,'Mint fixed and upkeep   /   Gold disruption',white,22);
+   },
+   guide:[num('Four floods each close Valley for three days. Add one planned day. How many days are lost?',13,'days','Four groups of three plus one.','Closures do not overlap.'),
+     ask(0,'What is missing from a comparison using only average travel cost?','How access loss affects each community','The ability to compute any total','The total number of possible colors','An average can conceal isolated travelers.','Ask whose trips are affected.')],
+   brief(i,defend){
+     const rate=1+i%8,n=Math.floor(i/8)%8,t=1+(i>>6)+(defend?2:0),a=bridgeBill(rate,n,t);
+     return report(`For the same horizon, Valley costs 32 to build and 14 to maintain. Ridge costs 64 to build and 8 to maintain. Both lose ${t} planned days. Add ${n} floods with no overlap. Each closes Valley for three days and Ridge for one. Each lost day costs ${rate} points. All costs use the same basis. A later scenario adds one flood.`,
+       num('How many planned days affect Ridge?',t,'days','Planned shutdowns apply equally.','Ignore floods for this entry.'),
+       num('What does Valley cost before any closure penalties?',46,'points','Add construction and maintenance.','Use both fixed components.'),
+       num('What is the original total cost for Ridge?',a.total[1],'points','Include planned days and one day per flood.','Add the Ridge fixed cost.'),
+       num('How much does one more flood raise Valley’s cost relative to Ridge’s increase?',2*rate,'points','The difference is two closure days.','Compare the marginal changes.'),
+       choice(i,'Which corridor costs less in the original scenario?',crossings,a.total[0]===a.total[1]?2:a.total[0]<a.total[1]?0:1,'Use full costs over the same horizon.','Include all closure days.'),
+       ask(i+1,'What must accompany the comparison before real design?',defend?'Local flood records and evidence about access needs':'Site investigations and travel demand evidence','A promise that all floods will be identical','A claim that the cheapest model guarantees real safety','The scenarios omit local conditions and impacts.','Name evidence the model lacks.'));
+   }
+ });
+ const viewOptions=['Wide','Detail','Neither qualifies'];
+ function viewPlan(passes,cloud,charge,fine){
+   const clear=passes-cloud,units=[passes*2,passes*3],area=[clear*4,clear*2];
+   const pick=!fine&&units[0]<=charge?0:units[1]<=charge?1:2;
+   return {clear,units,area,pick};
+ }
+ machine('U10-P04','Aerospace Engineering',{
+   title:'A window through clouds',clip:'earthwatch',
+   goal:'Choose a camera mode for the largest usable survey, subject to resolution and available energy. Check a cloudy pass and a longer eclipse.',
+   lines:['Clouds can obscure a survey.','Wide images reach more territory.','Fine pixels resolve smaller features.','An eclipse limits our energy.'],
+   prediction:ask(2,'If a solar spacecraft enters Earth’s shadow, what resource must cover its operating demand?','Stored energy in this solar-only model','New sunlight at the shaded array','A wider camera field','Solar generation stops in eclipse.','Trace power to its source.'),
+   reason:ask(0,'Why could a wide survey be unusable even in clear weather?','Its pixels may be too coarse for the question.','More area always implies more detail.','Clear weather automatically switches off cameras.','Coverage and spatial resolution describe different dimensions.','Consider feature size.'),
+   controls:[ctrl('mode','Camera',viewOptions.slice(0,2)),ctrl('cloud','Obscured passes',[0,1,3]),ctrl('shadow','Eclipse',['Short','Medium','Long']),ctrl('fine','Need',['Regional','Fine features'])],
+   steps:[['Take four wide images on a clear day.',0,0,0,0],['Lose one pass to clouds.',0,1,0,0],['Require finer pixels.',0,1,0,1],['Switch to Detail.',1,1,0,1],['Extend the eclipse.',1,1,1,1],['Check the long eclipse.',1,1,2,1]],
+   script:[[0,2,0,0],[0,1,0,0],[1,1,0,1],[1,1,2,1]],
+   note:'All four passes cover distinct areas and run even when cloudy. Wide covers four tiles per clear pass at two units per pixel. Detail covers two tiles at one unit per pixel. Fine features require Detail. Energy used per pass is two or three units respectively. The budget after eclipse and essential loads must cover the entire plan. These values describe fictional modes.',
+   task:'Find the largest qualified area as eclipse length increases. Explain why cloud cover affects usable area even if scheduled energy stays the same.',
+   run({mode,cloud,shadow,fine}){
+     const n=[0,1,3][cloud],cap=[14,10,7][shadow],s=viewPlan(4,n,cap,fine),valid=s.units[mode]<=cap&&(!fine||mode);
+     return [{...s,n,cap},[['Ground units / pixel',mode?1:2],['Clear passes',s.clear],['Energy',s.units[mode]+' of '+cap],['Clear area',s.area[mode]+' tiles'],['Qualified area',(valid?s.area[mode]:0)+' tiles']]];
+   },
+   diagram({n,params,cap,units}){
+     const mode=params.mode;
+     return text(400,109,'Four scheduled passes',white,25)+pins(4,70,145,143,29,(j,x,y,w)=>{
+       const dark=j<n;
+       return box(x,y,w,165,'#071327')+grid(mode?2:4,i=>box(x+14+i*30,y+14,25,105,dark?'#44546c':mode?amber:teal))+
+         text(x+w/2,291,dark?'Cloud':'Clear',dark?ice:white,22);
+     })+text(400,360,mode?'Detail   /   1 unit per pixel':'Wide   /   2 units per pixel',white,23)+
+       text(400,403,'Energy   '+units[mode]+' of '+cap,units[mode]>cap?amber:teal,22);
+   },
+   guide:[num('One of four passes is cloudy. Each wide clear pass maps four tiles. How many tiles are clear?',12,'tiles','Three useful passes at four tiles each.','Remove the cloudy pass.'),
+     ask(1,'The sensor runs on all passes. Does a cloudy image save energy automatically?','No, the capture still runs.','Yes, clouds return power to the array.','Yes, energy is used only on clear tiles.','Observations cost energy even when rejected.','Check when the camera runs.')],
+   brief(i,defend){
+     const p=8+i%16,c=(i>>4)%8,cap=(defend?63:39)+(i%5),fine=i>=128,base=viewPlan(p,c,cap,fine),later=viewPlan(p,c,cap-8,fine);
+     return report(`Schedule ${p} distinct passes, of which ${c} are fully clouded. Wide maps four tiles per clear pass and uses two energy units per scheduled pass. Detail maps two and uses three. No mode mixing. ${fine?'Fine features require Detail.':'Regional mapping accepts either resolution.'} Energy after essential loads is ${cap}. A longer eclipse reduces that by eight. Maximize clear area with a complete, affordable plan.`,
+       num('How many scheduled passes are clear?',base.clear,'passes','Remove the obscured passes.','Count only clear observations.'),
+       num('What energy does Wide request?',base.units[0],'units','Every pass costs energy.','Double the number scheduled.'),
+       num('How much clear area would Detail image if powered?',base.area[1],'tiles','Detail maps two tiles per clear pass.','Use the clear count.'),
+       num('What signed energy margin would Detail have after the longer eclipse?',cap-8-3*p,'units','Subtract the eclipse penalty and Detail’s demand.','A shortfall is negative.'),
+       choice(i,'Which mode qualifies with the largest area in the original scenario?',viewOptions,base.pick,'Apply the resolution and power constraints before comparing area.','Use the original budget.'),
+       choice(i+1,'Repeat that decision for the longer eclipse.',viewOptions,later.pick,'Update available energy only.','The resolution requirement still applies.'));
+   }
+ });
+ const sortingRules=['Threshold four','Threshold six','Equal penalty'];
+ function separate(scores,truth,limit){
+   const take=scores.map(n=>n>=limit);
+   const missed=take.filter((t,i)=>!t&&truth[i]==='R').length;
+   const wrong=take.filter((t,i)=>t&&truth[i]==='W').length;
+   return {take,missed,wrong,loss:missed+wrong*2};
+ }
+ machine('U10-P05','Robotics',{
+   title:'A second sorting line',clip:'sorter',
+   goal:'Choose a sensor rule on practice blocks. Evaluate it unchanged on unfamiliar arrangements and noisy measurements.',
+   lines:['A robot lifts one sample.','A sensor guides the sorting decision.','A new layout changes the readings.','Which blocks land in the wrong bin?'],
+   prediction:ask(0,'What can happen when a recycling score barely meets the threshold?','A small negative error can send the block to waste.','No error can change the bin.','The robot must stop moving.','A small change can cross a decision boundary.','Check the score against the cutoff.'),
+   reason:ask(2,'Why hold a layout aside until the rule is set?','To check transfer without selecting the rule on that layout','To guarantee a perfect future result','To hide every failure','Keeping new evidence separate reveals some failures of the original rule.','Separate tuning from evaluation.'),
+   controls:[ctrl('layout','Layout',['Practice','Mixed','Shielded']),ctrl('threshold','Collect at or above',[4,5,6]),ctrl('noise','Readout',['Original','Alternating error'])],
+   steps:[['Use four on Practice.',0,0,0],['Require six instead.',0,2,0],['Take six to Mixed.',1,2,0],['Apply alternating errors.',1,2,1],['Try the shielded layout.',2,2,1],['Compare four on the same blocks.',2,0,1]],
+   script:[[0,0,0],[0,2,0],[1,2,0],[2,2,1]],
+   note:'Each block carries a known reference type, R for recyclable or W for waste. The virtual arm collects every score at or above the threshold. Alternating error adds one to positions one, three and five and subtracts one from the others. Each waste pickup costs two points and each missed recyclable costs one. Motion is assumed feasible. These test penalties do not describe a real recycling plant.',
+   task:'Commit to a threshold on Practice. Find at least one failure on Mixed or Shielded. Could two plans with the same number of mistakes have different penalties?',
+   run({layout,threshold,noise}){
+     const truth=['RRWRWW','WRRWWR','RRWWRW'][layout],values=[[8,6,2,7,3,1],[5,6,4,3,2,7],[4,3,5,3,6,2]][layout];
+     const scores=values.map((v,i)=>v+noise*(i%2?-1:1)),s=separate(scores,truth,4+threshold);
+     return [{scores,truth,...s},[['Truth',truth.split('').join(' ')],['Collected',s.take.filter(Boolean).length],['Missed R',s.missed],['Picked W',s.wrong],['Penalty',s.loss]]];
+   },
+   diagram({scores,truth,take}){
+     return text(400,111,'Reference  /  Score  /  Robot action',white,22)+pins(6,52,141,101,18,(j,x,y,w)=>{
+       const c=take[j]===(truth[j]==='R')?teal:amber;
+       return box(x,y,w,197,'#0b2036',c)+text(x+w/2,185,truth[j],white,27)+dot(x+w/2,239,32,c)+
+         text(x+w/2,249,scores[j],'#092033',27)+text(x+w/2,312,take[j]?'Pick':'Pass',c,21);
+     })+text(400,397,'Mint correct   /   Gold sorting error',white,23);
+   },
+   guide:[num('One recyclable was missed and two waste blocks were picked. What penalty is due?',5,'points','Each false pickup costs two.','Add one and twice two.'),
+     ask(1,'A reading of four meets the four rule. After a decrease of one, what happens?','The robot passes the block.','It still collects the block.','It changes the reference type.','Three falls below four.','The material itself is unchanged.')],
+   brief(i,defend){
+     const scores=seq(4,j=>3+((i>>(2*j))%4));
+     // Vary the first recyclable score on every retry in both layouts.
+     if(defend)scores.unshift(scores.pop());
+     const truth=defend?'WRRW':'RWRW',low=separate(scores,truth,4),high=separate(scores,truth,6);
+     const score=defend?scores[1]:scores[0];
+     return report(`The unseen row is ${truth.split('').join(' ')} with readings [${scores.join(', ')}] in order. R is recyclable and W is waste. The robot picks scores at or above its threshold. Compare four with six. Charge two points per waste pickup and one per missed recyclable. For a noise check subtract one only from the first recyclable score.`,
+       num('What is the original score of the first recyclable?',score,'units','Locate the first R before reading the score.','Keep the two lists aligned.'),
+       num('At threshold four, how many blocks are picked before noise?',low.take.filter(Boolean).length,'blocks','Include scores equal to the threshold.','Use both material types.'),
+       num('How many waste blocks does the original threshold-four rule collect?',low.wrong,'blocks','Count only picked W positions.','Look at the reference types.'),
+       num('What is the first recyclable score after the noise check?',score-1,'units','Subtract one only at the specified position.','Use the original score.'),
+       num('What penalty does threshold six earn before noise?',high.loss,'points','Count missed recyclables and twice the waste pickups.','Only scores of six are picked in this row.'),
+       choice(i,'Which rule gives lower penalty on the original readings?',sortingRules,low.loss<high.loss?0:low.loss>high.loss?1:2,'Use the stated costs for both kinds of error.','Compare the two original penalties.'));
+   }
+ });
+ const inputNames=['Compact','Broad','Equal minimum'];
+ const tracks=[
+   [[0,1,-1,1,0,0,-1,1],[0,2,-3,1,-2,3,1,2]],
+   [[1,-1,0,1,-1,0,2,-2],[3,-2,2,3,-2,1,3,-3]],
+   [[-1,1,0,0,1,-1,1,0],[2,2,3,2,3,2,1,2]]
+ ];
+ machine('U10-P06','Biomedical Engineering',{
+   title:'An easier target',clip:'pointer',
+   goal:'Evaluate two fictional input designs on the same synthetic movements. Identify barriers hidden by a combined success count.',
+   lines:['Two keys have different target sizes.','Replay the same pointer movements.','Watch where each attempt lands.','Which patterns need another option?'],
+   prediction:ask(1,'What can a bigger target change for the same pointer endpoints?','More endpoints can fall inside.','Every movement must become faster.','The pointer positions must change.','A larger hit region includes more of the original positions.','Keep the trace fixed.'),
+   reason:ask(2,'Why inspect each simulated movement pattern?','A combined total can conceal repeated misses for one pattern.','A good average guarantees access for each pattern.','Synthetic traces establish a clinical diagnosis.','The weaker results matter for access and require separate reporting.','Separate evidence from each pattern.'),
+   controls:[ctrl('pair','Trace pair',['Harbor','Ridge','Grove']),ctrl('size','Target',inputNames.slice(0,2)),ctrl('center','Shift center',[0,1,2])],
+   steps:[['Start with a compact centered target.',0,0,0],['Increase its width.',0,1,0],['Shift right by one.',0,1,1],['Keep that layout on Ridge.',1,1,1],['Check Grove at the same setting.',2,1,1],['Return to compact on Grove.',2,0,1]],
+   script:[[0,0,0],[0,1,0],[1,1,1],[2,0,1]],
+   note:'The robot in the film illustrates key size. The model replays two sets of eight horizontal endpoints. Compact accepts positions within one step of center. Broad accepts within two. Include the boundary. The reports use separate twenty-attempt trials on complete interfaces where key spacing and placement also differ. These fictional traces do not represent people, diagnoses or clinical performance.',
+   task:'Compare minimum success, combined success and misses for each pattern. Identify a remaining barrier and a way to test an alternative with user input before drawing conclusions.',
+   run({pair,size,center}){
+     const trace=tracks[pair],hits=trace.map(row=>row.map(x=>Math.abs(x-center)<=size+1)),counts=hits.map(r=>r.filter(Boolean).length);
+     return [{trace,hits,counts},[['Pattern A',counts[0]+' of 8'],['Pattern B',counts[1]+' of 8'],['Combined',(counts[0]+counts[1])+' of 16'],['Lower count',Math.min(...counts)+' of 8']]];
+   },
+   diagram({params,trace,hits,counts}){
+     return text(400,109,'Replayed horizontal endpoints',white,23)+grid(2,j=>{
+       const y=198+112*j,at=x=>366+59*x;
+       return text(57,y+5,j?'B':'A',white,24)+box(at(params.center-params.size-1)-21,y-44,(params.size+1)*118+42,85,'#114856')+
+         line(120,y,657,y,ice,2)+grid(8,k=>dot(at(trace[j][k]),y-31+9*k,6.9,hits[j][k]?teal:amber))+
+         text(722,y+8,counts[j]+' / 8',white,22);
+     })+text(400,402,'Mint hit   /   Gold miss   /   Teal target',white,21);
+   },
+   guide:[num('Eight attempts land at zero, one, two, two, zero, one, three and three. The centered compact target accepts minus one through one. How many hit?',4,'hits','There are two zeros and two ones.','Include the boundary.'),
+     ask(0,'Can two fictional traces prove an interface works for everyone?','No, more diverse testing is needed.','Yes, if the combined total improves.','Yes, if a robot can press it.','Accessible design also requires feedback from people using it.','Consider what the traces omit.')],
+   brief(i,defend){
+     const a=5+i%16,b=5+((i>>4)%16),c=defend?14:16,d=defend?17:13;
+     const u=Math.min(a,b),v=Math.min(c,d);
+     return report(`On two new synthetic patterns A and B each interface receives twenty attempts per pattern. Compact hits [${a}, ${b}] and Broad hits [${c}, ${d}] in A then B order. The interfaces also differ in spacing. Favor the larger minimum count across patterns. Report a tie if those minima match.`,
+       num('How many Compact attempts miss on B?',20-b,'misses','Subtract the B hits from twenty.','Only count B.'),
+       num('How many hits does Compact make across both patterns?',a+b,'hits','Add both success counts.','Do not average yet.'),
+       num('What is the minimum Compact hit count?',u,'hits','Use the lower count.','Compare A and B.'),
+       num('What is the absolute gap between Compact hit counts?',Math.abs(a-b),'hits','Subtract the smaller from the larger.','Use the same device.'),
+       choice(i,'Which interface wins under the minimum-count rule?',inputNames,u>v?0:u<v?1:2,'Use the smaller count for each design before comparing.','The combined total does not decide.'),
+       ask(i+1,'Which limitation belongs in the report?',defend?'Spacing and width are confounded, and only two synthetic patterns were tried.':'These traces alone cannot establish access for real users.','The winning design guarantees no misses.','All differences must be caused by width alone.','Several factors vary and no users were tested.','Check what else changed.'));
+   }
+ });
 })(typeof window==='undefined'?globalThis:window);

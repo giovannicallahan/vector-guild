@@ -132,6 +132,10 @@
    'U09-P03':[
     [1,'Two identical small disks face us. In nearby space which one appears larger?','The nearer one','The farther one','Both always span the same angle','A smaller distance gives a bigger angle for the same width.'],
     [1,'Two small disks are equally far away and face us. Which spans the larger angle?','The wider disk','The narrower disk','Width cannot change the angle','At fixed distance a wider disk spans a larger angle.']
+   ],
+   'U02-P03':[
+    [1,'One electron moves between two isolated collectors. What happens to their total charge?','It stays the same.','It becomes more negative.','It becomes more positive.','The same charge leaves one collector and arrives at the other.'],
+    [1,'A neutral collector gains one electron. What is its new net charge?','Negative','Positive','Zero','An electron adds one negative elementary charge.']
    ]
  };
  function tasks(p,sites){

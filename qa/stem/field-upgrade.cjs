@@ -80,6 +80,9 @@ async function launch(offline){
  });
  const listen=page=>{
    page.setDefaultTimeout(10000);
+   page.on('requestfailed',req=>{
+     if(req.resourceType()==='script')console.log('Script request failed',phase,new URL(req.url()).pathname,req.failure()?.errorText);
+   });
    page.on('pageerror',e=>result.errors.push([phase,page.url(),e.message,e.stack?.slice(0,290)]));
  };
  ctx.on('page',listen);const p=ctx.pages()[0];listen(p);return p;

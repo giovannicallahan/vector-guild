@@ -126,7 +126,7 @@
    const description=(q.options?[]:[unit]).concat(hasFeedback?[help]:[]).join(' ');
    const ref=description?` aria-describedby="${description}"`:'';
    const items=q.options?q.options.map((op,i)=>`<label class="fl-option"><input name="${id}" type="radio" required value="${i}"${checked(v,i)}${ref}><span>${E(op)}</span></label>`).join(''):
-     `<label class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="decimal" required value="${E(v??'')}" aria-label="${E(q.ask)}"${ref}><span id="${unit}">${E(q.unit||'')}</span></label>`;
+     `<div class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="decimal" required value="${E(v??'')}" aria-label="${E(q.ask)}"${ref}><button type="button" data-sign aria-label="Change sign" title="Change sign">±</button><span id="${unit}">${E(q.unit||'')}</span></div>`;
    return `<fieldset><legend>${E(q.ask)}</legend>${items}
      ${hasFeedback?'<p id="'+help+'" class="'+(verdict?'fl-good':'fl-clue')+'">'+(verdict?'✓ '+E(q.why):(verdict===false?'Recheck · ':'Clue · ')+E(q.clue))+'</p>':''}</fieldset>`;
  }
@@ -377,6 +377,21 @@ for reading in readings:
    };
    area.onchange=area.oninput;
    area.onclick=e=>{
+     // Some mobile decimal keyboards lack a minus key. Offer the same
+     // control for every numeric question, regardless of the expected sign.
+     const sign=e.target.closest('[data-sign]');
+     if(sign){
+       const input=sign.parentElement.querySelector('input');
+       const value=input.value.trim();
+       const next=/^[-−]/.test(value)?value.slice(1):'-'+value.replace(/^\+/,'');
+       input.focus({preventScroll:true});
+       if(next.length<=input.maxLength){
+         input.value=next;
+         input.setSelectionRange(next.length,next.length);
+         input.dispatchEvent(new Event('input',{bubbles:true}));
+       }
+       return;
+     }
      const sample=e.target.closest('[data-sample]');
      if(sample){
        sample.setAttribute('aria-pressed',sample.getAttribute('aria-pressed')!=='true');
