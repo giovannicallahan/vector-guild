@@ -12,7 +12,7 @@
  const title=m=>m.id==='M09'?'A planet in the light':m.title;
  const stageLabel={film:'Observatory',experiment:'Workshop',guide:'Apply',transfer:'Field office',advanced:'Challenge',done:'Discovery'};
  const fieldName=m=>universe(m).name+' / '+planet(m).name;
- const label=(m,s)=>s.mastered?'★ Discovered':s.prediction?stageLabel[s.phase]:'Start';
+ const label=(m,s)=>s.phase==='advanced'?'Resume challenge':s.mastered&&s.due&&s.due<=Date.now()?'★ Review due':s.mastered?'★ Discovered':s.prediction?stageLabel[s.phase]:'Start';
  const checked=(v,i)=>String(v)===String(i)?' checked':'';
  const row=(m,db)=>`<a class="course" href="${path(m)}"><span><strong>${E(title(m))}</strong><small>${E(fieldName(m))}</small></span><b>${E(label(m,db.page(m)))}</b></a>`;
  function rows(db,filter=()=>true){
@@ -173,11 +173,13 @@ for reading in readings:
      b.dataset.cursor=String(+b.dataset.sample===a.step);
    }
  }
- function experiment(m,s){
-   return `<div class="fl-kicker">Change the model</div><div class="fl-settings">${controls(m,s)}</div>
+ function experiment(m,s,explore=false){
+   return `<div class="fl-kicker">${explore?'Open workshop · unscored':'Change the model'}</div>
+     ${explore?'<p>Try a new run. Your saved observations, answers and discovery stay as they were.</p>':''}<div class="fl-settings">${controls(m,s)}</div>
      ${m.id==='M06'?traceTape(m,s):''}
      <div class="fl-tools">${m.id==='M10'?'<button data-act="rerun">Run again</button>':''}<button data-act="pin">Pin run</button><button data-act="reset">Reset</button><button data-act="clear" ${s.pinned?'':'hidden'}>Clear pin</button></div>
-     <div class="fl-response" role="status"></div><button class="primary" data-act="guide">Apply what you saw →</button>
+     <div class="fl-response" role="status"></div>
+     ${explore?'<button class="primary" data-act="return">Return to my study →</button>':'<button class="primary" data-act="guide">Apply what you saw →</button>'}
      <details class="fl-model"><summary>About the model</summary><p></p></details>`;
  }
  function assessment(m,s){
@@ -232,8 +234,27 @@ for reading in readings:
      </section>
     </div></article>`;
    const area=$('.fl'),player=w.FieldPlayer.mount(area,m);
-   let film=true;
-   const ps=()=>db.page(m);
+   let film=true,exploring=null;
+   const ps=()=>exploring?.model||db.page(m);
+   // Keep the live form out of the temporary workshop. Detached controls
+   // retain their unsent choices and text, including incomplete numbers.
+   function enterWorkshop(trigger){
+     const saved=db.page(m);
+     if(exploring||!saved.mastered||!['done','advanced'].includes(saved.phase))return;
+     const model=R.reduce(m,R.initial(m),{...saved.prediction,type:'predict',at:0});
+     const panel=$('.fl-panel'),temporary=d.createElement('div');
+     temporary.className='fl-panel';
+     exploring={model,panel,trigger,error:$('.fl-error').textContent};
+     panel.replaceWith(temporary);draw(true);
+   }
+   function leaveWorkshop(){
+     if(!exploring)return;
+     const {panel,trigger,error}=exploring;
+     exploring=null;
+     draw(false);$('.fl-panel').replaceWith(panel);
+     $('.fl-error').textContent=error;
+     trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'center'});
+   }
    function report(txt){const el=$('.fl-error');el.textContent=txt;if(txt)el.focus()}
    function observation(s){
      const info=m.experiment(s.values),pin=s.pinned&&m.experiment(s.pinned);
@@ -247,10 +268,11 @@ for reading in readings:
      if(s.phase!=='experiment')return;
      const todo=R.trials(m).filter((t,i)=>!s.visited.includes(i)),n=R.trials(m).length;
      const ready=R.ready(m,s);
-     $('.fl-response').innerHTML=`<p>${E(todo[0]?.label||info.task)}</p>${n?`<small>${s.visited.length} of ${n} observations recorded</small>`:''}${ready?'<strong>✓ Ready to apply</strong>':''}`;
+     if(exploring)$('.fl-response').textContent=info.task;
+     else $('.fl-response').innerHTML=`<p>${E(todo[0]?.label||info.task)}</p>${n?`<small>${s.visited.length} of ${n} observations recorded</small>`:''}${ready?'<strong>✓ Ready to apply</strong>':''}`;
      $('.fl-model p').textContent=info.note;
      if(m.id==='M06')updateTrace(area,info.model);
-     $('[data-act="guide"]').disabled=!ready;
+     if(!exploring)$('[data-act="guide"]').disabled=!ready;
      $('[data-act="clear"]').hidden=!pin;
      for(const c of m.controls){
        const el=$('[data-knob="'+c.id+'"]'),v=s.values[c.id];el.value=v;
@@ -271,9 +293,12 @@ for reading in readings:
    }
    function draw(focus=false){
      const s=ps(),p=s.phase;
-     $('.fl-stage-name').textContent=stageLabel[p];
+     $('.fl-stage-name').textContent=exploring?'Explore freely':stageLabel[p];
      $('.fl-steps').innerHTML=['Watch','Experiment','Apply','Transfer'].map((name,i)=>`<span data-lit="${i<=(p==='film'?0:p==='experiment'?1:p==='guide'?2:3)}">${name}</span>`).join('');
-     $('.fl-panel').innerHTML=p==='film'?prompt(m):p==='experiment'?experiment(m,s):p==='done'?discovery(m,s):assessment(m,s);
+     $('.fl-panel').innerHTML=p==='film'?prompt(m):p==='experiment'?experiment(m,s,!!exploring):p==='done'?discovery(m,s):assessment(m,s);
+     if(!exploring&&s.mastered){
+       $('.fl-panel').insertAdjacentHTML('beforeend','<div class="fl-tools"><button type="button" data-act="explore">Revisit workshop</button></div>');
+     }
      report('');
      if(p!=='film'||!film)changeView(p==='film',s);
      if(focus){
@@ -285,7 +310,10 @@ for reading in readings:
      notify(db.issue());
    }
    function act(e,partial=false){
-     if(!db.act(m,e)){
+     if(exploring){
+       if(!partial||!['set','pin','reset','clear'].includes(e.type))return false;
+       exploring.model=R.reduce(m,exploring.model,{...e,at:0});
+     }else if(!db.act(m,e)){
        notify(db.issue());report(db.issue()||'Update at least one answer, then check again.');
        if(partial)changeView(false,ps());return false;
      }
@@ -320,6 +348,8 @@ for reading in readings:
        return;
      }
      const type=btn.dataset.act;
+     if(type==='explore'){enterWorkshop(btn);return}
+     if(type==='return'){leaveWorkshop();return}
      if(type==='reset')area.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',false));
      if(type==='rerun'){if(film)changeView(false,ps());else player.replay();return}
      if(type==='film'){
@@ -328,7 +358,7 @@ for reading in readings:
        if(!film)target.tabIndex=-1;
        target.focus({preventScroll:true});$('.fl-visual').scrollIntoView({block:'start'});return
      }
-     if(type==='hint'){
+     if(type==='hint'&&!exploring){
        if(db.act(m,{type})){
          const list=R.task(m,ps()).questions;
          area.querySelectorAll('.fl-form fieldset').forEach((fs,i)=>{
