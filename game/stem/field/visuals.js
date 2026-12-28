@@ -54,9 +54,9 @@
    });
    return `<div class="fl-chart"><div class="fl-key">${sets.map((s,i)=>`<span>${i?'◆':'●'} ${esc(s.name)}</span>`).join('')}${data.marks?'<span style="color:#dfe5fa">┄ Mean 6 mg/L</span>':''}</div><svg aria-hidden="true" viewBox="0 0 498 193" font-family="Instrument Sans, sans-serif" font-size="18">${axes+paths.join('')+dots.join('')}</svg></div>`;
  }
- function table(data){
+ function table(data,name='Current readings'){
    if(!data?.rows?.length)return '';
-   return '<table class="fl-readings"><tbody>'+data.rows.map(r=>'<tr>'+r.map((v,i)=>i?'<td>'+esc(v)+'</td>':'<th scope="row">'+esc(v)+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
+   return '<table class="fl-readings" aria-label="'+esc(name)+'"><tbody>'+data.rows.map(r=>'<tr>'+r.map((v,i)=>i?'<td>'+esc(v)+'</td>':'<th scope="row">'+esc(v)+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
  }
  const tag=(s,cls='')=>`<div class="fl-tag ${cls}">${esc(s)}</div>`;
  function pondLabels(id,t,mode,values,data){

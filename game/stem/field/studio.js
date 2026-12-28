@@ -79,7 +79,7 @@
       const x=db.page(m),p=x.prediction;
       return `<section class="paper"><div class="eyebrow">${E(m.subject)} · ${E(label(m,x))}</div><h2><a href="${path(m)}">${E(title(m))} ↗</a></h2>
         <p>Prediction &nbsp; ${E(m.prediction.options[p.idea])} · ${E(m.reason.options[p.reason])} · ${['Unsure','Fairly sure','Confident'][p.confidence]}</p>
-        ${x.application?'<details><summary>Recorded observation</summary>'+V.table(m.experiment(x.application))+'</details>':''}
+        ${x.application?'<details><summary>Recorded observation</summary>'+V.table(m.experiment(x.application),'Recorded observation')+'</details>':''}
         ${x.checks.length?'<details><summary>Applications and feedback ('+x.checks.length+')</summary><ol>'+x.checks.map(c=>{
           const cases=R.task(m,c);
           return '<li>'+E(stageLabel[c.phase])+' '+(c.round+1)+' · '+(c.assisted?'Supported':'Unaided')+' · '+(c.passed?'Correct':'Try again')+'<ul>'+cases.questions.map((q,i)=>'<li>'+E(q.ask)+' — '+E(q.options?q.options[c.answers[i]]:c.answers[i]+' '+q.unit)+' · '+(c.results[i]?'Correct':'Review')+'</li>').join('')+'</ul></li>';
@@ -120,10 +120,14 @@
    };
  }
  function question(q,id,v,verdict,clue){
-   const items=q.options?q.options.map((op,i)=>`<label class="fl-option"><input name="${id}" type="radio" required value="${i}"${checked(v,i)}><span>${E(op)}</span></label>`).join(''):
-     `<label class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="decimal" required value="${E(v??'')}" aria-label="${E(q.ask)}"><span>${E(q.unit||'')}</span></label>`;
+   const hasFeedback=verdict!==undefined||clue;
+   const help='fl-help-'+id,unit='fl-unit-'+id;
+   const description=(q.options?[]:[unit]).concat(hasFeedback?[help]:[]).join(' ');
+   const ref=description?` aria-describedby="${description}"`:'';
+   const items=q.options?q.options.map((op,i)=>`<label class="fl-option"><input name="${id}" type="radio" required value="${i}"${checked(v,i)}${ref}><span>${E(op)}</span></label>`).join(''):
+     `<label class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="decimal" required value="${E(v??'')}" aria-label="${E(q.ask)}"${ref}><span id="${unit}">${E(q.unit||'')}</span></label>`;
    return `<fieldset><legend>${E(q.ask)}</legend>${items}
-     ${verdict===true?'<p class="fl-good">✓ '+E(q.why)+'</p>':verdict===false||clue?'<p class="fl-clue">'+(verdict===false?'Recheck · ':'Clue · ')+E(q.clue)+'</p>':''}</fieldset>`;
+     ${hasFeedback?'<p id="'+help+'" class="'+(verdict?'fl-good':'fl-clue')+'">'+(verdict?'✓ '+E(q.why):(verdict===false?'Recheck · ':'Clue · ')+E(q.clue))+'</p>':''}</fieldset>`;
  }
  function prompt(m){
    return `<form class="fl-form" data-form="predict"><small class="fl-kicker">Unscored prediction</small>
@@ -239,7 +243,7 @@ for reading in readings:
      if(!showGraph){facts.replaceChildren();return}
      facts.innerHTML=V.graph(info,pin,m.id==='M21'&&s.prediction.idea===2)+
        '<details class="fl-data"'+(facts.querySelector('.fl-data:first-of-type[open]')?' open':'')+'><summary>View readings as a table</summary>'+V.table(info)+'</details>'+
-       (pin?'<details class="fl-data fl-pin"'+((pinWasOpen??pin.rows.length<=6)?' open':'')+'><summary>Pinned observation</summary>'+V.table(pin)+'</details>':'');
+       (pin?'<details class="fl-data fl-pin"'+((pinWasOpen??pin.rows.length<=6)?' open':'')+'><summary>Pinned observation</summary>'+V.table(pin,'Pinned observation')+'</details>':'');
      if(s.phase!=='experiment')return;
      const todo=R.trials(m).filter((t,i)=>!s.visited.includes(i)),n=R.trials(m).length;
      const ready=R.ready(m,s);
@@ -273,7 +277,9 @@ for reading in readings:
      report('');
      if(p!=='film'||!film)changeView(p==='film',s);
      if(focus){
-       $('.fl-stage-name').focus({preventScroll:true});
+       const target=p==='experiment'?$('.fl-stage'):$('.fl-stage-name');
+       target.tabIndex=-1;
+       target.focus({preventScroll:true});
        (p==='experiment'?$('.fl-visual'):$('.fl-work')).scrollIntoView({block:'start'});
      }
      notify(db.issue());
@@ -319,15 +325,24 @@ for reading in readings:
        if(db.act(m,{type})){
          const list=R.task(m,ps()).questions;
          area.querySelectorAll('.fl-form fieldset').forEach((fs,i)=>{
-           const hint=d.createElement('p');hint.className='fl-clue';hint.textContent=list[i].clue;fs.append(hint);
+           const id='fl-help-q'+i;
+           if(fs.querySelector('#'+id))return;
+           const hint=d.createElement('p');hint.id=id;hint.className='fl-clue';hint.textContent='Clue · '+list[i].clue;fs.append(hint);
+           for(const el of fs.querySelectorAll('input')){
+             el.setAttribute('aria-describedby',((el.getAttribute('aria-describedby')||'')+' '+id).trim());
+           }
          });
          btn.hidden=true;notify(db.issue());
-         const first=$('.fl-form .fl-clue');
+         const first=$('.fl-form fieldset .fl-clue');
          if(first){first.tabIndex=-1;first.focus();first.scrollIntoView({block:'center'})}
        }else report(db.issue());
        return;
      }
-     act({type},['pin','reset','clear'].includes(type));
+     const small=['pin','reset','clear'].includes(type);
+     if(act({type},small)&&small){
+       const target=type==='clear'?$('[data-act="pin"]'):btn;
+       target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
+     }
    };
    area.onsubmit=e=>{
      e.preventDefault();const form=e.target,v=new FormData(form);
