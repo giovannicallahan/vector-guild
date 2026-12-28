@@ -14,12 +14,14 @@
    return '<figure class="tree"><figcaption>'+E(g.n)+' observations</figcaption><ul>'+g.nodes.map(n=>'<li><strong>'+E(n.label)+' · '+E(n.count)+'</strong><ul>'+n.children.map(c=>'<li>'+E(c.label)+' · '+E(c.count)+'</li>').join('')+'</ul></li>').join('')+'</ul></figure>';
  }
  function bars(g){
-   const low=Math.min(0,...g.values),high=Math.max(low<0?0:1,...g.values);
-   const scale=value=>100*(value-low)/(high-low);
+   if(!g.values?.length||g.labels?.length!==g.values.length||!g.values.every(Number.isFinite))
+     return '<p>Not enough finite observations for a plot. See the table.</p>';
+   const low=Math.min(0,...g.values),high=Math.max(0,...g.values)||(low===0?1:0);
+   const scale=value=>(value-low)/(high-low)*100;
    const zero=pct(scale(0));
    return '<figure class="stat-bars" style="--zero:'+zero+'"><figcaption>'+E(g.unit)+' · scale '+E(low)+' to '+E(high)+'</figcaption>'+g.labels.map((v,i)=>{
      const value=g.values[i];
-     return '<div tabindex="0" role="img" class="'+(value<0?'loss':'gain')+'" aria-label="'+E(v+' · '+value+' '+g.unit)+'"><span>'+E(v)+'</span><i><b style="left:'+pct(scale(Math.min(0,value)))+';width:'+pct(Math.abs(value)*100/(high-low))+'"></b></i><strong>'+E(value)+'</strong></div>';
+     return '<div tabindex="0" role="img" class="'+(value<0?'loss':'gain')+'" aria-label="'+E(v+' · '+value+' '+g.unit)+'"><span>'+E(v)+'</span><i><b style="left:'+pct(scale(Math.min(0,value)))+';width:'+pct(Math.abs(value)/(high-low)*100)+'"></b></i><strong>'+E(value)+'</strong></div>';
    }).join('')+'</figure>';
  }
  function render(g){

@@ -7,6 +7,13 @@
  'use strict';
  const labels=['LL','HL','LH','HH'],mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
  const datasets=['balanced','incomplete','order'];
+ // Regenerate offline with qa/stem/seed-distribution.test.js. Keeping the
+ // aggregate avoids simulating over four million trials on a learner's phone.
+ const benchmark=Object.freeze({
+   target:20,samples:11954,hits:11366,mean:20.051419329652614,
+   meanVariance:983.9601481539297,meanSE:8.86260213470262,narrowAs321:1,
+   note:'Seed 321 is a worked example with unusually little spread. Its original selection rule is unknown. Its 95% interaction interval misses the generator mean of 20 ms. Choosing only the narrowest interval after seeing results can hide uncertainty.'
+ });
  function generate(seed=321,scenario='balanced'){
    if(!Number.isInteger(seed)||seed<1||seed>999999||!datasets.includes(scenario))throw Error('Unknown study');
    let s=seed;const draw=()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/4294967296);
@@ -105,5 +112,5 @@ print(t.test(E,L,paired=TRUE))
 m[c("person","cog","phys")] <- lapply(m[c("person","cog","phys")],factor)
 print(summary(aov(ms~cog*phys+Error(person/(cog*phys)),m)))
 print(coef(glm(correct~cog*phys+factor(person),binomial(),v))[c("cog","phys","cog:phys")])`;
- return {generate,audit,analyze,binary,contrasts,labels,csv,rCode,datasets};
+ return {generate,audit,analyze,binary,contrasts,labels,csv,rCode,datasets,benchmark};
 });

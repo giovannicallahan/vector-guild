@@ -160,4 +160,89 @@
    }
   ]
  });
+
+ // Deterministic holdouts. Every scenario includes the full design and data.
+ Object.assign(w.StatPracticalRetry||(w.StatPracticalRetry={}),{
+  counting(t,{draw,table}){
+   const n=4+t%13,k=draw(2,n-1);
+   return table('Count the launch rosters',
+    n+' crews are available. Only '+k+' can lead. Count a roster once for each distinct choice of people and roles. The two shifts have no qualification rule.',
+    'rosters',[['Two different crews, no roles',n*(n-1)/2],['Qualified lead and a different assistant',k*(n-1)],
+     ['Day and night shifts, reuse allowed',n*n]],
+    'An unordered pair is counted twice if the positions are labeled. In a crew with a lead, choose the qualified crew first.',0);
+  },
+  capital05(t,{draw,table}){
+   const hit=6+t%11,miss=draw(2,8),falseAlarm=draw(9,19),quiet=draw(41,82);
+   return table('Reverse the alarm condition',
+    'Among damaged panels, '+hit+' trigger an alarm and '+miss+' stay quiet. Among intact panels, '+falseAlarm+' trigger an alarm and '+quiet+' stay quiet. Report the three rates as percentages.',
+    '%',[['Alarm among damaged panels',100*hit/(hit+miss)],['Damaged among alarms',100*hit/(hit+falseAlarm)],
+     ['Damaged among quiet panels',100*miss/(miss+quiet)]],
+    'After “among” comes the reference group. Count its members first, then find the share that also has the requested property.',.01);
+  },
+  binomial(t,{draw,table}){
+   const n=draw(3,7),p=(24+t%46)/100,q=1-p,none=q**n,one=n*p*q**(n-1);
+   return table('Forecast a backup signal',
+    'Each of '+n+' independent receivers catches one transmission with probability '+p+'. Find the chances below as percentages. Keep unrounded values until the end.',
+    '%',[['No receiver catches it',100*none],['Exactly one catches it',100*one],['At least two catch it',100*(1-none-one)]],
+    'For no hits multiply the miss probabilities. A single hit could come from any receiver. Use the complement for the last event.',.01);
+  },
+  capital06(t,{draw,classify}){
+   const n=12+t%19,p=draw(1,9),rate=draw(2,18);
+   return classify('Distinguish the random variable',
+    'A station sends '+n+' independent packets. Each arrives with probability '+p/10+'. Separately, single photon arrivals follow a homogeneous Poisson process at '+rate+' per second. Identify each distribution.',
+    ['Binomial','Poisson','Normal','None of these'],
+    [['Number of packets received',0],['Photon count in '+draw(2,6)+' seconds',1],
+     ['Signed error from a Gaussian calibration model',2],['Waiting time to the first photon',3]],
+    'A fixed set of independent opportunities differs from a count in a time window. A Poisson waiting time is continuous and exponential.');
+  },
+  coverage(t,{draw,multi}){
+   const x=42+t%21,half=draw(1,7),include=t%2===1;
+   const band=(a,b)=>[(x+a)+' to '+(x+b)+' mm',a<=0&&b>=0];
+   return multi('Inspect a coverage trial',
+    'The reference rod is exactly '+x+' mm. Choose every closed confidence interval that contains its true length. A shared endpoint counts.',
+    [band(-half,draw(2,6)),band(0,draw(1,8)),band(-half-4,include?0:-1),band(1,draw(3,8)),band(-half-9,-half-2)],
+    'The lower limit must not exceed the fixed reference. The upper limit must reach it. Test each interval separately.');
+  },
+  capital07(t,{draw,table}){
+   const value=50+t%11,bias=(t%2?1:-1)*draw(1,4),se=draw(2,7)/2,center=value-bias,margin=1.96*se;
+   return table('Recenter a gauge interval',
+    'A sample mean is '+value+' mm. The known instrument bias (reading minus truth) is '+bias+' mm. Its standard error for the mean is '+se+' mm. Use 1.96 for a two-sided 95% normal interval.',
+    'mm',[['Bias-corrected mean',center],['Lower limit',center-margin],['Upper limit',center+margin]],
+    'Correct the center for the known offset. Keep the standard error unchanged because the offset is known exactly.');
+  },
+  multiplicity(t,{draw,multi,shuffle}){
+   const n=5+t%15,cut=Math.floor(5000/n);
+   const names=shuffle(['Dust','Heat','Ice','Wind','Haze']);
+   const row=(site,p)=>[site+' · p = '+(p/100000).toFixed(5),p*n<=5000];
+   return multi('Audit one search family',
+    'The family has '+n+' planned tests. Five are shown. Choose all displayed signals that pass Bonferroni at a family error level of 0.05. Equality counts.',
+    [cut,cut-draw(20,150),cut+(t%2?-9:9),cut+draw(12,65),cut+draw(75,210)].map((p,i)=>row(names[i],p)),
+    'Use every planned comparison in the family to set the cutoff, including tests omitted from the display.');
+  },
+  capital08(t,{draw,classify}){
+   const goal=5+t%16,shift=draw(1,5);
+   const band=(lo,hi)=>[lo+' to '+hi+' ms',lo>=goal?0:lo>0?1:2];
+   return classify('Separate benefit from precision',
+    'Independent trials report 95% intervals for mean time saved. The minimum useful saving is '+goal+' ms. Classify each interval by the strongest lower bound it supports.',
+    ['At least the useful minimum','Positive only','Does not establish positive saving'],
+    [band(goal,goal+shift),band(goal-1,goal+draw(1,5)),band(-shift,goal+draw(1,7)),band(0,goal-1)],
+    'Compare the lower endpoint first with the useful minimum, then with zero. A bound at zero still permits no saving.');
+  },
+  paired(t,{draw,table}){
+   const n=6+t%14,lost=draw(1,5),mean=draw(-9,12),sd=draw(2,13);
+   return table('Use only complete pairs',
+    (n+lost)+' operators started and '+lost+' missed follow-up. The complete pairs have mean change '+mean+' ms and sample SD of changes '+sd+' ms. Assume independent pairs. Test a zero mean change.',
+    'df, then ms, then unitless',
+    [['Degrees of freedom',n-1],['SE of mean change',sd/Math.sqrt(n)],['Signed paired t',mean*Math.sqrt(n)/sd]],
+    'Use the number of complete pairs in the square root. Divide the signed mean difference by its standard error.');
+  },
+  capital09(t,{draw,table}){
+   const low=draw(55,80),high=draw(55,80),x=(t%2?1:-1)*draw(1,8),y=draw(-9,12);
+   return table('Contrast additive effects',
+    'Old and new display accuracies are '+low+'% and '+(low+x)+'% when quiet, then '+high+'% and '+(high+y)+'% in noise. Use new minus old on the percentage-point scale.',
+    'percentage points',[['Quiet effect',x],['Noise effect',y],['Average effect for equally weighted conditions',(x+y)/2],
+     ['Interaction · noise minus quiet',y-x]],
+    'Subtract within each condition. Average those differences for the equal-weight effect, then contrast them in the specified direction.');
+  }
+ });
 })(globalThis);

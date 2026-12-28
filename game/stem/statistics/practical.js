@@ -2,7 +2,61 @@
    representation works with switches, touch, keyboards and offline replay. */
 (function(w){
  'use strict';
- const get=(id,r)=>r.edition===2?w.StatPractical?.[id]?.[r.i?1:0]:null;
+ // Each task is a pure function of the stored city and case. A correction,
+ // reload, hint or display change must leave that case's stimulus intact.
+ // Keep the sequence fixed for edition 3, including older in-flight runs.
+ function retry(id,t){
+   let salt=17;
+   for(const c of id)salt=(Math.imul(31,salt)+c.charCodeAt(0))>>>0;
+   let state=(salt^Math.imul(t+1,0x9e3779b1))>>>0;
+   function draw(lo,hi){
+     state=(Math.imul(state,1664525)+1013904223)>>>0;
+     return lo+Math.floor((hi+1-lo)*state/4294967296);
+   }
+   function shuffle(rows){
+     const a=rows.slice();
+     for(let i=a.length-1;i>0;i--){
+       const j=draw(0,i);
+       [a[i],a[j]]=[a[j],a[i]];
+     }
+     return a;
+   }
+   const task=(kind,title,prompt,rows,key,feedback,extra={})=>
+     ({kind,title,prompt,items:rows.map(x=>x[0]),key,feedback,...extra});
+   // Hold back one distinctive row while shuffling. Vary its final position
+   // each case so even a repeated answer pattern cannot match the next key.
+   function place(rows,position){
+     const a=shuffle(rows.filter((_,i)=>i!==position));
+     a.splice((salt+t+Math.floor(t/5))%rows.length,0,rows[position]);
+     return a;
+   }
+   const tools={
+     draw,shuffle,
+     table(title,prompt,unit,rows,feedback,tolerance=.001){
+       return task('table',title,prompt,rows,rows.map(x=>x[1]),feedback,{unit,tolerance});
+     },
+     classify(title,prompt,options,rows,feedback){
+       // Each classification has exactly one instance of the first class.
+       const a=place(rows,rows.findIndex(x=>x[1]===0));
+       return task('classify',title,prompt,a,a.map(x=>x[1]),feedback,{options});
+     },
+     order(title,prompt,rows,feedback){
+       const a=place(rows,rows.findIndex(x=>x[1]===Math.min(...rows.map(y=>y[1]))));
+       return task('order',title,prompt,a,a.map((_,i)=>i).sort((i,j)=>a[i][1]-a[j][1]),feedback);
+     },
+     multi(title,prompt,rows,feedback){
+       const a=shuffle(rows);
+       return task('multi',title,prompt,a,a.flatMap((x,i)=>x[1]?[i]:[]),feedback);
+     }
+   };
+   return w.StatPracticalRetry[id](t,tools);
+ }
+ function get(id,r){
+   const cases=w.StatPractical?.[id];
+   if(!Array.isArray(cases)||r.edition!==2&&r.edition!==3)return null;
+   if(r.edition===3&&r.i>=2)return retry(id,r.i-2);
+   return cases[r.i?1:0];
+ }
  const index=(x,n)=>Number.isSafeInteger(x)&&x>=0&&x<n;
  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
  const number=x=>typeof x==='string'&&/^[+−-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(x.trim())?Number(x.replace('−','-')):NaN;
@@ -26,9 +80,10 @@
    const t=get(id,r);
    if(!t)return 'correct';
    const v=r.work||[];
+   if(!Array.isArray(v)||v.length>t.items.length)return 'construction';
    if(t.kind==='multi'){
      if(!v.length)return 'partial';
-     return v.length===t.key.length&&v.every(i=>t.key.includes(i))?'correct':'construction';
+     return v.length===t.key.length&&new Set(v).size===v.length&&t.key.every(i=>v.includes(i))?'correct':'construction';
    }
    if(!t.items.every((_,i)=>t.kind==='table'?Number.isFinite(number(v[i])):Number.isSafeInteger(v[i])))return 'partial';
    if(t.kind==='table')return t.key.every((x,i)=>Math.abs(x-number(v[i]))<=(t.tolerance||0)+1e-10)?'correct':'construction';

@@ -124,4 +124,94 @@
     'Separate variation in starting level from variation in change. Modeling within-person correlation alone does not explain selective dropout.')
   ]
  });
+
+ // Held-out applications use simulated observations and independent designs.
+ Object.assign(w.StatPracticalRetry||(w.StatPracticalRetry={}),{
+  validation(t,{draw,classify}){
+   const cut=15+t%30,early=draw(2,10),late=draw(1,12);
+   const time=m=>'08:'+String(m).padStart(2,'0');
+   return classify('Check availability at issue time',
+    'Issue a 09:00 fog prediction at '+time(cut)+' today. Use only readings already delivered by then, including arrivals exactly at the deadline. Label the actual outcome separately.',
+    ['The outcome itself','Available input','Too late for this forecast'],
+    [['09:00 fog observation for today',0],['Dawn temperature received at '+time(cut),1],
+     ['Wind at '+time(cut-early)+' received at '+time(cut+late),2],['Yesterday’s fog report received at '+time(cut-early),1]],
+    'Compare delivery time with issue time. An earlier measurement can arrive too late. The future event being predicted belongs in the evaluation.');
+  },
+  capital10(t,{draw,order,shuffle}){
+   const base=1+t%6;
+   const rows=shuffle(['Fjord','Mesa','Gulf','Pier']).map((site,i)=>{
+     const sum=3*base+3*i,a=draw(1,sum-1),b=draw(1,sum-a);
+     return [site+' · '+[-a,b,sum-a-b].join(', ')+' mm',(t%2?-1:1)*sum/3];
+   });
+   return order('Rank frozen forecasts',
+    'Each model reports three signed rainfall errors on the same held-out days. Rank the models by mean absolute error from '+(t%2?'largest to smallest.':'smallest to largest.'),
+    rows,'Take the magnitude of every error before averaging within each model. Equal sample sizes make the sums directly comparable.');
+  },
+  pca(t,{draw,table}){
+   const x=1+t%13,y=draw(1,8),sign=t%2?1:-1,score=(3*x+sign*4*y)/5;
+   return table('Reconstruct one centered point',
+    'The centered pair is ('+x+', '+y+'). A unit loading for PC1 is (0.6, '+(sign*.8)+'). Keep only PC1. Use this orientation and leave the reconstruction centered.',
+    'sensor units',[['Signed PC1 score',score],['Reconstructed x',score*.6],['Reconstructed y',score*sign*.8]],
+    'Take the dot product to get a signed coordinate. Multiply that scalar by each loading to return to the two original axes.');
+  },
+  capital11(t,{draw,table}){
+   const a=50+t%21,b=draw(21,24),c=100-a-b,unit=draw(2,6);
+   return table('Read a variance spectrum',
+    'A centered sensor array has three eigenvalues, '+[a*unit,b*unit,c*unit].sort((x,y)=>y-x).join(', ')+'. Keep the first two principal components. Express each variance share as a percentage.',
+    '%',[['PC1 share',a],['Cumulative share retained',a+Math.max(b,c)],['Share lost',Math.min(b,c)]],
+    'Each eigenvalue is a component variance. Divide by their total and keep the two largest. Retention alone cannot certify fault detection.');
+  },
+  posterior(t,{draw,table}){
+   const a=draw(1,4),b=draw(2,6),s=3+t%13,f=draw(2,10);
+   return table('Recover the update log',
+    'A fixed but unknown hit rate has prior Beta('+a+', '+b+') and posterior Beta('+(a+s)+', '+(b+f)+') after independent trials. Reconstruct the data and predict one more trial.',
+    'counts, then probability from 0 to 1',[['Hits',s],['Misses',f],['Probability the next trial hits',(a+s)/(a+b+s+f)]],
+    'Each hit increases the first shape and each miss increases the second. Use the posterior mean to predict one Bernoulli outcome.');
+  },
+  capital12(t,{draw,multi,shuffle}){
+   const n=10+t%20,prior=draw(3,5),a=t%4<2?1:prior,b=t%4<2?prior:1;
+   const k=Math.ceil((n+Math.max(0,b-a))/2);
+   const names=shuffle(['Ash','Reed','Hill','Lake','Dune']);
+   const row=(unit,h)=>[unit+' · '+h+' hits',2*(h+1)>=n+2&&2*(h+a)>=n+a+b];
+   return multi('Stress-test a relay decision',
+    'Each relay has '+n+' independent trials at its own fixed rate. Update Beta(1, 1) and Beta('+a+', '+b+') separately. Choose relays whose posterior mean reaches 0.5 under both priors.',
+    [k,k+2,k+(t%2?1:-1),k-2,k-3].map((h,i)=>row(names[i],h)),
+    'For each prior add hits and misses to its two shapes. Compare both posterior means with the threshold, including equality.');
+  },
+  mcmc(t,{draw,multi,shuffle}){
+   const w=10*(2+t%9),[a,b,c]=shuffle([2,3,4,5,6,7,8]);
+   const names=shuffle(['Iris','Dune','Vega','Oak','Pier']);
+   const row=(name,v,u)=>[name+' · proposed weight '+v+', u = '+u.toFixed(2),u<Math.min(1,v/w)];
+   return multi('Audit proposed moves',
+    'Separate symmetric Metropolis trials each start at weight '+w+'. Select the accepted proposals. Move only if the uniform draw is strictly below the capped ratio. Each row restarts at the same state.',
+    [row(names[0],w+draw(1,7),.98),row(names[1],w*a/10+1,a/10),row(names[2],w*b/10+(t%2?1:-1),b/10),
+      row(names[3],w*c/10,c/10),row(names[4],draw(1,8),.90)],
+    'Divide proposed weight by current weight. Cap at one. A draw equal to the acceptance probability fails this strict comparison.');
+  },
+  capital13(t,{draw,order,shuffle}){
+   const base=1+t%9,roots=shuffle([3,4,5,6,7,8]);
+   return order('Compare simulation uncertainty',
+    'Each stationary chain reports its marginal SD and effective sample size for estimating mean delay. Rank Monte Carlo standard errors from '+(t%2?'largest to smallest.':'smallest to largest.'),
+    shuffle([base,base+1,base+3,base+5]).map((se,i)=>{
+      const n=roots[i]**2;
+      return ['Chain '+(i+1)+' · '+(n+draw(15,120))+' draws, ESS '+n+', SD '+se*roots[i]+' ms',t%2?-se:se];
+    }),
+    'Divide the marginal SD by the square root of the effective sample size. Raw draw counts can exaggerate precision when draws are correlated.');
+  },
+  missing(t,{draw,table}){
+   const a=3+t%9,gap=draw(1,6),target=a+gap,missing=draw(2,4),n=missing+3;
+   return table('Find the tipping point',
+    'An archive has '+n+' scheduled delays. Three measured values are '+(a-2)+', '+a+' and '+(a+2)+' s. To test a target mean of '+target+' s, vary the assumed mean of the missing delays.',
+    's',[['Mean of observed delays',a],['Overall mean if missing delays average '+(target+1)+' s',(3*a+missing*(target+1))/n],
+      ['Missing mean needed to reach the target exactly',(n*target-3*a)/missing]],
+    'Keep every scheduled observation in the overall denominator. Work back from the target total to the sum that the missing rows must supply.');
+  },
+  capital14(t,{draw,table}){
+   const a=2+t%9,b=(a-2+draw(1,8))%9+2,x=draw(30,43),y=2*(47+t%13)-x;
+   return table('Separate observer and visit estimates',
+    'One observer has '+a+' visits averaging '+x+' s. A second has '+b+' visits averaging '+y+' s. Estimate a typical observer and a typical visit separately.',
+    's',[['Equal-observer mean',(x+y)/2],['Pooled visit mean',(x*a+y*b)/(a+b)],['Pooled minus equal-observer mean',(x*a+y*b)/(a+b)-(x+y)/2]],
+    'A visit-weighted mean gives each observer weight proportional to their number of visits. Equal observer weights answer a different question.');
+  }
+ });
 })(globalThis);

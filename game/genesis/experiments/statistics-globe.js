@@ -58,6 +58,7 @@
     }
 
     const noise = noiseField(), height = new Float32Array(W*H);
+    const axes=new Float64Array(places.flatMap(place=>place.axis));
     const paint = new Uint8ClampedArray(W*H*4), country = new Uint8Array(W*H);
     for (let j=0; j<H; ++j) {
       if (pause && j%4===0 && due() && !await pause()) return null;
@@ -71,10 +72,10 @@
         // Warp borders in the tangent directions before partitioning the sphere.
         const phi = lat + (.059*c + .034*d + .026*grit)*k;
         const theta = lon + .086*b + .054*d + .024*grit;
-        const xx = sin(theta)*cos(phi), yy = sin(phi), zz = cos(theta)*cos(phi);
+        const cosPhi=cos(phi),xx=sin(theta)*cosPhi,yy=sin(phi),zz=cos(theta)*cosPhi;
         let near = -2, region = 0;
-        for (let n=0; n<places.length; n++) {
-          const axis = places[n].axis, value = xx*axis[0] + yy*axis[1] + zz*axis[2];
+        for (let n=0,offset=0;n<places.length;n++,offset+=3) {
+          const value=xx*axes[offset]+yy*axes[offset+1]+zz*axes[offset+2];
           if (value > near) { near = value; region = n; }
         }
         const place = places[region];
@@ -94,7 +95,7 @@
           country[p] = region+1;
           const level = clamp(coast*5,0,1);
           height[p] = (.004 + .0035*grit + .003*c + .002*d)*level + .020*peak;
-          const [rr,gg,bb] = place.tint;
+          const rr=place.tint[0],gg=place.tint[1],bb=place.tint[2];
           const sun = .78 + .1*b + .18*c + .07*d + .38*grit + peak*.24;
           const sand = clamp(1-coast*29,0,1);
           const snow = clamp((peak-.58 + polar*.64 + .27*grit)*3,0,1);
@@ -257,6 +258,24 @@
     terrainJob.users++;
     return terrainJob;
   }
+  function releaseTerrain(job) {
+    if(job&&--job.users===0&&terrainJob===job){
+      terrainJob=null;job.cancelled=true;job.cancel?.();
+    }
+  }
+  // A direct atlas link can start the worker while the remaining shell
+  // scripts load. Other routes never pay this cost. Cancel an abandoned
+  // request on route change, page exit or a shell that never finishes.
+  let warm;
+  function finishWarmup(){
+    if(!warm)return;
+    w.clearTimeout(warm.timeout);
+    w.removeEventListener('pagehide',finishWarmup);
+    w.removeEventListener('hashchange',finishWarmup);
+    if(warm.context&&!warm.context.isContextLost())warm.context.getExtension('WEBGL_lose_context')?.loseContext();
+    releaseTerrain(warm.job);
+    warm=null;
+  }
   function mapColors(countries) {
     const base=terrain.paint;
     const completed=new Uint8Array(places.length+1);
@@ -281,8 +300,24 @@
     return g;
   }
 
-  function webGL(T, canvas, context, data) {
-    const renderer = new T.WebGLRenderer({canvas, context, alpha:true, antialias:true});
+  // Resizing a live WebGL surface synchronizes with the mobile compositor.
+  // With the atlas's 1280 px cap, its 63% stage and 0.427 radius, the
+  // overview's visible diameter including terrain is below 720 px on both
+  // axes. Keep a transparent guard band. A zoom can need the full viewport.
+  const mobileSide=736;
+  function createContext(canvas,mobile){
+    if(mobile)canvas.width=canvas.height=mobileSide;
+    const settings={alpha:true,antialias:true,powerPreference:'low-power'};
+    return canvas.getContext('webgl2',settings)||canvas.getContext('webgl',settings);
+  }
+  function viewport(x,y,radius,bw,bh) {
+    const diameter=Math.ceil(radius*2.08)+4;
+    if(min(x,diameter)>bw)bw=max(x,1280);
+    if(min(y,diameter)>bh)bh=max(y,808);
+    return {bw,bh,left:floor((bw-x)/2),top:floor((bh-y)/2)};
+  }
+  function webGL(T, canvas, renderer, data, mobile) {
+    const context=renderer.getContext();
     const scene = new T.Scene(), eye = new T.OrthographicCamera(-1,1,1,-1,.1,8);
     const map = new T.DataTexture(data,W,H);
     map.wrapS = T.RepeatWrapping;
@@ -321,10 +356,24 @@
     });
     const geometry = relief(T);
     scene.add(new T.Mesh(geometry,material));
+    let lastX=0,lastY=0;
     return {
+      context,data,
       draw({width,height,ratio,radius,axes:[,up,center]}) {
         const x = Math.round(width*ratio), y = Math.round(height*ratio);
-        if (canvas.width!==x || canvas.height!==y) renderer.setSize(x,y,false);
+        if(mobile){
+          const {bw,bh,left,top}=viewport(x,y,radius*ratio,canvas.width,canvas.height);
+          const grow=bw!==canvas.width||bh!==canvas.height;
+          if(grow)renderer.setSize(bw,bh,false);
+          if(grow||lastX!==x||lastY!==y){
+            // Only transparent margins are outside the canvas or stage.
+            // Use the original integer viewport to keep the same sampling.
+            renderer.setViewport(left,bh-y-top,x,y);
+            canvas.style.width=(100*bw/x)+'%';canvas.style.height=(100*bh/y)+'%';
+            canvas.style.left=(-100*left/x)+'%';canvas.style.top=(-100*top/y)+'%';
+            lastX=x;lastY=y;
+          }
+        }else if (canvas.width!==x || canvas.height!==y) renderer.setSize(x,y,false);
         eye.right = width/(2*radius); eye.left = -eye.right;
         eye.top = height/(2*radius); eye.bottom = -eye.top;
         eye.position.set(...center).multiplyScalar(4); eye.up.set(...up); eye.lookAt(0,0,0);
@@ -335,6 +384,26 @@
         if (!context.isContextLost()) renderer.forceContextLoss();
       }
     };
+  }
+
+  // Adjacent atlas and country routes mount synchronously. Pass a single
+  // detached GPU surface to the next mount only within the same turn. A
+  // lesson, closing the page or changed progress releases it immediately
+  // after that turn. No old navigation handlers travel with the surface.
+  let transfer;
+  function offer(canvas,engine,key){
+    canvas.remove();
+    const current=transfer={canvas,engine,key};
+    Promise.resolve().then(()=>{
+      if(!current.taken)engine.dispose();
+      if(transfer===current)transfer=null;
+    });
+  }
+  function take(key){
+    if(!transfer||transfer.key!==key||transfer.engine.context.isContextLost())return;
+    const current=transfer;
+    transfer=null;current.taken=true;
+    return current;
   }
 
   // Inverse orthographic projection for WebViews without WebGL and context loss.
@@ -468,7 +537,10 @@
     const home = countries.get(options.selected) || entries[0];
     let chosen=home, camera=framing(options.camera,region(home));
     const root=el('div','sg-atlas'), stage=el('div','sg-stage'), skyLayer=el('canvas','sg-chart');
-    let planet=el('canvas','sg-world'), engine, ended=false, painting=0, flight=0;
+    const tint=entries.reduce((mask,c)=>c.completed?mask|(1<<Number(c.id)):mask,0);
+    const mobile=w.matchMedia('(pointer: coarse)').matches;
+    const shared=take(tint);
+    let planet=shared?.canvas||warm?.canvas||el('canvas','sg-world'), engine=shared?.engine, ended=false, painting=0, flight=0;
     const reduce = w.matchMedia('(prefers-reduced-motion: reduce)');
     const disposeHooks=[];
     function listen(node,type,fn,opts) {
@@ -780,51 +852,79 @@
 
     const resize = w.ResizeObserver && new ResizeObserver(paint);
     if (resize) resize.observe(stage); else listen(w,'resize',paint);
-    let loading;
+    let loading,preparing;
+    if(!shared&&warm?.context){preparing={context:warm.context};warm.context=null}
+    function releasePreparation(){
+      if(!preparing)return;
+      const {renderer,context}=preparing;
+      preparing=null;
+      renderer?.dispose();
+      if(!context.isContextLost())context.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    const fallback=() => {
+      if (ended) return;
+      planet.removeEventListener('webglcontextlost',lost);
+      const replacement=el('canvas','sg-world');
+      replacement.setAttribute('aria-hidden','true');
+      planet.replaceWith(replacement); planet=replacement;
+      const data=engine?.data||mapColors(entries);
+      engine?.dispose(); engine=software(planet,data);
+      root.dataset.renderer='canvas'; paint();
+    };
+    function lost(event){event.preventDefault();fallback()}
+    function show(){
+      planet.addEventListener('webglcontextlost',lost);
+      root.dataset.renderer='webgl'; paint();
+    }
     const dataReady = async () => {
       if (ended) return;
       const three=w.THREE ? Promise.resolve(w.THREE) : w.MCModels?.needThree?.();
       three?.catch(()=>{});
-      if(!terrain){
-        loading=acquireTerrain();
+      if(!terrain)loading=acquireTerrain();
+      finishWarmup();
+      if(loading){
         await loading.promise;
         loading=null;
         if(ended)return;
       }
-      const data=mapColors(entries);
-      const fallback=() => {
-        if (ended) return;
-        const replacement=el('canvas','sg-world');
-        replacement.setAttribute('aria-hidden','true');
-        planet.replaceWith(replacement); planet=replacement;
-        engine?.dispose(); engine=software(planet,data);
-        root.dataset.renderer='canvas'; paint();
-      };
-      if (!three) { fallback(); return; }
-      three.then(T=>{
-        if (ended) return;
-        const settings={alpha:true,antialias:true,powerPreference:'low-power'};
-        const context=planet.getContext('webgl2',settings)||planet.getContext('webgl',settings);
-        if (!context) { fallback(); return; }
-        engine=webGL(T,planet,context,data);
-        listen(planet,'webglcontextlost',ev=>{ ev.preventDefault(); fallback(); });
-        root.dataset.renderer='webgl'; paint();
-      }).catch(fallback);
+      try{
+        const T=await three;
+        if(ended)return;
+        const context=T&&(preparing?.context||createContext(planet,mobile));
+        if(!context||context.isContextLost()){releasePreparation();fallback();return}
+        preparing={context};
+        preparing.renderer=new T.WebGLRenderer({canvas:planet,context,alpha:true,antialias:true});
+        engine=webGL(T,planet,preparing.renderer,mapColors(entries),mobile);
+        preparing=null;show();
+      }catch{releasePreparation();fallback()}
     };
     chosen=focus(); describe();
-    const start=w.requestAnimationFrame(dataReady);
+    if(shared)show();
+    else dataReady();
     return function dispose() {
       if (ended) return;
-      ended=true; w.cancelAnimationFrame(start); stopFlight();
+      ended=true; stopFlight();
       if (painting) w.cancelAnimationFrame(painting);
-      if (loading && --loading.users===0 && terrainJob===loading) {
-        terrainJob=null; loading.cancelled=true; loading.cancel?.();
-      }
+      releaseTerrain(loading);
+      releasePreparation();
       resize?.disconnect(); pointers.clear();
+      planet.removeEventListener('webglcontextlost',lost);
       disposeHooks.forEach(fn=>fn());
-      engine?.dispose(); engine=null;
+      if(engine?.context&&!document.hidden&&!engine.context.isContextLost())offer(planet,engine,tint);
+      else engine?.dispose();
+      engine=null;
       root.remove();
     };
+  }
+  if(w.document?.readyState==='loading'&&/^#(statistics$|country\/\d\d$)/.test(w.location.hash)){
+    warm={job:acquireTerrain(),timeout:w.setTimeout(finishWarmup,5000)};
+    w.addEventListener('pagehide',finishWarmup);
+    w.addEventListener('hashchange',finishWarmup);
+    w.MCModels?.needThree?.()?.catch(()=>{});
+    if(w.location.protocol==='file:'&&w.matchMedia('(pointer: coarse)').matches){
+      warm.canvas=el('canvas','sg-world');
+      try{warm.context=createContext(warm.canvas,true)}catch{}
+    }
   }
   w.StatisticsGlobe={mount};
 })(typeof window==='undefined'?self:window);

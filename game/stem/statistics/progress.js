@@ -45,10 +45,25 @@
    capital12:{"1":{"reasons":["Even the lower posterior mean is 32/48.","The prior mean can never change.","The interval must lie entirely above the cutoff."]}},
    mcmc:{"2":{"scene":"For a symmetric proposal the ratio of target densities is 1.6.","ask":"What is the acceptance rule?","choices":["Accept the move with certainty.","Reject values above one.","Divide the ratio by two."],"reasons":["The probability is capped at one.","A target density ratio must itself be a probability.","Symmetry means every move has probability 0.5."]}}
  };
- function config(id,i,wording=2){
+ function config(id,i,wording=2,edition=2){
    const original=wording===1&&initialText[id];
-   const cases=original?C[id].cases.map((q,k)=>original[k]?{...q,...original[k]}:q):C[id]?.cases;
+   let cases=original?C[id].cases.map((q,k)=>original[k]?{...q,...original[k]}:q):C[id]?.cases;
+   if(id==='quartiles'&&cases&&!cases[0].scene.includes('Type 7'))cases=[{...cases[0],scene:cases[0].scene+' Use Type 7 quartiles.'},...cases.slice(1)];
    if(!cases||i<cases.length)return cases?.[i];
+   // New attempts have independent records. Older books replay the exact
+   // historical comparison and never acquire a new key during migration.
+   if(edition===3){
+     const offset=[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%19,0);
+     const task=w.StatNewCases[id](i-cases.length+offset);
+     // After a cycle of study designs reverse the task. Have the learner
+     // identify the supporting design among complete records and justify it.
+     if(task.reports&&Math.floor((i-cases.length)/3)%2){
+       return {scene:task.ask+' The research team concluded “'+task.choices[0]+'”',
+         ask:'Which report supports the conclusion?',choices:task.reports,reasons:task.reasons,
+         claimPrompt:'Select a report',transfer:true,reverse:true};
+     }
+     return {...task,transfer:true};
+   }
    const turn=i-cases.length;
    if(id==='frequency'){
      const k=turn%3,m=2+Math.floor(turn/3)%4,labels=['Q','V','X'];
@@ -68,8 +83,11 @@
      claimPrompt:'Decision for file A',reasonPrompt:'Replacement argument for file B',
      numeric:a.numeric&&{...a.numeric,label:'File A · '+a.numeric.label}};
  }
- function labStart(id,i){
-   const spec=C[id], q=config(id,i);
+ function question(id,r){
+   return config(id,r.i,r.wording,r.phase==='predict'?3:r.edition);
+ }
+ function labStart(id,i,edition){
+   const spec=C[id], q=config(id,i,2,edition);
    if(spec.lab==='frequency')return {counts:q.labels.map(()=>0),bars:false,pin:null,restored:false,edited:false};
    return {values:L[spec.lab].fields.map(f=>f.initial||0),changed:false,pin:null};
  }
@@ -83,9 +101,9 @@
    return r.lab.changed;
  }
  function change(id,r,a){
-   const q=config(id,r.i),b=r.lab,spec=C[id];
+   const q=question(id,r),b=r.lab,spec=C[id];
    function mistake(wrong){return {...r,assisted:true,wrong,attempts:r.attempts+1}}
-   if(a.type==='reset')return {...r,lab:labStart(id,r.i),pick:{},work:[],wrong:null};
+   if(a.type==='reset')return {...r,lab:labStart(id,r.i,r.edition),pick:{},work:[],wrong:null};
    if(spec.lab==='frequency'){
      if(a.type==='count'&&!b.bars&&integer(a.index,q.labels.length)&&Number.isInteger(a.value)&&a.value>=0&&a.value<=q.records.length){
        const counts=b.counts.slice();counts[a.index]=a.value;
@@ -141,27 +159,33 @@
      return {...s,project,current:'capital15',pages:{...s.pages,capital15:{...p,earned:true,due:(a.time||0)+DAY,run:{...p.run,phase:'done'}}}};
    }
    const id=a.id;
+   if(a.type==='restored'&&country(id)&&C[id]&&integer(a.through,100001)){
+     if((s.restored?.[id]??-1)>=a.through)return s;
+     return {...s,restored:{...s.restored,[id]:a.through}};
+   }
    if(!open(s,id))return s;
-   const p=page(s,id),r=p.run,q=config(id,r.i),b={...p},date=Number.isSafeInteger(a.time)&&a.time>=0&&a.time<8e15?a.time:0;
+   const p=page(s,id),r=p.run,b={...p},date=Number.isSafeInteger(a.time)&&a.time>=0&&a.time<8e15?a.time:0;
    function save(run){
      b.run=run;
      return {...s,current:id,region:country(id).id,pages:{...s.pages,[id]:b}};
    }
    if(a.type==='visit'&&(!s.pages[id]||s.current!==id))return save(r);
    if(a.type==='practice'&&p.earned&&r.phase==='done'){
-     const next=1+(r.i%(C[id].cases.length-1));
+     const next=(a.edition===3||r.edition===3)?p.evidence.reduce((n,x)=>Math.max(n,x.case),s.restored?.[id]??0)+1:1+(r.i%(C[id].cases.length-1));
      return save({...start(id,next),reviewing:true});
    }
    if(a.type==='next'&&r.phase==='passed'){
-     return save({...start(id,r.i+1),diagnostic:r.diagnostic});
+     const next=(a.edition===3||r.edition===3)&&r.i?Math.max(r.i,s.restored?.[id]??0)+1:r.i+1;
+     return save({...start(id,next),diagnostic:r.diagnostic});
    }
    if(a.type==='predict'&&r.phase==='predict'&&['agree','disagree','unsure'].includes(a.value)){
-     if(a.edition!==undefined&&a.edition!==1&&a.edition!==2)return s;
-     if(a.edition!==2&&p.evidence.some(x=>x.edition===2))return s;
-     return save({...r,pred:a.value,wording:a.wording===2?2:1,edition:a.edition===2?2:1,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
+     const edition=a.edition===undefined?1:a.edition;
+     if(![1,2,3].includes(edition)||p.evidence.some(x=>x.edition>edition))return s;
+     return save({...r,pred:a.value,wording:a.wording===2?2:1,edition,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
        rationale:typeof a.rationale==='string'?a.rationale.slice(0,220):'',phase:'lab',diagnostic:a.diagnostic===true});
    }
    if(r.phase!=='lab')return s;
+   const q=question(id,r);
    if(a.type==='craft'&&w.StatConstruction&&labReady(id,r)){
      const edited=w.StatConstruction.update(id,r,a);return edited===r?s:save(edited);
    }
@@ -176,15 +200,17 @@
      if(extra==='partial'||main==='partial')return s;
      const result=extra==='correct'?main:extra;
      if(result==='partial')return s;
+     const restored=(s.restored?.[id]??-1)>=r.i;
+     const supported=r.assisted||restored;
      b.evidence=[...p.evidence,{case:r.i,correct:result==='correct',result,prediction:r.pred,help:r.hint,
        confidence:r.confidence,rationale:r.rationale,attempt:p.evidence.length+1,work:r.work,wording:r.wording,edition:r.edition,
-       assisted:r.assisted,answer:r.pick,observation:r.lab,at:date,diagnostic:!!r.diagnostic}];
+       assisted:supported,...(restored?{restored:true}:{}),answer:r.pick,observation:r.lab,at:date,diagnostic:!!r.diagnostic}];
      if(result!=='correct')return save({...r,attempts:r.attempts+1,assisted:true,wrong:result});
      if(r.reviewing){
-       if(!r.assisted&&date>=p.due){b.review=p.review+1;b.due=date+[3,7,14,30,60][Math.min(4,p.review)]*DAY}
+       if(!supported&&date>=p.due){b.review=p.review+1;b.due=date+[3,7,14,30,60][Math.min(4,p.review)]*DAY}
        return save({...r,phase:'done'});
      }
-     const earnedNow=r.i>0&&!r.assisted&&b.evidence.some(x=>x.case===0&&x.correct);
+     const earnedNow=r.i>0&&!supported&&b.evidence.some(x=>x.case===0&&x.correct);
      if(earnedNow&&id==='capital15')return save({...r,phase:'portfolio'});
      if(earnedNow){b.earned=true;b.due=date+DAY}
      return save({...r,phase:earnedNow?'done':'passed'});
@@ -212,9 +238,13 @@
    if(raw!==null)try{const candidate=JSON.parse(raw);state=replay(candidate);doc=candidate}
    catch{locked=true;warning='The original Statistics file is protected. Restore a compatible backup to continue.'}
    if(memory)warning='This visit stays in memory. Export the evidence to keep it.';
-   function commit(next,events,restoring=false){
+   // Cache only the immutable prefix of a run of edits. Every accepted
+   // keystroke still reaches durable storage before returning to the UI.
+   let batch=null;
+   function commit(next,events,restoring=false,edit=null){
      if(locked&&!restoring)return false;
-     const d={v:1,revision:doc.revision===Number.MAX_SAFE_INTEGER?1:doc.revision+1,events},txt=JSON.stringify(d);
+     const d={v:1,revision:doc.revision===Number.MAX_SAFE_INTEGER?1:doc.revision+1,events};
+     const txt=edit?'{"v":1,"revision":'+d.revision+',"events":['+edit.prefix+JSON.stringify(events.at(-1))+']}':JSON.stringify(d);
      if(txt.length>3500000||events.length>100000){warning='Notebook capacity reached. Export your evidence.';return false}
      try{
        if(storage&&(!memory||restoring)){
@@ -223,12 +253,32 @@
        }
      }catch{memory=true;warning='Changes are in memory. Export a copy before closing.'}
      if(memory)warning=restoring?'Restored in memory only. Export a copy before closing. Reloading will lose this restore.':'Changes are in memory. Export a copy before closing.';
-     state=next;doc=d;locked=false;return true;
+     batch=edit;state=next;doc=d;locked=false;return true;
    }
    return {state:()=>state,issue:()=>warning,export:()=>locked?raw:JSON.stringify(doc),
      act(a){
        const e={...a,time:Date.now()},next=reduce(state,e);if(next===state)return false;
        const list=doc.events.slice(),last=list.at(-1);
+       // Toggle, classify and order actions keep their full interaction history.
+       const field=e.type==='answer'&&e.key==='number'?'number':
+         e.type==='craft'&&typeof e.value==='string'?'cell/'+e.index:null;
+       if(field){
+         if(batch&&batch.id===e.id&&batch.field===field){
+           // Returning to the original value can also dismiss an error.
+           // Keep the intermediate event when removing it would undo that.
+           if(reduce(batch.base,e)!==batch.base){
+             list[list.length-1]=e;
+             return commit(next,list,false,batch);
+           }
+           if(!page(batch.base,e.id).run.wrong){
+             list.pop();
+             return commit(next,list);
+           }
+         }
+         const prefix=list.length?JSON.stringify(list).slice(1,-1)+',':'';
+         list.push(e);
+         return commit(next,list,false,{id:e.id,field,base:state,prefix});
+       }
        if(last&&e.type==='camera'&&last.type==='camera')list.pop();
        if(e.type==='project'&&e.value.type==='edit'&&last?.type==='project'&&last.value.type==='edit'&&last.value.key===e.value.key){
          list.pop();
@@ -242,8 +292,33 @@
        }
        list.push(e);return commit(next,list);
      },
-     restore(text){try{const o=JSON.parse(text),s=replay(o);return commit(s,o.events,true)}catch{return false}}
+     restore(text){
+       try{
+         const o=JSON.parse(text),events=o.events;
+         let next=replay(o);
+         // A confirmed rollback may omit a disclosed answer or a hint. Carry
+         // the highest exposed case across imports, even if the slot is locked.
+         // No scores, responses or private text are copied into another book.
+         if(!locked){
+           const seen={...state.restored};
+           for(const [id,prior] of Object.entries(state.pages)){
+             const p=next.pages[id];
+             const n=p?.evidence.length||0;
+             for(let i=n;i<prior.evidence.length;i++)seen[id]=Math.max(seen[id]??-1,prior.evidence[i].case);
+             if(prior.run.assisted&&(!p||p.run.i!==prior.run.i||!p.run.assisted))
+               seen[id]=Math.max(seen[id]??-1,prior.run.i);
+           }
+           for(const [id,through] of Object.entries(seen)){
+             if(through<=(next.restored?.[id]??-1))continue;
+             const flag={type:'restored',id,through},after=reduce(next,flag);
+             if(after===next)throw Error('Invalid recovery');
+             events.push(flag);next=after;
+           }
+         }
+         return commit(next,events,true);
+       }catch{return false}
+     }
    };
  }
- w.StatProgress={blank,reduce,config,check,readings,labReady,open,page,earned,done,needs,cap,isCap,ranks,country,connect,replay,skills,KEY};
+ w.StatProgress={blank,reduce,config,question,check,readings,labReady,open,page,earned,done,needs,cap,isCap,ranks,country,connect,replay,skills,KEY};
 })(globalThis);

@@ -4,6 +4,7 @@
  const seeds=[321,719,503],selector=()=>choice('Generated sample','Seed 321','Seed 719','Seed 503');
  const caseField=()=>choice('Design','Random order','Incomplete archive','HH always last');
  const names=['Cognitive','Physical','Interaction'];
+ const context=(i,j=0)=>i===0&&j===0?' '+S.benchmark.note:'';
  add('question',[choice('Compare','Cognitive at low physical demand','Cognitive at high physical demand','Difference of these effects'),choice('Outcome','Decision time','Correct response')],([i,j])=>
    output('Define the question',['Factor or response','Definition'],[['Contrast',['HL − LL','HH − LH','(HH − LH) − (HL − LL)'][i]],['Outcome',j?'0 or 1':'Elapsed ms'],['Independent unit','Participant'],['Scope','Fictional participants']],
     j?'A probability difference and a log odds difference use different scales. Name the scale.':'Higher time means slower decisions. Both differences follow the same sign convention.'));
@@ -24,7 +25,7 @@
  add('reproducible',[selector(),caseField(),choice('Rule','8 trials per cell','At least 1 per cell')],([i,j,k])=>{
    const d=data(seeds[i],S.datasets[j]),a=S.analyze(d,!k);
    return output('Seed '+seeds[i]+' · '+a.n+' participants',['Contrast','Estimate ms','95% low','95% high'],a.effects.map(x=>[x.label,f(x.estimate),f(x.lower),f(x.upper)]),
-    'Generator v1. Equal participant weight. Compare an exact rerun with a new seed. Unequal trial counts can change the precision of the means.',{kind:'interval',values:a.effects.map(x=>[x.lower,x.estimate,x.upper]),target:0,unit:'ms',labels:['A','B','A×B']});
+    'Generator v1. Equal participant weight. Compare an exact rerun with a new seed. Unequal trial counts can change the precision of the means.'+context(i,j),{kind:'interval',values:a.effects.map(x=>[x.lower,x.estimate,x.upper]),target:0,unit:'ms',labels:['A','B','A×B']});
  });
  add('visualization',[selector(),choice('View','Paired cognitive costs','Cell time means','Accuracy proportions')],([i,j])=>{
    const a=S.analyze(data(seeds[i],'balanced')),c=a.cells;
@@ -46,9 +47,9 @@
        fit?'Participant intercepts control stable individual baselines. The first two effects apply when the other demand is low. Interaction is the ratio of odds ratios. Conditional independence is assumed.':'Fit failed. Check separation.');
    }
    if(j===1)return output('Matched contrast',['Change ms','t','df','p'],[[f(t.estimate),f(t.statistic),t.df,+t.p.toPrecision(4)]],
-     '95% interval '+f(t.lower)+' to '+f(t.upper)+' ms. Check t² = '+f(t.statistic**2)+' against the interaction F.');
+     '95% interval '+f(t.lower)+' to '+f(t.upper)+' ms. Check t² = '+f(t.statistic**2)+' against the interaction F.'+context(i));
    return output('Two-factor within-person ANOVA',['Effect','ms','F(1,11)','p','Partial η²'],a.effects.map(x=>[x.label,f(x.estimate),f(x.F),+x.p.toPrecision(4),f(x.eta)]),
-    'Main effects average over the other factor. Assume independent people and approximately normal participant contrasts. Inspect paired differences before interpreting the test.');
+    'Main effects average over the other factor. Assume independent people and approximately normal participant contrasts. Inspect paired differences before interpreting the test.'+context(i));
  });
  add('critique',[choice('Display setting','Original','Rush prompt','Better contrast'),choice('Error cost','0.1 seconds','1 second','3 seconds')],([i,j])=>{
    const delay=[550,500,530][i],accuracy=[94,71,96][i],cost=[100,1000,3000][j];
@@ -61,6 +62,6 @@
    if(j===2)return output('Order audit',['Condition','Mean trial'],S.labels.map((l,i)=>[l,f(d.order[i])]),'Check whether fatigue could mimic demand.');
    if(j===1)return output('Tradeoff check',['Cell','Time ms','Correct'],[0,3].map(i=>[S.labels[i],f(a.cells[i].ms.estimate),f(a.cells[i].accuracy.estimate)]),'Inspect both outcomes. Slower and less accurate decisions do not show a speed benefit.');
    const t=a.interaction;
-   return output('Replication audit',['People','Interaction ms','95% low','95% high'],[[a.n,f(t.estimate),f(t.lower),f(t.upper)]],'Prespecified complete records. Audit losses before judging the scope of the result.');
+   return output('Replication audit',['People','Interaction ms','95% low','95% high'],[[a.n,f(t.estimate),f(t.lower),f(t.upper)]],'Prespecified complete records. Audit losses before judging the scope of the result.'+context(0,k));
  });
 })(globalThis.StatLabs,globalThis.StatStudy);

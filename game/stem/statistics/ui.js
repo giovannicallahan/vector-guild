@@ -17,7 +17,7 @@
  function plot(g){
    if(!g)return '';
    if(w.StatPlots)return w.StatPlots.render(g);
-   const max=Math.max(1,...g.values),min=Math.min(0,...g.values),span=max-min;
+   const min=Math.min(0,...g.values),max=Math.max(0,...g.values)||(min?0:1),span=max-min;
    return '<figure class="stat-bars"><figcaption>'+E(g.unit)+' · scale '+E(min)+' to '+E(max)+'</figcaption>'+g.labels.map((v,i)=>{
      const value=g.values[i];
      return '<div tabindex="0" role="img" aria-label="'+E(v+' · '+value+' '+g.unit)+'"><span>'+E(v)+'</span><i><b style="left:'+((Math.min(0,value)-min)*100/span)+'%;width:'+(Math.abs(value)*100/span)+'%"></b></i><strong>'+E(value)+'</strong></div>';
@@ -86,7 +86,7 @@
  }
  function query(id,spec,r,q){
    const ready=P.labReady(id,r),numeric=q.numeric;
-   return (ready?w.StatConstruction.render(id,r):'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+(id==='quartiles'&&!r.i?' Use Type 7 quartiles.':'')+'</p>'+
+   return (ready?w.StatConstruction.render(id,r):'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
      (!ready?'<p class="callout">'+(spec.lab==='frequency'?'Complete the chart investigation first.':'Change a control and inspect the evidence first.')+'</p>':
        (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')'+precision(numeric)+'<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(+(numeric.tolerance||0).toPrecision(5))+' '+E(numeric.unit)+'</small></div>':'')+
        options(id,r,'claim',q.claimPrompt||'Your conclusion',q.choices)+options(id,r,'evidence',q.reasonPrompt||'What supports it?',q.reasons)+
@@ -96,9 +96,9 @@
      (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
  }
  function outcome(id,p,s){
-   const r=p.run,q=P.config(id,r.i,r.wording),c=P.country(id);
+   const r=p.run,q=P.question(id,r),c=P.country(id);
    const passed=r.phase==='done';
-   const pair=r.i>=C[id].cases.length&&id!=='frequency';
+   const pair=r.edition!==3&&r.i>=C[id].cases.length&&id!=='frequency';
    let html='<section class="paper result"><div class="eyebrow">'+(passed?'★ '+(r.reviewing?'Review recorded':'Research facility restored'):'Evidence recorded')+'</div>'+(pair?'<h3>File A · Decision</h3>':'')+'<h2>'+E(q.choices[0])+'</h2>';
    if(q.numeric){
      const n=q.numeric;
@@ -118,8 +118,8 @@
      html+='<p class="verified-figure">'+E(derivation||n.label+' · '+Number(n.answer.toPrecision(8))+' '+n.unit)+'</p>';
    }
    html+=(pair?'<h3>File B · Corrected reasoning</h3>':'')+'<p>'+E(q.reasons[0])+'</p>';
-   if(!passed)html+='<p>'+(r.i?'You used help or a correction. Show the skill on a different, independent problem.':'Apply your idea to a different situation without hints or corrections.')+'</p>'+
-     button('next',r.i>=2?'Audit another report':'Try a fresh case','','primary');
+   if(!passed)html+='<p>'+(p.evidence.at(-1)?.restored?'This case was seen before the restore. Try a new one for independent credit.':r.i?'You used help or a correction. Show the skill on a different, independent problem.':'Apply your idea to a different situation without hints or corrections.')+'</p>'+
+     button('next',r.i>=2?'Try a new investigation':'Try a fresh case','','primary');
    else{
      const nxt=nextStep(s,id);
      html+='<p>'+E(c.name)+' · '+E(badge(id))+' · 1 star retained</p><p>'+E(C[id].limit)+'</p><div class="tools">'+
@@ -137,7 +137,7 @@
    if(id==='capital01'&&!P.earned(s,'frequency'))return 'frequency';
    return P.skills().find(k=>P.open(s,k)&&!P.earned(s,k));
  }
- function guide(s){const rank=P.ranks(s);return '<div class="rank"><span>★ '+stars(s)+' &nbsp; '+E(rank.title)+'</span><small>'+(rank.next?'Next · '+rank.next[0]+' — '+E(rank.next[2]):'All in-game ranks earned. No professional certification is implied.')+'</small></div>'}
+ function guide(s){const rank=P.ranks(s);return '<div class="rank"><span>★ '+stars(s)+' &nbsp; '+E(rank.title)+'</span><small>'+(rank.next?'Next · '+rank.next[0]+' — '+E(rank.next[2]):'Scholar · Local attestation. Reviewer identity is unverified. This is an in-game achievement.')+'</small></div>'}
  function list(s){
    return A.countries.map(c=>{
      const n=c.cities.filter(x=>P.earned(s,x.id)).length;
@@ -178,7 +178,7 @@
      panel.className='mc-telescope';
      panel.setAttribute('aria-labelledby','observatory-title');
      panel.innerHTML='<div class="split"><div><small class="eyebrow">Request City · Observatory</small><h2 id="observatory-title">Research telescope</h2></div><button type="button">Close</button></div>'+
-       '<div class="instrument"></div><p>Turn the fork to change azimuth. Tilt the tube to change elevation. In the request log, count each request ID once, however many times the telescope moves.</p>';
+       '<div class="instrument"></div><p>The dome turns with the fork. Tilt changes elevation. In the log, count each request ID once, however many times the telescope moves.</p>';
      panel.querySelector('button').onclick=closeScope;
      panel.oncancel=e=>{e.preventDefault();closeScope()};
      const viewer=scope={panel,trigger};root.append(panel);panel.showModal();
@@ -186,7 +186,7 @@
      try{viewer.release=w.GenesisTelescope.mount(stage)}
      catch{stage.innerHTML='<img src="films/statistics/observatory.webp" alt="A telescope tube supported by a rotating fork in an open observatory.">'}
    }
-   const diag=where==='test'||where==='diagnostic'||(where==='city'&&!!db.state().pages[id]?.run.diagnostic&&location.hash.split('/')[2]!=='film');
+   const diag=where==='test'||where==='diagnostic';
    function clean(){closeScope();if(typeof dispose==='function')dispose();dispose=null}
    function dispatch(a){const ok=db.act(a);notify(db.issue());return ok}
    function draw(focus){
@@ -199,7 +199,7 @@
      else if(!P.open(s,id))html=crumb(c)+'<section class="paper"><h1>'+E(title(id))+'</h1><p>'+(def?'Restore the following places first.':'This investigation is in development. No credit is issued here.')+'</p>'+
        P.needs(s,id).map(k=>row(addr(k),title(k),P.country(k).name,tag(s,k))).join('')+link('#statistics','Back to atlas','option')+'</section>';
      else{
-       const p=P.page(s,id),r=p.run,q=P.config(id,r.i,r.wording),reel=w.StatisticsFilms?.[id];
+       const p=P.page(s,id),r=p.run,q=P.question(id,r),reel=w.StatisticsFilms?.[id];
        const stage=P.isCap(id)?'Challenge':r.i?'Apply':'Learn';
        html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+' · '+E(badge(id))+'</span></div>';
        if(diag&&!P.isCap(id)){
@@ -290,24 +290,35 @@
      if(msg){msg.textContent=text;msg.focus()}
    }
    function changeProject(value){return dispatch({type:'project',value})}
+   let reviewRead=0;
    async function onReview(e){
-     const file=e.target.files?.[0];
-     if(!file||!e.target.matches('[data-review]'))return;
+     const picker=e.target,file=picker.files?.[0];
+     if(!file||!picker.matches('[data-review]'))return;
+     picker.value='';
+     const ticket=++reviewRead,hash=location.hash;
+     const live=()=>!dead&&ticket===reviewRead&&picker.isConnected&&location.hash===hash;
      try{
        if(file.size>64000)throw Error();
        const review=JSON.parse(await file.text());
-       if(dead||!e.target.isConnected)return;
+       if(!live())return;
        if(!changeProject({type:'review',review}))throw Error();
        draw(db.state().project.status==='defended'?'h1':'#project-title');
-     }catch{projectMessage('Review rejected. Check the submission reference, six scores, evidence and critique decision.')}
+     }catch{if(live())projectMessage('Review rejected. Check the submission reference, six scores, evidence and critique decision.')}
    }
    function handle(e){
      const project=e.target.closest('[data-p]');
      if(project){
        const type=project.dataset.p,p=db.state().project||w.StatProject.blank();
        if(type==='advance'||type==='view'){
-         if(type==='advance'&&w.StatProject.check(p)){projectMessage(w.StatProject.check(p));return}
-         if(changeProject(type==='view'?{type,index:+project.dataset.i}:{type}))draw(type==='view'?'[data-p=view][aria-pressed=true]':'#project-title');
+         if(type==='advance'){
+           const reason=w.StatProject.check(p);
+           if(reason){
+             if(p.status==='rehearsal'&&changeProject({type:'rejected'}))draw('#project-title');
+             projectMessage(reason);return;
+           }
+         }
+         const action=type==='view'?{type,index:+project.dataset.i}:p.status==='protocol'?{type,rehearsal:2}:{type};
+         if(changeProject(action))draw(type==='view'?'[data-p=view][aria-pressed=true]':'#project-title');
        }else w.StatProjectView.download(p,type);
        return;
      }
@@ -322,12 +333,13 @@
        draw(still>0&&still<3?'[data-s="'+type+'"]':still===3?'[data-s=prev]':still===0?'[data-s=forward]':'h1');return;
      }
      const a={type,id};
+     if(type==='practice'||type==='next')a.edition=3;
      if(index!==undefined)a.index=+index;
      if(key)a.key=key;
      if(value!==undefined)a.value=['set','count','answer','craft'].includes(type)?+value:value;
      if(type==='predict'){
-       a.edition=2;a.wording=2;
-       a.diagnostic=diag||!!P.page(db.state(),id).run.diagnostic;
+       a.edition=3;a.wording=2;
+       a.diagnostic=diag;
        a.confidence=root.querySelector('[data-confidence]')?.value||'';
        a.rationale=root.querySelector('[data-rationale]')?.value||'';
      }
@@ -356,7 +368,8 @@
    }
    const input=e=>{
      if(e.target.matches('[data-pfield]')){
-       changeProject({type:'edit',key:e.target.dataset.pfield,value:e.target.value});
+       const key=e.target.dataset.pfield;
+       if(!changeProject({type:'edit',key,value:e.target.value}))e.target.value=db.state().project?.values[key]??'';
        const msg=root.querySelector('[data-pmessage]');if(msg)msg.textContent='';
        return;
      }
@@ -367,7 +380,7 @@
        const r=P.page(db.state(),id).run;
        if(!ok){e.target.value=(field?r.work?.[i]:r.pick.number)??'';return}
        root.querySelector('.guide [role=status]')?.remove();
-       root.querySelector('[data-s=check]').disabled=P.check(P.config(id,r.i),r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial';
+       root.querySelector('[data-s=check]').disabled=P.check(P.question(id,r),r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial';
      }
    };
    if((where==='city'||where==='test')&&P.open(db.state(),id))dispatch({type:'visit',id});
@@ -382,11 +395,12 @@
  function notebook(){
    const s=db.state();
    return '<section class="paper"><h2>Statistics atlas</h2>'+guide(s)+Object.entries(s.pages).map(([id,p])=>'<details><summary>'+E(title(id))+' · '+tag(s,id)+'</summary>'+
+     (s.restored?.[id]!==undefined?'<p class="callout">An earlier backup was restored. Previously seen cases count as practice until you complete a new transfer.</p>':'')+
      '<p>'+E(C[id].objective)+'</p><p>Prediction · '+E(p.run.pred||'Pending')+' · Hints this run '+p.run.hint+'</p>'+
      p.evidence.map(x=>{
-       const q=P.config(id,x.case,x.wording),l=L[C[id].lab],pair=x.case>=C[id].cases.length&&id!=='frequency';
+       const q=P.config(id,x.case,x.wording,x.edition),l=L[C[id].lab],pair=x.edition!==3&&x.case>=C[id].cases.length&&id!=='frequency';
        const setting=x.observation.values?l.fields.map((f,i)=>E(f.name)+' · '+E(f.options[x.observation.values[i]])).join(' / '):'';
-       return '<p>Attempt '+x.attempt+' · '+E(x.confidence||'Unspecified')+' confidence · '+E(x.rationale||'')+'</p><p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.assisted?'With support':'Independent')+'</p>'+
+       return '<p>Attempt '+x.attempt+' · '+E(x.confidence||'Unspecified')+' confidence · '+E(x.rationale||'')+'</p><p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.restored?'Restored case · practice only':x.assisted?'With support':'Independent')+'</p>'+
          '<p>'+E(q.scene)+'</p><p>'+E(q.ask)+'</p><p>'+(pair?'File A · ':'')+E(q.choices[x.answer.claim])+' · '+(pair?'File B · ':'')+E(q.reasons[x.answer.evidence])+'</p>'+
          (q.numeric?'<p>'+E(q.numeric.label)+' · '+E(x.answer.number)+' '+E(q.numeric.unit)+'</p>':'')+
          (x.observation.values?'<details><summary>Recorded observation</summary><p>'+setting+'</p>'+observation(l.observe(x.observation.values,x.case,q),true)+'</details>':'<p>Tally · '+x.observation.counts.join(' / ')+'</p>');

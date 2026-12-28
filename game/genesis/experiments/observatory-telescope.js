@@ -36,20 +36,32 @@
       color,shininess:shine,specular:0x8393a8,envMap:room,reflectivity:reflection,
       combine:T.AddOperation,...extra
     }));
-    const steel=finish(0x637386,62,.28),dark=finish(0x182332,35,.09),black=finish(0x080d15,39,.025);
-    const satin=finish(0x35485e,24,.126),silver=finish(0xc1c9ce,70,.31);
-    const gold=finish(0xbf854b,64,.168,{specular:0xffe0a0});
+    // Brushed grain is fixed to the casting rather than to the camera.
+    const grain=texture(new T.CanvasTexture(card(128,(g,n)=>{
+      let a=129;
+      g.fillStyle='#dfdfdf';g.fillRect(0,0,n,n);
+      for(let y=0;y<n;y++){
+        a=(Math.imul(48271,a)+17)>>>0;
+        g.fillStyle='rgba(24,32,44,'+((a%100)*.0017)+')';
+        g.fillRect(0,y,n,1);
+        g.fillStyle='#fff2';g.fillRect((a>>8)&127,y,(a>>18)&31,1);
+      }
+    })));
+    grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(3,2);
+    const steel=finish(0x54647b,74,.17,{map:grain}),dark=finish(0x182332,49,.08),black=finish(0x080d15,39,.021);
+    const satin=finish(0x3b495f,42,.085,{map:grain}),silver=finish(0xa7b6c4,92,.22,{map:grain});
+    const gold=finish(0xa97643,62,.14,{map:grain,specular:0xffe0a0});
     const glass=finish(0x10254e,116,.51,{specular:0xa0cbff,emissive:0x020e20});
     const wall=material(new T.MeshLambertMaterial({color:0x172435,side:T.DoubleSide}));
     const rib=material(new T.MeshLambertMaterial({color:0x0b111c}));
     const light=color=>material(new T.MeshBasicMaterial({color}));
     const amber=light(0xffd38b),ice=light(0xb6edff);
     const weave=texture(new T.CanvasTexture(card(64,(g,n)=>{
-      g.fillStyle='#243347';g.fillRect(0,0,n,n);
+      g.fillStyle='#171f2a';g.fillRect(0,0,n,n);
       for(let j=-4;j<n;j+=4)for(let i=-4;i<n;i+=4){
         const x=i+((j/4)%2)*2;
-        g.fillStyle='#34475b';g.fillRect(x,j,2,3);
-        g.fillStyle='#142437';g.fillRect(x+2,j+1,2,3);
+        g.fillStyle='#25313e';g.fillRect(x,j,2,3);
+        g.fillStyle='#111924';g.fillRect(x+2,j+1,2,3);
       }
     })));
     weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(11,5);
@@ -110,49 +122,80 @@
         g.fillRect(rng()*n,rng()*n,6+rng()*56,.7);
       }
     }
-    // The curved observatory wall has a real slit. Stars sit beyond it, with
-    // their own sight line past the silver shutter guides and the instrument.
-    for(const side of [-1,1]){
-      const edge=.16,span=Math.PI/2-edge,theta=side<0?Math.PI+edge:Math.PI/2;
-      const panels=surface(384,(g,n)=>{
-        g.fillStyle='#080e18';g.fillRect(0,0,n,n);
-        const start=side<0?0:n;
-        pool(g,start,n*.34,n*.54,n*.94,'79,102,131',.53);
-        pool(g,start,n*.8,n*.42,n*.44,'42,65,92',.55);
-        brush(g,n,2600);
-        for(let j=0;j<10;j++){
-          g.fillStyle=j%2?'#d6e7ff07':'#00020e14';g.fillRect(n*j/10,0,n/10,n);
-        }
-      });
-      put(scene,new T.CylinderGeometry(5.3,7.4,6,28,1,true,theta,span),panels,[0,3,0],[1,1,1]);
-      for(const a of [edge,.45,.86,1.29]){
-        const point=r=>[side*Math.sin(a)*r,6-(r-5.25)/.35,-Math.cos(a)*r];
-        bar(scene,a===edge?steel:rib,point(7.35),point(5.25),a===edge?.063:.045);
+    // The two shutter leaves track the bearing, independently of the fixed
+    // floor, horizon and stars. Leave an open meridian for the line of sight.
+    const dome=new T.Group();scene.add(dome);
+    const edge=.174;
+    const panels=surface(768,(g,n)=>{
+      g.fillStyle='#080e17';g.fillRect(0,0,n,n);
+      for(const x of [0,n]){
+        pool(g,x,n*.4,n*.21,n*.85,'82,112,147',.57);
+        pool(g,x,n*.9,n*.2,n*.33,'71,80,97',.48);
       }
-      bar(scene,ice,[side*1.155,0,-7.22],[side*.822,6,-5.16],.009);
-      for(const y of [1,3.08]){
-        const r=7.31-.35*y;
-        put(scene,new T.CylinderGeometry(r,r,.062,24,1,true,theta,span),wall,[0,y,0],[1,1,1]);
+      const segments=24;
+      for(let j=0;j<segments;j++){
+        const x=n*j/segments,u=n/segments;
+        const p=g.createLinearGradient(x,0,x+u,0);
+        p.addColorStop(0,'#00061099');p.addColorStop(.08,'#0005121d');
+        p.addColorStop(.82,'#abc9fc08');p.addColorStop(1,'#01050ace');
+        g.fillStyle=p;g.fillRect(x,0,u,n);
+        for(let k=0;k<9;k++){
+          g.fillStyle='#7192ba32';g.fillRect(x+2,k*84+11,1.25,1.25);
+        }
+      }
+      brush(g,n,8100);
+      for(const y of [188,382,594,690]){
+        g.fillStyle='#030710ba';g.fillRect(0,y,n,4);
+        g.fillStyle='#8aa7c74f';g.fillRect(0,y+4,n,1);
+      }
+    });
+    const start=Math.PI+edge,arc=tau-2*edge;
+    put(dome,new T.CylinderGeometry(5.3,7.4,6,96,1,true,start,arc),panels,[0,3,0],[1,1,1]);
+    for(const y of [.85,3.08,5.15]){
+      const r=7.31-.35*y;
+      put(dome,new T.CylinderGeometry(r-.017,r+.017,.096,96,1,true,start,arc),wall,[0,y,0],[1,1,1]);
+    }
+    for(let j=0;j<=24;j++){
+      const a=edge+j*arc/24,flank=!j||j===24;
+      const point=(y,off=0)=>[(7.32-.35*y+off)*Math.sin(a),y,-(7.32-.35*y+off)*Math.cos(a)];
+      bar(dome,flank?steel:rib,point(.15),point(6),flank?.093:.052);
+      if(flank){
+        bar(dome,ice,point(.9,-.103),point(6,-.103),.011);
+        for(const y of [1.12,2.84,4.3])bar(dome,dark,point(y-.084),point(y+.084),.122);
       }
     }
-    const slit=surface(192,(g,n)=>{
-      g.fillStyle='#02050d';g.fillRect(0,0,n,n);
-      pool(g,n*.63,n*.67,n*.57,n*.51,'52,84,131',.48);
-      pool(g,n*.4,n*.48,n*.36,n*.45,'67,92,146',.26);
+    // Dawn light near the mountain horizon. The outer cylinder is stationary.
+    const sky=surface(1024,(g,n)=>{
+      const gradient=g.createLinearGradient(0,0,0,n);
+      for(const [k,c] of [[0,'#030813'],[.51,'#0c1a2d'],[.7,'#1e3858'],[.82,'#576d8a'],[.86,'#b48d76'],[1,'#131d30']])
+        gradient.addColorStop(k,c);
+      g.fillStyle=gradient;g.fillRect(0,0,n,n);
+      pool(g,n*.34,n*.53,n*.09,n*.38,'107,164,211',.19);
     });
-    put(scene,new T.PlaneGeometry(5,9),slit,[0,3.5,-10],[1,1,1]);
+    put(scene,new T.CylinderGeometry(13,13,13,96,1,true),sky,[0,6.5,0],[1,1,1]);
     for(let k=0;k<2;k++){
       const dots=[];
-      for(let i=0;i<(k?72:385);i++)dots.push((rng()-.5)*3, .36+rng()*6,-8.3-rng()*1.2);
+      for(let i=0;i<(k?220:1130);i++)dots.push((rng()-.5)*19,1.8+rng()*6.2,-7.8-rng()*.7);
       const points=new T.BufferGeometry();
       points.setAttribute('position',new T.Float32BufferAttribute(dots,3));
       geometries.add(points);
-      scene.add(new T.Points(points,material(new T.PointsMaterial({color:k?0xd8eaff:0x7796ba,size:k?2.1:1,sizeAttenuation:false}))));
+      scene.add(new T.Points(points,material(new T.PointsMaterial({color:k?0xd8eaff:0x7796ba,size:k?2.15:1.1,sizeAttenuation:false}))));
+    }
+    for(let k=0;k<3;k++){
+      const rock=new T.Shape();
+      rock.moveTo(-11,0);
+      for(let i=0;i<=256;i++){
+        const x=i/256*22-11;
+        const h=2.25-k*.38+.21*Math.cos(1.3*x+k*6)+.09*Math.sin(3.6*x-k)+rng()*.09;
+        rock.lineTo(x,h);
+      }
+      rock.lineTo(11,0);rock.closePath();
+      put(scene,new T.ShapeGeometry(rock),light([0x2d3f55,0x162334,0x081320][k]),[0,0,-9.4+.76*k],[1,1,1]);
     }
     const deck=surface(768,(g,n)=>{
       g.fillStyle='#0d1420';g.fillRect(0,0,n,n);
-      pool(g,n*.49,n*.39,n*.45,n*.31,'102,131,166',.8);
-      pool(g,n*.62,n*.56,n*.30,n*.28,'47,64,88',.5);
+      pool(g,n*.49,n*.39,n*.45,n*.31,'86,105,129',.61);
+      pool(g,n*.62,n*.56,n*.30,n*.28,'47,64,88',.35);
       g.save();g.translate(n/2,n/2);g.scale(n/16,n/16);
       for(const side of [-1,1]){
         pool(g,side*2.38,-.31,1.05,.68,'255,179,101',.72);
@@ -166,7 +209,16 @@
       contact.addColorStop(0,'#00020a');contact.addColorStop(.27,'#00020afc');
       contact.addColorStop(.58,'#02040f81');contact.addColorStop(1,'#02040f00');
       g.fillStyle=contact;g.fillRect(-1.6,-1.6,3.2,3.2);
-      g.restore();brush(g,n,12500);
+      // Bolt recesses, radial service joints and deck plate edges.
+      for(let i=0;i<28;i++){
+        g.rotate(tau/28);
+        g.fillStyle='#01030ab0';g.fillRect(-.015,3.34,.03,4);
+        g.fillStyle='#7d95a757';g.fillRect(.017,3.34,.025,4);
+        for(const r of [3.31,6.65]){
+          g.beginPath();g.arc(.11,r,.044,0,tau);g.fillStyle='#07080f';g.fill();
+        }
+      }
+      g.restore();brush(g,n,11600);
     });
     put(scene,new T.PlaneGeometry(16,16),deck,[0,-.015,0],[1,1,1],new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.PI/2));
     drum(scene,wall,0,.20,0,7.03,.42,'y',new T.CylinderGeometry(1,1,1,48,1,true,Math.PI/2,Math.PI));
@@ -177,6 +229,14 @@
       block(scene,amber,sign*2.38,.068,-.31,.22,.021,.078);
       for(let j=0;j<9;j++)block(scene,rib,sign*(1.58+.09*j),.008,.81,.036,.026,1.02);
     }
+    // Low handrail behind the pier, anchored to the stationary catwalk.
+    const rail=finish(0x344052,66,.08);
+    const fence=(a,h)=>[Math.sin(a)*4.7,h,-Math.cos(a)*4.7];
+    for(let i=-12;i<=12;i++){
+      if(i%3===0)bar(scene,rail,fence(.122*i,.008),fence(.122*i,.89),.038);
+      if(i<12)for(const h of [.28,.89])bar(scene,rail,fence(.122*i,h),fence(.122*(i+1),h),.034);
+    }
+    for(const r of [1.255,3.29])band(scene,r>2?rib:satin,0,.002,0,r,.014,'y');
     drum(scene,black,0,.022,0,1.13,.076);
     drum(scene,steel,0,.09,0,.98,.082);
     drum(scene,black,0,.149,0,.83,.045);
@@ -219,6 +279,15 @@
       drum(axis,satin,s*.634,0,0,.129,.25,'x');
       block(axis,steel,s*.566,-.09,.054,.105,.236,.90);
       bar(axis,amber,[s*.622,-.189,-.35],[s*.622,-.189,.48],.013);
+    }
+    // Braided power loom bolted to the fork, clear of the rotating tube.
+    for(const s of [-1,1]){
+      const path=new T.CatmullRomCurve3([[.92,1.62,.086],[1.03,1.52,.14],[1.006,1.17,.23],[1.056,.75,.35],[1.005,.48,.485],[.85,.36,.514]].map(([x,y,z])=>v(x*s,y,z)));
+      put(bearing,new T.TubeGeometry(path,22,.029,8,false),black,[0,0,0],[1,1,1]);
+      for(const t of [.09,.43,.84]){
+        const p=path.getPoint(t),a=path.getTangent(t).multiplyScalar(.022);
+        bar(bearing,satin,p.clone().sub(a).toArray(),p.clone().add(a).toArray(),.036);
+      }
     }
     // An open truss, optical cell and support rings. The separate finder
     // has a parallel axis and its own coated lens and adjustment screws.
@@ -284,11 +353,28 @@
     put(axis,cap,glass,[.23,.756,-.502],[.098,.098,.098],forward);
     drum(axis,black,.23,.756,.824,.092,.151,'z');
 
-    scene.add(new T.HemisphereLight(0xc6dcff,0x6e5046,.83));
-    for(const [color,power,x,y,z] of [[0xeaf6ff,2.32,-4,6,2],[0x90d2ff,3.1,1,4,-5],[0xffbb79,1.6,4,-.3,2]]){
+    scene.add(new T.HemisphereLight(0xd1e3ff,0x715340,.57));
+    for(const [color,power,x,y,z] of [[0xeaf6ff,1.25,-4,7,1],[0xbddfff,3.16,1,5,-6],[0xffb061,1.37,3,-.55,.5]]){
       const lamp=new T.DirectionalLight(color,power);
       lamp.position.set(x,y,z);scene.add(lamp);
     }
+    // The deck lights give the metal a localized warm response as it turns.
+    for(const s of [-1,1]){
+      const glow=new T.PointLight(0xffb272,1.62,3.45,2);
+      glow.position.set(s*2.38,.18,-.31);scene.add(glow);
+    }
+    // Elliptical penumbra under the rotating assembly. Tilt shortens the
+    // tube footprint. A single translucent plane avoids a shadow-map pass.
+    const shade=texture(new T.CanvasTexture(card(128,(g,n)=>{
+      pool(g,n*.5,n*.5,n*.49,n*.5,'0,3,9',.82);
+    })));
+    const shadowPlane=new T.PlaneGeometry(1,1);geometries.add(shadowPlane);
+    const shadow=new T.Mesh(shadowPlane,material(new T.MeshBasicMaterial({
+      map:shade,transparent:true,depthWrite:false
+    })));
+    shadow.rotation.x=-Math.PI/2;
+    shadow.position.set(0,.003,.24);
+    bearing.add(shadow);
     const instances=[];
     for(const {parent,shape,mat,matrices} of batches.values()){
       let mesh;
@@ -303,7 +389,7 @@
       parent.add(mesh);
     }
     batches.clear();
-    return {scene,bearing,axis,dispose(){
+    return {scene,bearing,axis,dome,shadow,dispose(){
       for(const collection of [instances,geometries,materials,textures])for(const obj of collection)obj.dispose();
       scene.clear();
     }};
@@ -325,6 +411,7 @@
        .gt-angles{font:600 .85rem/1.45 system-ui;font-variant-numeric:tabular-nums;text-align:center;color:#b6ebff;margin:.5rem 0}
        .gt-input,.gt-input span{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}
        .gt-input button{font:600 1.18rem system-ui;min-width:44px;min-height:44px;padding:.3rem .5rem;line-height:1.15}
+       .gt-input button[data-gt=aim]{font:600 .88rem system-ui;min-width:8.7rem;color:#071c24;background:#91f3dc;border-color:#96f9d9}
        .gt-input button:last-child[data-gt=home]{font-size:.93rem}
        .gt-caption{font-size:.9rem;line-height:1.42;margin:.5rem 0 0}
       </style>
@@ -346,7 +433,26 @@
     };
     let renderer,model,camera,observer,dead=false,lost=false,frame=0,span=0;
     const initial={az:319,alt:23,zoom:1};
-    let pose={...initial};
+    let pose={...initial},move=null,targetIndex=0;
+    const reduce=w.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const targets=[{az:27,alt:34},{az:334,alt:16}];
+    function stopMove(){
+      if(!move)return;
+      move=null;control.aim.textContent='Align telescope';readout.setAttribute('aria-live','polite');
+    }
+    function aim(){
+      if(move){stopMove();paint();return}
+      const target=targets[targetIndex];
+      if(reduce?.matches){
+        Object.assign(pose,target);targetIndex=1-targetIndex;
+      }else{
+        move={az:pose.az,alt:pose.alt,start:performance.now(),target,
+          arc:(target.az-pose.az+540)%360-180};
+        control.aim.textContent='Stop alignment';
+        readout.setAttribute('aria-live','off');
+      }
+      paint();
+    }
     const control={};
     function still(){
       poster.hidden=false;canvas.hidden=readout.hidden=buttons.hidden=true;
@@ -364,14 +470,23 @@
     function draw(){
       frame=0;
       if(dead||lost||!renderer||!model||!stage.clientWidth||!stage.clientHeight)return;
+      if(move){
+        const t=reduce?.matches?1:clamp((performance.now()-move.start)/4000,0,1);
+        // Smooth acceleration and braking, taking the short way across north.
+        const f=t*t*t*(10+t*(-15+6*t));
+        pose.az=(move.az+f*move.arc+360)%360;
+        pose.alt=move.alt+f*(move.target.alt-move.alt);
+        if(t===1){Object.assign(pose,move.target);targetIndex=1-targetIndex;stopMove()}
+      }
       const width=stage.clientWidth,height=stage.clientHeight;
       const budget=w.navigator.deviceMemory<=4||width<550?620000:1330000;
       const ratio=Math.min(Math.max(1.75,w.devicePixelRatio||1),2.5,Math.sqrt(budget/(width*height)));
       const pw=Math.max(1,Math.floor(width*ratio)),ph=Math.max(1,Math.floor(height*ratio));
       if(canvas.width!==pw||canvas.height!==ph)renderer.setSize(pw,ph,false);
       // Sight along local -Z. Bearing increases from the back wall to the right.
-      model.bearing.rotation.y=-pose.az*rad;
+      model.dome.rotation.y=model.bearing.rotation.y=-pose.az*rad;
       model.axis.rotation.x=pose.alt*rad;
+      model.shadow.scale.set(3.3,2.4+2.9*Math.cos(pose.alt*rad),1);
       camera.aspect=width/height;camera.zoom=pose.zoom;camera.updateProjectionMatrix();
       try{renderer.render(model.scene,camera)}catch{still();release();return}
       if(lost||renderer.getContext().isContextLost())return;
@@ -380,7 +495,9 @@
         root.dataset.renderer='webgl';
         caption.textContent='Drag or use arrow keys to turn the base and tilt the tube. Pinch or press + and − to zoom.';
       }
-      readout.textContent='Bearing '+Math.round(pose.az)%360+'° · Tilt '+Math.round(pose.alt)+'° · '+pose.zoom.toFixed(1)+'×';
+      const label='Bearing '+Math.round(pose.az)%360+'° · Tilt '+Math.round(pose.alt)+'° · '+pose.zoom.toFixed(1)+'×';
+      if(readout.textContent!==label)readout.textContent=label;
+      if(move&&!d.hidden)paint();
       control.up.disabled=pose.alt>=52;
       control.down.disabled=pose.alt<=5;
       control.plus.disabled=pose.zoom>=2.4;
@@ -390,6 +507,7 @@
       if(!dead&&!lost&&!frame&&renderer)frame=w.requestAnimationFrame(draw);
     }
     function change(dx,dy,zoom){
+      stopMove();
       pose.az=((pose.az+dx)%360+360)%360;
       pose.alt=clamp(pose.alt+dy,5,52);
       pose.zoom=clamp(zoom,.8,2.4);
@@ -400,15 +518,16 @@
       down:()=>change(0,-5,pose.zoom),up:()=>change(0,5,pose.zoom),
       minus:()=>change(0,0,Math.round((pose.zoom-.2)*10)/10),
       plus:()=>change(0,0,Math.round((pose.zoom+.2)*10)/10),
-      home:()=>{pose={...initial};paint()}
+      home:()=>{stopMove();targetIndex=0;pose={...initial};paint()},aim
     };
     const keys={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'up','-':'minus','_':'minus','=':'plus','+':'plus',Home:'home'};
     for(const [i,[name,text,label]] of [
       ['left','←','Turn left'],['right','→','Turn right'],['down','↓','Lower tube'],['up','↑','Raise tube'],
-      ['minus','−','Zoom out'],['plus','+','Zoom in'],['home','Reset','Reset telescope']
+      ['minus','−','Zoom out'],['plus','+','Zoom in'],['home','Reset','Reset telescope'],['aim','Align telescope','Align telescope']
     ].entries()){
       const b=control[name]=d.createElement('button');
       b.type='button';b.dataset.gt=name;b.textContent=text;b.title=label;b.setAttribute('aria-label',label);
+      if(name==='aim')b.removeAttribute('aria-label');
       buttons.children[i<4?0:1].append(b);
       listen(b,'click',actions[name]);
     }
@@ -423,7 +542,7 @@
     };
     listen(canvas,'pointerdown',e=>{
       if(e.button!==0||touches.size>=2)return;
-      canvas.setPointerCapture(e.pointerId);
+      stopMove();canvas.setPointerCapture(e.pointerId);
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY});span=distance();
     });
     listen(canvas,'pointermove',e=>{
@@ -438,7 +557,7 @@
     for(const event of ['pointerup','pointercancel','lostpointercapture'])
       listen(canvas,event,e=>{touches.delete(e.pointerId);span=distance()});
     listen(canvas,'webglcontextlost',e=>{
-      e.preventDefault();lost=true;touches.clear();still();
+      e.preventDefault();lost=true;stopMove();touches.clear();still();
       // Three installs per-object cleanup listeners for the current GL
       // allocation. Detach them before a restored context can reuse a mesh.
       model?.dispose();model=null;
@@ -448,7 +567,7 @@
       try{model=instrument(w.THREE);lost=false;paint()}
       catch{still();release()}
     });
-    listen(d,'visibilitychange',()=>{if(!d.hidden)paint();else touches.clear()});
+    listen(d,'visibilitychange',()=>{if(!d.hidden)paint();else{stopMove();touches.clear()}});
     if(w.ResizeObserver){observer=new w.ResizeObserver(paint);observer.observe(stage)}
     else listen(w,'resize',paint);
     root.dataset.renderer='loading';
@@ -461,15 +580,15 @@
         const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
         if(!context){still();return}
         renderer=new T.WebGLRenderer({canvas,context,...opts});
-        camera=new T.PerspectiveCamera(31.5,16/9,.1,24);
-        camera.position.set(0,2.42,7);camera.lookAt(0,1.335,0);
+        camera=new T.PerspectiveCamera(39.5,16/9,.1,28);
+        camera.position.set(.64,2.05,5.61);camera.lookAt(0,1.39,0);
         model=instrument(T);
         paint();
       }catch{if(!dead){still();release()}}
     })();
     return function dispose(){
       if(dead)return;
-      dead=true;w.cancelAnimationFrame(frame);observer?.disconnect();
+      dead=true;stopMove();w.cancelAnimationFrame(frame);observer?.disconnect();
       for(const remove of off)remove();
       touches.clear();release();root.remove();
     };

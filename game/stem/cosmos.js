@@ -6,7 +6,7 @@
  const root=document.querySelector('main'),issue=document.querySelector('#issue');
  let storage;try{storage=w.localStorage}catch{}
  const book=w.MiraNotebook.open(storage);
- let mount=null,version=0,pages={},manual='';
+ let mount=null,version=0,pages={},manual='',visibleHash='';
  const getLegacy=()=>{
    try{const s=JSON.parse(storage.getItem('vector-guild-save-v2'));if(s?.v===2&&s.realms&&typeof s.realms==='object')return s}catch{}
    return {v:2,realms:{}};
@@ -189,7 +189,7 @@
      feedback.textContent='';
      try{
        if(f.size>3500000)throw Error();
-       if(!confirm('Restore the Statistics notebook? This replaces only the Statistics records.'))return;
+       if(!confirm('Restore the Statistics notebook? This replaces only the Statistics records. Newer work may be lost. Previously seen answers will need a fresh case for independent credit.'))return;
        const data=await f.text();
        if(!active())return;
        if(!S.db.restore(data)){report(statFile,S.db.issue()||invalid);return}
@@ -218,7 +218,14 @@
      finally{upload.value=''}
    };
  }
- async function route(){
+ async function route(event){
+   if(location.hash==='#content'&&visibleHash&&root.firstElementChild){
+     const previous=event?.oldURL?new URL(event.oldURL).hash:'';
+     if(previous&&previous.split('/').slice(0,2).join('/')===visibleHash.split('/').slice(0,2).join('/'))visibleHash=previous;
+     // An in-page skip must not dispose the mounted experiment or its film.
+     try{w.history.replaceState(w.history.state,'',visibleHash)}catch{}
+     root.focus();return;
+   }
    w.MCNarration?.stop();
    const key=++version;
    mount?.();mount=null;w.MCObservatory.close();manual='';
@@ -227,6 +234,7 @@
    const target=R.guard(location)==='learn.html#history'?'learn.html#history':location.hash==='#content'?'#map':null;
    if(target)try{w.history.replaceState(w.history.state,'',target)}catch{}
    const [where='map',id]=((target||location.hash).split('#')[1]||'map').split('/');
+   visibleHash=location.hash||'#map';
    w.CosmosDepth.setRoute(where,id);
    document.body.dataset.location=where;
    document.body.toggleAttribute('data-observatory',where==='city'&&id==='frequency'&&w.StatProgress.open(S.db.state(),id));

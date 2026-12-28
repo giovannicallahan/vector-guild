@@ -26,9 +26,42 @@
  };
  const valid=(v,n=800)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
  const num=v=>typeof v==='string'&&/^[+−-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v.trim())?Number(v.replace('−','-')):NaN;
- function study(i){
-   const raw=S.generate(i===3?719:321,S.datasets[i]||'balanced'),data=S.audit(raw);
-   return {raw,data,summary:S.analyze(data),sensitivity:S.analyze(data,false),accuracy:S.binary(data)};
+ // Only explicit v2 registrations get the new samples. The two bands are
+ // disjoint and the stride is coprime to 400000, beyond the journal limit.
+ function seed(i,p){
+   if(p?.rehearsal!==2)return i===3?719:321;
+   return 100000+(50102+154859*p.attempt)%400000+(i===3?400000:0);
+ }
+ function sample(i,p){
+   const id=seed(i,p),raw=S.generate(id,S.datasets[i]||'balanced'),data=S.audit(raw);
+   return {id,raw,data,summary:S.analyze(data)};
+ }
+ function study(i,p){
+   const a=sample(i,p);
+   return {...a,sensitivity:S.analyze(a.data,false),accuracy:S.binary(a.data)};
+ }
+ function decision(t){
+   if(t.upper<0)return 'negative';
+   if(t.lower>40)return 'above';
+   if(t.lower<=0)return t.upper>=40?'both':'unclear';
+   return t.upper>=40?'cross':'below';
+ }
+ function reviewRehearsal(p){
+   const a=p.values;
+   if(p.seen.length!==4)return {message:'Inspect all four files. Check trial counts, order and the repeat sample.'};
+   if(!fields.rehearsal.every(k=>valid(a[k])))return {message:'Complete each entry before submitting the analysis.'};
+   if(!Number.isFinite(num(a.contrast)))return {message:'Enter a signed number for the interaction in milliseconds.'};
+   const wrong=message=>({repeat:true,message:message+' Try two fresh samples. The three sample answers have been cleared.'});
+   if(a.timeMethod!=='within')return wrong('Which measurements share a participant? Preserve those dependencies.');
+   if(a.binaryMethod!=='logit')return wrong('Check the possible outcomes for one accuracy trial and who contributed it.');
+   const t=sample(0,p).summary.interaction;
+   if(Math.abs(num(a.contrast)-t.estimate)>.0200000001)return wrong('Check the order of subtraction and use the balanced file.');
+   if(a.threshold!==decision(t))return wrong('Use both ends of the balanced interval. Compare each with zero and with 40 ms.');
+   if(a.rival!=='order')return wrong('Look for a condition whose timing differs systematically from the others.');
+   const repeat=sample(3,p).summary.interaction;
+   if(a.fresh!==(repeat.lower>0?'positive':repeat.upper<0?'negative':'spans'))return wrong('Build a separate interval from the repeat sample and its own margin.');
+   if(a.check!=='different')return wrong('Count the people with four observed cells, then those with all 32 valid trials.');
+   return {message:''};
  }
  function pairData(seed){
    let n=seed;
@@ -85,6 +118,7 @@
      if(!['positive','negative','zero','unsure'].includes(a.sign))return 'Predict the interaction direction. This prediction is unscored.';
    }
    if(section==='rehearsal'){
+     if(p.rehearsal===2)return reviewRehearsal(p).message;
      if(p.seen.length!==4)return 'Inspect all four versions. Compare the incomplete archive with the second seed.';
      if(a.timeMethod!=='within')return 'The same 12 participants contributed all four means. Preserve the matching structure.';
      if(a.binaryMethod!=='logit')return 'Model trial correctness as binary and allow participant baselines.';
@@ -104,7 +138,7 @@
    if(section==='report'){
      const r=results(a);
      if(!valid(a.audit))return 'Describe missingness, row identifiers and the observed range.';
-     if(!(Math.abs(num(a.estimate)-r.estimate)<=.002))return 'Check the direction and scale of the estimate against the labeled analysis.';
+     if(!(Math.abs(num(a.estimate)-r.estimate)<=.002))return 'Check the direction, scale and units against the original records.';
      if(a.scope!=='bounded')return 'These data cannot justify a universal effect. Limit the claim to the design and observations.';
      if(!['first','second'].includes(a.figure)||![a.analysis,a.limits,a.recipe].every(x=>valid(x)))return 'Choose a figure and complete the interpretation, uncertainty and reproduction notes.';
    }
@@ -122,9 +156,11 @@
    return '';
  }
  function reference(p){
-   const doc=JSON.stringify(Object.keys(p.values).sort().map(k=>[k,p.values[k]]));
+   const entries=Object.keys(p.values).sort().map(k=>[k,p.values[k]]);
+   const modern=p.rehearsal===2;
+   const doc=JSON.stringify(modern?[p.attempt,p.rejected,entries]:entries);
    let code=7;for(let i=0;i<doc.length;i++)code=(Math.imul(code,31)+doc.charCodeAt(i))>>>0;
-   return 'U01-P01-C15-v1-'+p.round+'-'+code.toString(36);
+   return 'U01-P01-C15-v'+(modern?2:1)+'-'+p.round+'-'+code.toString(36);
  }
  function change(previous,a){
    const p=previous||blank(),current=p.status;
@@ -134,8 +170,19 @@
      return {...p,values:{...p.values,[a.key]:a.value}};
    if(a.type==='view'&&current==='rehearsal'&&Number.isInteger(a.index)&&ids[a.index]&&p.view!==a.index)
      return {...p,view:a.index,seen:[...new Set([...p.seen,a.index])]};
-   if(a.type==='advance'&&fields[current]&&!check(p))
-     return {...p,status:stages[stages.indexOf(current)+1],seen:current==='protocol'?[0]:p.seen};
+   if(a.type==='rejected'&&current==='rehearsal'){
+     const result=p.rehearsal===2?reviewRehearsal(p):{message:check(p)};
+     if(!result.message)return previous;
+     const rejected=(p.rejected||0)+1;
+     if(!result.repeat)return {...p,rejected};
+     const {contrast,threshold,fresh,...values}=p.values;
+     return {...p,values,rejected,attempt:p.attempt+1,seen:[0],view:0};
+   }
+   if(a.type==='advance'&&fields[current]&&!check(p)){
+     if(a.rehearsal!==undefined&&(current!=='protocol'||a.rehearsal!==2))return previous;
+     const revision=a.rehearsal===2?{rehearsal:2,attempt:0,rejected:0}:{};
+     return {...p,...revision,status:stages[stages.indexOf(current)+1],seen:current==='protocol'?[0]:p.seen};
+   }
    if(a.type==='review'&&current==='pending'){
      const r=a.review;
      if(!r||r.reference!==reference(p)||!valid(r.reviewer,80)||r.independent!==true||typeof r.critiqueAccepted!=='boolean'||
@@ -147,5 +194,5 @@
    }
    return previous;
  }
- w.StatProject={stages,blank,change,reference,check,conditions,sources,rubric,results,study,challenge,fields};
+ w.StatProject={stages,blank,change,reference,check,conditions,sources,rubric,results,study,sample,seed,challenge,fields};
 })(globalThis);
