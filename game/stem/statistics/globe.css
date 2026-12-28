@@ -1,0 +1,217 @@
+/* The globe is an optional view of the same destinations as the atlas list. */
+.sg-atlas {
+  --sg-cyan: #8bf7e0;
+  --sg-gold: #ffda92;
+  container-type: inline-size;
+  width: 100%;
+  color: #f1f6ff;
+  border: 1px solid #365271;
+  border-radius: 22px;
+  background: #0d1930;
+  overflow: hidden;
+  box-shadow: 0 16px 46px #03081735;
+}
+.sg-stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(280px, 63cqi, 456px);
+  background:
+    radial-gradient(circle at center, transparent calc(var(--sg-radius,0px) - 4px),
+      #5abffc9e var(--sg-radius,0px), #377ed550 calc(var(--sg-radius,0px) + 6px),
+      transparent calc(var(--sg-radius,0px) + 38px)),
+    radial-gradient(ellipse at 30% -32%, #1555729c, transparent 60%),
+    radial-gradient(ellipse at 84% 101%, #392b8060, transparent 61%),
+    linear-gradient(119deg,#07132b,#04091a 66%,#0b1331);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sg-stage:active { cursor: grabbing; }
+.sg-stage:focus-visible { outline: 3px solid var(--sg-gold); outline-offset: -4px; }
+.sg-stage canvas {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sg-north,.sg-scale {
+  position: absolute;
+  font: 700 12px/1.3 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #b4c8e7;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #07172e;
+}
+.sg-north { top: 14px; left: 17px; }
+.sg-north::after {
+  content: '';
+  display: block;
+  margin-top: 2px;
+  width: 10px;
+  height: 18px;
+  background: linear-gradient(to right,#cef7ff 50%,#6788b9 50%);
+  clip-path: polygon(50% 0%,100% 100%,50% 77%,0 100%);
+}
+.sg-scale { bottom: 12px; right: 16px; }
+.sg-atlas .sg-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  appearance: none;
+  touch-action: none;
+  color: white;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.sg-atlas [hidden] { display: none !important; }
+.sg-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid #8cf9ee;
+  border-radius: 50%;
+  color: #b7fff9;
+  background: #102944;
+  box-shadow: 0 0 0 2px #1027476b, 0 4px 11px #020a23a6;
+  font: 750 14px/1 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.sg-pin[data-city]:not([data-city=capital]) .sg-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+.sg-pin[data-city=capital] .sg-icon { font-size: 19px; }
+.sg-pin[data-state=Locked] .sg-icon { color:#d9e4ff; border-color:#bbc6e2; background:#19243f; }
+.sg-pin[data-state=Locked] .sg-icon::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 8px;
+  right: -3px;
+  top: -3px;
+  border: 2px solid #f3f5fe;
+  border-radius: 6px;
+  box-shadow: 0 0 1px 2px #202a42;
+}
+.sg-pin[data-state=Locked] .sg-icon::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 9px;
+  top: 2px;
+  right: -4px;
+  border-radius: 2px;
+  background: #f3f5fe;
+  box-shadow: 0 1px 1px 1px #202a42;
+}
+.sg-pin[data-state=Complete] .sg-icon {
+  color: #ffebc6;
+  border-color: #ffdb90;
+  background: #482e26;
+  box-shadow: 0 0 0 3px #ffbb6863, 0 0 20px #ffd57cb0;
+}
+.sg-pin[data-state=Complete] .sg-icon::after {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  content: '✓';
+  background: var(--sg-gold);
+  color: #432216;
+  font: 800 12px/1 system-ui,sans-serif;
+}
+.sg-pin.sg-chosen .sg-icon {
+  width: 40px;
+  height: 40px;
+  outline: 1px solid #ffffffbd;
+  outline-offset: 3px;
+}
+.sg-pin.sg-chosen[data-state=Open] .sg-icon { background: var(--sg-cyan); color: #052636; }
+.sg-pin:hover .sg-icon,.sg-pin:focus-visible .sg-icon { border-color: white; outline: 2px solid white; outline-offset: 1px; }
+.sg-pin:focus-visible { z-index: 2; }
+.sg-label {
+  position: absolute;
+  white-space: nowrap;
+  border-radius: 7px;
+  background: #071328ec;
+  padding: 4px 7px;
+  box-shadow: 0 2px 9px #0711275e;
+  font: 680 12px/1.16 system-ui,sans-serif;
+}
+.sg-pin.sg-chosen .sg-label { color: var(--sg-cyan); }
+.sg-pin[data-state=Complete] .sg-label { color: var(--sg-gold); }
+.sg-label[data-side=above] { bottom: 100%; left: 50%; transform: translateX(-50%); }
+.sg-label[data-side=below] { top: 100%; left: 50%; transform: translateX(-50%); }
+.sg-label[data-side=left] { right: 100%; top: 50%; transform: translateY(-50%); }
+.sg-label[data-side=right] { left: 100%; top: 50%; transform: translateY(-50%); }
+.sg-controls,.sg-legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px;
+}
+.sg-controls { border-top: 1px solid #344866; }
+.sg-controls :is(button,select) {
+  min-height: 44px;
+  border: 1px solid #3f5675;
+  border-radius: 12px;
+  background: #142743;
+  color: #ecf5ff;
+  font: 650 15px/1.15 system-ui,sans-serif;
+  padding: 8px;
+}
+.sg-controls .sg-select {
+  flex: 1;
+  text-align: left;
+  text-overflow: ellipsis;
+  color-scheme: dark;
+}
+.sg-controls :is(.sg-fit,.sg-zoom) { flex: 0 0 44px; font-size: 23px; font-weight: 500; }
+.sg-controls .sg-open { color: var(--sg-cyan); border-color: #367775; background: #123642; padding-inline: 14px; }
+.sg-controls :is(button,select):hover { border-color: #8dd7ee; background: #213d5e; }
+.sg-legend {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 0 14px 13px;
+  color: #c0d0e6;
+  font: 550 13px/1.35 system-ui,sans-serif;
+}
+.sg-status { color: #e3edf9; }
+.sg-hint { white-space: pre-wrap; }
+@container (max-width: 504px) {
+  .sg-controls { display: grid; grid-template-columns: 1fr repeat(3,44px); padding: 9px; }
+  .sg-controls .sg-select { grid-column: 1 / -1; width: 100%; }
+  .sg-legend { padding-inline: 11px; }
+}
+@media (forced-colors: active) {
+  .sg-icon,.sg-controls :is(button,select) { border: 2px solid ButtonText; }
+  .sg-label { border: 1px solid CanvasText; }
+}
+
+.sg-key { padding: 0 12px 6px; font-size: .87rem; }
+.sg-key summary { color: var(--sg-cyan); padding: 9px 0; min-height: 44px; }
+.sg-links { display: grid; gap: 6px; padding-bottom: 7px; }
+.sg-links .sg-stop { justify-content: start; text-align: left; font-size: .86rem; line-height: 1.32; }

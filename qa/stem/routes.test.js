@@ -229,4 +229,3 @@ assert.equal(R.resume({v:2,realms:{},meta:{resume:{realm:'chem',mission:'v11'}}}
 assert.equal(R.resume({v:2,realms:{chem:{solved:Array.from({length:18},(_,i)=>'v'+(i+1))}}}),null);
 console.log('PASS STEM navigation • 11 subjects • 138 active planets • 1,502 topics • '+(qCount+vCount)+
   ' mission IDs • 36 complete trails • 31 active legacy films • save fixtures unchanged');
-

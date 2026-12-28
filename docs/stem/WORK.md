@@ -25,11 +25,20 @@ Local branch `stem/statistics-atlas` builds on the preserved STEM foundation. In
 
 - [x] A. Reviewed the reset brief and inspected existing film, atlas, measurement, session, input and backup modules. Keep 32 original films on disk, 31 active. Archive 12 lifestyle routes. Keep the 40 original Statistics and 40 Probability lessons as optional practice. Their old numeric grades do not certify mastery. Preserve the Data Literacy, Surveys, Forecasts, Experiments and Data Tables routes. The legacy model comparison is per dialog. Genesis expedition uses separate keys. New keys use replayable learning evidence.
 - [x] A. Reproduced the keyboard stills focus jump and invisible-symbol prompt in Table mode (evidence/keyboard-16zLCZ). Fixed both and retested 333 key actions without WebGL (keyboard-29fk8e). The shared video player and model lifecycle passed 20 cycles and offline restart (lesson-Jzw7SO). Chrome recovered a forced context loss. Legacy v2 bytes stayed identical. WebKit and Android evidence is linked from film.md and android.md. No physical device claim.
-- [ ] B. Lead owns stable IDs, curricular sequence, grading, notebook, map integration, final review and playable route from Foundations to the Frequency Tables transfer.
-- [ ] B. Film worker owns game/films/statistics. Math worker owns statistics-tools.js with independent reference tests. Globe worker owns statistics-globe.js and globe.css. Reassign on completion.
+- [x] B. Lead owns stable IDs, curricular sequence, grading, notebook, map integration, final review and playable route from Foundations to the Frequency Tables transfer.
+- [x] B. Film worker owns game/films/statistics. Math worker owns statistics-tools.js with independent reference tests. Globe worker owns statistics-globe.js and globe.css. Reassign on completion.
 - [ ] C. Countries 01–04, city investigations, Variability reference sensor comparison and capital checks.
 - [ ] D. Countries 05–10, inference, modeling, changed assumptions and transfer.
 - [ ] E. Countries 11–15, guided study, defensible thesis and eight ranks.
 - [ ] F. Verify all reachable skills and diagnostics, accessible media and alternatives, legacy migration, scores, browser and Android paths.
 
 Identifiers use math.statistics.city-slug with two-digit country IDs. The local statistics sidecar mira-statistics-v1 records camera, selected destination, unscored prediction, experiment actions, observations, pins, attempts and independent evidence. Only the scoring model can confer mastery. Never use travel, video views, XP or completion of a current investigation alone to unlock a rank.
+
+## Statistics route · first checkpoint
+
+- [x] With a fresh save, Chrome (atlas-chromium-tPDCx9) and Playwright WebKit (atlas-webkit-BvFjYF) completed the seven Foundations cities plus the survey defense. The assessment unlocked Country 02. The first telescope lab accepted 5, 3 and 2, reopened a pinned 4/3/2 draft after reload and restored R6. The independent 3/3/2 tie earned star nine. Continue retained nine stars after leaving and reloading. Both profiles started with zero. Run `node qa/stem/statistics-route.cjs` with PLAYWRIGHT_PATH set. No physical phone or Safari claim.
+- [x] Eight Statistics clips have passed decoding, including four timed cues and four accessible frames per lesson. No mock media. Progress on additional media is separate.
+- [ ] Lead owns 02–04, plots, 15, global QA. Model worker now owns 05–09 with numerical references, globe worker 10–14, film worker Statistics media. Authoring is limited to separate files inside the isolated clone.
+- [ ] Retest after correcting method choice, fresh transfer exhaustion, mastery and notebook integration. Restore the latest local data only from disposable test profiles.
+
+Open http://127.0.0.1:45352/learn.html#statistics. Evidence directory is one level above this checkout. Keep the local sidecar keys and the original v2 and Genesis backups separate. Return to the original release checkout for rollback.

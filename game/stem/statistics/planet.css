@@ -1,0 +1,61 @@
+.statistics > h1,.statistics > p,.statistics > h2,.statistics > .option{margin-bottom:1rem}
+.statistics .map-head h1{font-size:clamp(2.2rem,5vw,4.1rem)}
+.rank{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;margin:1.3rem 0;padding:.78rem 1rem;color:var(--gold);border-block:1px solid var(--line)}
+.rank span{font-family:var(--heading);font-weight:700}
+.rank small{flex:1 1 245px}
+.geo{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(285px,1fr);gap:1.35rem;margin-bottom:1.45rem;align-items:start}
+.directory{padding:1rem;background:#0a132ade;border:1px solid var(--line);border-radius:19px}
+.directory input{width:100%;margin:.72rem 0}
+#locations{max-height:438px;overscroll-behavior-y:contain;overflow:auto;scrollbar-color:#396384 #0a142b}
+#locations .course{margin:5px 4px;padding:.82rem;gap:.6rem}
+.statistics .course b{font-size:.84rem;flex-shrink:0;max-width:9rem;text-align:right}
+.statistics .lesson-title h1{font-size:clamp(1.91rem,3.4vw,2.55rem)}
+.statistics .bench>*+*,.reading>*+*{margin-top:.8rem}
+.statistics .bench{overflow-wrap:anywhere}
+.statistics .workspace{grid-template-columns:minmax(0,1.23fr) minmax(345px,1fr)}
+.statistics .guide h2{font-size:1.38rem}
+.statistics .guide button{font-size:.95rem}
+.statistics button[aria-pressed=true]:not(.switch button,.mco button){background:#1b4e57;color:#d7fff6;border-color:#8bf7e0}
+.statistics fieldset{padding:0;margin-inline:0;border:0}
+.statistics .param legend{font-size:1rem;font-weight:650;color:#deedff}
+.statistics .param button{flex:1 1 24%;padding:.6rem}
+.statistics .tally,.request-cards{display:flex;gap:.45rem;flex-wrap:wrap}
+.request-cards span{flex:1;min-width:39px;text-align:center;padding:.42rem .18rem;font:700 1.16rem var(--heading);color:var(--cyan);background:#1b3453;border:1px solid #486387;border-radius:9px}
+.request-cards small{display:block;font:500 .76rem "Instrument Sans",sans-serif;margin-bottom:5px;color:#b4cce8}
+.statistics .count{flex:auto;display:flex;align-items:center;justify-content:center;gap:.28rem;background:#13223c;border-radius:11px;padding:.4rem .38rem}
+.statistics .count strong{margin-right:.25rem;color:#8bf7e0}
+.statistics .count button{min-width:43px;min-height:44px;padding:.4rem;font-size:1.2rem}
+.count output{min-width:1.35rem;text-align:center;font-variant-numeric:tabular-nums}
+.statistics figure.stat-bars{margin:1rem 0}
+.stat-bars figcaption{font-size:.87rem;color:var(--pale)}
+.stat-bars div{display:grid;grid-template-columns:minmax(40px,23%) 1fr minmax(2rem,auto);gap:10px;align-items:center;font-size:.88rem;margin:.55rem 0}
+.stat-bars i{background:#162946;height:1.36rem;border-left:2px solid #80a8d0;position:relative}
+.stat-bars b{display:block;position:absolute;top:0;height:100%;background:linear-gradient(90deg,#42b5ca,#95ffde);border-radius:0 5px 5px 0}
+.stat-bars div:nth-child(odd) b{background:linear-gradient(90deg,#668ad1,#aecdee)}
+.statistics .pinned{border:1px solid #557398;padding:.9rem;border-radius:12px}
+.statistics .pinned h3{color:var(--gold);margin-bottom:.6rem}
+.statistics .number-label{display:grid;gap:.5rem}
+.statistics .number-label input{min-width:0;width:100%}
+.statistics .result{max-width:760px;padding:clamp(1.2rem,4vw,2.6rem)}
+.statistics .result p{font-size:1.05rem;line-height:1.6}
+.statistics .tools a{min-height:44px;display:inline-flex;align-items:center}
+.statistics .callout a{color:#abefed;text-decoration:underline}
+@media(max-width:840px){
+ .geo,.statistics .workspace{grid-template-columns:1fr}
+ .geo{gap:.85rem}
+ .statistics .map-head{align-items:start;flex-wrap:wrap}
+ .statistics .map-head .primary{width:100%}
+ .statistics .rank{gap:.32rem;padding-inline:0}
+ .statistics .crumbs{font-size:.87rem;gap:.38rem}
+}
+@media(max-width:550px){
+ .statistics .count{flex:1 1 100%;gap:1rem}
+ .statistics .course{padding:.82rem}
+ .statistics .course b{font-size:.77rem}
+ .statistics .param button{flex:1 0 38%}
+ .request-cards span{flex-basis:16%}
+ .statistics .crumbs a{min-height:35px}
+ .directory{padding:.64rem}
+ .statistics .rank small{font-size:.85rem}
+ .statistics .map-head{margin-bottom:.76rem}
+}

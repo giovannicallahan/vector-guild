@@ -2,7 +2,7 @@
    a legacy save just to draw the map. STEM lessons own a separate notebook. */
 (function(w){
  'use strict';
- const R=w.STEMRoutes, L=w.MiraLab, esc=L.esc, defs=w.MiraLessons, subject=id=>R.subjects.find(s=>s.id===id);
+ const S=w.StatisticsPlanet,R=w.STEMRoutes, L=w.MiraLab, esc=L.esc, defs=w.MiraLessons, subject=id=>R.subjects.find(s=>s.id===id);
  const root=document.querySelector('main'),issue=document.querySelector('#issue');
  let storage;try{storage=w.localStorage}catch{}
  const book=w.MiraNotebook.open(storage);
@@ -23,7 +23,7 @@
  const getTitle=d=>subject(d.subject).name+' / '+d.planet+' · Rank '+d.rank;
  const isEarned=d=>!!pages[d.id]?.discovery;
  function score(){
-   document.querySelector('.score').innerHTML='<i>★ '+defs.filter(isEarned).length+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
+   document.querySelector('.score').innerHTML='<i>★ '+(defs.filter(isEarned).length+S.stars())+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
  }
  function notify(msg=''){
    issue.textContent=msg||manual||book.issue()||'';
@@ -39,16 +39,17 @@
    const current=defs.find(d=>d.id===book.current()),resume=R.resume(legacy);
    const currentNew=current&&!isEarned(current)?current:null;
    const d=currentNew||(!resume&&(defs.find(l=>!isEarned(l))||defs[0]));
-   const title=d?d.title:resume.title, href=d?path(d):resume.href;
+   const now=S.current(),isStats=!!now||(!resume&&!currentNew);
+   const title=isStats?(now?S.title(now):'Statistics'):d?d.title:resume.title, href=isStats?(now?'#city/'+now:'#statistics'):d?path(d):resume.href;
    const worlds=R.subjects.map(s=>{
-     const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+new Set(ranks.map(d=>d.planet)).size;
+     const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+Number(s.id==='mathematics')+new Set(ranks.map(d=>d.planet)).size;
      return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} planet${planetCount===1?'':'s'}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
    }).join('');
    update(`<div class="map-head"><div>${heading('Choose your universe','The subject map')}</div>
      <button id="cinema"><span aria-hidden="true">▷</span> Short films</button></div>
      <section class="map" aria-label="Learning universes">${worlds}
-       <a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${current||resume?'Continue learning':'Start with Mira'}</small>
-       <strong>${esc(title)}</strong><span>${esc(d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a></section>`);
+       <a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${now||current||resume?'Continue learning':'Start with Mira'}</small>
+       <strong>${esc(title)}</strong><span>${esc(isStats?'Mathematics / Statistics':d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a></section>`);
    root.querySelector('#cinema').onclick=()=>w.MCObservatory.open();
  }
  function universe(s){
@@ -60,6 +61,7 @@
    const groups=[...new Set(journeys.map(d=>d.planet))];
    update(back('#map','Universes')+`<div class="universe-head"><div>${heading(s.name,'Learning universe')}</div>${planetMark(s.id)}</div>
      ${groups.map(planet=>'<h2>'+esc(planet)+'</h2><div class="catalog featured">'+newRows(journeys.filter(d=>d.planet===planet))+'</div>').join('')}
+     ${s.id==='mathematics'?'<div class="catalog featured">'+row('#statistics','Statistics','Research network · 15 countries')+'</div>':''}
      <h2>Planets</h2><div class="catalog">${topics}</div>`);
  }
  function planet(p){
@@ -75,17 +77,18 @@
    function search(){
      const q=input.value.trim().toLowerCase(),id=sel.value;
      const added=defs.filter(d=>(!id||d.subject===id)&&q.split(/\s+/).every(t=>(d.title+' '+getTitle(d)+' '+d.id+' '+d.takeaway).toLowerCase().includes(t)));
-     const old=R.search(q,id||undefined),n=old.length+added.length;
+     const stat=(!id||id==='mathematics')?w.StatisticsAtlas.cities.filter(x=>w.StatLessons.catalog[x.id]&&q.split(/\s+/).every(t=>('mathematics statistics '+x.topic+' '+x.name+' '+x.building).toLowerCase().includes(t))):[];
+     const old=R.search(q,id||undefined),n=old.length+added.length+stat.length;
      root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):'No active lessons match. Try another topic.';
-     root.querySelector('#matches').innerHTML=newRows(added)+oldRows(old.slice(0,limit));
-     more.hidden=old.length<=limit;
+     root.querySelector('#matches').innerHTML=newRows(added)+stat.slice(0,limit).map(x=>row('#city/'+x.id,x.topic,'Statistics / '+x.name,S.tag(S.db.state(),x.id))).join('')+oldRows(old.slice(0,Math.max(0,limit-stat.length)));
+     more.hidden=old.length+stat.length<=limit;
    }
    input.oninput=sel.onchange=()=>{limit=32;search()};more.onclick=()=>{limit+=32;search()};search();
  }
  function review(){
    const pending=defs.filter(d=>pages[d.id]), rows=R.review(legacy);
-   update(heading('Review','Practice without extra rewards')+(pending.length||rows.length?
-     '<p>Return to your experiments or revisit past missions.</p><div class="catalog">'+newRows(pending)+oldRows(rows)+'</div>':
+   update(heading('Review','Practice without extra rewards')+(pending.length||rows.length||S.review()?
+     '<p>Return to your experiments or revisit past missions.</p><div class="catalog">'+S.review()+newRows(pending)+oldRows(rows)+'</div>':
      '<p>Complete a mission or make a prediction to start a review.</p>'+newRows([defs[0]])));
  }
  function history(){
@@ -119,9 +122,24 @@
        <p>${s.assistance.length?'Hints or retries on '+s.assistance.map(esc).join(', '):'No hints or retries'}</p><ul>${grading}</ul></details>
        <a class="option" href="${path(d)}">${s.discovery?'Review discovery':'Continue learning'}</a></section>`;
    }).join('');
-   update(heading('Notebook','Discoveries and evidence')+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
+   update(heading('Notebook','Discoveries and evidence')+S.notebook()+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
      '<section class="paper"><h2>Keep a copy</h2><p>This file holds the experiment notebook only. Your original game save stays separate.</p><div class="tools"><button id="export">Export notebook</button><button id="restore">Restore notebook</button><input hidden type="file" accept=".json,application/json" id="upload"></div><p id="importResult" role="status"></p></section>');
    root.querySelector('#export').onclick=download;
+   const statFile=root.querySelector('#stat-file');
+   root.querySelector('[data-s=export-stat]').onclick=()=>{
+     const data=S.db.export(),name='statistics-atlas.json';
+     if(w.AndroidSave?.exportFile){let bytes='';for(const x of new TextEncoder().encode(data))bytes+=String.fromCharCode(x);w.AndroidSave.exportFile(name,btoa(bytes));return}
+     const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   };
+   root.querySelector('[data-s=import-stat]').onclick=()=>statFile.click();
+   statFile.onchange=async()=>{
+     const f=statFile.files[0];if(!f)return;
+     try{if(f.size>3500000)throw Error();
+       if(!confirm('Restore the Statistics notebook? This replaces only the Statistics records.'))return;
+       if(!S.db.restore(await f.text()))throw Error();
+       await route();root.querySelector('#importResult').textContent='Statistics restored.';
+     }catch{root.querySelector('#importResult').textContent='Incompatible Statistics notebook. Existing records are unchanged.'}
+   };
    const upload=root.querySelector('#upload');root.querySelector('#restore').onclick=()=>upload.click();
    upload.onchange=async()=>{
      const file=upload.files[0];if(!file)return;
@@ -150,11 +168,12 @@
    if(key!==version)return;
    pages=next;
    for(const a of document.querySelectorAll('.mast nav a')){
-     const current=a.hash==='#'+(['subject','planet','lesson'].includes(where)?'map':where);
+     const current=a.hash==='#'+(['subject','planet','lesson','city','statistics','country','diagnostic','test','bridges'].includes(where)?'map':where);
      if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    }
    const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
-   if(where==='subject'&&subject(id))universe(subject(id));
+   if(['statistics','country','city','diagnostic','test','bridges'].includes(where))mount=S.mount(root,where,id,notify);
+   else if(where==='subject'&&subject(id))universe(subject(id));
    else if(where==='planet'&&p)planet(p);
    else if(where==='list')list();
    else if(where==='review')review();

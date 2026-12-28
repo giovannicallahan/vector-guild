@@ -1,0 +1,226 @@
+/* Statistics is a set of routes in Mira's existing learning shell. */
+(function(w){
+ 'use strict';
+ const A=w.StatisticsAtlas,C=w.StatLessons.catalog,L=w.StatLabs.labs,P=w.StatProgress,E=w.MiraLab.esc;
+ let storage;try{storage=w.localStorage}catch{}
+ const db=P.connect(storage);
+ const addr=id=>'#city/'+id,region=id=>'#country/'+id;
+ const link=(path,t,cls='')=>'<a class="'+cls+'" href="'+E(path)+'">'+E(t)+'</a>';
+ const button=(type,text,data='',cls='')=>'<button type="button" class="'+cls+'" data-s="'+type+'" '+data+'>'+E(text)+'</button>';
+ const row=(path,title,note,tag='›')=>'<a class="course" href="'+E(path)+'"><span><strong>'+E(title)+'</strong><small>'+E(note)+'</small></span><b>'+E(tag)+'</b></a>';
+ const table=(title,h,rows)=>'<table><caption>'+E(title)+'</caption><thead><tr>'+h.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>i?'<td>'+E(x??'Undefined')+'</td>':'<th scope="row">'+E(x)+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
+ const title=id=>P.isCap(id)?P.country(id)?.capital:A.city(id)?.topic;
+ const tag=(s,id)=>P.earned(s,id)?'★ Restored':!C[id]?'In development':!P.open(s,id)?'Locked':s.pages[id]?'Resume':'Open';
+ const badge=id=>P.isCap(id)?'Capital assessment':A.city(id)?.building;
+ const stars=s=>Object.values(s.pages).filter(x=>x.earned).length;
+ const crumb=(c,id)=>'<div class="crumbs">'+link('#subject/mathematics','‹ Mathematics')+' / '+link('#statistics','Statistics')+(c?' / '+link(region(c.id),c.name):'')+(id?' / '+E(P.isCap(id)?'Capital':A.city(id).name):'')+'</div>';
+ function plot(g){
+   if(!g)return '';
+   if(g.kind!=='bar'&&w.StatPlots)return w.StatPlots.render(g);
+   const max=Math.max(1,...g.values),min=Math.min(0,...g.values),span=max-min;
+   return '<figure class="stat-bars"><figcaption>'+E(g.unit)+' · scale '+E(min)+' to '+E(max)+'</figcaption>'+g.labels.map((v,i)=>{
+     const value=g.values[i];
+     return '<div tabindex="0" role="img" aria-label="'+E(v+' · '+value+' '+g.unit)+'"><span>'+E(v)+'</span><i><b style="left:'+((Math.min(0,value)-min)*100/span)+'%;width:'+(Math.abs(value)*100/span)+'%"></b></i><strong>'+E(value)+'</strong></div>';
+   }).join('')+'</figure>';
+ }
+ function observation(o,small=false){
+   return '<div class="reading">'+(small?'':plot(o.plot))+table(o.title,o.headers,o.rows)+'<p>'+E(o.note)+'</p></div>';
+ }
+ function frequency(r,q){
+   const b=r.lab,t=P.readings(q),draft=b.pin&&!b.restored;
+   const controls=q.labels.map((label,i)=>'<div class="count"><strong>'+E(label)+'</strong>'+
+     button('count','−','data-index="'+i+'" data-value="'+(b.counts[i]-1)+'" aria-label="Decrease '+label+'"'+(b.counts[i]?'':' disabled'))+
+     '<output aria-live="polite">'+b.counts[i]+'</output>'+
+     button('count','+','data-index="'+i+'" data-value="'+(b.counts[i]+1)+'" aria-label="Increase '+label+'"'+(b.counts[i]===q.records.length?' disabled':''))+'</div>').join('');
+   const cards=[...q.records].map((x,i)=>'<span><small>R'+(i+1)+'</small>'+E(x==='?'?'—':x)+'</span>').join('');
+   const labels=q.labels,values=b.counts.map((v,i)=>draft&&i===0?v-1:v);
+   let html='<h3>Original requests</h3><div class="request-cards">'+cards+'</div>';
+   if(!b.bars)return html+'<p>Count each labeled card once. A dash means the label is missing.</p><div class="tally">'+controls+'</div>'+button('build','Build bars',b.edited?'':'disabled','primary');
+   html+=plot({kind:'bar',labels,values,unit:'Requests'})+table(draft?'Draft chart · one missing row':b.restored?'Restored distribution':'Valid requests',
+     ['Scope','Tally','Count','Share'],labels.map((l,i)=>[l,'Ⅰ'.repeat(values[i])||'—',values[i],+(100*values[i]/(t.n-(draft?1:0))).toFixed(1)+'%']));
+   html+='<p>'+values.reduce((a,b)=>a+b,0)+' counted · '+t.total+' source cards · '+t.missing+' unlabeled</p>';
+   if(r.i!==0)return html;
+   if(!b.pin)return html+button('pin','Pin original and audit the draft','','primary');
+   html+='<p class="callout right">Pinned original · '+b.pin.map((x,i)=>labels[i]+' '+x).join(' · ')+'</p>';
+   if(draft)html+='<h3>Restore one dropped card</h3><p>The draft kept R1–R5 and R7–R10. Compare the source list and the pinned bars. Select the missing record.</p><div class="tools">'+[2,5,8].map(i=>button('recover','R'+(i+1)+' · '+q.records[i],'data-index="'+i+'"')).join('')+'</div>';
+   if(b.restored)html+='<p class="callout right">R6 restored. Compare the draft counts (4, 3, 2) with the original above.</p>';
+   return html;
+ }
+ function lab(spec,r,q){
+   if(spec.lab==='frequency')return frequency(r,q);
+   const b=r.lab,l=L[spec.lab],o=l.observe(b.values,r.i,q);
+   return l.fields.map((f,i)=>'<fieldset class="param"><legend>'+E(f.name)+'</legend><div class="tools">'+
+     f.options.map((opt,j)=>button('set',opt,'data-index="'+i+'" data-value="'+j+'" aria-pressed="'+(b.values[i]===j)+'"')).join('')+'</div></fieldset>').join('')+
+     observation(o)+'<div class="tools">'+button('pin',b.pin?'Update pin':'Pin reading')+(b.pin?button('unpin','Clear pin'):'')+'</div>'+
+     (b.pin?'<div class="pinned"><h3>Pinned observation</h3>'+observation(l.observe(b.pin,r.i,q),true)+'</div>':'');
+ }
+ const remedy={
+   total:'Your total must equal the number of labeled cards. Do not assign a missing label to a telescope.',
+   tally:'The total is right, but the groups differ. Trace each label across the original row.',
+   dropped:'That record already appears in the draft. Find the gap in its sequence of IDs.',
+   claim:'Test that conclusion against the actual observations. Which alternative fits the scope of these data?',
+   evidence:'Your conclusion fits. The reason must explain why the competing claim fails.',
+   number:'Check your units and the denominator. Keep unrounded values until your last step.'
+ };
+ function options(id,r,key,label,values){
+   const sorted=values.map((v,i)=>[i,v]);
+   let n=[...id+key+r.i].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,197);
+   for(let i=values.length-1;i>0;i--){n=(Math.imul(n,1664525)+1013904223)>>>0;const j=(n>>>8)%(i+1);[sorted[i],sorted[j]]=[sorted[j],sorted[i]]}
+   return '<fieldset class="choices"><legend>'+E(label)+'</legend>'+sorted.map(([i,v])=>button('answer',v,'data-key="'+key+'" data-value="'+i+'" aria-pressed="'+(r.pick[key]===i)+'"','option')).join('')+'</fieldset>';
+ }
+ function query(id,spec,r,q){
+   const ready=P.labReady(id,r),numeric=q.numeric;
+   return '<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
+     (!ready?'<p class="callout">'+(spec.lab==='frequency'?'Complete the chart investigation first.':'Change a control and inspect the evidence first.')+'</p>':
+       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number)+'"></label>':'')+
+       options(id,r,'claim','Your conclusion',q.choices)+options(id,r,'evidence','What supports it?',q.reasons)+
+       button('check','Check evidence',P.check(q,r.pick)==='partial'||r.wrong?'disabled':'','primary'))+
+     (r.wrong?'<p role="status" tabindex="-1" class="callout">'+E(remedy[r.wrong])+' '+E(q.feedback?.[r.wrong]||'')+'</p>':'')+
+     (r.hint?'<p class="callout right">'+E(r.hint===1?spec.teach:spec.worked)+'</p>':'')+
+     (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
+ }
+ function outcome(id,p,s){
+   const r=p.run,q=C[id].cases[r.i],c=P.country(id),hasNext=!!C[id].cases[r.i+1];
+   const passed=r.phase==='done';
+   let html='<section class="paper result"><div class="eyebrow">'+(passed?'★ '+(r.reviewing?'Review recorded':'Research facility restored'):'Evidence recorded')+'</div><h2>'+E(q.choices[0])+'</h2><p>'+E(q.reasons[0])+'</p>';
+   if(!passed)html+='<p>'+(r.i?'You used help or a correction. Show the skill on a different, independent problem.':'Apply your idea to a different situation without hints or corrections.')+'</p>'+
+     (hasNext?button('next','Try a fresh case','','primary'):'<p>You have practiced every current case with help. Keep the evidence for review. This does not award mastery.</p>');
+   else{
+     const nxt=nextStep(s,id);
+     html+='<p>'+E(c.name)+' · '+E(badge(id))+' · 1 star retained</p><p>'+E(C[id].limit)+'</p><div class="tools">'+
+       (nxt?link(addr(nxt),'Continue · '+title(nxt),'primary'):link('#statistics','Return to atlas','primary'))+
+       button('practice','Practice again')+link('#notebook','Notebook')+'</div>';
+   }
+   return html+'</section>';
+ }
+ function nextStep(s,id){
+   const c=P.country(id);
+   if(!P.isCap(id)){
+     const next=c.cities.find(x=>C[x.id]&&!P.earned(s,x.id)&&P.open(s,x.id));if(next)return next.id;
+     if(P.open(s,P.cap(c.id))&&!P.done(s,c.id))return P.cap(c.id);
+   }
+   if(id==='capital01'&&!P.earned(s,'frequency'))return 'frequency';
+   return P.skills().find(k=>P.open(s,k)&&!P.earned(s,k));
+ }
+ function guide(s){const rank=P.ranks(s);return '<div class="rank"><span>★ '+stars(s)+' &nbsp; '+E(rank.title)+'</span><small>'+(rank.next?'Next · '+rank.next[0]+' — '+E(rank.next[2]):'All in-game ranks earned. No professional certification is implied.')+'</small></div>'}
+ function list(s){
+   return A.countries.map(c=>{
+     const n=c.cities.filter(x=>P.earned(s,x.id)).length;
+     const blocked=c.prerequisites.filter(x=>!P.done(s,x));
+     return row(region(c.id),c.id+' · '+c.name,blocked.length?'Requires '+blocked.join(', '):n+' / '+c.cities.length+' cities restored',P.done(s,c.id)?'★':blocked.length?'Locked':'›');
+   }).join('');
+ }
+ function map(s){
+   const id=s.current&&C[s.current]?s.current:'cases';
+   return crumb()+'<div class="map-head"><div><div class="eyebrow">Planetary research network</div><h1>Statistics</h1></div>'+link(addr(id),s.current?'Continue · '+title(id):'Begin Foundations','primary')+'</div>'+
+     '<p>Help Mira rebuild the public atlas. Restore each research station by testing a claim, then defend the evidence at the capital.</p>'+guide(s)+
+     '<div class="geo"><section id="stat-globe" aria-label="Statistics globe"></section><section class="directory"><h2>Countries and cities</h2><input type="search" placeholder="Find a country or skill" aria-label="Search the Statistics atlas"><div id="locations">'+list(s)+'</div></section></div>'+
+     link('#diagnostic/01','Take a Foundations diagnostic','option')+' '+link('#bridges','Math and coding bridges','option');
+ }
+ function countryPage(s,c,diag){
+   const locked=c.prerequisites.filter(k=>!P.done(s,k));
+   const dest=id=>diag?'#test/'+id:addr(id);
+   return crumb(c)+'<div class="eyebrow">Country '+c.id+'</div><h1>'+E(c.name)+'</h1>'+guide(s)+
+     (locked.length?'<p class="callout">Complete '+locked.map(k=>link(region(k),A.country(k).name)).join(', ')+' first.</p>':'')+
+     (diag?'<p>Show the same two examples per skill and pass the capital. The diagnostic skips instruction. Hints and retries are recorded.</p>':link('#diagnostic/'+c.id,'Try a diagnostic','option'))+
+     '<div class="catalog">'+c.cities.map(x=>row(dest(x.id),x.topic,x.name+' · '+x.building,tag(s,x.id))).join('')+'</div><h2>Capital</h2>'+
+     row(dest(P.cap(c.id)),c.capital,C[P.cap(c.id)]?.objective||'Complete every city in this country first.',tag(s,P.cap(c.id)));
+ }
+ function mount(root,where,id,notify){
+   let dead=false,dispose=null,film=false,still=-1;
+   const diag=where==='test'||where==='diagnostic';
+   function clean(){if(typeof dispose==='function')dispose();dispose=null}
+   function dispatch(a){const ok=db.act(a);notify(db.issue());return ok}
+   function draw(focus){
+     clean();const s=db.state(),def=C[id],c=P.country(id);
+     let html='',showFilm=false;
+     if(where==='statistics')html=map(s);
+     else if(where==='bridges')html=crumb()+'<h1>Short bridges</h1>'+bridges();
+     else if(where==='country'||where==='diagnostic')html=countryPage(s,A.country(id)||A.countries[0],diag);
+     else if(!c)html=link('#statistics','Return to Statistics');
+     else if(!P.open(s,id))html=crumb(c)+'<section class="paper"><h1>'+E(title(id))+'</h1><p>'+(def?'Restore the following places first.':'This investigation is in development. No credit is issued here.')+'</p>'+
+       P.needs(s,id).map(k=>row(addr(k),title(k),P.country(k).name,tag(s,k))).join('')+link('#statistics','Back to atlas','option')+'</section>';
+     else{
+       const p=P.page(s,id),r=p.run,q=def.cases[r.i],reel=w.StatisticsFilms?.[id];
+       const stage=P.isCap(id)?'Challenge':r.i?'Apply':'Learn';
+       html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+' · '+E(badge(id))+'</span></div>';
+       if((r.phase==='predict'||film)){
+         showFilm=!!reel&&!diag&&(film||r.i===0)&&still<0;
+         const frames=!!reel&&!diag&&(film||r.i===0);
+         const media=!frames?'':('<div class="bench-top"><h2>Field film <small>16 s</small></h2><div class="switch">'+button('movie','Film','aria-pressed="'+(still<0)+'"')+button('stills','Stills','aria-pressed="'+(still>=0)+'"')+'</div></div>'+
+           (still<0?'<div class="mco player"></div>':'<figure class="story"><img alt="'+E(reel.descriptions[still])+'" src="'+E(reel.stills[still])+'"><figcaption>'+E(reel.cues[still][1])+'</figcaption><div class="split">'+button('prev','Previous',still?'':'disabled')+(still+1)+' / 4'+button('forward','Next',still<3?'':'disabled')+'</div></figure>'));
+         const intro=def.lab==='frequency'?'Which telescope received the most requests, and can we trust the chart?':def.objective;
+         html+='<div class="workspace"><section class="bench">'+media+
+           (frames?'':'<div class="eyebrow">'+(diag?'Diagnostic':r.i?'New investigation':P.isCap(id)?'Public atlas':'Film in production')+'</div><h2>'+E(r.i?q.scene:intro)+'</h2>')+
+           (!diag&&!r.i?'<p>'+E(def.teach)+'</p>':'')+'</section><section class="guide"><div class="mentor"><img src="mira.jpg" alt="">Mira</div>'+
+           (film?button('rewatch','Back to the lab','','primary'):'<h2>'+E(r.i?'Will the first explanation still hold?':def.lab==='frequency'?intro:'Make a prediction')+'</h2><p>'+E(r.i?q.ask:def.lab==='frequency'?'Predict whether A leads before looking at the totals.':q.scene)+'</p>'+
+           '<p>'+E(r.i?'Do you expect the same reasoning to work here?':def.lab==='frequency'?'Does A have the most requests?':q.prediction||'Does the first claim sound plausible? “'+q.choices[1]+'”')+'</p>'+
+           '<div class="predict">'+['Yes','No','Not sure'].map((t,i)=>button('predict',t,'data-value="'+['agree','disagree','unsure'][i]+'"','option')).join('')+'</div><p class="footnote">Your prediction is unscored. You can skip the film.</p>')+'</section></div>';
+       }else if(r.phase==='lab'){
+         html+='<div class="workspace"><section class="bench"><div class="bench-top"><h2>Investigation</h2><div class="tools">'+(reel?button('rewatch','Film'):'')+button('reset','Reset')+'</div>'+
+           '</div>'+lab(def,r,q)+'<details><summary>Model and assumptions</summary><p>'+E(def.limit)+'</p></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
+       }else html+=outcome(id,p,s);
+     }
+     root.innerHTML='<article class="statistics">'+html+'</article>';
+     if(showFilm)dispose=w.MCObservatory.mountFilm(w.StatisticsFilms[id],root.querySelector('.player'),false);
+     if(where==='statistics'){
+       const input=root.querySelector('input');
+       input.oninput=()=>{const v=input.value.trim().toLowerCase();root.querySelector('#locations').innerHTML=v?A.cities.filter(x=>[x.name,x.topic,x.building,A.country(x.country).name].join(' ').toLowerCase().includes(v)).map(x=>row(addr(x.id),x.topic,x.name,tag(s,x.id))).join('')||'<p>No matching locations</p>':list(s)};
+       const node=root.querySelector('#stat-globe');
+       if(w.StatisticsGlobe)dispose=w.StatisticsGlobe.mount(node,{selected:s.region,camera:s.camera,countries:A.countries.map(c=>({...c,open:c.prerequisites.every(k=>P.done(s,k)),completed:P.done(s,c.id),cities:c.cities.map(x=>({...x,open:P.open(s,x.id),completed:P.earned(s,x.id)}))})),
+         onCamera:value=>{if(!dead)dispatch({type:'camera',value})},onSelect:(k,x)=>{if(!dead)location.hash=x?addr(x==='capital'?P.cap(k):x):region(k)}});
+       else node.innerHTML='<p>Choose a destination from the directory.</p>';
+     }
+     if(focus){
+       const el=root.querySelector(focus);
+       if(el&&!el.disabled){el.focus({preventScroll:true});const b=el.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)el.scrollIntoView({block:'nearest'})}
+     }
+     notify(db.issue());
+   }
+   function handle(e){
+     const el=e.target.closest('[data-s]');if(!el)return;
+     const {s:type,value,index,key}=el.dataset;
+     if(['movie','stills','prev','forward','rewatch'].includes(type)){
+       if(type==='rewatch'){film=!film;still=-1}
+       else still=type==='movie'?-1:type==='stills'?0:still+(type==='prev'?-1:1);
+       draw(still>0&&still<3?'[data-s="'+type+'"]':still===3?'[data-s=prev]':still===0?'[data-s=forward]':'h1');return;
+     }
+     const a={type,id};
+     if(index!==undefined)a.index=+index;
+     if(key)a.key=key;
+     if(value!==undefined)a.value=['set','count','answer'].includes(type)?+value:value;
+     if(type==='predict')a.diagnostic=diag;
+     if(!dispatch(a))return;
+     if(type==='next'||type==='practice'){still=-1;film=false}
+     if(type==='answer'||type==='count'||type==='set'||type==='pin'||type==='hint'){
+       const target='[data-s="'+type+'"]'+(key?'[data-key="'+key+'"]':'')+(index!==undefined?'[data-index="'+index+'"]':'')+
+         (type==='count'?'[aria-label="'+el.getAttribute('aria-label')+'"]':value!==undefined?'[data-value="'+value+'"]':'');
+       draw(target);
+     }else draw(P.page(db.state(),id).run.wrong?'[role=status]':'h1');
+   }
+   const input=e=>{
+     if(e.target.matches('[data-numeric]')){
+       dispatch({id,type:'answer',key:'number',value:e.target.value});
+       const r=P.page(db.state(),id).run;
+       root.querySelector('[data-s=check]').disabled=P.check(C[id].cases[r.i],r.pick)==='partial';
+     }
+   };
+   if((where==='city'||where==='test')&&P.open(db.state(),id))dispatch({type:'visit',id});
+   if(A.country(id)&&['country','diagnostic'].includes(where)&&id!==db.state().region)dispatch({type:'region',value:id});
+   root.addEventListener('click',handle);root.addEventListener('input',input);draw();
+   return ()=>{dead=true;clean();root.removeEventListener('click',handle);root.removeEventListener('input',input)};
+ }
+ function bridges(){
+   return [['Fractions','Five of ten requests means 5 ÷ 10 = 0.5, or 50%. The denominator names the group.'],['Algebra','If y = 3 + 2x, substituting x = 4 gives 11. Reversing the steps, (11 − 3) / 2 recovers x.'],['Functions','A function maps an input to an output. The square function maps both −2 and 2 to 4.'],['Calculus','Density is a height. Probability is area under the curve. A uniform height of 0.5 across a width of 2 gives total area 1.'],['Matrix operations','Multiply a row by a column by summing matching products. [1, 2] times [3, 4]ᵀ gives 11.'],['Coding','A reproducible script names its inputs, fixes random seeds and saves outputs. Python sum([2, 4]) / 2 yields 3.']].map(([k,v])=>'<section class="paper"><h2>'+k+'</h2><p>'+v+'</p></section>').join('');
+ }
+ function notebook(){
+   const s=db.state();
+   return '<section class="paper"><h2>Statistics atlas</h2>'+guide(s)+Object.entries(s.pages).map(([id,p])=>'<details><summary>'+E(title(id))+' · '+tag(s,id)+'</summary>'+
+     '<p>'+E(C[id].objective)+'</p><p>Prediction · '+E(p.run.pred||'Pending')+' · Hints this run '+p.run.hint+'</p>'+
+     p.evidence.map(x=>'<p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.assisted?'With support':'Independent')+' · '+E(C[id].cases[x.case].choices[x.answer.claim])+'</p>').join('')+
+     link(addr(id),'Open evidence','option')+'</details>').join('')+
+     '<div class="tools">'+button('export-stat','Export Statistics')+button('import-stat','Restore Statistics')+'<input id="stat-file" type="file" accept=".json,application/json" hidden></div></section>';
+ }
+ function review(){return Object.entries(db.state().pages).filter(([,p])=>p.earned).sort((a,b)=>a[1].due-b[1].due).map(([id,p])=>row(addr(id),title(id),p.due<=Date.now()?'Review due':'Practice · '+new Date(p.due).toLocaleDateString(),'★')).join('')}
+ w.StatisticsPlanet={mount,db,notebook,review,stars:()=>stars(db.state()),current:()=>db.state().current,title,tag};
+})(window);
