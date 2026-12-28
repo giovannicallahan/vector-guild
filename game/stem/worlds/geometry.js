@@ -864,6 +864,8 @@
    },
    guide:[N('With 5 cm on each side, how far is the midpoint from the first end?',4,'cm','The midpoint halves the 8 cm segment.','The compass opening is not half the segment.'),compassReason(2)],
    transfer:i=>construct(i,false),advanced:i=>construct(i,true),
+   // Preserve the unequal-radius-only generator for historical reviews.
+   reviewCase:i=>construct(i%996,i%4===0),
    paint({intro,k,u,m}){
      const a=[264,226],b=[536,226],r=intro?170:m.r*34,s=intro?170:m.s*34;
      let art=seg(a,b,white)+pin(a,ice)+pin(b,gold);

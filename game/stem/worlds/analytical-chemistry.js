@@ -160,7 +160,7 @@
   },
   i=>{
     const x=i+3,y=x+4;
-    return work('A representative estimate is '+x+' for one region and '+y+' for another. They contain 3 and 1 equal-volume cells respectively. The second estimate uses more repeat scans.',
+    return work('A representative estimate is '+x+' for one region and '+y+' for another. Their cell counts are 3 and 1, all of equal volume. The second estimate uses more repeat scans.',
       dye('Estimated overall mean for these four cells?',x+1,'Weight by the number of target cells.','Repeating a scan does not create a new cell.'),
       Q(i,'What if the first estimate came only from its brightest cell?','Target weights alone might not remove that bias.','The weighted result is automatically exact.','Use only the second region.','The group estimate itself could be biased.','Inspect selection within each group.'));
   });
@@ -304,7 +304,7 @@
    Q(1,'Would a one-standard-uncertainty band always contain the true value?','No, it is not a guaranteed bound.','Yes, by definition.','Only for very large readings.','Coverage depends on the distribution and assumptions.','Distinguish uncertainty from a hard limit.')],
   i=>{
     const n=i+2,d=1+i%3;
-    return work('A single reading has known standard deviation '+n*d+' units. Average '+d*d+' independent readings with no shared errors.',
+    return work('A single reading has known standard deviation '+n*d+' units. Find the uncertainty of the mean for a sample of '+d*d+' independent reading'+(d===1?'':'s')+' with no shared errors.',
       unit('Standard uncertainty of the mean?',n,'Divide the single spread by the square root of the repeat count.','Only the mean is being reported.'),
       Q(i,'What assumption makes the square-root reduction valid?','Independent repeat errors of equal variance','One common offset in every result','Truncating the final answer','Cross terms between independent errors vanish.','Check how the errors are related.'));
   },

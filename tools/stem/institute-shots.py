@@ -13,7 +13,8 @@ import bpy
 from mathutils import Vector as V, Matrix
 
 parser = argparse.ArgumentParser()
-parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent', 'twins', 'crystal', 'colorimeter', 'equilibrium', 'bilayer'])
+parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent', 'twins', 'crystal', 'colorimeter', 'equilibrium', 'bilayer',
+    'cell', 'shells', 'planes', 'islands', 'marine', 'corridor'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -933,4 +934,382 @@ def membrane():
     bloom(1.8)
 if args.shot=='bilayer':
     membrane()
+    finish()
+
+def model_cell():
+    # An illustrative synthetic cell. Edge-lit surface, a translucent envelope,
+    # and linked polyhedra in clustered compartments. No physical scale implied.
+    layer=metal('Membrane',(.028,.44,.49),.36,.24,23,.07,.28)
+    bs=surface(layer)
+    facing=node(layer,'LayerWeight')
+    edge=node(layer,'MapRange')
+    edge.inputs['To Min'].default_value=.12
+    edge.inputs['To Max'].default_value=1
+    link(layer,facing.outputs['Facing'],edge.inputs[0])
+    link(layer,edge.outputs[0],bs.inputs['Alpha'])
+    nuc=metal('Nucleus',(.092,.056,.32),.28,.38,12,.13,.44)
+    surface(nuc).inputs['Alpha'].default_value=.79
+    core=metal('Nucleolus',(.39,.12,.42),.16,.3,23,.12,.35)
+    gran=[metal('Granules',color,.1,.28,11,.1,1.15) for color in [(.97,.35,.038),(.33,.84,.85),(.3,.27,.93)]]
+    proto=[]
+    for j,mat in enumerate(gran):
+        proto.append(sphere((99,99,99),1,mat,14))
+    def speck(p,r,j):
+        blob=proto[j].copy()
+        S.collection.objects.link(blob)
+        blob.location=p
+        blob.scale=(r,r,r)
+        return blob
+    for idx,(origin,r) in enumerate([((0,0,0),1.92),((-4,2.55,1.95),1.84),((4.2,3.1,-1.25),1.76),((2,6.2,3),1.53),((-2,3.5,-2.88),1.33)]):
+        c=V(origin)
+        outer=sphere(c,r,layer,96)
+        for v in outer.data.vertices:
+            x,y,z=v.co
+            v.co*=1+.032*M.sin(4*x+z)*M.cos(4*y-z)+.051*M.sin(x+2*z)
+        center=c+V((-.12,0,.07))*r
+        sphere(center,.44*r,nuc,60)
+        sphere(center+V((.093,-.298,.045))*r,.109*r,core,36)
+        for j in range(159):
+            d=V([R.gauss(0,1) for _ in range(3)]).normalized()*R.uniform(.61,.92)*r
+            p=c+d
+            k=R.choice([0,1,1,2])
+            b=speck(p,r*R.uniform(.007,.035),k)
+            if k==0:
+                b.scale.z*=1.9
+                b.rotation_euler=d.cross(Z).to_track_quat('Z','Y').to_euler()
+    for j in range(380):
+        p=V((R.uniform(-7,7),R.uniform(-5,6),R.uniform(-5,5)))
+        if p.length>2:
+            speck(p,R.uniform(.004,.024),R.choice([1,1,2,0]))
+    light((1,4,4),O,960,(.1,.8,1),5)
+    light((-4,-4,1),O,345,(.2,.5,1),4)
+    light((4,-2,-2),O,250,(1,.38,.24),3)
+    cam_data.lens=47
+    cam_data.dof.aperture_fstop=.31
+    frame(1,(-2.5,-11.7,.86),(-.23,0,.07),(-.3,-1,.1))
+    frame(96,(1.33,-10.4,.34),(.11,0,0),(-.1,-1,.1))
+    bloom(1.25)
+
+if args.shot=='cell':
+    model_cell()
+    finish()
+
+def sculpt(name,verts,faces,materials,indices=(),smooth=True):
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(verts,[],faces)
+    mesh.update()
+    for m in materials:mesh.materials.append(m)
+    for i,f in enumerate(mesh.polygons):
+        f.use_smooth=smooth
+        if indices:f.material_index=indices[i]
+    obj=bpy.data.objects.new(name,mesh)
+    S.collection.objects.link(obj)
+    return obj
+
+def conch_collection():
+    cream=metal('Lustre',(.97,.69,.39),.13,.31,82,.003)
+    dark=metal('Chestnut pigment',(.36,.064,.022),.07,.32,82,.005)
+    wedge=metal('Inner nacre',(.88,.42,.21),.25,.22,36,.004)
+    base=metal('Ocean slate',(.009,.043,.05),.19,.46,210,.06)
+    box((0,0,-.39),(28,24,.78),base,.15)
+    # Sample a flared logarithmic sweep in the local cross-section frame.
+    for x,y,h,a,band in [(-1.68,-.29,1.06,-.61,True),(1.74,-.69,.91,-.32,False),(.28,2.9,.74,-.43,True),(-4,3,.77,.8,False),(4.6,2.1,.74,-.2,True)]:
+        verts=[];faces=[];slots=[]
+        n,m=456,100
+        for j in range(n+1):
+            theta=(j/n-1)*pi*7.3
+            k=M.exp(.151*theta)*h
+            phi=theta+a
+            for i in range(m):
+                t=i*2*pi/m
+                ridge=.012*M.cos(theta*52+t*.6)
+                radial=k*(1+(.524+ridge)*M.cos(t))
+                z=k*((.524+ridge)*M.sin(t)-.48)
+                verts.append((radial*M.cos(phi),radial*M.sin(phi),z+radial*M.cos(theta)*.134))
+                if j==n:continue
+                q=j*m+i;v=j*m+(i+1)%m
+                faces.append((q,q+m,v+m,v))
+                stripe=band and (i in range(8,13) or i in range(18,20) or i in range(27,31))
+                slots.append(int(stripe))
+        shell=sculpt('Fictional whorl',verts,faces,[cream,dark,wedge],slots)
+        shell.location=(x,y,-min(f[2] for f in verts)+.004)
+        wall=shell.modifiers.new('Aperture','SOLIDIFY')
+        wall.thickness=.009*h
+        wall.material_offset=2
+        wall.material_offset_rim=2
+    light((-3,2,4),O,550,(1,.67,.4),3.2)
+    light((4,-3,5),O,490,(.52,.75,1),5)
+    light((1,6,2),O,580,(.28,.77,.91),3)
+    cam_data.lens=50
+    cam_data.dof.aperture_fstop=.39
+    frame(1,(-1.95,-8.05,6.42),(-.37,0,.58),(-1.6,-.14,.7))
+    frame(96,(1.97,-7.72,5.6),(.26,-.4,.52),(1.2,-.46,.51))
+
+if args.shot=='shells':
+    conch_collection()
+    finish()
+
+# Underwater, archipelago and overpass use the visual direction of three
+# original Flow studies. All geometry, surfaces and motion are generated here.
+def sky_panel(tints,y=11,width=61,h=35,depth=0,skew=0):
+    verts=[(-width,y,-h),(width,y,-h),(width,y,h),(-width,y,h)]
+    mat=bpy.data.materials.new('Distance')
+    mat.use_nodes=True
+    emit=node(mat,'Emission')
+    tex=node(mat,'TexCoord')
+    initial=node(mat,'SeparateXYZ')
+    link(mat,tex.outputs['Generated'],initial.inputs[0])
+    add=node(mat,'Math');add.operation='MULTIPLY_ADD'
+    link(mat,initial.outputs['X'],add.inputs[0]);add.inputs[1].default_value=skew
+    link(mat,initial.outputs['Z'],add.inputs[2])
+    ramp=node(mat,'ValToRGB')
+    grad=ramp.color_ramp
+    grad.interpolation='EASE'
+    for j,(pt,c) in enumerate(tints):
+        k=grad.elements[j] if j<2 else grad.elements.new(pt)
+        k.position=pt;k.color=(*c,1)
+    link(mat,add.outputs[0],ramp.inputs[0])
+    link(mat,ramp.outputs[0],emit.inputs['Color'])
+    link(mat,emit.outputs[0],mat.node_tree.nodes['Material Output'].inputs[0])
+    backdrop=sculpt('Distance',verts,[(0,1,2,3)],[mat])
+    backdrop.visible_shadow=False
+    backdrop.visible_diffuse=False
+    backdrop.location.z=depth
+
+def sinking():
+    sky_panel([(.16,(.0006,.003,.005)),(.445,(.001,.067,.094)),(.68,(.042,.22,.25)),(.81,(.31,.58,.54))],10,13,8,skew=-.21)
+    mats=[metal('Mineral flake',c,.08,.58,9,.063,.21) for c in [(.87,.88,.64),(.58,.88,.86),(.36,.55,.54),(.057,.15,.17)]]
+    # Group by settling speed. Vertices vary within each loose irregular floc.
+    for k in range(7):
+        verts=[];faces=[];ids=[]
+        for j in range(127):
+            origin=V((R.uniform(-6.7,6.7),R.uniform(-3.6,6),R.uniform(-3.7,4.2)))
+            size=R.uniform(.005,.014)
+            group=j<36
+            if group:size*=R.uniform(1.65,3.7)
+            hue=R.choice([0,1,1,2,3] if group else [1,2,2,3,3])
+            p=origin
+            for _ in range(15 if group else 1):
+                loc=len(verts)
+                for u in (X,Y,Z,-X,-Y,-Z):verts.append(p+u*size*R.uniform(.34,1.28))
+                for a,b,c in [(0,1,2),(1,3,2),(3,4,2),(4,0,2),(0,5,1),(1,5,3),(3,5,4),(4,5,0)]:
+                    faces.append((loc+a,loc+b,loc+c));ids.append(hue)
+                p=p+V((R.gauss(0,.72),R.gauss(0,.6),R.gauss(-.15,.72)))*size
+        cloud=sculpt('Slow settling flocs',verts,faces,mats,ids)
+        for i in range(1,97):
+            t=(i-1)/95
+            cloud.location=(.065*M.sin(k+t*3)-.012*t,.035*M.cos(k/5+t*2),-(.24+.144*k)*t)
+            cloud.keyframe_insert(data_path='location',frame=i)
+    light((-4,.5,5),O,550,(.52,.92,1),5)
+    light((2,-2,4),O,144,(.38,.68,.77),3)
+    light((-3,-4,3),O,366,(.5,.73,.84),2)
+    cam_data.lens=43
+    cam_data.dof.aperture_fstop=.37
+    frame(1,(-.2,-8,0),O,(0,-.5,0))
+    frame(96,(.15,-7.4,0),O,(0,.45,0))
+
+if args.shot=='marine':
+    sinking()
+    finish()
+
+def archipelago():
+    from mathutils import noise
+    from math import sin,cos,exp
+    # Sky, foreshore and an open gap between two islands, across an ocean swell.
+    sky_panel([(.18,(.35,.43,.46)),(.47,(1.61,1.05,.72)),(.49,(.84,.63,.47)),(.546,(.22,.38,.49))],230,290,210,depth=2)
+    water=metal('Blue passage',(.025,.104,.157),.16,.23,575,.13)
+    surface(water).inputs['Coat Weight'].default_value=.35
+    box((0,52,-.14),(390,345,.28),water)
+    light((89,-44,41),O,5.4,(1,.7,.39),.13,'SUN')
+    light((-5,-6,38),O,13700,(.63,.82,.96),50)
+    light((0,4,74),O,4500,(.8,.84,.98),47)
+    sand=metal('Dune',(.67,.52,.25),.02,.95,124,.072)
+    cliff=metal('Weathered lava',(.076,.052,.032),.05,.9,126,.14)
+    foam=metal('Spume',(.59,.82,.81),.08,.3,38,.4,.33)
+    forest=metal('Canopy',(.035,.092,.029),.02,.73,56,.13)
+    pines=[metal('Forest',v,.02,.7) for v in [(.057,.131,.023),(.142,.195,.042),(.188,.245,.062),(.018,.087,.028)]]
+    def island(cx,cy,scale,h,seed,detail=True):
+        n=152 if detail else 77
+        vv=[];ff=[];indices=[];trees=[];canopy=[];colors=[]
+        def g(x,y):
+            return noise.fractal(V((x*2.6+seed,y*3.2,.4)),.88,2.17,5,noise_basis='PERLIN_ORIGINAL')
+        def height(x,y):
+            u=x/scale;v=y/scale
+            hills=(1.-(u*u+v*v*1.43)**.5)+.211*g(u,v)+.068*sin(5*u+2*v)
+            return h*(hills-.114)
+        haze=metal('Distant coast',(.081,.116,.154),0,1,glow=max(0,cy-12)*.023)
+        s=2.54*scale/n
+        for j in range(n+1):
+            for i in range(n+1):
+                x,y=s*(i-n/2),s*(j-n/2)
+                z=height(x,y)
+                vv.append((cx+x,cy+y,z))
+                if j==n or i==n:continue
+                p=j*(n+1)+i
+                ff.append((p,p+1,p+n+2,p+n+1))
+                pitch=abs(z-height(x+s,y))+abs(z-height(x,y+s))
+                rocky=pitch>2.1*s
+                indices.append((0 if z<.055 and pitch<.052 else 1 if rocky else 3) if detail else 4)
+                if not detail or z<.102 or rocky or R.random()<.065:continue
+                k=len(trees)
+                r=s*R.uniform(.82,1.54)
+                center=V((cx+x+R.uniform(-.3,.3)*s,cy+y+R.uniform(-.3,.3)*s,z+r*.32))
+                color=R.randrange(4)
+                for vec in [X,Y,-X,-Y,Z,-Z]:trees.append(center+vec*r*R.uniform(.78,1.43))
+                for m in range(4):
+                    a=k+m;b=k+(m+1)%4
+                    canopy.extend([(a,b,k+4),(b,a,k+5)]);colors.extend([color,color])
+        sculpt('Island',vv,ff,[sand,cliff,foam,forest,haze],indices)
+        if canopy:sculpt('Coastal forest',trees,canopy,pines,colors)
+    island(-6.4,17,7.4,4.66,11)
+    island(8,21,6.8,4.89,9)
+    island(-9,-11.9,7.7,5.7,6)
+    for k in range(7):island(-51+k*18,74+12*(k%3),17,5+2*(k%3),14+k/3,False)
+    cam_data.lens=33
+    frame(1,(-2,-19,9.3),(0,14,1.16))
+    frame(96,(.3,-15.6,9.55),(0,14,1.25))
+
+if args.shot=='islands':
+    archipelago()
+    finish()
+
+def anatomy():
+    # Sectioned museum bust. The plane lifts to show the cut face.
+    porcelain=metal('Ceramic',(.75,.81,.69),.09,.32,68,.005)
+    rim=metal('Brass',(.78,.46,.11),.78,.21)
+    blue=metal('Left plane',(.039,.26,.31),.28,.27,34,.009)
+    sky=metal('Highlight',(.08,.54,.51),.3,.45,glow=.11)
+    coral=metal('Landmark',(.87,.14,.074),.24,.34,12,.014)
+    slate=metal('Base',(.014,.029,.05),.54,.36,47,.015)
+    box((0,0,-.21),(40,40,.42),slate,.055)
+    rod((0,0,0),(0,0,.27),2.09,slate,128,.06)
+    ring((0,0,.25),Z,2.04,.023,rim)
+    rod((0,0,.26),(0,0,1.43),.073,rim)
+    # Facing the viewer, so the model's left lies toward screen right.
+    bands=[(.71,.82,.41),(.92,1.06,.52),(1.31,1.03,.55),(1.76,.92,.56),(2.22,1.0,.63),(2.66,1.13,.68),(3.22,1.19,.67),(3.65,1.36,.58),(3.92,1.31,.56),(4.06,1.12,.49),(4.17,.63,.44),(4.34,.41,.41),(4.72,.39,.38)]
+    def half(a,b,material):
+        v=[];f=[];n=80
+        for j in range(a,b+1):
+            h,x,y=bands[j]
+            for k in range(n):
+                ang=2*pi*k/n
+                v.append((x*cos(ang),y*sin(ang),h))
+                if j<b:
+                    t=(j-a)*n+k;u=(j-a)*n+(k+1)%n
+                    f.append((t,u,u+n,t+n))
+        f.extend([tuple(reversed(range(n))),tuple(range(len(v)-n,len(v)))])
+        obj=sculpt('Torso section',v,f,[material])
+        for face in list(obj.data.polygons)[-2:]:face.use_smooth=False
+        mod=obj.modifiers.new('Fine rim','BEVEL')
+        mod.width=.036;mod.segments=3;mod.limit_method='ANGLE'
+        return obj
+    from math import cos,sin
+    half(0,5,porcelain)
+    top=half(5,len(bands)-1,blue)
+    pieces=[top]
+    for side in (-1,1):
+        lung=sphere((side*.62,.048,2.675),1,sky,56)
+        lung.scale=(.40,.422,.023)
+        cap=sphere((side*.64,-.48,3.3),1,sky,48)
+        cap.scale=(.38,.15,.59);cap.rotation_euler.y=-side*.21
+        pieces.append(cap)
+    heart=sphere((.123,-.298,2.675),1,coral,56)
+    heart.scale=(.205,.183,.024)
+    symbol=sphere((.206,-.60,2.99),1,coral,48);symbol.scale=(.22,.16,.285)
+    pieces.append(symbol)
+    border=ring((0,0,2.67),Z,1.11,.029,rim)
+    border.scale.y=.606
+    rod((0,.38,2.65),(0,.38,2.695),.107,porcelain)
+    for obj in pieces:
+        obj.keyframe_insert(data_path='location',frame=1)
+        obj.location+=V((0,.48,1.27))
+        obj.keyframe_insert(data_path='location',frame=83)
+    light((3,-4,7),Z*3,630,(1,.84,.64),4)
+    light((-4,-4,3),Z*3,388,(.45,.64,1),3)
+    light((-1,4,5),Z*3,431,(.44,.95,1),3)
+    cam_data.lens=51
+    cam_data.dof.aperture_fstop=.62
+    frame(1,(-3,-12.35,5.76),(0,0,2.65),(0,-.4,3))
+    frame(96,(1.28,-8.55,8.34),(0,0,3.04),(0,-.1,2.66))
+if args.shot=='planes':
+    anatomy()
+    finish()
+
+def passage():
+    from math import sin,cos,sqrt
+    sky_panel([(.16,(.11,.19,.25)),(.46,(1,.87,.71)),(.72,(.42,.59,.75))],163,310,134)
+    dirt=metal('Meadow',(.108,.191,.037),.016,.91,104,.097)
+    alpine=metal('Fir understory',(.04,.065,.022),.02,.8,96,.16)
+    asphalt=metal('Bitumen',(.041,.046,.052),.11,.76,245,.009)
+    wall=metal('Fieldstone',(.29,.255,.194),.07,.84,168,.016)
+    paint=metal('Paint',(.89,.851,.69),.025,.57,32,.039)
+    double=metal('Traffic yellow',(.94,.59,.15),.02,.55)
+    fir=[metal('Fir',c,.015,.83) for c in [(.018,.056,.018),(.028,.09,.039),(.059,.13,.044),(.08,.135,.028)]]
+    brush=[metal('Grass',c,.02,.84) for c in [(.3,.36,.056),(.19,.29,.051),(.45,.39,.052),(.63,.43,.104)]]
+    ridge=metal('Foothills',(.144,.185,.217),.03,.92,glow=.6)
+    for i in range(-5,6):
+        hill=sphere((i*19,132,-6),1,ridge,64)
+        hill.scale=(38,12,21+6*sin(i*1.4))
+    box((0,31,-.41),(185,182,.8),alpine)
+    box((0,35,.012),(9,185,.067),asphalt,.015)
+    for x in [-4,4,-.104,.104]:box((x,35,.05),(.1,184,.007),paint if abs(x)>1 else double)
+    # Arch and soil cover are continuous with the lateral meadow.
+    def crest(x):return max(0,5.8-.0185*x*x)
+    def hollow(x):return 4.87*sqrt(max(0,1-(x/7.52)**2)) if abs(x)<7.52 else -.06
+    p=[];f=[];indices=[]
+    for j in range(361):
+        x=(j-180)/10
+        for y,z in [(-1.5,hollow(x)),(11,hollow(x)),(11,crest(x)),(-1.5,crest(x))]:p.append((x,y,z))
+        if not j:continue
+        for i in range(4):
+            a=(j-1)*4+i;b=(j-1)*4+(i+1)%4
+            f.append((a,a+4,b+4,b));indices.append(int(i==2))
+    sculpt('Wildlife crossing',p,f,[wall,dirt],indices,False)
+    mesh=[];faces=[];col=[]
+    for j in range(27700):
+        x=R.uniform(-17.69,17.69);y=R.uniform(-1.4,10.9);z=crest(x)-.008
+        radius=.057+R.random()*.125
+        h=R.uniform(.12,.58)*(.43 if abs(y-4.6)<.83 else 1.)
+        start=len(mesh)
+        mesh.extend([(x-radius,y,z),(x+radius,y,z),(x+.11,y+.08,z+h)])
+        faces.append((start,start+1,start+2));col.append(R.randrange(4))
+    sculpt('Tufts',mesh,faces,brush,col,False)
+    v=[];idx=[];colors=[]
+    bark=metal('Trunk',(.066,.028,.013),0,.91)
+    for k in range(2170):
+        x=R.choice([-1,1])*R.uniform(5.1,51)
+        y=R.uniform(-24,93)
+        crossing=-2.75<y<12
+        if abs(x)<9.7 and -7<y<16:continue
+        if abs(x)<18 and crossing and (not -1<y<10.55 or R.random()>.21):continue
+        z=crest(x) if crossing else 0
+        h=R.uniform(3.1,8.5)*(.33 if crossing else 1)
+        if abs(x)<10 and y<12:h*=.7
+        tint=R.randrange(4)
+        a=len(v)
+        for t in range(4):v.append((x+.021*h*cos(t*pi/2),y+.021*h*sin(t*pi/2),z-.09))
+        v.append((x,y,z+.75*h))
+        for t in range(4):
+            idx.append((a+t,a+(t+1)%4,a+4));colors.append(4)
+        rings=9 if y<24 else 6
+        n=22 if y<24 else 9
+        for j in range(rings):
+            a=len(v);r=h*(.241-.196*j/(rings-1));u0=R.random()*pi
+            for t in range(n):
+                u=t*2*pi/n+u0
+                w=r*R.uniform(.64,1.21)*(.62 if t%2 else 1)
+                v.append((x+w*cos(u),y+w*sin(u),z+h*(.094+.73*j/(rings-1)+R.uniform(-.054,.03))))
+            v.append((x,y,z+h*(.373+.65*j/(rings-1))))
+            for t in range(n):
+                idx.append((a+t,a+(t+1)%n,a+n));colors.append(tint)
+            idx.append(tuple(range(a+n-1,a-1,-1)));colors.append(tint)
+    sculpt('Fir woods',v,idx,fir+[bark],colors,False)
+    light((-56,-25,46),O,6,(1,.79,.51),.108,'SUN')
+    light((9,-12,40),O,18044,(.72,.83,1),52)
+    cam_data.lens=36
+    frame(1,(10,-32,21),(0,6,3.9))
+    frame(96,(3,-26,17.1),(0,5,4.34))
+
+if args.shot=='corridor':
+    passage()
     finish()

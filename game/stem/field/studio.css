@@ -77,6 +77,9 @@
 .fl-revisit{justify-content:space-between}
 .fl-response{border-top:1px solid var(--edge);margin-top:1rem}
 .fl-response small,.fl-response strong,.fl-form small{display:block;font-size:.84rem;margin-top:.6rem}
+.fl-instruction{display:grid}
+.fl-instruction>span{grid-area:1/1;min-width:0}
+.fl-response [aria-hidden=true]{visibility:hidden;pointer-events:none;user-select:none}
 .fl-model summary{padding-left:0}
 .fl-chart,.fl-place,.fl-data{margin-top:.6rem}
 .fl-place p,.fl-place small{display:block;margin:.3rem 1rem 1rem}

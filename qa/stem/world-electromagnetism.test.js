@@ -177,7 +177,7 @@ test('Unassisted completion, assisted retry, recall, and replay of an isolated j
     const state=()=>book.page(m);
     const move=(type,data={})=>assert.ok(book.act(m,{type,...data}),m.id+' '+type);
     const answer=()=>{
-      const s=state(),task=R.task(m,s),expected=solve(m,s.phase,s.round);
+      const s=state(),task=R.task(m,s),expected=solve(m,s.phase,s.caseIndex??s.round);
       move('check',{answers:task.questions.map((q,j)=>checkQuestion(q,expected[j]))});
     };
     move('predict',{idea:0,reason:0,confidence:1});

@@ -284,7 +284,13 @@ for reading in readings:
      const todo=R.trials(m).filter((t,i)=>!s.visited.includes(i)),n=R.trials(m).length;
      const ready=R.ready(m,s);
      if(exploring)$('.fl-response').textContent=info.task;
-     else $('.fl-response').innerHTML=`<p>${E(todo[0]?.label||info.task)}</p>${n?`<small>${s.visited.length} of ${n} observations recorded</small>`:''}${ready?'<strong>✓ Ready to apply</strong>':''}`;
+     else{
+       // Reserve the tallest instruction at the player's text size. On mobile a
+       // growing prompt or completion line used to move Apply out from under a tap.
+       const prompts=n?[...R.trials(m).map(t=>t.label),info.task]:[];
+       const space=prompts.map(label=>`<span aria-hidden="true">${E(label)}</span>`).join('');
+       $('.fl-response').innerHTML=`<p class="fl-instruction"><span>${E(todo[0]?.label||info.task)}</span>${space}</p>${n?`<small>${s.visited.length} of ${n} observations recorded</small>`:''}<strong${ready?'':' aria-hidden="true"'}>✓ Ready to apply</strong>`;
+     }
      $('.fl-model p').textContent=info.note;
      if(m.id==='M06')updateTrace(area,info.model);
      if(!exploring)$('[data-act="guide"]').disabled=!ready;

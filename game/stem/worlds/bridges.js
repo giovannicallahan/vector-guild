@@ -52,6 +52,14 @@
    'U02-P02':[
     [2,'Two bodies in thermal equilibrium remain in contact. What happens to net heat flow between them?','It is zero.','It goes to the larger body.','It doubles every second.','Equal temperatures remove the thermal driving difference.'],
     [2,'Two insulated blocks at different temperatures exchange only heat with each other. At equilibrium what must match?','Temperature','Total internal energy','Mass','The final temperature is shared even if heat capacities differ.']
+   ],
+   'U04-P01':[
+    [1,'A cell sketch spans three copies of a scale bar marked 2 μm. What length does the sketch represent?','6 μm','3 μm','2 μm','Read the number of bar lengths, then apply the value on each bar.'],
+    [1,'The whole image and its scale bar double in width. What happens to the represented cell length?','It stays the same.','It doubles.','It halves.','The length in bars stays fixed when both grow together.']
+   ],
+   'U04-P02':[
+    [1,'Two fictional shells both show one stripe. Which conclusion follows from the drawing alone?','They share an observed trait.','They carry identical inherited variants.','Their parents were identical.','An observed pattern alone need not identify an underlying variant.'],
+    [1,'A survey records the band color of each shell. What kind of record is this?','An observation of a trait','A complete record of ancestry','A rule for inheritance','A trait can be described before its cause is understood.']
    ]
  };
  function tasks(p,sites){

@@ -1279,4 +1279,316 @@
    }
  });
 
+
+ // Two toy transport accounts for an uncharged marker. The shape is held fixed.
+ const budgets=(r,outside,inside,credit)=>{
+   const net=r*r*(outside-inside);
+   return {r,outside,inside,credit,net,extra:2*credit,driven:net+2*credit};
+ };
+ const direction=n=>n>0?'inward':n<0?'outward':'balanced';
+ record('U04-P01','Cell Biology',{
+   title:'An unfamiliar boundary',clip:'cell',
+   goal:'Use size, direction and energy records to decide which of two transport models fits a virtual cell.',
+   lines:['A boundary surrounds a virtual cell.','Scale changes the available surface.','This marker moves both ways.','Which model fits the evidence?'],
+   prediction:ask(1,'The concentrations match on both sides. What would passive diffusion of this neutral marker predict?','Zero net movement','Nothing moves either way','A net influx that doubles with time','At equal concentrations the two expected one-way rates match.','Net movement is a difference.'),
+   reason:ask(2,'Double the radius of a sphere. How does its surface area per unit volume change?','It halves','It doubles','It stays fixed','Surface area grows fourfold. Volume grows eightfold.','Compare the second and third powers.'),
+   controls:[ctrl('size','Relative radius',['1','2','3','4'],'range'),ctrl('gap','Marker levels · outside / inside',['5 / 3','3 / 3','2 / 3']),ctrl('units','Energy credits',['0','1','2','3','4','5'],'range')],
+   trials:[trial('Inspect radius 1 at levels 5 / 3 with no credits.',{size:0,gap:0,units:0}),
+     trial('Double the radius, holding levels and credits fixed.',{size:1,gap:0,units:0}),
+     trial('Set levels to 2 / 3 at that radius.',{size:1,gap:2,units:0}),
+     trial('Supply two credits in the model.',{size:1,gap:2,units:2}),
+     trial('Raise the budget to three credits.',{size:1,gap:2,units:3})],
+   experiment({size,gap,units}){
+     const m=budgets(1+size,[5,3,2][gap],3,units);
+     return {model:m,rows:[['Surface factor',m.r*m.r+'×'],['Volume factor',m.r**3+'×'],['Relative area per volume',fmt(1/m.r)+'×'],['Passive net',m.net+' · '+direction(m.net)],['Energy term','+'+m.extra+' inward'],['Driven net',m.driven+' · '+direction(m.driven)]],
+       note:'Positive means inward. For each tick take radius squared times the difference between outside and inside levels. The driven account adds two inward units per energy credit. These fictional rates concern a neutral marker at fixed levels.',
+       task:'Find where the two mechanisms cancel. Can a net inward transfer occur with a lower level outside?',ready:true};
+   },
+   story:(j,t)=>({size:j===1?Math.round(3*t):1,gap:[1,0,2,2][j],units:j===3?Math.round(4*t):0}),
+   art({r,outside,inside,net,driven},step,t,run){
+     const rad=31*r,cx=520;
+     const rate=(y,x,c)=>line(cx-155,y-6,cx+155,y-6,ice)+
+       line(cx,y-19,cx,y+7,white,3)+line(cx,y-6,cx+3.51*x,y-6,c,9)+dot(cx+3.51*x,y-6,y===213?8:7,c)+text(746,y,x,c,23);
+     return dot(183,224,rad,'#187881')+dot(183,224,rad-8,'#112940')+
+       text(183,229,'r = '+r,teal,22)+text(183,390,'Outside '+outside+'   /   inside '+inside,white,22)+
+       text(cx+14,118,'Net units per tick',white,24)+
+       '<g transform="translate(285 0)">'+text(100,177,'Passive',ice,21)+text(100,273,'Driven',ice,21)+'</g>'+
+       rate(213,net,teal)+rate(309,driven,amber)+text(526,393,'← out      0      in →',white,22);
+   },
+   guide:[num('At radius 2 with outside 2 and inside 3, how many credits give a net of zero in the driven model?',2,'credits','The passive term is −4. Each credit adds two.','Solve −4 + 2 × credits = 0.'),
+     ask(0,'At these same levels a positive net is recorded. What does this challenge?','The passive-only prediction','The existence of the marker','The formula for the area of a sphere','The passive net is negative. A positive observation needs another explanation.','Check the sign before the size.')],
+   brief(i,defend){
+     const r=1+(i*3)%7,inside=3+i%11,outside=inside+[2,-1,0,-2][(i+Number(defend))%4],budget=2+i%5;
+     const {net,driven}=budgets(r,outside,inside,budget),kind=(Math.floor(i/2)+Number(defend))%4;
+     const obs=[net,driven,net+budget,net-budget-1][kind],err=kind===2?budget:1;
+     const a=Math.abs(obs-net)<=err,b=Math.abs(obs-driven)<=err;
+     return report(`A round virtual cell has radius ${r} relative to a unit sphere. A neutral marker has levels ${outside} outside and ${inside} inside. Passive net per tick is radius squared × (outside − inside). Driven net adds 2 units per energy credit. With ${budget} credits, the observed net is ${obs} ± ${err} units, an inclusive bound. Positive means inward. ${defend?'Challenge the passive account.':'Review both proposals.'}`,
+       ask(i,'Which geometric factor enters this passive rule?',r*r+' times the reference surface','The entire volume instead of the surface','The difference between the radii','At fixed shape the area scales as radius squared.','Use the exponent in the brief.'),
+       ask(i+1,'Which direction does the passive term alone predict?',direction(net),...['inward','outward','balanced'].filter(x=>x!==direction(net)),'The sign follows the outside level minus the inside level.','Compare the two levels.'),
+       num(defend?'Find the observed center minus the passive prediction.':'Calculate the driven net including its sign.',defend?obs-net:driven,'units',`Passive gives ${net}. The energy term adds ${2*budget}. The recorded center is ${obs}.`,'Keep the signs when combining terms.'),
+       ask(i+2,'How should an endpoint of the recorded interval be treated?','Compatible under this rule','Exactly twice as likely as its center','Excluded even when the bound is inclusive','No likelihood model is supplied. Both endpoint values are allowed.','Look for the type of bound.'),
+       ask(i+3,'Which comparison tests the extra term on an independent virtual record?','Hold the radius and levels fixed across two different budgets','Repeat the same calculation with a larger font','Leave out the initial levels','The driven prediction changes with credits and the passive prediction stays fixed.','Vary just the term separating the rules.'),
+       ask(i+4,'What can this record support?',a&&b?'Both models fit.':a?'Only passive fits.':b?'Only driven fits.':'Neither model fits.',a?'Passive lies outside the bounds.':'Passive lies inside the bounds.',b?'Driven lies outside the bounds.':'Driven lies inside the bounds.',`The permitted interval is [${obs-err}, ${obs+err}]. Compare ${net} and ${driven}. A fit here need not generalize.`,'Compare both predictions with the same two limits.'));
+   }
+ });
+
+
+ const shellTypes=['nn','Sn','SS'];
+ function whorl(a,b,rule){
+   const left=shellTypes[a],right=shellTypes[b];
+   const children=seq(4,k=>{
+     const x=left[k>>1],y=right[k%2],s=Number(x==='S')+Number(y==='S');
+     return {x,y,s,band:s>=rule+1};
+   });
+   return {left,right,children,marked:children.filter(c=>c.band).length,rule};
+ }
+ record('U04-P02','Genetics',{
+   title:'The striped archive',clip:'shells',
+   goal:'Compare two rules for an inherited shell band and identify which family records would change the verdict.',
+   lines:['Shell bands catch the light.','Each parent contributes one symbol.','Two rules read the same pairs.','Which record separates their predictions?'],
+   prediction:ask(1,'Which symbol pair separates “at least one S” from “two S” for a band?','Sn','SS','nn','One S is enough only under the first rule.','Find a pair that passes just one threshold.'),
+   reason:ask(2,'Both parents have Sn. Why show two separate paths to one S?','Either parent can supply the S.','Every symbol is equally common in nature.','Only the first parent contributes.','Sn and nS have the same count but are separate possibilities.','Keep track of the source of each symbol.'),
+   controls:[ctrl('a','First parent',shellTypes),ctrl('b','Second parent',shellTypes),ctrl('rule','Band appears with',['At least one S','Two S'])],
+   trials:[trial('View nn with nn under the one-S threshold.',{a:0,b:0,rule:0}),trial('Set both parents to Sn.',{a:1,b:1,rule:0}),
+     trial('Require two S. Leave both parents at Sn.',{a:1,b:1,rule:1}),trial('Keep that rule. Set the second parent to SS.',{a:1,b:2,rule:1})],
+   experiment({a,b,rule}){
+     const m=whorl(a,b,rule);
+     return {model:m,rows:[['Banded paths',m.marked+' of 4'],['Band probability',25*m.marked+'%'],['Plain probability',(4-m.marked)*25+'%'],
+       ['One S',m.children.filter(c=>c.s===1).length+' of 4']],
+       note:'A fictional inherited trait. Read the top row as parents. Select one symbol from each with equal chances, independently. Every path counts, even when two boxes show identical pairs. The four boxes are possibilities, never a promised family size.',
+       task:'Keep the parents fixed while changing the rule. Find a family in which every possible pair separates the two rules.',ready:true};
+   },
+   story:(j,t)=>({a:j===0?0:1,b:j===3?2:1,rule:j<2?0:+(t>.47)}),
+   art({left,right,children,rule},step,t,run){
+     return text(400,100,'Parents   '+left+'   ×   '+right,ice,27)+line(400,117,400,138)+line(115,138,685,138)+grid(4,k=>{
+       const {x,y,band}=children[k],u=115+k*190;
+       return line(u,138,u,175)+box(u-81,170,162,181,'#0b2539',band?amber:ice,20)+
+         dot(u,234,43,'#ebc585')+'<path d="M'+(u+13)+' 248 a23 20 0 1 1 6 -25 a14 11 0 1 1 -19 11" fill="none" stroke="#a86544" stroke-width="5"/>'+
+         (band?line(u-36,239,u+36,231,'#66331a',10):'')+text(u,315,x+y+' · '+(band?'band':'plain'),band?amber:teal,23);
+     })+text(400,403,rule?'Band requires two S':'Band needs at least one S',white,24);
+   },
+   guide:[num('Two Sn parents under the two-S rule. What percent of paths give bands?',25,'%','Only the SS path qualifies.','List the four paths once each.'),
+     ask(1,'A verified nS record is plain. Which deterministic rule survives?','Two S required','At least one S','Both','Only the stricter rule leaves a one-S shell plain.','Compare the one-S predictions.')],
+   brief(i,defend){
+     const pick=(i+Number(defend))%4;
+     const {left,right,children}=whorl(i%3,Math.floor(i/3)%3,0);
+     const one=children.filter(c=>c.s===1).length,two=children.filter(c=>c.s===2).length;
+     const count=2+i%17,base=2+i%13;
+     const observed=[count,0,0,1][pick],oneTotal=pick===2?0:count;
+     const loose=oneTotal===observed,strict=observed===0;
+     const isolated=(Math.floor(i/4)+Number(defend))%6;
+     const example=['a plain SS','a banded nn','a plain Sn','a banded nS','a plain nn','a banded SS'][isolated];
+     const conflict=['Both rules fail.','Only A fails.','Only B fails.','Neither rule fails.'];
+     const verdict=[0,0,1,2,3,3][isolated];
+     return report(`Fictional family archive. Rule A gives bands for at least one S. Rule B requires two S. In a verified collection ${base} nn are plain and ${base+3} SS have bands. One-S group size is ${oneTotal}, with ${observed} banded. Assume exact records and a deterministic trait. A separate family has parents ${left} and ${right}. Each contributes a random symbol independently. ${defend?'Review the change when moving from B to A.':'Make a forecast under A.'}`,
+       ask(i,'Which group can distinguish the rules?','One-S shells','SS only','nn only','Only the mixed pair has different predictions.','Compare both thresholds on each pair.'),
+       ask(i+1,'Why keep both copies in the path table even if identical?','The entries count equally likely paths.','Identical copies cancel.','Each row gives an exact family size.','Four equally likely paths can produce fewer than four different pairs.','Count sources as well as symbols.'),
+       num(defend?'How many additional percentage points does A predict for bands compared with B?':'What percentage of paths in the separate family give bands under A?',25*(defend?one:one+two),defend?'points':'%',`Among four paths, ${two} contain two S and ${one} contain one S. Only the latter change from plain to banded.`,'Write the two-by-two table before counting.'),
+       ask(i+2,'Test just one new record in isolation. Which rules fail for '+example+' shell?',conflict[verdict],conflict[(verdict+1)%4],conflict[(verdict+3)%4],'SS must show a band and nn must be plain in both rules. For one S, only A predicts a band.','Check the new record on its own before reviewing the collection.'),
+       ask(i+3,'Which archive entry lets another team audit this comparison?','The complete table of pairs and patterns, including plain shells','Only banded branches','Only the most frequent symbol','Removing plain shells conceals conflicting evidence.','Keep every possible mismatch.'),
+       ask(i+4,'Which rules survive the verified collection?',loose&&strict?'Both rules.':loose?'A alone.':strict?'B alone.':'Neither rule.',loose?'Rule A is contradicted.':'Rule A fits all records.',strict?'Rule B is contradicted.':'Rule B fits all records.',`A needs all ${oneTotal} one-S shells to show bands. B needs none. The observed count is ${observed}. With no mixed pairs this test cannot choose.`,'Use the verified collection rather than the separate forecast.'));
+   }
+ });
+
+ const sister=['AB','AC','BC'];
+ const branchCost=(tree,ab,ac)=>tree===0?ab+2*ac:2*ab+ac;
+ record('U04-P03','Evolution',{
+   title:'When did they split?',clip:'islands',
+   goal:'Reconstruct a fictional island radiation using a character matrix and fossil bounds. Challenge a simple tree with a date it cannot explain.',
+   lines:['Water divides these islands.','Several lineages share a trait.','Fossils can constrain a split.','Does the simpler tree survive?'],
+   prediction:ask(1,'Two island lineages have the same crest. Does that settle who their closest relatives are?','No, the feature could have arisen twice.','Yes, any shared trait settles the tree.','No, island species can never be related.','Independent origins can mislead a comparison. The broader pattern matters.','Think about an alternative history of the feature.'),
+   reason:ask(0,'A fossil securely placed after a split dates to five million years ago. What follows?','The split is at least that old.','The split happened exactly then.','The split happened more recently.','The branch had to exist by the time of its fossil.','Put the parent split before its descendant.'),
+   controls:[ctrl('pair','Closest relatives',['A and B','A and C']),ctrl('time','Proposed close split · Ma',['3','5','7','9'],'range'),ctrl('traits','Independent traits · AB only / AC only',['3 / 1','2 / 2','1 / 3'])],
+   trials:[trial('Start with AB, 3 Ma and the 3 / 1 archive.',{pair:0,time:0,traits:0}),
+     trial('Keep AB. Set its split to 5 Ma.',{pair:0,time:1,traits:0}),
+     trial('Switch to AC at 5 Ma.',{pair:1,time:1,traits:0}),
+     trial('Keep AC. Load the 1 / 3 archive.',{pair:1,time:1,traits:2})],
+   experiment({pair,time,traits}){
+     const age=3+time*2,ab=3-traits,ac=1+traits,cost=branchCost(pair,ab,ac);
+     return {model:{pair,age,ab,ac,cost},rows:[['Sisters',sister[pair]],['Gains',String(cost)],['Terminal A fossil','5 Ma'],['Split age',age+' Ma'],['Fossil test',age>=5?'Permitted':'Too recent']],
+       note:'Ma means million years ago. The drawing shows relationships, with no time scale. The first split predates 9 Ma. A fossil assigned to the terminal branch of A provides a lower bound of 5 Ma. Assume exact dates. Traits start absent. With gains but no losses, a trait shared only by sisters costs one gain. A trait shared across branches costs two.',
+       task:'Change the proposed date, then the pairing. Separate the age test from the count of gains.',ready:true};
+   },
+   story:(j,t)=>({pair:+(j===3&&t>.5),time:j<2?0:Math.round(t*3),traits:j===3?1:0}),
+   art({pair,age,ab,ac,cost},step,t){
+     const tips=pair?['A','C','B']:['A','B','C'];
+     return text(188,91,'Candidate tree',white,22)+line(59,230,122,230)+line(122,163,122,332)+line(122,332,290,332)+line(122,163,211,163)+line(211,119,211,207)+
+       line(211,119,290,119)+line(211,207,290,207)+dot(211,163,7,amber)+
+       grid(3,j=>text(324,[126,214,339][j],tips[j],white,25))+
+       text(587,91,'Trait record',white,23)+grid(4,k=>text(513+58*k,132,k+1,ice,21))+
+       grid(3,j=>text(443,182+j*60,'ABC'[j],white,24)+grid(4,k=>{
+         const yes=j===0||(k<ab?j===1:j===2);
+         return box(490+58*k,151+j*60,46,44,yes?'#186e69':'#15263b',yes?teal:ice)+text(513+58*k,181+j*60,yes?'+':'−',white,24);
+       }))+text(580,352,'+ present   − absent',ice,22)+
+       text(400,412,age+' Ma split    /    fossil '+(age<5?'conflict':'fits')+'    /    '+cost+' gains',age<5?amber:teal,23);
+   },
+   guide:[num('AB are sisters. Three traits are AB only and one is AC only. How many gains?',5,'gains','Each AB trait costs one. The AC trait costs two.','Check the pair supporting each trait.'),
+     ask(0,'If the AB split is set at 3 Ma and the A fossil dates to 5 Ma, what fails?','That particular dated tree','Every tree with AB sisters','All of the trait evidence','The pairing might still work with an older split.','Separate topology from time.')],
+   brief(i,defend){
+     const fossil=3+i%13,ab=2+(3*i)%7,ac=1+i%9,k=(i+2*Number(defend))%5;
+     const ageAB=fossil+[-1,0,1,-2,2][k],ageAC=fossil+[1,-1,2,-1,0][k];
+     const x=branchCost(0,ab,ac),y=branchCost(1,ab,ac),okX=ageAB>=fossil,okY=ageAC>=fossil;
+     const result=!okX&&!okY?3:okX&&okY&&x===y?2:!okY||okX&&x<y?0:1;
+     const verdict=['Choose dated AB.','Choose dated AC.','Both date tests pass and the scores tie.','Neither date works.'];
+     return report(`An island archive lists ${ab} independent traits unique to the pair AB and ${ac} unique to AC. Each starts absent. Count gains only, with no losses. One gain suffices for a sister pair and two are needed otherwise. A terminal A fossil dates to ${fossil} Ma. Both initial splits predate every record. The AB tree places its sister split at ${ageAB} Ma. The AC tree sets its sister split at ${ageAC} Ma. Dates are exact and equality passes. Exclude conflicts before minimizing gains. ${defend?'Audit the rival AC tree.':'Evaluate the AB proposal.'}`,
+       ask(i,'What does the fossil constrain?','The minimum age of the split leading to A','The maximum age of the root','The number of traits','A must already have its own branch at the fossil date.','Place the branch before its fossil.'),
+       ask(i+1,'When does a shared trait cost one gain here?','Its two carriers are sisters.','Its two carriers are on opposite sides of the first split.','The fossil is younger than the tree.','Without losses only a branch ancestral to just those carriers can account for one gain.','Who inherits the feature?'),
+       num(defend?'Count gains for AC sisters.':'Count gains for AB sisters.',defend?y:x,'gains',`The scores are ${x} on AB and ${y} on AC. The sister pair contributes once per trait and the other pair twice.`,'Count even the traits that conflict with the chosen tree.'),
+       ask(i+2,'If the fossil assignment is doubtful, what is a useful sensitivity check?','Reassess both proposals without this hard bound.','Treat the doubtful fossil as proof of the exact split.','Ignore every conflicting trait.','An uncertain assignment can change which dates are allowed.','Change just the questionable condition.'),
+       ask(i+3,'Which record permits independent scoring?','Character matrix, outgroup state, dated trees and scoring rule','Only the chosen island name','One drawing of the winning tip','Both the states and the way they were counted must be reproducible.','A reviewer needs both candidates.'),
+       ask(i+4,'Which result follows under these rules?',verdict[result],verdict[(result+1+i%2)%4],verdict[(result+3)%4],`AB scores ${x} and its date ${okX?'passes':'fails'}. AC scores ${y} and its date ${okY?'passes':'fails'}. This is a comparison of two dated hypotheses.`,'A recent split can fail even with a low gain count.'));
+   }
+ });
+
+ const sourceCards=['Sinking particles','Combined estimate','Permanent storage','Illustration'];
+ const creditCards=['Model estimate','No direct support','Illustration only'];
+ record('U04-P04','Microbiology',{
+   title:'Below the sunlit sea',clip:'marine',
+   goal:'Curate a carbon-cycle exhibit. Grade the claims and explain how microscopic producers and decomposers affect what reaches depth.',
+   lines:['Tiny flakes sink through seawater.','Sunlit waters support microscopic producers.','Some material returns to the cycle.','What actually reaches deeper water?'],
+   prediction:ask(2,'A flake leaves the sunlit layer. What does that establish?','Material crossed a depth boundary.','Carbon has left the cycle forever.','One particular species produced the entire flake.','Crossing one depth gives no duration of storage or unique origin.','Separate the crossing from its fate.'),
+   reason:ask(0,'How can microbes act on both sides of the organic carbon budget?','Photosynthetic producers fix carbon and decomposers return some through respiration.','Every microbe always performs the same role.','All microbes get energy directly from sunlight.','Different groups and processes contribute to production and recycling.','Think about both production and decomposition.'),
+   controls:[ctrl('source','Exhibit caption',sourceCards),ctrl('grade','Proposed evidence grade',creditCards),ctrl('returning','Recycled share · toy ledger',['20%','40%','60%','80%'],'range')],
+   trials:[trial('Match the particle estimate to the model grade at 20% recycled.',{source:0,grade:0,returning:0}),
+     trial('Review the combined estimate under that grade.',{source:1,grade:0,returning:0}),
+     trial('Test permanent storage against the same evidence.',{source:2,grade:0,returning:0}),
+     trial('Change its grade to No direct support.',{source:2,grade:1,returning:0}),
+     trial('Label the film Illustration only. Set the toy return to 60%.',{source:3,grade:2,returning:2})],
+   experiment({source,grade,returning}){
+     const recycled=(returning+1)*20,match=grade===[0,0,1,2][source];
+     return {model:{source,grade,recycled,match},rows:[['Exhibit card',['≈6 Pg C/year sinking','≈8 Pg C/year combined','All export is permanent','Flakes in a film'][source]],
+       ['Source check',match?'Grade fits':'Recheck grade'],['Toy input','100 units'],['Recycled',recycled+' units'],['Continues downward',(100-recycled)+' units']],
+       note:'Siegel and colleagues (2014) combined satellite observations and a food-web model. Their global estimate for sinking particles was about 6 petagrams of carbon per year. Including a dissolved flux estimate brought the total to about 8. Neither tells how much stays permanently. The separate animated ledger allows only recycling and continued sinking.',
+       task:'Check the source, then compare the fictional budget. Changing the slider cannot revise a published estimate.',ready:true};
+   },
+   story:(j,t)=>({source:j,grade:[0,0,1,2][j],returning:Math.round(3*t)}),
+   art({source,recycled,match},step,t,run){
+     return text(400,94,['Sinking · ~6 Pg C/yr','Combined · ~8 Pg C/yr','Stored forever?','Film of drifting flakes'][source],white,26)+
+       text(400,136,match?'Evidence label fits':'Check the source',match?teal:amber,22)+
+       text(400,197,'Fictional budget · 100 units',ice,23)+
+       grid(10,k=>{const r=k<recycled/10,x=116+k*63,y=265+(r?-1:1)*(run?23:t*35);
+         return line(x,265,x,y,r?amber:teal,3)+dot(x,y,17,r?amber:teal);
+       })+text(215,355,recycled+' recycled ↑',amber,23)+text(568,355,(100-recycled)+' sinking ↓',teal,23)+text(400,409,'Each dot represents 10 units',white,21);
+   },
+   guide:[ask(1,'Which claim is supported by the global estimates?','The combined estimate includes more than sinking particles.','The film measured every particle.','The global rate applies exactly at each reef.','The combined account adds a dissolved component.','Read the scope of each estimate.'),
+     num('In the toy ledger, 60 of 100 units are recycled. How many continue downward?',40,'units','Only two paths are allowed.','Remove the return from the input.')],
+   brief(i,defend){
+     const incoming=60+i%37,returned=5+(i*3)%23,progress=incoming-returned;
+     const gap=(13*i+2*Math.floor(i/3)+7*Number(defend))%33-16;
+     const estimate=progress+gap,tolerance=1+(5*i+Math.floor(i/4))%12;
+     const result=Math.abs(estimate-progress)<=tolerance?0:estimate<progress?1:2;
+     const card=(Math.floor(i/5)+Number(defend))%3;
+     const claims=['The world exports roughly 6 Pg C per year in sinking particles.','Every local particle stays below the surface forever.','The opening shot shows a possible appearance of marine snow.'];
+     const grades=['Observation-informed model estimate','Unsupported by this evidence','Illustration only'];
+     const verdict=['The interval includes the toy prediction.','The interval lies below the toy prediction.','The interval lies above the toy prediction.'];
+     return report(`Exhibit evidence. Siegel et al. (2014) modeled global sinking particle export at about 6 Pg C/year, or about 8 including a dissolved estimate. The background is an illustration. Separate fictional record per day in local units. Microscopic producers supply ${incoming}. Respiration returns ${returned}. Only the remainder sinks. An independent estimate is ${estimate} ± ${tolerance} units, a hard bound. ${defend?'Audit the gap and its meaning.':'Grade the proposed captions.'}`,
+       ask(i,'Grade this caption. “'+claims[card]+'”',grades[card],grades[(card+1)%3],grades[(card+2)%3],'The global estimate combines satellite observations with a model. The film illustrates an appearance. Neither establishes permanent storage.','Which source, if any, supports that exact statement?'),
+       ask(i+1,'How should the two global numbers appear?','Show the sinking component within the combined estimate.','Add them as independent totals.','Subtract the local daily units from them.','Adding a component to the total would double count it. The local example also has different units.','Draw a box around everything included in the total.'),
+       num(defend?'Find the independent center minus the toy sinking prediction.':'How many local units sink each day?',defend?estimate-progress:progress,'units',`The ledger leaves ${progress} units. The independent center is ${estimate}.`,'Remove only what the ledger returns. Keep the sign on a difference.'),
+       ask(i+2,'What limits the permanent storage claim?','Material can be recycled after crossing the boundary.','Sinking always destroys carbon.','Every sinking particle has a known lifetime.','Respiration can return organic carbon to dissolved inorganic forms at depth.','Export does not specify duration.'),
+       ask(i+3,'How can others audit the exhibit?','Keep the source year, boundary, units, ledger and assumptions visible.','Combine all values into a single daily rate.','Remove the model label.','Separating the global source and the invented example prevents spurious comparisons.','Label each scale and time unit.'),
+       ask(i+4,'How does the local evidence compare?',verdict[result],verdict[(result+1)%3],verdict[(result+2)%3],`Compare ${progress} with [${estimate-tolerance}, ${estimate+tolerance}]. This concerns the toy ledger alone.`,'Include both interval endpoints.'));
+   }
+ });
+
+ const bandPlanes=['Transverse','Frontal','Sagittal'];
+ const axes=['height','front position','left position'];
+ function sections(p,index){
+   const x=[2,1,4],center=x[[2,1,0][p]],z=index;
+   return {center,z,r:2,hits:Math.abs(z-center)<=2,width:Math.sqrt(Math.max(0,4-(z-center)**2))};
+ }
+ record('U04-P05','Anatomy',{
+   title:'A section through the atlas',clip:'planes',
+   goal:'Annotate a fictional atlas with a section, a tissue role and a feedback arrow. Decide what one view leaves unknown.',
+   lines:['An atlas opens in layers.','One slice shows a profile.','Location alone cannot establish function.','Which arrow restores balance?'],
+   prediction:ask(0,'A plane moves upward through a spherical landmark. Where is the widest circular profile?','Through the center','Just touching the upper edge','Entirely above the landmark','A central cut contains a full diameter.','Think of a sliced orange.'),
+   reason:ask(1,'What makes a feedback arrow negative?','It opposes a departure from the reference.','It always points down on a page.','It has a negative effect on health.','A correction can raise a value that is too low or lower a value that is too high.','Track the change relative to the reference.'),
+   controls:[ctrl('plane','Atlas plane',bandPlanes),ctrl('offset','Plane coordinate · map units',seq(8,i=>i),'range'),
+     ctrl('effect','Model response to excess warmth',['More heat loss','Same heat loss','Less heat loss'])],
+   trials:[trial('View the transverse plane at 0 with more heat loss.',{plane:0,offset:0,effect:0}),
+     trial('Move it up to 4.',{plane:0,offset:4,effect:0}),
+     trial('Move to 6 to touch the edge.',{plane:0,offset:6,effect:0}),
+     trial('Use a sagittal plane at 2.',{plane:2,offset:2,effect:0}),
+     trial('Keep that slice and decrease heat loss.',{plane:2,offset:2,effect:2})],
+   experiment({plane,offset,effect}){
+     const m=sections(plane,offset);
+     return {model:{...m,plane,effect},rows:[['Fixed coordinate',axes[plane]],['Profile',m.width>0?'Circular':m.hits?'Point contact':'Absent'],
+       ['Profile diameter',fmt(2*m.width)+' units'],['Feedback arrow',['Opposes warmth','No change','Amplifies warmth'][effect]]],
+       note:'The model organ is a sphere of radius 2, centered at height 4, front position 1 and left position 2. A transverse plane fixes height. A frontal plane fixes front position. A sagittal plane fixes left position. The separate feedback diagram holds heat input fixed. A warm departure calls for more heat loss.',
+       task:'Find an off-center profile and a missing profile. Test each response arrow. A drawing of the landmark cannot tell you how much heat the body loses.',ready:true};
+   },
+   story:(j,t)=>({plane:j===2?2:0,offset:j===0?0:Math.round(7*t),effect:j===3?2-Math.round(2*t):0}),
+   art({center,z,width,hits,plane,effect},step,t){
+     const y=x=>310-25*x;
+     return text(201,97,bandPlanes[plane]+' plane',ice,24)+text(598,97,'Section',ice,24)+
+       dot(201,y(center),50,'#237681')+dot(201,y(center),5,white)+line(86,y(z),316,y(z),amber,5)+
+       text(52,y(z)+7,z,amber,22)+line(400,122,400,322,ice)+
+       (hits?dot(600,217,Math.max(5,46*width),teal):text(600,222,'Outside',white,24))+
+       text(400,359,'Warmer than reference',white,22)+text(400,410,['Heat loss rises   →   opposes','Heat loss fixed   →   no correction','Heat loss falls   →   reinforces'][effect],effect?amber:teal,23);
+   },
+   guide:[ask(2,'Which plane at 4 passes through the model center?','Transverse','Frontal','Sagittal','Only the height of the center equals 4.','Match the fixed coordinate.'),
+     ask(1,'A thin lining separates two compartments. What can a picture alone establish?','It shows a boundary at that location.','It measures the exchange rate.','It shows the direction of feedback.','A section can support a spatial claim. Rates require separate evidence.','Separate shape from function.')],
+   brief(i,defend){
+     const p=(i+Number(defend))%3,r=2+i%5,c=9+i%13,delta=[0,-r,1,r+1,-1,-r-1][(i+Number(defend))%6];
+     const z=c+delta,area=delta===0?0:Math.abs(delta)<r?1:Math.abs(delta)===r?2:3;
+     const tags=['Full central circle','Smaller circle','Point contact','No contact'];
+     const warm=(Math.floor(i/2)+Number(defend))%2===0;
+     const roles=[['thin epithelial sheet','Forms a lining','Shortens to move a bone','Conducts impulses along an axon'],['skeletal muscle fiber','Shortens to generate force','Forms a surface lining','Conducts impulses along an axon'],['neuron','Carries signals','Forms a surface lining','Shortens to move a bone']][(Math.floor(i/3)+Number(defend))%3];
+     return report(`Fictional atlas. Fix the ${axes[p]} coordinate at ${z}. The spherical organ marker is centered at ${c} on that axis and has radius ${r}. A separate tissue label reads “${roles[0]}”. The heat record starts ${warm?'above':'below'} its reference. Heat input is fixed and all other losses are unchanged. ${defend?'Check the proposed correction.':'Annotate the section.'}`,
+       ask(i,'Which plane fixes that coordinate?',bandPlanes[p],bandPlanes[(p+1)%3],bandPlanes[(p+2)%3],'Height, front position and left position define transverse, frontal and sagittal sections respectively.','Which dimension is held constant?'),
+       ask(i+1,'Which function matches the named tissue?',roles[1],roles[2],roles[3],'An epithelial sheet lines a surface. Muscle generates force. Neurons transmit signals.','Use the tissue label independently of its location.'),
+       ask(i+2,'Which profile should be annotated?',tags[area],tags[(area+1)%4],tags[(area+3)%4],`The distance from the center is ${Math.abs(delta)} units. Radius is ${r}. Touching the boundary at one point gives no circular area.`,'Compare the absolute coordinate difference with the radius.'),
+       ask(i+3,'What should remain uncertain from one static slice?','The actual rate of heat loss','Which coordinate was fixed','The supplied tissue name','One section does not measure a flow over time.','Distinguish the supplied labels from unmeasured rates.'),
+       ask(i+4,'Which caption allows reconstruction?','Reference orientation, plane coordinate, center and radius','An unlabeled circle','Only the name of the tissue','These quantities locate the cut relative to the sphere.','Keep the geometric inputs together.'),
+       ask(i+5,'Which response would oppose this departure?',warm?'Increase heat loss.':'Decrease heat loss.',warm?'Decrease heat loss.':'Increase heat loss.','Discard the reference.',`At fixed input, ${warm?'increasing':'decreasing'} loss makes stored heat change in the correcting direction relative to the prior balance.`,'Ask whether the body starts above or below its reference.'));
+   }
+ });
+
+ const corridorRates=[[8,14,7,8],[11,14,12,17],[8,17,8,9],[8,10,9,10]];
+ const deltaCross=r=>r[1]-r[0]-r[3]+r[2];
+ record('U04-P06','Ecology',{
+   title:'A crossing for all seasons',clip:'corridor',
+   goal:'Assess a fictional habitat bridge. Compare sightings at two sites across seasons and decide when more monitoring is warranted.',
+   lines:['A meadow crosses the road.','Cameras count passages through the gap.','Seasonal changes affect both sites.','Would this pattern justify expansion?'],
+   prediction:ask(0,'The bridge camera records twice as many passages this summer. What else could explain the increase?','A seasonal rise across the entire valley','The number of animals must have doubled.','The bridge must have created new species.','A nearby comparison can help reveal shared seasonal patterns.','Consider the same months at a site away from the crossing.'),
+   reason:ask(2,'Why express the observations per camera-night?','Camera coverage can differ.','Each detection is always a new animal.','All cameras detect every crossing.','A rate adjusts for exposure. Detection conditions still matter.','Compare the effort behind each count.'),
+   controls:[ctrl('season','Comparison window',['Spring','Summer','Autumn','Winter']),ctrl('effort','Second bridge period · nights',['10','20','30'],'range'),
+      ctrl('margin','Hard bound on net change',['±1','±2','±4'])],
+   trials:[trial('Read spring with 10 nights and ±1.',{season:0,effort:0,margin:0}),
+      trial('Compare summer at the same settings.',{season:1,effort:0,margin:0}),
+      trial('Double the second bridge period to 20 nights.',{season:1,effort:1,margin:0}),
+      trial('Compare autumn under that effort.',{season:2,effort:1,margin:0}),
+      trial('Keep autumn. Widen the bound to ±4.',{season:2,effort:1,margin:2})],
+   experiment({season,effort,margin}){
+     const rates=corridorRates[season],err=[1,2,4][margin],change=deltaCross(rates),lower=change-err;
+     return {model:{rates,err,change},rows:[['Bridge events after',rates[1]*(effort+1)+' in '+(effort+1)*10+' nights'],['Bridge change',String(rates[1]-rates[0])],
+       ['Comparison change',String(rates[3]-rates[2])],['Net change',change+' ± '+err],['Lower endpoint',String(lower)],['Review rule',lower>4?'Qualifies':'Keep observing']],
+       note:'The chart shows passage events per ten camera-nights for the same season before and after construction. In this replay extra nights add events in exact proportion. Subtract the comparison change from the bridge change. A lower endpoint strictly above four qualifies the season. A passage can be a repeat.',
+       task:'Find the qualifying season under the narrowest bound. Does the decision survive a wider bound? Discuss detection before proposing expansion.',ready:true};
+   },
+   story:(j,t)=>({season:j,effort:Math.round(2*t),margin:j===3?2:0}),
+   art({rates,err,change},step,t,run){
+     return text(400,96,'Passages per ten camera-nights',white,24)+
+       grid(4,k=>{const x=160+k*146,h=rates[k]*9.2*(run?1:t);
+         return box(x-39,322-h,78,h,k%2?teal:ice)+text(x,308-h,rates[k],white,22)+text(x,350,k%2?'After':'Before',k%2?teal:ice,18);
+       })+line(74,323,691,323,white)+text(233,383,'Bridge',white,22)+text(523,383,'Comparison',white,22)+
+       text(400,427,'Net change   '+change+' ± '+err,change-err>4?teal:amber,22);
+   },
+   guide:[num('Bridge rates rise from 8 to 14 while comparison rates rise from 7 to 8. What is the net change?',5,'per ten nights','Subtract the shared rise of one from the bridge rise of six.','Find both after-minus-before changes first.'),
+     ask(1,'Does a net estimate of 5 ± 1 qualify under the strict rule?','No, its lower endpoint equals four.','Yes, the center is above four.','Yes, the upper endpoint exceeds four.','The criterion uses the lower endpoint and a strict inequality.','Check equality carefully.')],
+   brief(i,defend){
+     const base=11+i%17,reference=10+(i*3)%19,season=i%7-3,err=1+i%4,limit=2+i%5,nights=10*(2+i%3);
+     const delta=limit+err+[-2,0,3,1,-1][(i+Number(defend))%5],after=base+season+delta;
+     const next=reference+season,events=nights/10*after,second=limit+[-1,0,2,4,3][(Math.floor(i/2)+Number(defend))%5];
+     const passed=Number(delta-err>limit)+Number(second>limit);
+     const advice=['Neither season qualifies. Revisit the plan.','One season qualifies. Retain a limited pilot and check both again.','Both qualify. Consider staged expansion with continued checks.'];
+     return report(`Wildlife link proposal. Rates are passages per ten camera-nights. In spring the bridge site went from ${base} per ten nights to ${events} events in ${nights} nights. A comparison site changed from ${reference} to ${next} per ten nights. Net change equals the bridge change minus the comparison change. Apply a hard ±${err} bound to this net. The autumn lower endpoint is already ${second}. Each season needs a lower endpoint strictly above ${limit}. Both seasons must qualify for expansion. ${defend?'Defend the spring lower endpoint.':'Evaluate the spring net.'}`,
+       ask(i,'Which outcome does the archive measure?','Passage rate','Exact number of individuals','Survival probability','An animal can appear repeatedly. The unit counts events per effort.','Check what the camera records.'),
+       ask(i+1,'What is the adjusted spring rate after construction?',after+' per ten nights',events+' per ten nights',(after+1)+' per ten nights',`Divide ${events} by ${nights} and multiply by ten.`,'Scale to ten nights before comparing sites.'),
+       num(defend?'What is the spring lower endpoint?':'What is the spring net change?',defend?delta-err:delta,'per ten nights',`The bridge change is ${after-base}. The comparison change is ${season}. The net is ${delta}, with lower endpoint ${delta-err}.`,'Compute the difference between changes. Lower the net by the bound only for an endpoint.'),
+       ask(i+2,'What could bias the comparison?','Improved visibility at only the bridge camera','The use of matching calendar windows','Keeping the original event counts','Detection can change with vegetation or camera placement. The result alone cannot establish a causal benefit.','Consider the chance a passage is recorded.'),
+       ask(i+3,'Which audit would make the plan testable?','Repeat matched seasons with documented coverage, visibility and the same decision rule','Report only the best month','Count more nights but ignore their number','The same criterion and comparable coverage are needed to track changes.','Specify both the evidence and the rule in advance.'),
+       ask(i+4,'Which proposal matches the two-season rule?',advice[passed],advice[(passed+1)%3],advice[(passed+2)%3],`Spring and autumn lower endpoints are ${delta-err} and ${second}. Compare each strictly with ${limit}.`,'Equality does not qualify.'));
+   }
+ });
 })(typeof window==='undefined'?globalThis:window);

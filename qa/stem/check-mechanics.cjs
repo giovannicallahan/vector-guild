@@ -66,7 +66,7 @@ for(const m of modules){
   const act=(type,props)=>assert.ok(journal.act(m,{type,...props}),m.id+' '+type);
   const answer=()=>{
     const {phase,round}=current(),{questions}=R.task(m,current());
-    const answers=m.id.endsWith('CAP')&&phase!=='guide'?assess(m,phase,round):questions.map(q=>q.options?q.answer:String(q.number));
+    const answers=m.id.endsWith('CAP')&&phase!=='guide'?assess(m,phase,current().caseIndex??round):questions.map(q=>q.options?q.answer:String(q.number));
     act('check',{answers});
   };
   act('predict',{idea:0,reason:0,confidence:1});

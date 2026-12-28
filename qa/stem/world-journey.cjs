@@ -105,6 +105,16 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
            if(!e||e.disabled)throw Error(k+' unavailable '+type);
            e.click();
          };
+         const retryQuestions=phase=>{
+           // Read the assigned index from this test profile, then solve the
+           // matching generated case. The ordinal shown in the UI stays 2.
+           const log=JSON.parse(localStorage.getItem('mira-course-v1:'+k.slice(0,7)));
+           const event=log.streams[FieldRecords.tag(m)].at(-1);
+           if(event.type!=='next')throw Error(k+' no retry');
+           const task=m[phase](event.caseIndex??1);
+           if(!$('.fl-work').textContent.includes(task.scene))throw Error(k+' mismatched scenario');
+           return task.questions;
+         };
          const send=(list,wrong=false)=>{
            list.forEach((q,i)=>{
              const name='[name=q'+i+']';
@@ -122,13 +132,13 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
          if(first||project){
            act('hint');send(m.transfer(0).questions);
            if($('[data-act=practice]'))throw Error(k+' awarded a hint');
-           act('next');send(m.transfer(1).questions);
+           act('next');send(retryQuestions('transfer'));
          }else send(m.transfer(0).questions);
          if(!$('[data-act=practice]'))throw Error(k+' no discovery '+$('.fl-panel').innerText.slice(0,100));
          if(project){
            act('practice');const q=m.advanced(0).questions;send(q,true);
            if(!$('.pc-rubric')||!$('.pc-rubric').innerText.includes('0 / 3'))throw Error(k+' critique');
-           send(q);act('next');send(m.advanced(1).questions);
+           send(q);act('next');send(retryQuestions('advanced'));
            if(!$('.pc-rubric')||!$('.fl-kicker').textContent.includes('Scholar'))throw Error(k+' unearned');
          }
        },{k:id,project,first:n===0});

@@ -20,8 +20,39 @@
  const ready=(m,s)=>s.visited.length===trials(m).length&&m.experiment(s.values).ready;
  function task(m,s){
    if(s.phase==='guide')return {scene:'Use your observations from the workshop.',questions:[].concat(m.guide)};
-   if(['transfer','advanced'].includes(s.phase))return m[s.phase](s.round);
+   if(['transfer','advanced'].includes(s.phase)){
+     const generate=s.phase==='advanced'&&s.caseIndex!==undefined&&m.reviewCase||m[s.phase];
+     return generate.call(m,s.caseIndex??s.round);
+   }
    return null;
+ }
+ // The displayed round is an attempt count. The case index can skip a new
+ // scenario whose entire answer key matches the one just shown. Old streams
+ // have no index and continue to use their original generators and numbering.
+ function caseIndex(m,s,phase,round){
+   const prev=s.checks.at(-1);
+   if(!prev||prev.phase!==phase)return round;
+   const before=task(m,prev).questions,start=(prev.caseIndex??prev.round)+1;
+   const same=(q,k)=>{
+     const a=before[k];
+     if(!!q.options!==!!a.options)return false;
+     if(q.options)return q.options[q.answer]===a.options[a.answer];
+     return Math.abs(q.number-a.number)<=Math.max(q.numericTolerance??1e-8,a.numericTolerance??1e-8)+1e-12;
+   };
+   for(let j=start;j<start+16;j++){
+     const after=task(m,{phase,round,caseIndex:j}).questions;
+     if(after.length!==before.length||!after.every(same))return j;
+   }
+   return start;
+ }
+ function moveTo(m,s,e,phase,round){
+   const next={...s,phase,round,passed:false,assisted:false,hint:false};
+   delete next.caseIndex;
+   if(e.caseIndex!==undefined){
+     if(!Number.isSafeInteger(e.caseIndex)||e.caseIndex!==caseIndex(m,s,phase,round))return s;
+     next.caseIndex=e.caseIndex;
+   }
+   return next;
  }
  function grade(q,v){
    if(q.options)return validIndex(v,q.options.length)?v===q.answer:null;
@@ -50,13 +81,12 @@
    }
    if(s.phase==='guide'&&!s.passed&&e.type==='lab')return {...s,phase:'experiment'};
    if(s.phase==='done'&&e.type==='practice'){
-     return {...s,phase:'advanced',round:s.nextReviewRound,passed:false,assisted:false,hint:false};
+     return moveTo(m,s,e,'advanced',s.nextReviewRound);
    }
    if(s.passed&&e.type==='next'){
      const guided=s.phase==='guide';
      if(!guided&&!s.assisted||s.phase==='done')return s;
-     return {...s,phase:guided?'transfer':s.phase,round:guided?0:s.round+1,
-       passed:false,assisted:false,hint:false};
+     return moveTo(m,s,e,guided?'transfer':s.phase,guided?0:s.round+1);
    }
    const t=task(m,s);
    if(!t||s.passed)return s;
@@ -69,6 +99,7 @@
    if(last&&last.phase===s.phase&&last.round===s.round&&JSON.stringify(e.answers)===JSON.stringify(last.answers))return s;
    const assisted=s.assisted||s.phase==='guide';
    const record={phase:s.phase,round:s.round,assisted,answers:[...e.answers],results,passed,at:e.at};
+   if(s.caseIndex!==undefined)record.caseIndex=s.caseIndex;
    const next={...s,passed,assisted:assisted||!passed,checks:[...s.checks,record]};
    if(passed&&!assisted){
      const review=s.phase==='advanced';
@@ -119,6 +150,14 @@
      const k=tag(m),s=pages[k]||initial(m),list=data.streams[k]||[];
      let e;
      try{e=JSON.parse(JSON.stringify({...event,at:Date.now()}))}catch{return false}
+     if(Object.hasOwn(e,'caseIndex'))return false;
+     const practice=e.type==='practice'&&s.phase==='done';
+     const retry=e.type==='next'&&s.passed&&s.assisted&&['transfer','advanced'].includes(s.phase);
+     if((practice||retry)&&/^U\d\d-P\d\d-/.test(m.id)){
+       const phase=practice?'advanced':s.phase,round=practice?s.nextReviewRound:s.round+1;
+       const index=caseIndex(m,s,phase,round);
+       if(index!==round||phase==='advanced'&&m.reviewCase)e.caseIndex=index;
+     }
      const n=reduce(m,s,e);
      if(n===s)return false;
      if(list.length>=12000){warning='This journal has reached its capacity. Export a copy.';return false}
