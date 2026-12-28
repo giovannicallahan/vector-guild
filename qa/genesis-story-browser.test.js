@@ -4,6 +4,7 @@
    c: keyboard only (Tab, Enter, Space), 3D 1280x800, the first three beats.
    Product failures print under KNOWN-DEFECT and exit 0 (1 with --strict). A browser or timing problem prints
    INCONCLUSIVE and exits 2. Nothing is ever removed: profiles and results stay in the folder that is printed.
+   GENESIS_PIXEL_SCALE draws the 3D runs with fewer pixels (.5 is a quarter) in the same layout, for slow software graphics.
    GENESIS_L8_DIR picks that folder, GENESIS_L8_SHOTS the screenshot folder (existing files are not overwritten). */
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -299,9 +300,9 @@ function makeRun(cfg) {
 }
 
 const RUNS = [
-  { id: 'a-3d', key: 'a', name: '3D 1280x800, mouse, basin + greenhouse', site: 'basin', module: 'greenhouse', metrics: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false } },
+  { id: 'a-3d', key: 'a', name: '3D 1280x800, mouse, basin + greenhouse', site: 'basin', module: 'greenhouse', metrics: { width: 1280, height: 800, deviceScaleFactor: Number(process.env.GENESIS_PIXEL_SCALE) || 1, mobile: false } },
   { id: 'b-flat', key: 'b', name: 'flat 390x844, touch, ridge + observatory', site: 'ridge', module: 'observatory', flat: true, touch: true, metrics: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true } },
-  { id: 'c-keys', key: 'c', name: '3D 1280x800, keyboard only, first three beats', site: 'basin', module: 'greenhouse', keyboard: true, beats: 3, metrics: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false } }
+  { id: 'c-keys', key: 'c', name: '3D 1280x800, keyboard only, first three beats', site: 'basin', module: 'greenhouse', keyboard: true, beats: 3, metrics: { width: 1280, height: 800, deviceScaleFactor: Number(process.env.GENESIS_PIXEL_SCALE) || 1, mobile: false } }
 ];
 (async () => {
   console.log('work folder (kept) ' + work);

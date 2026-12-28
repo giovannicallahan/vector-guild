@@ -193,6 +193,8 @@ function buildView() {
   graphics(!!view, 'no WebGL');
 }
 var lost = false;
+/* The context can go while a frame is being drawn, before the page is told. Then the restore handler brings the view back. */
+function contextGone() { try { var gl = canvas.getContext('webgl2') || canvas.getContext('webgl'); return !!gl && gl.isContextLost(); } catch (e) { return false; } }
 canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; session.save('graphics-lost'); graphics(false, 'context lost'); say('The 3D view stopped. The step controls still work.'); });
 canvas.addEventListener('webglcontextrestored', function () { lost = false; if (view) { graphics(true); view.resize(); root.requestAnimationFrame(function () { if (view && !lost) view.resize(); }); say('The 3D view is back.'); } });
 
@@ -211,7 +213,7 @@ function frame(time) {
   sceneryState(); if (glance) glance.frame(dt);
   if (!view || lost || !session.state()) return;
   try { view.render({ dockFocus: dockFocus, mission: session.mission(), state: session.state(), pitch: pitch, scene: session.scenes.scene(), ship: session.ship(), markers: session.markers(), landing: session.landing(), reducedMotion: session.input.reducedMotion(), time: time / 1000 }); }
-  catch (e) { app.errors.push(String(e && e.message || e)); view.dispose(); view = null; graphics(false, 'render error'); note('The 3D view stopped. The step controls below still work.'); }
+  catch (e) { if (contextGone()) return; app.errors.push(String(e && e.message || e)); view.dispose(); view = null; graphics(false, 'render error'); note('The 3D view stopped. The step controls below still work.'); }
 }
 function wake() { if (!raf && !doc.hidden) { lastTime = 0; raf = root.requestAnimationFrame(frame); } }
 function sleep() { root.cancelAnimationFrame(raf); raf = 0; }

@@ -115,6 +115,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     /* Being hidden behind the other tab paused this one. */
     await p.send('Page.bringToFront'); await sleep(300); if (await p.eval("document.getElementById('gx-pause').open")) await p.click('Resume'); await p.until("GenesisApp.session.scenes.status()==='surface'");
     await p.eval("window.__lose=document.getElementById('gx-canvas').getContext('webgl2').getExtension('WEBGL_lose_context'),__lose.loseContext(),1"); await p.until("GenesisApp.session.scenes.status()==='fallback'"); assert.equal(await p.eval("document.getElementById('gx-steps').open"), true); await p.eval('__lose.restoreContext(),1'); await p.until("GenesisApp.session.scenes.status()==='surface'"); ok('a lost graphics context falls back to step controls and comes back');
+    /* The same loss in the middle of a frame: drawing throws before the page hears about it. The view must survive. */
+    assert.deepEqual(await p.eval(`(async()=>{const gl=document.getElementById('gx-canvas').getContext('webgl2'),lost=gl.isContextLost;let threw=0;gl.isContextLost=()=>true;gl.clear=()=>{threw++;throw new Error('drawn while lost')};
+      const end=Date.now()+60000;while(!threw&&Date.now()<end)await new Promise(r=>setTimeout(r,50));delete gl.clear;gl.isContextLost=lost;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return [threw>0,!!GenesisApp.view(),GenesisApp.session.scenes.status()]})()`), [true, true, 'surface']); ok('a context lost while drawing keeps the 3D view for its return');
     assert.equal(await p.eval('VectorGuildBack()'), true); assert.equal(await p.eval("document.getElementById('gx-pause').open"), true); clean(p, 'web');
     await p.eval('VectorGuildBack()'); await p.until("location.pathname.endsWith('/learn.html')&&location.hash==='#map'", 'second Back goes to the map'); await p.close(); ok('Back pauses, then leaves for the map');
 
