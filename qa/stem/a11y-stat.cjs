@@ -138,7 +138,7 @@ async function inspect(name,more=false){
   }
   const tree=await loc('article.statistics').ariaSnapshot();
   if(name.startsWith('bayes-workshop')){
-    assert.match(tree,/textbox "Faults among warnings to one decimal place \(%\)"/);
+    assert.match(tree,/textbox "Faults among warnings to one decimal place \(%\) · use at least 1 decimal place if rounding"/);
     assert.match(tree,/Within 0\.05 %/);
   }
   if(name.endsWith('-incorrect')){

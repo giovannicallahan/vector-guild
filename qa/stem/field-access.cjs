@@ -164,6 +164,17 @@ async function review(name,hash,task){
      if(url.startsWith(host.url)||/^(data|blob):/.test(url))return r.continue();
      report.errors.push([name,'unexpected external request',new URL(url).origin]);return r.abort();
    });
+   if(name==='untimed'){
+     // This planet has not been released. Learners must see the lock. The
+     // keyboard route is then checked with the planet opened in this test only.
+     await p.goto(target,{waitUntil:'domcontentloaded'});await wait('[data-locked="U13-P02"]');
+     yes('unreleased lesson stays locked',await q('[data-form=predict]').count()===0);
+     await p.route('**/stem/worlds/progress.js',async r=>{
+       const res=await r.fetch(),body=await res.text(),open=body.replace('const released=id=>','const released=id=>id==="U13-P02"||');
+       assert.notEqual(open,body);await r.fulfill({response:res,body:open});
+     });
+     await p.goto('about:blank');
+   }
    await p.goto(target,{waitUntil:'domcontentloaded'});await wait('main h1');await next();
    await task({p,q,wait,press,next,active,tab,key,visible,focusStep,yes,raw,shot,tree,radio,select,predict,answer,pull,importFile});
    console.log(name,'complete');

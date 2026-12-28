@@ -1,6 +1,6 @@
 # Mira’s Cosmos
 
-## 5.2.3 · The cosmos map
+## 5.3.0 · An easier start
 
 [Open the cosmos](https://mirascosmos.space/) · [Curriculum](https://mirascosmos.space/learn.html#menu) · [Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 
