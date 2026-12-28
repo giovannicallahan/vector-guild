@@ -161,8 +161,13 @@ function portfolio(){
   const cap=event=>({...event,id:'capital15'});
   apply(db,...[a('visit'),...start2,craft(2,'30'),craft(0,'40'),...choices].map(cap));
   refuse(db,cap(a('check')));
-  apply(db,cap(craft(1,'7e1')));
+  // Incomplete exponents must remain ungradable. A complete one has
+  // the same meaning as the equivalent decimal throughout the notebook.
+  apply(db,cap(craft(1,'7e')));
   refuse(db,cap(a('check')),cap(craft(1,'1'.repeat(33))));
+  apply(db,cap(craft(1,'7e1')));
+  assert.equal(StatConstruction.score('capital15',db.state().pages.capital15.run),'correct');
+  assert.deepEqual(P.replay(JSON.parse(db.export())),db.state());
   apply(db,...[craft(1,'70'),a('check'),a('next'),...start2,
     craft(0),craft(2),craft(1),...choices,a('check')].map(cap));
   assert.equal(db.state().pages.capital15.run.phase,'portfolio');

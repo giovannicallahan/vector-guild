@@ -1,6 +1,8 @@
 # Mira’s Cosmos · Statistics review candidate
 
-**27 December 2026 · Local build · External decisions pending**
+**27 December 2026 · Historical review candidate `76e8353`**
+
+Both independent reviewers requested changes on the supplied excerpts. See the [restoration checkpoint](RESTORATION.md) for the current local build, updated evidence, decisions and unresolved items. The measurements below describe the frozen earlier snapshot.
 
 This is the complete local teaching route for Mathematics → Statistics, U01-P01. Start in [the ordinary player](http://127.0.0.1:45354/learn.html#statistics) to keep a notebook. Select **Begin Foundations**, identify one observation, defend the survey at Charter Hall and open Descriptive Statistics. **Continue** resumes a started investigation. [The film shelf](http://127.0.0.1:45354/learn.html#statistics-films) is available without credit or spoilers from the player's saved answers. [The curriculum](http://127.0.0.1:45354/learn.html#curriculum) shows the full design.
 

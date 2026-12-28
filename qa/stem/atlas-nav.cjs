@@ -169,6 +169,18 @@ async function run(mobile){
   const stable=async selector=>{await get(selector).waitFor();await p.evaluate(()=>document.fonts.ready)};
   const current=async hash=>{await p.waitForFunction(h=>location.hash==='#'+h,hash)};
   await p.goto(host.url+'index.html');
+  // Exercise the same first-entry path as a new learner. Reduced motion
+  // opens the welcome directly and leaves the original clip opt-in.
+  await stable('dialog.mc-welcome[open] .mcw-contact:not([hidden])');
+  assert.equal(await p.locator('.mcw-feed video, .mcw-orbit canvas').count(),0);
+  await shot('00-welcome');
+  await click('.mcw-skip');
+  await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
+  await press('#mc-intro');
+  await stable('dialog.mc-welcome[open] .mcw-contact:not([hidden])');
+  await p.keyboard.press('Escape');
+  await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'mc-intro');
   await stable('.observatories');
   await p.waitForTimeout(365);
   assert.equal(await journal(p),null);

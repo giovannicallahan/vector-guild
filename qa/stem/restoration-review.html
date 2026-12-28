@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Observatory · Mira’s Cosmos</title>
+<link rel="icon" href="logo.svg">
+<style>
+@font-face{font-family:Instrument;src:url(instrument-sans-var.woff2)}@font-face{font-family:Space;src:url(space-grotesk-var.woff2)}
+*{box-sizing:border-box;min-width:0}html{background:#040916;color:#eef6ff;color-scheme:dark;font:500 17px/1.52 Instrument,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 62% 18%,#14446554,transparent 53%);padding-bottom:3rem}
+main,header,footer{width:min(94%,1300px);margin:auto}
+header,.bar,nav,.jump{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
+header{min-height:74px;justify-content:space-between;border-bottom:1px solid #80aad63d;padding:.6rem 0}
+header div{font:700 1.3rem Space;letter-spacing:-.04em;display:flex;align-items:center;gap:.6rem}
+header span,.kicker{font-size:.78rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#94efd9}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Space,sans-serif;letter-spacing:-.042em;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(2.25rem,5.8vw,5.3rem);margin:.38rem 0 1rem}
+h2{font-size:clamp(1.55rem,3vw,2.7rem);margin:.3rem 0 1rem}
+h3{font-size:1.1rem}p{color:#c2d4e6;max-width:66ch}a{color:#8bf3de}a,button{touch-action:manipulation}
+button,.jump a,nav a{cursor:pointer;font:600 .94rem Instrument,sans-serif;text-decoration:none;color:#d5e6f5;padding:.72rem 1rem;background:#0d1c30;border:1px solid #284661;border-radius:26px;min-height:45px}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #ffd59c;outline-offset:3px}
+button[aria-pressed=true],.jump a:first-child{background:#91f8e1;color:#05232c;border-color:transparent}
+a:hover,button:hover{border-color:#8bf3de}
+section{padding:clamp(1.4rem,4vw,3.3rem) 0;border-bottom:1px solid #86acc637}
+#arrival{display:grid;grid-template-columns: .78fr 1.2fr;align-items:center;gap:2rem}
+.jump{margin:1.3rem 0}.jump a{display:inline-flex;align-items:center}
+video,img{display:block;max-width:100%}video{background:#020714;border:1px solid #345776;border-radius:16px;width:100%;max-height:72vh}
+figure{margin:0}figcaption{color:#b3cae0;font-size:.92rem;margin:.6rem 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.pair img{border-radius:14px;border:1px solid #365273;max-height:76vh;margin:auto}
+.pair figure{background:#040c19;padding:.68rem;border-radius:20px}
+.pair figcaption{font-weight:680;color:white;margin:0 0 .65rem .4rem;display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
+.pair figcaption span{color:#93acc5;font-size:.83rem;font-weight:500}
+#views{padding-bottom:2rem}.bar{margin:1rem 0;gap:.42rem}select{font:inherit;color:#edf5ff;background:#102037;border:1px solid #54718d;border-radius:9px;min-height:45px;padding:.4rem .7rem}
+select#view{height:46px;appearance:none;-webkit-appearance:none;padding-right:2.2rem;background-image:linear-gradient(45deg,transparent 50%,#9ef2dd 50%),linear-gradient(135deg,#9ef2dd 50%,transparent 50%);background-position:calc(100% - 19px) 51%,calc(100% - 13px) 51%;background-size:6px 6px;background-repeat:no-repeat}
+#readout{font-size:.9rem;margin:.9rem 0 0;max-width:none}
+audio{margin:.9rem 0;width:100%}.chapters{display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .8rem}.chapters button{border-radius:.7rem}.chapters b{color:#91f8e1;font-variant-numeric:tabular-nums;margin-right:.4rem}
+#sound{display:grid;grid-template-columns:.75fr 1.2fr;gap:2rem}#sound figure img{border-radius:18px}footer{padding-top:1.6rem}footer p{max-width:90ch}small{display:block;color:#b1c7de}
+@media(max-width:900px){#arrival,#sound{grid-template-columns:1fr;gap:1rem}.pair{gap:.45rem}.pair figure{padding:.38rem}.pair figcaption{display:block}.pair figcaption span{display:block}nav a{font-size:.85rem;padding:.62rem .78rem}}
+@media(max-width:650px){.pair:not(.phone){grid-template-columns:1fr}.pair.phone figure{padding:0}.bar>*{font-size:.9rem}header span{display:none}select{width:100%}.chapters button{font-size:.87rem;padding:.65rem}nav{gap:.35rem}.jump a{font-size:.89rem;padding:.7rem}}
+</style>
+<header><div><img alt="" width="34" height="34" src="logo.svg">Mira’s Cosmos</div><nav aria-label="Review"><a href="#views">Compare views</a><a href="#sound">Hear Mira</a><a href="#films">Watch the films</a></nav><span>Private local review</span></header>
+<main>
+<section id="arrival">
+ <div><div class="kicker">Statistics &nbsp; / &nbsp; Country 02</div>
+ <h1>Inside the observatory</h1>
+ <p>Travel through the Einstein–Rosen bridge, meet Mira and follow one missing telescope request from the film to the repaired chart.</p>
+ <div class="jump"><a href="http://127.0.0.1:45355/tour.html?stage=telescope">Try Frequency Tables ↗</a><a href="http://127.0.0.1:45354/learn.html?intro=1#map">Replay the bridge ↗</a></div>
+ <small>The lesson demo uses a temporary notebook. To turn the telescope, choose “Explore telescope in 3D” beneath the film.</small></div>
+ <figure><video controls playsinline preload="metadata" poster="arrival.png" src="Arrival.mp4" aria-label="Continuous local Chrome demonstration with game audio"></video><figcaption>One continuous take · Chrome on Mac · Synthetic eight-star notebook</figcaption></figure>
+</section>
+<section id="views">
+ <div class="kicker">01 &nbsp; / &nbsp; Visual comparison</div>
+ <h2>Follow the same route twice</h2>
+ <p>Choose a scene, then open either screenshot to inspect it at full resolution.</p>
+ <div class="bar"><select aria-label="Choose the comparison" id="view">
+ <option value="map">Universe map</option><option value="bridge">Bridge · original reference</option><option value="statistics">Statistics globe</option><option value="country">Descriptive Statistics</option><option value="frequency-film">Frequency Tables · 1.7 s</option><option value="frequency-still">Accessible still</option><option value="exercise">Built chart</option><option value="feedback">Incorrect request</option><option value="correction">Corrected chart</option><option value="return">Return to the globe</option></select>
+ <button id="desktop" aria-pressed="true">Desktop</button><button id="phone" aria-pressed="false">Phone</button><button id="next">Next scene →</button></div>
+ <div id="compare" class="pair">
+ <figure><figcaption id="previous">Before</figcaption><a id="prevfile"><img alt="" id="previmg"></a></figure>
+ <figure><figcaption>Restored <span>Local candidate</span></figcaption><a id="nextfile"><img alt="" id="nextimg"></a></figure>
+ </div><p id="readout" aria-live="polite"></p>
+</section>
+<section id="sound">
+ <figure><a href="telescope.png"><img width="1440" height="1000" style="height:auto" alt="A live Genesis model of a telescope in a fork mount" src="telescope.png"></a><figcaption>Genesis renders the tube, fork, focus assembly and dome in real time. The camera and telescope respond to your controls.</figcaption></figure>
+ <div><div class="kicker">02 &nbsp; / &nbsp; Voice comparison</div><h2>Listen for Mira</h2>
+ <p>Compare the original welcome and an earlier lesson with the old and restored films. Pauses separate the eight excerpts.</p>
+ <audio id="listen" src="Mira.m4a" controls preload="metadata" aria-label="Mira voice comparison"></audio>
+ <div class="chapters" id="chapters"></div><small>Use the last pair to check “one point nine six.” The earlier narrator is included only for this private comparison.</small>
+ </div>
+</section>
+<section id="films"><div class="kicker">03 &nbsp; / &nbsp; Film comparison</div><h2>One card per request</h2>
+ <div class="pair">
+ <figure><figcaption>Before <span>Original Statistics build</span></figcaption><video controls playsinline preload="metadata" poster="old.webp" src="old.mp4" aria-label="Earlier Frequency Tables film"></video></figure>
+ <figure><figcaption>Restored <span>Same four cue times</span></figcaption><video controls playsinline preload="metadata" poster="new.webp" src="new.mp4" aria-label="Restored Frequency Tables film"></video></figure>
+ </div>
+ <p style="margin-top:1rem">Both films run for 16 seconds. The new opening uses the silent Flow shot. The game draws its cards from the existing lesson data and plays the location recordings separately.</p>
+ <details><summary>Read the four captions</summary><ol><li>Each card records one telescope request.</li><li>Group cards with the same telescope label.</li><li>Each row needs a count called its frequency.</li><li>Which telescope will have the tallest bar?</li></ol></details>
+</section>
+</main>
+<footer><p>For local review only. The phone comparisons use a simulated viewport. Native Safari, physical Android and final visual and listening approval remain open. <a href="field-recordings.md">Field recording credits</a></p></footer>
+<script>
+const $=id=>document.getElementById(id);
+let size='desktop';
+function show(){
+ const v=$('view'),key=v.value,isIntro=key==='bridge';
+ const title=v.selectedOptions[0].textContent;
+ for(const [position,which] of [['prev','before'],['next','after']]){
+   const file=which+'-'+size+'-'+key+'.png';
+   $(position+'file').href=file;$(position+'img').src=file;$(position+'img').alt=which+' · '+title+' · '+size;
+ }
+ $('previous').innerHTML=isIntro?'Original <span>v5.2.0</span>':'Before <span>Atlas 76e8353</span>';
+ $('compare').classList.toggle('phone',size==='phone');
+ $('readout').textContent=(size==='phone'?'390 × 844 CSS pixels · 3× display ratio · '+(isIntro?'1170 × 2532 PNG':'390 × 844 PNG'):'1424 × 898 CSS pixels · 1× display ratio')+' · Chrome at 100% · '+(isIntro?'Normal motion. The earlier Atlas skipped this sequence.':'Reduced motion for a matched comparison.');
+ for(const id of ['desktop','phone'])$(id).setAttribute('aria-pressed',String(size===id));
+}
+for(const id of ['desktop','phone'])$(id).onclick=()=>{size=id;show()};
+$('view').onchange=show;$('next').onclick=()=>{const s=$('view');s.selectedIndex=(s.selectedIndex+1)%s.length;show()};
+show();
+for(const [t,name] of [[0,'Welcome'],[10,'Mirror lesson'],[21,'Earlier film'],[39,'Restored film'],[57,'Counting hint'],[63,'Repair feedback'],[69,'Earlier interval'],[87,'Restored interval']]){
+ const b=document.createElement('button');
+ b.innerHTML='<b>'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</b>'+name;
+ b.onclick=()=>{const a=$('listen');a.currentTime=t;a.play()};$('chapters').append(b);
+}
+document.addEventListener('play',e=>{for(const el of document.querySelectorAll('audio,video'))if(el!==e.target)el.pause()},true);
+</script>
+</html>

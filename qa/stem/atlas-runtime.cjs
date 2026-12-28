@@ -1,6 +1,6 @@
 /* Cold installed PWA, range handling, GPU recovery, repeated scene disposal. */
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),preview=require('../preview-site.js');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),preview=require(process.env.MIRA_RUNTIME_REFERENCE?path.resolve(process.env.MIRA_RUNTIME_REFERENCE,'qa/preview-site.js'):'../preview-site.js');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
 const out=fs.mkdtempSync(path.resolve('../evidence','runtime-')),stats={errors:[],heap:[]};
 const loc=s=>page.locator(s).first(),wait=async s=>loc(s).waitFor(),btn=async key=>loc('[data-s='+key+']').click();

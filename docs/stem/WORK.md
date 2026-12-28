@@ -70,17 +70,17 @@ Use node qa/stem/statistics-progress.test.js and node qa/stem/research.test.js f
 
 ## Local Statistics checkpoint · 27 December 2026
 
-The most recent local commit on `stem/statistics-atlas` with worker version `456ad7cdbb67` is the full review candidate. Read [the acceptance report](ACCEPTANCE.md) for measurements, limits, test recipes and evidence locations. Use `git rev-parse HEAD` to match the revision in the archive's REVIEW.md. The local development folder is CosmosSTEM. The Desktop worktree is vector-guild-statistics. The main preview uses port 45354. The gallery is Statistics-preview.html beside the development checkout.
+The archived `76e8353` commit on `stem/statistics-atlas` with worker version `456ad7cdbb67` is the full review candidate. Read [the acceptance report](ACCEPTANCE.md) for measurements, limits, test recipes and evidence locations. Use `git rev-parse HEAD` to match the revision in the archive's REVIEW.md. The local development folder is CosmosSTEM. The Desktop worktree is vector-guild-statistics. The main preview uses port 45354. The gallery is Statistics-preview.html beside the development checkout.
 
 - [x] Lead integrated and checked all 15 countries, 105 investigations, 15 capitals and eight ranks. No other new planet began. Corrected the service worker's route, progress recovery, stale feedback, alternate review cases, numerical disclosures, comparison settings, 18-station chart and preservation of earlier attempts.
 - [x] solution_model delivered the numerical toolkit, countries 05–09, Android checks, archival coverage and historical wording tests. Independent reconciliation found all 350 prerequisite edges and 630 local media files in place.
 - [x] subject_routes delivered legacy inventory, globe, 10–14 and History, reproduced broken tables on 15 of 18 phone views, fixed the CSS and checked 753 table views per engine. All five isolated demos passed.
 - [x] dilution_film delivered 105 films, media and lesson review, numerical disclosure checks and keyboard regression coverage. Each engine passed 282 narrow states at two text sizes.
 - [x] Prepare the same local read-only input for each reviewer at three checkpoints. Run the full-stage packaging command after committing this file. Verify from a fresh extraction. The package receipt and pending reports live under CosmosSTEM/reviews outside Git.
-- [ ] External academic review by confirmed Claude Code Opus 5.6. Pending owner-managed access to the snapshot.
-- [ ] Independent interaction review by confirmed Antigravity Neon or Carbon. Pending owner-managed access. Reproduce findings before changing the game.
+- [x] Claude Code Opus 5.6 returned a static academic review with changes requested.
+- [x] Antigravity Gemini Neon High returned a static interaction review with changes requested.
 - [ ] Hardware and human review. Measure a nominated physical Android device including the file picker, native Safari, screen readers and real sound. Recheck startup and longer memory runs. Confirm narration rights before any distribution.
-- [ ] Review external reports and retest any corrections. Leave remaining planets in design, with publication disabled.
+- [x] Reviewed both reports and reran the corrected paths. Open findings remain below. Leave remaining planets in design, with publication disabled.
 
 Resume from this worktree with `node qa/stem/coverage.cjs`, `node qa/stem/statistics-progress.test.js` and `node tools/build-sw.js --check`. If interrupted during packaging, inspect the stage folders and SHA receipt. Preserve any partial archive and create a separately named attempt. Keep profiles, APKs and signed material out of the reviewer archive.
 
@@ -89,10 +89,22 @@ Resume from this worktree with `node qa/stem/coverage.cjs`, `node qa/stem/statis
 Verified candidate `76e835367e4f224e353e918265f49e2ba91d1afd` and preserved its local read-only archive under `CosmosSTEM/reviews/full-statistics-76e835367`. Its SHA-256 is `d3d7c5e53f8ab9c4b8921750180d1e2d52761f8f3490baf26b1e21b2db8ed330`. The fresh extraction passed the 20 STEM test files, legacy backup and installer suites and the Chrome tour through nine stars. The [gallery](http://127.0.0.1:45354/learn.html#statistics) is also accessible from `CosmosSTEM/Statistics-preview.html` on this Mac.
 
 - [x] Start two separately authorized, read-only model reviews with selected Statistics excerpts and synthetic evidence from the same revision. Both are text reviews. No repository transfer, personal saves, external publication or changes to reviewer accounts. Check the actual model identities before attributing results.
-- [ ] Lead to verify independent findings, test save integrity, fix grading or recovery defects, regenerate offline files and integrate verified changes.
-- [ ] solution_model to profile Android terrain generation and compare the optimized path with the previous globe.
-- [ ] subject_routes to stress-test WebKit navigation, stale controls, film playback, back navigation and notebook imports.
-- [ ] dilution_film to improve small-screen chart labels, zero counts, signed scales and accessible graphics.
-- [ ] Verify the final revision from disposable synthetic profiles. Record both passing and failed cases, limitations and local vault pointers. Keep deployment disabled.
+- [x] Lead integrated verified recovery and presentation corrections, tested save integrity and regenerated the worker. See outstanding grading issues below.
+- [x] solution_model profiled Android terrain generation, moved generation to a worker, built the interactive telescope and independently verified both Android QA packages.
+- [x] subject_routes tested navigation, stale controls, film playback, back navigation, imports, offline upgrades and the comparison gallery.
+- [x] dilution_film improved small-screen charts, rebuilt Mira narration and independently checked the corrected film and audiovisual capture.
+- [x] Verified the restored player using disposable profiles. Recorded successes, failures and limits. Deployment stays disabled.
 
-The two reviewer sessions are the sole approved exception to local processing. The old expedition queue remains retired. Preserve the owner’s working trees and avoid any remote synchronization of commits, vault notes or assets.
+The two authorized review sessions used selected read-only excerpts. One authorized Google Flow scene used a description and existing credits. Keep the project, voice files, vault and player records local. The old expedition queue remains retired.
+
+## Visual and voice restoration · 27 December 2026
+
+Player commit `92d3e32` on `stem/statistics-atlas`, worker `382fa2dd791d`. See [restoration results](RESTORATION.md) for media, measurements and restart commands. See [review disposition](review-disposition.md) for issue-by-issue evidence.
+
+- [x] Lead restored natural entry, preserved existing notebook bypass and replay, integrated sky layers, the field mixer, verified voice routing and the Genesis observatory. Preserve both the original 5.2 release and the frozen Statistics candidate.
+- [x] Re-rendered the Frequency Tables transitions after inspection and re-recorded the route from the corrected player. Verify 55 gallery files, 228 checks per engine and local playback on ports 45354–45356.
+- [x] Rechecked the 37-command suite, both full tours, APK asset identity, worker upgrades, local audio and before/after performance. No further generation needed for the telescope.
+- [ ] Owner listening and art review. Compare original and restored welcome, planet, film and hints. Check headroom on phone speakers and caption onset. Keep access to original masters local.
+- [ ] Before further content, tackle unassisted retry evidence and broader review findings in isolated changes. Preserve all earned records. Establish distinct transfer material, avoid prior disclosure, make seed selection and reviewer trust explicit, and verify against independent solutions.
+- [ ] Address remaining file-picker, diagnostic, raw fragment, chart and input issues. Profile first-entry and rotation stutter on hardware, run retail Safari and screen-reader checks and confirm distribution rights.
+- [ ] Keep new reviewer material local pending separate approval of any further provider session. Do not reopen the 85-planet expansion, publish, sign for production or deploy at this checkpoint.

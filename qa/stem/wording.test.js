@@ -10,7 +10,7 @@ const script=name=>fs.readFileSync(require.resolve('../../game/stem/statistics/'
 function player(list){
   let journal=raw(list);
   const handlers={},root={querySelector:()=>null,addEventListener:(k,f)=>{handlers[k]=f}};
-  const w={StatisticsAtlas,StatLessons,StatLabs,StatProgress:P,StatLessonSources,StatPractical,
+  const w={addEventListener(){},removeEventListener(){},StatisticsAtlas,StatLessons,StatLabs,StatProgress:P,StatLessonSources,StatPractical,
     MiraLab:{esc:String},StatPlots:{render:()=>''},location:{hash:'#city/mcmc'},
     localStorage:{getItem:()=>journal,setItem:(key,value)=>{assert.equal(key,P.KEY);journal=value}}};
   w.window=w;

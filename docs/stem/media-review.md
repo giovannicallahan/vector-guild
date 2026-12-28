@@ -2,7 +2,7 @@
 
 The map now offers **Statistics films** for the 105 city films and **Classic films** for the 31 active earlier titles. The original shelf drew only from the classic catalog and missed all 105. Keeping the catalogs separate preserves both versions of *Binomial*. The new shelf is at `learn.html#statistics-films`. Each film links to its investigation or to its prerequisites. Browsing alone earned zero stars in the test profile.
 
-**Release constraint.** The local preview uses the macOS Samantha voice. Permission to redistribute the synthesized narration has not been established. Before any public distribution, confirm the applicable rights or substitute cleared narration and rerun audio, cue and playback checks.
+**Historical scope.** The measurements below cover the earlier preview with macOS Samantha. Its audio remains in private comparison material. See [Mira’s narration restoration](narration-production.md) for the replacement tracks, current checks and remaining review.
 
 ## What was checked
 

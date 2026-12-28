@@ -1,5 +1,7 @@
 # Where did the color go?
 
+**Audio update.** The Samantha track, 48 kHz measurements and MP4 digest below describe the original prototype. [Mira’s narration restoration](narration-production.md) preserves the four cues and picture and replaces that voice.
+
 `game/films/dilution.js` defines `window.MCDilutionReel`. Its four timed cues, visual descriptions and offline stills belong to `chemistry.solutions.dilution`. The original 32 reels keep their identifiers. The in-game Observatory player provides the transcript, captions, transport, mute and replay. The lesson host displays the still descriptions. No film interaction changes mastery.
 
 | Start | Narration | Visual evidence | Still frame |

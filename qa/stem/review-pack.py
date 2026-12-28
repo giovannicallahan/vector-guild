@@ -23,6 +23,9 @@ with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) a
             'qa/harness.js','qa/install.test.js','qa/save-safety.test.js','qa/save-store.test.js','qa/hacks-save.test.js',
             'qa/genesis-save-audit.test.js','qa/genesis-save-k.test.js','qa/genesis-backup.test.js',
             'qa/genesis-realm-backup.test.js','qa/genesis-host.test.js','app/src/main/java/com/vectorguild/app/MainActivity.java']
+        if stage=='restoration':
+            paths+=['tools/voice-lines.js','tools/stem/observatory-film.py','qa/mira-briefing.test.js',
+                'qa/mira-motion.test.js','qa/observatory.test.js','qa/offline-film.test.js','qa/voyage-voice.test.js']
         with sp.Popen(['git','archive',sha,*paths],stdout=sp.PIPE) as stream:
             import tarfile
             with tarfile.open(fileobj=stream.stdout,mode='r|') as archive:
@@ -45,8 +48,9 @@ with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) a
         p=root/rel
         assert p.is_file() and p.suffix=='.png' and p.resolve()==p and p.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
         z.write(p,'evidence/'+p.parent.name+'/'+p.name)
+    guide='docs/stem/RESTORATION.md' if stage=='restoration' else 'docs/stem/ACCEPTANCE.md'
     z.writestr('REVIEW.md','# Mira’s Cosmos · '+stage+'\n\nCommit `'+sha+'`. The design is curriculum edition 1.0.\n\n'+
-        ('Extract a disposable copy. Run `cd source && node qa/preview-site.js`. Use the printed loopback address followed by `learn.html#statistics` with an empty browser profile. Fixtures and synthetic attempts live under qa/stem. The base revision is c9dcb2a. For the full build see docs/stem/ACCEPTANCE.md. The reviewed surface includes the player, Java activity, learning data and local tests. It excludes signing credentials, personal browser profiles, emulator state and installed test tools. Read the assigned role before opening answer keys or comparison fixtures.\n\n' if run else 'Design review only. No runtime claim. Read the catalog, authoring guide and model-specific instructions.\n\n')+
+        ('Extract a disposable copy. Run `cd source && node qa/preview-site.js`. Use the printed loopback address followed by `learn.html#statistics` with an empty browser profile. Fixtures and synthetic attempts live under qa/stem. The base revision is c9dcb2a. For the full build see '+guide+'. The reviewed surface includes the player, Java activity, learning data and local tests. It excludes signing credentials, personal browser profiles, emulator state and installed test tools. Read the assigned role before opening answer keys or comparison fixtures.\n\n' if run else 'Design review only. No runtime claim. Read the catalog, authoring guide and model-specific instructions.\n\n')+
         'Use the assigned brief only. Record actual model, findings, counterexamples and gaps independently. Never send data, change files or publish. Local access remains with Shifu. Both reviews are pending.\n')
 with out.open('rb') as f:
     digest=hashlib.sha256()

@@ -1,5 +1,7 @@
 # Statistics film production
 
+**Audio update.** The 48 kHz Samantha notes and file sizes describe the original renders. See [Mira’s narration restoration](narration-production.md) for the new recordings and their verification.
+
 Each permanent city slug maps to a film object in `game/films/statistics/reels.js` and to the concept ID `math.statistics.<slug>`. Four English cues start at zero, four, eight and twelve seconds. The MP4, poster and four illustrated frames are local. The matching visual descriptions and cue text enable a readable alternative. Viewing a film carries no score. Travel is unnecessary.
 
 ## Foundations and the first investigation

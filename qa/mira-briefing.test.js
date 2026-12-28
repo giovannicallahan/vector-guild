@@ -79,7 +79,7 @@ assert.equal(count,788);
 
 {
   const native = { spoken:[], speak(s) { this.spoken.push(s); }, stop() { this.stopped = true; } };
-  const {run,click,cards,media,ducked} = launch(found, {AndroidSpeech:native});
+  const {run,click,cards,media,ducked,button} = launch(found, {AndroidSpeech:native});
   run.qa.mission('q01');
   click();
   const first = media[0], late = first.onerror;
@@ -93,33 +93,23 @@ assert.equal(count,788);
   click();
   media[2].onerror();
   media[2].reject();
-  assert.deepEqual(native.spoken,[cards[2].transcript]);
-  assert.ok(cards[2].destroyed && ducked.at(-1));
+  assert.deepEqual(native.spoken,[]);
+  assert.ok(cards[2].destroyed&&!ducked.at(-1));
+  assert.match(button.innerHTML,/Retry Mira/);
+  assert.match(run.el('.narration-status').textContent,/Recording unavailable/);
   click();
-  assert.equal(native.stopped,true);
+  assert.equal(media[3].src,media[2].src,'Retry the same recording');
+  assert.equal(native.stopped,undefined);
   run.qa.mission('q01d'); // A blind challenge must never announce a method.
   click();
-  assert.equal(media.length,3);
-  assert.match(native.spoken.at(-1), /This one is yours to plan/);
-  assert.doesNotMatch(native.spoken.at(-1), /place value/i);
-}
-{
-  let next = 0;
-  const native = {speak(){return ++next;}, stop(){}};
-  const {run,click,button,media} = launch(found,{AndroidSpeech:native});
-  run.qa.mission('q01');
-  click(); media[0].onerror();
-  const old = run.window.MCMiraSpeechDone;
-  click(); click(); media[1].onerror();
-  old(1,false);
-  run.window.MCMiraSpeechDone(1,false);
-  assert.match(button.innerHTML,/Stop/);
-  run.window.MCMiraSpeechDone(2,false);
-  assert.match(button.innerHTML,/Replay Mira/);
-  assert.equal(run.window.MCMiraSpeechDone,null);
-  click(); media[2].onerror();
-  run.window.MCMiraSpeechDone(3,true);
-  assert.match(run.el('.narration-status').textContent,/unavailable/);
+  assert.equal(media.length,4);
+  assert.ok(button.hidden);
+  assert.equal(native.spoken.length,0);
+  const text=run.el('.narration-status').textContent;
+  if(text) {
+    assert.match(text,/This one is yours to plan/);
+    assert.doesNotMatch(text,/place value/i);
+  }
 }
 {
   let said;
@@ -130,9 +120,8 @@ assert.equal(count,788);
   run.qa.mission('q02');
   click();
   media[0].reject();
-  assert.equal(said.text,cards[0].transcript);
-  said.onend();
-  assert.match(button.innerHTML,/Replay Mira/);
+  assert.equal(said,undefined);
+  assert.match(button.innerHTML,/Retry Mira/);
   assert.equal(ducked.at(-1),false);
   click();
   run.fire('pagehide');
@@ -305,4 +294,4 @@ assert.equal(count,788);
   pref.dispatchEvent(new Event('change'));
   assert.equal(motion.length,1,'All listeners released');
 }
-console.log('PASS ' + count + ' campaign and '+inventory.lessons+' voyage briefings, autoplay and voice controls, device fallback, challenge privacy, interruption and player controls');
+console.log('PASS ' + count + ' campaign and '+inventory.lessons+' voyage briefings, autoplay and voice controls, no device substitution, challenge privacy, interruption and player controls');
