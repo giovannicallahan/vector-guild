@@ -259,7 +259,7 @@ async function run(engine,server){
     assert.match(await loc('[data-study=M06]').innerText(),/Review due/i);
     assert.match(await loc('[data-study=M19]').innerText(),/Resume challenge/i);
     const due=await stable('M06',review,'due-library',true);
-    await act('.mast [href="#review"]');await wait('a.course[href="#field/M06"]');
+    await act('.mast [href="#notebook"]');await act('.cu-tabs [href="#review"]');await wait('a.course[href="#field/M06"]');
     assert.match(await loc('a.course[href="#field/M06"]').innerText(),/Review due/i);
     await act('a.course[href="#field/M06"]');await wait(btn('explore'));
     await explore('M06',due,'review-due',false);

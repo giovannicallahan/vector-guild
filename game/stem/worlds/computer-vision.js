@@ -441,7 +441,7 @@
    (a,b)=>{const ref=[2,1,6,4],test=[2+2*a,1+b,6+2*a,4+b],q=overlap(ref,test);
      return [{ref,test,...q},[['Reference',seqText(ref)],['Proposal',seqText(test)],['Intersection area',q.common],['Union area',q.union],['Overlap score',percent(q.iou*100)]]];},
    'Follow the dashed proposal against the solid reference. Compare an exact match, partial overlap and edge contact.',
-   'Both boxes have positive area. Intersection over union, also called IoU, lies between zero and one. Touching at a line contributes no area. The workshop shows percentages rounded to two decimals.',
+   'Both boxes have positive area. Intersection over union, also called IoU, lies between zero and one. Touching at a line contributes no area. The experiment shows percentages rounded to two decimals.',
    N('Intersection 6 and union 12. IoU as a percent?',50,'%','Divide the shared area by the union.','Convert the resulting fraction to percent.'),
    (i,r)=>{const n=i+4,j=i%2+1,t=r?2:0,q=overlap([0,0,n,4],[j,t,n+j,4+t]);
      return story(`Equal rectangles are each ${n} units wide and 4 units high. Shift one right ${units(j,'unit')}${r?' and down 2 units':''}. Use continuous areas.`,

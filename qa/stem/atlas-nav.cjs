@@ -1,6 +1,7 @@
 /* Live shell and route verification. Uses only local fixtures, isolated browser
    profiles and an ephemeral loopback site. No player data or external server.
    PLAYWRIGHT_PATH=/path/to/playwright node qa/stem/atlas-nav.cjs
+   STEM_EVIDENCE=/existing/folder keeps the screenshots outside ../evidence.
    STEM_ENGINE=webkit PLAYWRIGHT_PATH=/path/to/playwright-core node qa/stem/atlas-nav.cjs */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
@@ -9,8 +10,8 @@ const engine=process.env.STEM_ENGINE||'chromium';
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const A=require('../../game/stem/statistics/atlas.js');
 const R=require('../../game/stem/routes.js');
-const DAY=86400000;
-const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/atlas-nav-'+engine+'-'));
+const DAY=86400000,FIRST='#study/U01-P02-C01-T01';
+const out=fs.mkdtempSync(path.join(process.env.STEM_EVIDENCE||path.resolve(__dirname,'../../../evidence'),'atlas-nav-'+engine+'-'));
 const errors=[],findings=[];
 function note(label,ok,detail){
  if(!ok){findings.push(label);console.warn('FINDING',label,detail??'')}
@@ -176,31 +177,38 @@ async function run(mobile){
   await shot('00-welcome');
   await click('.mcw-skip');
   await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
-  const menu=async()=>{await stable('.mcs-atlas .mcs-planet');await press('.mast a[href="#menu"]');await stable('.observatories')};
+  const menu=async()=>{await stable('.mcs-atlas .mcs-planet');await press('.mast a[href="#menu"]');await stable('.cu-universe')};
   await stable('.mcs-atlas .mcs-planet');await pageCheck('home');
+  assert.deepEqual(await p.locator('.mast nav a').evaluateAll(a=>a.map(x=>[x.hash,x.textContent.trim()])),
+    [['#map','Explore'],['#menu','Curriculum'],['#notebook','Progress']]);
+  assert.deepEqual(await p.locator('.mc-first').evaluateAll(a=>a.map(x=>x.hash)),[FIRST],'New visitor start prompt');
   await shot('01-home',true);await shot('01-home-viewport');
   await menu();await press('#mc-intro');
   await stable('dialog.mc-welcome[open] .mcw-contact:not([hidden])');
   await p.keyboard.press('Escape');
   await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
   assert.equal(await p.evaluate(()=>document.activeElement.id),'mc-intro');
-  await stable('.observatories');
+  await stable('.cu-hero');
   await p.waitForTimeout(365);
   assert.equal(await journal(p),null);
   await shot('01-menu',true);await shot('01-menu-viewport');await pageCheck('menu');
   const summary=await p.evaluate(()=>{
     const c=STEMSyllabus,fields=c.universes.flatMap(x=>x.planets);
-    const active=c.universes.map(x=>x.legacy||x.id);
-    const cards=[...document.querySelectorAll('.map .world')];
-    const reports=cards.map(a=>{
-      const id=a.hash.split('/')[1];
-      const old=STEMRoutes.planets(id),newPlanets=new Set(MiraLessons.filter(x=>x.subject===id).map(x=>x.planet));
-      const unit=c.universes.find(x=>(x.legacy||x.id)===id);
-      const n=unit.planets.every(x=>!CourseProgress.released(x.id))?unit.planets.length:id.startsWith('U')?new Set(Object.values(FieldLessons).filter(m=>m.city.startsWith(id+'-')).map(m=>m.city.slice(0,7))).size:old.length+newPlanets.size+(id==='mathematics'?1:0);
-      return [id,parseInt(a.querySelector('small').textContent),n];
-    });
+    // Universes with a released planet get a section. The rest are named below.
+    const slug=u=>'#subject/'+(u.legacy||u.id),ready=x=>x.id===c.firstPlanet||CourseProgress.released(x.id);
+    const open=c.universes.filter(u=>u.planets.some(ready)),later=c.universes.filter(u=>!open.includes(u));
+    const active=[...open,...later].map(slug);
+    const chart=[...document.querySelectorAll('.cu-universe')].map(s=>({
+      id:s.dataset.universe,name:s.querySelector('h3 a.world').textContent,href:s.querySelector('h3 a.world').hash,
+      total:parseInt(s.querySelector('small').textContent),
+      planets:[...s.querySelectorAll('a.cu-planet')].map(a=>[a.dataset.planet,a.hash,a.querySelector('span').textContent])
+    }));
+    const expectedChart=open.map(u=>({id:u.id,name:u.name,href:slug(u),total:u.planets.length,
+      planets:u.planets.map(x=>[x.id,x.id===c.firstPlanet?'#statistics':'#world/'+x.id,x.name])}));
     return {universes:c.universes.length,available:active,fields:fields.length,
-      unique:new Set(fields.map(p=>p.id)).size,paths:c.pathways.length,worlds:reports,
+      unique:new Set(fields.map(p=>p.id)).size,paths:c.pathways.length,worlds:[...document.querySelectorAll('.cu a.world')].map(a=>a.hash),
+      chart,expectedChart,later:[...document.querySelectorAll('.cu-later a.world')].map(a=>a.hash),
+      courses:CourseCatalog.map(x=>'#world/'+x.id),lazy:[...document.querySelectorAll('.cu-planet img')].every(x=>x.loading==='lazy'),canvases:document.querySelectorAll('main canvas').length,
       broken:c.pathways.flatMap(x=>x.steps.filter(id=>!fields.some(p=>p.id===id))),
       films:Object.keys(StatisticsFilms).length,catalog:Object.keys(StatLessons.catalog).length,
       newLessons:MiraLessons.length,cityFilms:StatisticsAtlas.cities.every(x=>StatisticsFilms[x.id]&&StatLessons.catalog[x.id]),
@@ -208,11 +216,25 @@ async function run(mobile){
   });
   console.log(screen,'guide',summary.universes,summary.fields,summary.paths,'home',summary.worlds.length,'city films',summary.films,'assessments',summary.catalog);
   assert.equal(summary.universes,15);assert.equal(summary.fields,86);assert.equal(summary.unique,86);assert.equal(summary.paths,9);
-  assert.deepEqual(summary.broken,[]);assert.equal(summary.activeCTA,'#statistics');
-  assert.equal(await p.locator('main .observatories.next[href="#statistics"]').count(),1);
-  assert.equal(await p.locator('main a[href="#statistics"]').count(),1,'Duplicate new-player CTA');
-  assert.deepEqual(summary.worlds.map(v=>v[0]),summary.available);
-  assert.ok(summary.worlds.every(([,n,k])=>n===k));
+  assert.deepEqual(summary.broken,[]);assert.equal(summary.activeCTA,FIRST);
+  assert.equal(await p.locator('main .cu-hero .next').count(),1);assert.equal(await p.locator('main .next').count(),1);
+  assert.equal(await p.locator('main a[href="#statistics"]').count(),1,'Duplicate Statistics link');
+  assert.equal(summary.available.length,15);assert.deepEqual(summary.worlds,summary.available);
+  assert.equal(summary.chart.length,11);assert.deepEqual(summary.chart,summary.expectedChart);
+  assert.deepEqual(summary.later,summary.available.slice(11));
+  // Every one of the 86 planets is either on the chart or counted as planned.
+  assert.equal(parseInt(await get('.cu-later p').innerText()),summary.fields-68);
+  const planets=summary.chart.flatMap(u=>u.planets.map(x=>x[1]));
+  assert.equal(planets.length,68);
+  assert.deepEqual(planets.filter(h=>h!=='#statistics').sort(),[...summary.courses].sort());
+  assert.ok(summary.lazy);assert.equal(summary.canvases,0);
+  const find=get('.cu-find input'),shown=()=>p.locator('.cu-planet:visible').count();
+  await find.fill('statistics');assert.ok(await get('[data-planet=U01-P01]').isVisible());
+  const matches=await shown();assert.ok(matches>0&&matches<68);
+  assert.equal(parseInt(await get('#cu-count').innerText()),matches);
+  await find.fill('zzzzz');assert.equal(await shown(),0);assert.match(await get('#cu-count').innerText(),/No planet/);
+  assert.equal(await p.locator('.cu-universe:visible').count(),0);
+  await find.fill('');assert.equal(await shown(),68);
   assert.equal(summary.films,105);assert.equal(summary.catalog,120);assert.ok(summary.cityFilms);
   const recording=()=>p.evaluate(()=>{
     window.__attempts=[];
@@ -283,28 +305,27 @@ async function run(mobile){
   await p.goBack();await stable('video[src$="variables.mp4"]');
   await press('a[href="#statistics-films"]');await stable('.shelf');
   await p.waitForFunction(()=>document.activeElement.dataset.reel==='variables');
-  await press('.crumbs a[href="#map"]');await menu();
+  await press('.crumbs a[href="#menu"]');await stable('.cu .next');
   await noWrite();assert.equal(await journal(p),null);
   await press('a[href="#curriculum"]');
   await stable('.syllabus');await pageCheck('guide');
-  assert.equal(await p.locator('.syllabus details').count(),24);
+  assert.equal(await get('main h1').innerText(),'Learning paths');
   const guide=await p.evaluate(()=>{
-   const d=[...document.querySelectorAll('.syllabus details')];
-   return {
-    counts:d.slice(0,15).map((x,i)=>[+x.querySelector('summary').textContent.match(/(\d+) fields/)[1],STEMSyllabus.universes[i].planets.length]),
-    plan:document.querySelectorAll('.syllabus [data-locked][aria-disabled=true]').length,
-    courses:[...document.querySelectorAll('.syllabus a[href^="#world/"]')].map(a=>a.hash),
-    fresh:document.querySelectorAll('.syllabus a[href="#statistics"]').length,
-    old:document.querySelectorAll('.syllabus a[href^="#subject/"]').length
-   };
+   const c=STEMSyllabus,fields=new Map(c.universes.flatMap(u=>u.planets.map(x=>[x.id,x])));
+   const paths=[...document.querySelectorAll('.syllabus section')].map(s=>({
+     name:s.querySelector('h2').textContent,project:s.querySelector('p').textContent,
+     steps:[...s.querySelectorAll('ol>li')].map(li=>{
+       const a=li.querySelector('a');
+       return a?[a.textContent,a.hash]:[li.firstChild.textContent.trim(),li.querySelector('small').textContent];
+     })}));
+   const expected=c.pathways.map(t=>({name:t.name,project:t.project,steps:t.steps.map(id=>
+     [fields.get(id).name,id===c.firstPlanet?'#statistics':CourseProgress.released(id)?'#world/'+id:'Coming soon'])}));
+   return {paths,expected};
   });
-  assert.equal(guide.fresh,1);assert.deepEqual(guide.courses,await p.evaluate(()=>CourseCatalog.map(c=>'#world/'+c.id)));
-  assert.equal(guide.plan+guide.courses.length,85);assert.equal(guide.old,11);assert.equal(summary.available.length,15);
-  assert.ok(guide.counts.every(([n,k])=>n===k));
+  assert.equal(guide.paths.length,9);assert.deepEqual(guide.paths,guide.expected);
   await shot('02-guide',true);await shot('02-guide-viewport');
-  await press('.syllabus summary');
-  await stable('.syllabus details[open] a[href="#statistics"]');
-  await shot('03-guide-math');await pageCheck('expanded guide');
+  await press('.crumbs a[href="#menu"]');await stable('.cu-universe');
+  await press('a[href="#curriculum"]');await stable('.syllabus');
   await click('.syllabus a[href="#statistics"]');await stable('#locations');
   assert.equal(await p.locator('main a[href="#statistics-films"]').count(),1);
   await click('.crumbs a[href="#subject/mathematics"]');await stable('.mc-system-title');
@@ -324,7 +345,13 @@ async function run(mobile){
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.film),library.shown[0]);
   await p.keyboard.press('Escape');await p.locator('dialog[open]').waitFor({state:'detached'});
   report('film library returns keyboard focus',await p.evaluate(()=>document.activeElement.id==='cinema'));
-  await click('.mast a[href="#list"]');await stable('#matches a');
+  // Search left the header. The Curriculum form opens it and carries the query.
+  await get('.cu-find input').fill('MCMC');await click('.cu-find button');
+  await current('list');await stable('#matches [href="#city/mcmc"]');
+  assert.equal(await get('.search input').inputValue(),'MCMC');
+  await click('.crumbs a[href="#menu"]');await stable('.cu-universe');
+  await click('.cu-find button');await current('list');await stable('#matches a');
+  assert.equal(await get('.search input').inputValue(),'');
   const totals=await p.evaluate(()=>{
     const more=document.querySelector('button.more'),results=document.querySelector('#matches');
     const count=parseInt(document.querySelector('#count').textContent.replace(/,/g,''));
@@ -341,7 +368,7 @@ async function run(mobile){
       stats:links.filter(h=>h.startsWith('#city/')).length,blocked:links.filter(h=>!h.startsWith('#')&&STEMRoutes.guard(h)).length};
   });
   assert.equal(totals.studies,16);
-  assert.equal(totals.courses,guide.courses.length*(6*4+1));
+  assert.equal(totals.courses,summary.courses.length*(6*4+1));
   const expected=R.search('').length+summary.newLessons+A.cities.length+16+totals.courses;
   console.log(screen,'search',totals,'legacy films',library.shown.length);
   assert.equal(totals.count,totals.loaded);assert.equal(totals.unique,totals.loaded);
@@ -355,12 +382,16 @@ async function run(mobile){
   await get('.search select').selectOption('chemistry');
   assert.equal(await p.locator('#matches [href="#city/cases"]').count(),0);
   await get('.search select').selectOption('mathematics');await pageCheck('filtered search');
-  await click('#matches a[href="#city/cases"]');await stable('.buildings');await stable('video');
+  await click('#matches a[href="#city/cases"]');await stable('.buildings');
+  assert.deepEqual(await p.locator('.buildings a').allTextContents(),['Watch','Experiment','Apply']);
+  await stable('video');
   await click('.crumbs a[href="#country/01"]');await stable('a[href="#diagnostic/01"]');
   for(const country of A.countries){
    await go('country/'+country.id,'a[href="#diagnostic/'+country.id+'"]');
    const links=await p.locator('main a.course').evaluateAll(rows=>rows.map(a=>a.hash));
    assert.deepEqual(links,[...country.cities.map(x=>'#city/'+x.id),'#city/capital'+country.id,...(country.id==='03'?['#field/M21']:[])]);
+   assert.equal(await get('main .eyebrow').textContent(),'Chapter '+Number(country.id));
+   assert.equal(await p.getByRole('heading',{name:'Chapter test',exact:true}).count(),1);
    await pageCheck('country '+country.id);
   }
   await click('.crumbs a[href="#statistics"]');await stable('#locations');
@@ -426,7 +457,11 @@ async function run(mobile){
   await begin();await answer();await stable('[data-s=practice]');
   const first=await state('cases');
   assert.ok(first.earned);assert.equal(first.due-first.evidence.at(-1).at,DAY);
-  await go('review','main a[href="#city/cases"]');
+  await click('.mast nav a[href="#notebook"]');await stable('.cu-tabs');await pageCheck('progress');
+  assert.deepEqual(await p.locator('.cu-tabs a').evaluateAll(a=>a.map(x=>x.hash)),['#notebook','#review','#history']);
+  await click('.cu-tabs a[href="#review"]');await current('review');await stable('main a[href="#city/cases"]');
+  assert.equal(await get('.cu-tabs [aria-current=page]').innerText(),'Review');
+  assert.equal(await get('.mast nav [aria-current=page]').innerText(),'Progress');
   assert.match(await get('a[href="#city/cases"]').innerText(),/Practice/);
   await go('city/population/film','video');await begin();await click('[data-s=pin]');
   await stable('.pinned');assert.equal(await p.locator('.stat-bars').count(),1);
@@ -454,7 +489,10 @@ async function run(mobile){
   await press('a[href="#statistics-films"]');await stable('.shelf');
   await p.waitForFunction(()=>document.activeElement.dataset.reel==='population');
   await noWrite();assert.equal(await journal(p),wrong);
-  await go('map','.mcs-atlas .mcs-planet');await menu();
+  await go('map','.mcs-atlas .mcs-planet');
+  assert.equal(await p.locator('.mc-first').count(),0,'Start prompt after progress');await menu();
+  assert.equal(await get('main h1').innerText(),'Curriculum');
+  assert.equal(await p.locator('main .cu-continue.next').count(),1);
   assert.equal(await get('.next').getAttribute('href'),'#city/population');
   assert.equal(await p.locator('main .next').count(),1);
   await click('.next');await stable('.pinned');assert.equal(await get('.pinned table').innerText(),pin);

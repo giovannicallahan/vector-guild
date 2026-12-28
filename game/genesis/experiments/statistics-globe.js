@@ -548,16 +548,16 @@
       disposeHooks.push(()=>node.removeEventListener(type,fn,opts));
     }
     stage.tabIndex=0; stage.setAttribute('role','group');
-    stage.setAttribute('aria-label','Statistics globe. Arrow keys rotate, plus and minus zoom, Home restores the overview. Choose a country below to visit its cities.');
+    stage.setAttribute('aria-label','Statistics globe. Arrow keys rotate, plus and minus zoom, Home restores the overview. Choose a chapter below to visit its lessons.');
     planet.setAttribute('aria-hidden','true'); skyLayer.setAttribute('aria-hidden','true');
     const g=skyLayer.getContext('2d'), controls=el('div','sg-controls');
     const select=el('select','sg-select');
-    select.setAttribute('aria-label','Fly to a country and show its cities');
+    select.setAttribute('aria-label','Fly to a chapter and show its lessons');
     for (const item of entries) {
       const opt=el('option','',item.id+' · '+item.name);
       opt.value=item.id; select.append(opt);
     }
-    const open=action('sg-open','Open','Country overview');
+    const open=action('sg-open','Open','Chapter overview');
     const minus=action('sg-zoom','−','Zoom out');
     const plus=action('sg-zoom','+','Zoom in');
     const fit=action('sg-fit','◎','Restore globe overview');
@@ -581,7 +581,7 @@
     const pins=[];
     function addPin(c,city,point) {
       const capital=city?.id==='capital';
-      const label = (capital ? 'Capital · ' : '') + (city || c).name;
+      const label = (capital ? 'Chapter test · ' : '') + (city || c).name;
       const badge = state(city||c);
       const pin = action('sg-pin',null,c.id+' · '+label+' · '+badge);
       const icon = el('span','sg-icon',city ? capital ? '★' : String(c.cities.indexOf(city)+1) : c.id);
@@ -614,16 +614,16 @@
     function describe() {
       select.value=chosen.id;
       open.textContent = chosen.open||chosen.completed ? 'Open' : 'Preview';
-      open.title='Country '+chosen.id+' · '+chosen.name+' · '+state(chosen);
+      open.title='Chapter '+chosen.id+' · '+chosen.name+' · '+state(chosen);
       open.setAttribute('aria-label',open.textContent+' '+open.title);
       const need=prerequisites(chosen);
-      const progress = chosen.cities.filter(c=>c.completed).length+'/'+chosen.cities.length+' cities';
+      const progress = chosen.cities.filter(c=>c.completed).length+'/'+chosen.cities.length+' lessons';
       const prefix=chosen.open||chosen.completed?'From ':'Needs ';
       let route = chosen.id==='15' ? prefix+'01–14' : need.length ? prefix+need.join(', ') : 'Start here';
       if (chosen.id==='13' && !need.includes('12')) route+=' · 12 for MCMC';
       const summary = state(chosen)+' · '+progress+' · '+route;
       if (status.textContent!==summary) status.textContent=summary;
-      const help = closeUp() ? '★ Capital   1–'+chosen.cities.length+' Cities' : 'Drag or use arrows · Zoom for cities';
+      const help = closeUp() ? '★ Chapter test   1–'+chosen.cities.length+' Lessons' : 'Drag or use arrows · Zoom for lessons';
       if (hint.textContent!==help) hint.textContent=help;
       key.hidden=!closeUp();
       if (!key.hidden && key.dataset.region!==chosen.id) {

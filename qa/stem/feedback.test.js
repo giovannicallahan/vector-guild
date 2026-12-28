@@ -19,6 +19,7 @@ assert.ok(Object.keys(notes).every(id=>sites.get(id)?.m),'A note has no lesson')
 assert.match(number(6,'-6'),/sign/);assert.match(number(6,'−6'),/sign/);
 assert.match(number(.25,'25'),/power of ten/);assert.match(number(.25,'4'),/upside down/);
 assert.match(number(3.14159,'3.1'),/Very close, but slightly too low/);
+assert.doesNotMatch(number(991.15,'976.15'),/Very close/);assert.doesNotMatch(number(1025.58,'1016'),/Very close/);
 assert.match(number(-4,'-9'),/too low/);assert.match(number(0,'2'),/too high/);
 assert.doesNotMatch(number(5,'6'),/\d/);assert.equal(number(5,'5'),'');
 let checked=0;
@@ -29,4 +30,14 @@ for(const [,s] of sites){
   else for(const v of [q.number+3,-q.number||2,q.number*10||9]){if(w.FieldRecords.grade(q,String(v))===false){assert.ok(explain(s.m,q,String(v)));checked++}}
  }
 }
+// Later cases reuse the same option words with different facts.
+let later=0;
+for(const id of Object.keys(notes)){
+ const m=sites.get(id).m,asks=new Set([].concat(m.guide).map(q=>q.ask)),written=new Set(Object.values(notes[id]));
+ for(const phase of ['transfer','advanced'])for(let i=0;i<6;i++)for(const q of m[phase](i).questions){
+  if(!q.options||asks.has(q.ask))continue;
+  q.options.forEach((_,k)=>{if(k!==q.answer){assert.ok(!written.has(explain(m,q,k)),id+' '+q.ask);later++}});
+ }
+}
+assert.ok(later>50);
 console.log('PASS',first,'first lessons and',checked,'wrong answers explained');

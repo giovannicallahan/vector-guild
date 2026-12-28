@@ -1,11 +1,13 @@
 /* Test the actual arrival, never a player's browser. Service workers have
    their own restoration-upgrade.cjs test. Set PLAYWRIGHT_PATH and optionally
-   STEM_ENGINE=webkit. Each case uses a fresh origin and isolated profile. */
+   STEM_ENGINE=webkit and STEM_EVIDENCE=/existing/folder. Each case uses a fresh origin and isolated profile. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const serve=require('../preview-site.js');
-const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/arrival-entry-'+engine+'-'));
+const out=fs.mkdtempSync(path.join(path.resolve(process.env.STEM_EVIDENCE||path.join(__dirname,'../../../evidence')),'arrival-entry-'+engine+'-'));
+// The first lesson offered to a visitor with no record of any kind.
+const firstLesson='#study/U01-P02-C01-T01';
 const errors=[],report={engine,errors,surfaces:[]};
 const cases=[
  {id:'desktop',width:1440,height:900},
@@ -75,7 +77,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
       playing:[...document.querySelectorAll('video')].some(v=>!v.paused),
       tooWide:document.documentElement.scrollWidth-innerWidth,
       geometry:[innerWidth,document.documentElement.clientWidth,document.body.scrollWidth,document.documentElement.scrollWidth,visualViewport.width,scrollX,visualViewport.scale],
-      edges:[...document.querySelectorAll('.mast *,.mcs-atlas .mcs-planet,.map-head *,.observatories,.world')].map(el=>{
+      edges:[...document.querySelectorAll('.mast *,.mcs-atlas .mcs-planet,.mc-first,.cu-hero *,.cu-continue,.cu-bar *,.cu-planet,.world')].map(el=>{
         const r=el.getBoundingClientRect();
         return [el.tagName,el.className?.baseVal||String(el.className),Math.round(r.right+scrollX)];
       }).sort((a,b)=>b[2]-a[2]).slice(0,6),
@@ -110,7 +112,12 @@ async function run({id,width,height,blocked=false,reduced=false}){
    step='skip';await act('.mcw-skip');await gone();await galaxy();
    ok('skip cleanup',await p.locator('.mcw-orbit,.mcw-feed video').count()===0);
    await shot('skipped');
+   ok('header has three places',await p.locator('.mast nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href')+' '+x.textContent.trim()).join())==='#map Explore,#menu Curriculum,#notebook Progress');
+   ok('new visitor map offers the first lesson',await p.locator('.mc-first').count()===1&&await loc('.mc-first').getAttribute('href')===firstLesson);
    step='keyboard replay';await menu();
+   ok('one guided start',await p.locator('.next').count()===1&&await loc('.cu-hero .next').getAttribute('href')===firstLesson);
+   const width=await reading();ok('Curriculum fits the screen',width.tooWide<=1,width);
+   await shot('curriculum');
    await loc('#mc-intro').focus();await p.keyboard.press('Enter');await wait('.mcw-skip');
    const replay=await reading();
    ok('single replay and script',replay.dialogs===1&&replay.entryCount===1&&replay.focus.includes('mcw-audio'),replay);
@@ -134,7 +141,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
        const sheet=document.createElement('style');
        document.head.append(sheet);
        const diagnostics={};
-       for(const sel of ['[data-cosmos-depth]','.cd-distance','.cd-stars','.cd-planet','main','.mcs-atlas','.map','.world canvas','.map-head','.observatories','.mast','main *::before,main *::after']){
+       for(const sel of ['[data-cosmos-depth]','.cd-distance','.cd-stars','.cd-planet','main','.mcs-atlas','.map','.mc-first','.cu-hero','.cu-continue','.cu-bar','.cu-planets','.cu-later','.cu-more','.mast','main *::before,main *::after']){
          sheet.textContent=sel+'{display:none!important}';
          diagnostics[sel]=document.documentElement.scrollWidth;
        }
@@ -145,7 +152,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
    }
    step='bookmarks';
    const routes=[
-     ['index.html#menu','.map .world','#menu'],
+     ['index.html#menu','.cu-universe .world','#menu'],['index.html#worlds','.cu-universe .world','#menu'],
      ['index.html#list','#matches','#list'],['index.html#bridges','.statistics h1','#bridges'],
      ['learn.html?intro=1#country/02','.statistics h1','#country/02'],
      ['index.html#statistics-films/frequency','.mco-video','#statistics-films/frequency'],
@@ -164,8 +171,9 @@ async function run({id,width,height,blocked=false,reduced=false}){
    await p.goto(host.url+'index.html');await galaxy();await p.waitForTimeout(200);
    const returning=await reading();
    ok('saved user bypass in fresh tab',!returning.session&&!returning.dialogs&&!returning.entryCount&&returning.saved[0],returning);
+   ok('start prompt leaves after progress',!await p.locator('.mc-first').count());
    await menu();
-   ok('Continue city and preserved record',await loc('.next').getAttribute('href')==='#city/cases'&&saved===await records());
+   ok('Continue city and preserved record',await p.locator('.next').count()===1&&!await p.locator('.cu-hero').count()&&await loc('.cu-continue.next').getAttribute('href')==='#city/cases'&&saved===await records());
    step='force saved replay';await p.goto(host.url+'learn.html?intro=1#map');await wait('.mcw-skip');
    await p.evaluate(()=>location.hash='review');await wait('main h1');await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
    ok('navigation releases forced intro',!await p.locator('.mcw-orbit canvas,.mcw-feed video').count()&&saved===await records());

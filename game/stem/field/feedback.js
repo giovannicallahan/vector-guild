@@ -20,7 +20,7 @@
   'U05-P01-C01-T01':{'Roots contain no living tissue.':'The picture shows shape. It does not show that the tissue is dead, and roots are alive.','This plant absorbs an exact amount per hour.':'A rate needs a measurement over time. This is one still picture.'},
   'U05-P04-C01-T01':{'A single egg':'One dot is a cluster of many small structures. Zoom in on what it holds.','An enclosed seed':'Ferns do not make seeds. Look at what the cluster produces.','It is a seed containing an embryo.':'A spore is a single cell with no embryo inside.','It must fuse with an egg as a sperm does.':'That describes a gamete. A spore can grow without fusing.'},
   'U06-P01-C01-T01':{'Both coordinates':'Coordinates change when the marker moves forward. This command only turns it.','The distance from the origin':'The marker turned on the spot, so its distance stayed the same.'},
-  'U06-P02-C01-T01':{'int':'42 without quotes is an int. Look at the marks around it here.','double':'A double literal needs a decimal point or a suffix, and no quotes.'},
+  'U06-P02-C01-T01':{'int':'42 without quotes is an int. Look at the marks around it here.','double':'A double literal is written as a number, such as 42.0, with no quotes.'},
   'U06-P03-C01-T01':{'"number"':'false is not a number here. typeof names the kind of value it was given.','"false"':'That is the value written as text. typeof returns the name of its type.'},
   'U06-P04-C01-T01':{'Store the integer quotient in a double afterward.':'By then the fraction is already gone. The change has to come before the division.','Declare the destination const.':'const stops later changes. It has no effect on how the division runs.'},
   'U06-P05-C01-T01':{'integer':'2L is an integer, but 4 is not. The vector needs one type that holds both.','character':'R uses character only when an entry is text. Both entries here are numbers.'},
@@ -41,6 +41,9 @@
   'U11-P04-C01-T01':{'Water leaving per hour':'“Per hour” makes it a rate. A stock is an amount at one moment.','Water arriving per day':'“Per day” makes it a rate. A stock is an amount at one moment.'}
  };
  const near=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
+ // A lesson reuses its option words in later cases with different facts, so a
+ // note belongs only to the guided question it was written for.
+ const guided=(m,q)=>[].concat(m.guide).some(g=>g.ask===q.ask);
  function number(target,raw){
    const v=+String(raw).trim().replace(/^−/,'-');
    if(!Number.isFinite(v)||near(v,target))return '';
@@ -50,12 +53,15 @@
      if(!(Number.isInteger(v)&&Number.isInteger(target))&&near(v*target,1))return 'That ratio looks upside down. Check which quantity is divided by which.';
    }
    const gap=Math.abs(v-target),side=v>target?'high':'low';
-   if(!Number.isInteger(target)&&gap<=Math.abs(target)*.02)return 'Very close, but slightly too '+side+'. Keep more digits until the last step.';
+   // Only an early rounding or cut-off earns “very close”. A small percentage
+   // gap can still be a wrong method.
+   const places=(String(raw).trim().split(/[.e]/i)[1]||'').length;
+   if(!/e/i.test(raw)&&!Number.isInteger(target)&&v&&gap<10**-places&&gap<=Math.abs(target)*.1)return 'Very close, but slightly too '+side+'. Keep more digits until the last step.';
    return 'Your value is too '+side+'.';
  }
  function explain(m,q,value){
    if(!q.options)return number(q.number,value);
-   return notes[m.id]?.[q.options[value]]||'That choice does not fit the evidence.';
+   return guided(m,q)&&notes[m.id]?.[q.options[value]]||'That choice does not fit the evidence.';
  }
  w.FieldFeedback=Object.freeze({explain,number,notes});
 })(window);

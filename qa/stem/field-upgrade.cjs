@@ -1,7 +1,9 @@
 /* Install a7030cb14, upgrade, close both the origin and browser, then open
    the same disposable profile offline. No worker cache or profile edits.
    STEM_ENGINE=chromium|webkit PLAYWRIGHT_PATH=… node qa/stem/field-upgrade.cjs
-   STEM_SWARM_PATH can point to another unmodified copy of that QA snapshot. */
+   STEM_SWARM_PATH can point to another unmodified copy of that QA snapshot,
+   such as git archive a7030cb14 game qa/preview-site.js in a new folder.
+   STEM_EVIDENCE_PATH is an existing folder for results (../evidence). */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const crypto=require('node:crypto'),assert=require('node:assert/strict');
@@ -13,7 +15,7 @@ const mathUpgrade=!!process.env.STEM_FIELD_BASE;
 const older=path.resolve(root,process.env.STEM_FIELD_BASE||process.env.STEM_SWARM_PATH||'../review-runs/statistics-swarm.vghDLz/source');
 const {lessons}=require('./field-voice-manifest.json');
 const media=[...Object.values(lessons).map(a=>a.src),'films/field/pond.mp4','films/field/orchard.mp4'];
-const out=fs.mkdtempSync(path.resolve(root,'../evidence/field-upgrade-'+engine+'-'));
+const out=fs.mkdtempSync(path.resolve(root,process.env.STEM_EVIDENCE_PATH||'../evidence','field-upgrade-'+engine+'-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-fields-'));
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 const bytes=(site,file)=>fs.readFileSync(path.join(site,'game',file));
@@ -372,6 +374,9 @@ async function checkWorkshop(){
  await p.goto(base+'learn.html#map');
  await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
  await p.locator('.mast a[href="#menu"]').tap();
+ // Curriculum links to Short lessons, whose banner resumes the last one.
+ await p.locator('.cu-more a[href="#field"]').tap();
+ assert.match(await p.locator('.fl-banner[href="#field/M19"]').innerText(),/Continue short lesson/i);
  await p.locator('.fl-banner[href="#field/M19"]').tap();
  await p.locator('[data-act=clear]').waitFor();
  result.readback=await p.evaluate(()=>FieldRecords.open(localStorage).page(FieldLessons.M19));
@@ -424,22 +429,30 @@ async function checkCourses(){
  }
  await ctx.close();ctx=null;
  const q=await launch(true);
+ // The retired directory address must still open the planets offline.
  await q.goto(base+'learn.html#worlds');
- await q.locator('.pc-tile').first().waitFor();
+ await q.locator('a.cu-planet').first().waitFor();
+ assert.equal(await q.evaluate(()=>location.hash),'#menu');
  assert.equal(await q.evaluate(()=>navigator.onLine),false);
  assert.equal(await q.evaluate(()=>localStorage.getItem('mira-fields-v1')),readback);
  assert.deepEqual(await saveHashes(q),result.records);
+ // A planet page leads back through its universe, a lesson straight to Curriculum.
+ const curriculum=async pid=>{
+   const direct=q.locator('.pc-crumbs a[href="#menu"]');
+   await (await direct.count()?direct:q.locator('.mast a[href="#menu"]')).tap();
+   await q.locator('a.cu-planet[data-planet="'+pid+'"]').waitFor();
+ };
  for(const pid of planets){
    assert.equal(await q.evaluate(k=>localStorage.getItem(CourseProgress.key(k)),pid),saved[pid]);
-   await q.locator('a[href="#world/'+pid+'"]').first().tap();
+   await q.locator('a.cu-planet[href="#world/'+pid+'"]').tap();
    if(priorBooks[pid]?.stars===25){
      assert.match(await q.locator('.pc-rank').innerText(),/Scholar/);
-     await q.locator('.pc-crumbs a[href="#worlds"]').tap();
+     await curriculum(pid);
      continue;
    }
    await q.locator('.pc-overview .primary').tap();
    await q.locator('.fl-pin').waitFor();
-   await q.locator('.pc-crumbs a[href="#worlds"]').tap();
+   await curriculum(pid);
  }
  result.worlds=Object.keys(saved);
  console.log('PASS after two offline browser restarts',result.worlds);

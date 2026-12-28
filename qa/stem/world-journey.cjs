@@ -1,9 +1,12 @@
 /* Exercise actual controls. Answer references here are for UI coverage only.
-   See the independently computed keys in the per-subject checks. */
+   See the independently computed keys in the per-subject checks.
+   STEM_JOURNEY_SHARD=1/30 runs part of the catalog. STEM_EVIDENCE moves the output. */
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path'),os=require('node:os');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
-const serve=require('../preview-site.js'),out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-journey-'+engine+'-'));
+const serve=require('../preview-site.js'),evidenceDir=path.resolve(process.env.STEM_EVIDENCE||path.join(__dirname,'../../../evidence'));
+fs.mkdirSync(evidenceDir,{recursive:true});
+const out=fs.mkdtempSync(path.join(evidenceDir,'world-journey-'+engine+'-'));
 const report={engine,runs:[],failures:[],proof:out};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.length-1)*q)];
@@ -27,7 +30,10 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
      await p.waitForURL(u=>u.hash===h);
      await page(sel).first().waitFor();
    };
-   await p.goto(site.url+'learn.html#worlds');await page('.pc-tile').first().waitFor();
+   // An old bookmark of the course directory opens the Curriculum page.
+   await p.goto(site.url+'learn.html#worlds');await page('.cu-planet').first().waitFor();
+   assert.equal(new URL(p.url()).hash,'#menu');
+   assert.equal(await page('.cu-hero .next[href="#study/U01-P02-C01-T01"]').count(),1);
    const evidence=await p.evaluate(()=>{
      const old=JSON.stringify({v:2,xp:610,realms:{kitchen:{solved:['example'],xp:3}},meta:{owned:{a:true},achievements:['kept']}});
      const field=FieldRecords.open(null,FieldLessons);
@@ -51,9 +57,23 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
    const planets=all.filter((_,i)=>i%total===part-1);
    report.shard={part,total,planets,all};
    console.log('Journey partition',shard,planets.length,'of',all.length);
+   // Statistics is under way, so Curriculum continues it and drops the first-visit opening.
+   await visit('#menu','.cu-continue.next');
+   assert.equal(await page('h1').innerText(),'Curriculum');
+   assert.equal(await page('.cu-hero').count(),0);
+   assert.deepEqual(await page('.cu-continue').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#city/cases']);
    for(const pid of planets){
      const ids=await p.evaluate(k=>CourseProgress.build().open(k).lessons.map(m=>m.id),pid);
      assert.equal(ids.length,25);
+     assert.equal(ids.filter(id=>id.endsWith('-CAP')).length,6);
+     // Enter through the star chart, as a learner does.
+     await visit('#menu','.cu-planet');
+     await page('.cu-planet[data-planet="'+pid+'"]').tap();
+     await page('.pc-row[href="#district/'+pid+'-C01"]').waitFor();
+     assert.equal(new URL(p.url()).hash,'#world/'+pid);
+     await page('.pc-row[href="#district/'+pid+'-C01"]').tap();
+     await page('.pc-stop[href="#study/'+pid+'-C01-T01"]').waitFor();
+     assert.deepEqual(await page('.pc-crumbs a').evaluateAll(a=>a.slice(0,2).map(x=>x.getAttribute('href'))),['#menu','#world/'+pid]);
      for(const [n,id] of ids.entries()){
        const project=n===24;
        if(project)await p.setViewportSize({width:1170,height:908});
@@ -104,6 +124,13 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
        run.controls=observe;
        if(project){
          await page('[data-act=clear]').click();await p.evaluate(()=>scrollTo(0,0));await capture(pid+'-lab');
+       }
+       if(n===0){
+         // A started course sits beside Statistics. Only one of them is the next step.
+         await visit('#menu','.cu-continue.next');
+         assert.deepEqual(await page('.cu-continue').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#city/cases','#study/'+id]);
+         assert.equal(await page('.next').count(),1);
+         await visit('#study/'+id,'[data-act=guide]');
        }
        if(n===2){await p.reload();await page('[data-act=guide]').waitFor()}
        await p.evaluate(({k,project,first})=>{
@@ -177,6 +204,11 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
    }
    await visit('#review','a[href^="#study/"]');
    assert.equal(await page('main a[href^="#study/"]').count(),25*planets.length);
+   // Planets in use are listed openly. The others keep a link in a closed section.
+   await visit('#notebook','main a[href="#dossier/'+planets[0]+'"]');
+   const dossiers=await page('main a[href^="#dossier/"]').evaluateAll(a=>a.map(x=>[x.hash.slice(9),!!x.closest('details:not([open])')]));
+   assert.deepEqual(dossiers.filter(x=>!x[1]).map(x=>x[0]).sort(),planets.slice().sort());
+   assert.deepEqual(dossiers.map(x=>x[0]).sort(),all.slice().sort());
    const after=await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(evidence));
    assert.deepEqual(after,evidence);
    await delay(100);

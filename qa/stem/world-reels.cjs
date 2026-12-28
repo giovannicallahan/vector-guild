@@ -14,7 +14,7 @@ function gallery(){
  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Mira’s Cosmos · Project preview</title><link rel="icon" href="icons/logo.svg">
- ${['fonts','stem/cosmos','stem/cosmos-depth','stem/rosenbridge','stem/field/studio','stem/worlds/course'].map(f=>'<link rel="stylesheet" href="'+f+'.css">').join('')}
+ ${['fonts','stem/cosmos','stem/cosmos-depth','stem/rosenbridge','stem/field/studio','stem/worlds/course','stem/curriculum'].map(f=>'<link rel="stylesheet" href="'+f+'.css">').join('')}
  <style>
  .pc-tile>img{height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.7rem;margin-bottom:.85rem}
  .pc-tile{display:block;padding:.9rem}.pc-tile div{padding-inline:.25rem}
@@ -30,7 +30,7 @@ function gallery(){
  </div></header><main id="content" class="wrap" tabindex="-1"></main>
  <script src="stem/syllabus.js"></script><script src="stem/lab.js"></script><script src="stem/cosmos-depth.js"></script>
  <script src="stem/field/records.js"></script><script src="stem/field/visuals.js"></script><script src="stem/field/player.js"></script>
- <script src="stem/field/studio.js"></script>${models.join('')}
+ <script src="stem/field/feedback.js"></script><script src="stem/field/studio.js"></script>${models.join('')}
  <script>
  (function(){
  const E=FieldVisuals.esc,root=document.querySelector('main'),voice=document.getElementById('voice');
@@ -55,7 +55,7 @@ function gallery(){
      root.querySelector('#fresh').onclick=show;
 
    }else{
-     root.innerHTML='<section class="pc"><div class="eyebrow">Research institute &nbsp; / &nbsp; Local preview</div><h1>Try a final project</h1>'+
+     root.innerHTML='<section class="pc"><div class="eyebrow">Final project &nbsp; / &nbsp; Local preview</div><h1>Try a final project</h1>'+
       '<p class="pc-intro">Play a 16-second film, test a prediction and defend your result. Leaving a project resets this preview. Your game progress stays untouched.</p>'+
       '<div class="pc-tiles">'+CourseCatalog.map(p=>{
         const m=PlanetLessons[p.id+'-PROJECT'];

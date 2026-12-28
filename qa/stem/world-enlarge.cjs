@@ -83,7 +83,7 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-enlarge
    }
    await tap('.fl-expand');await view();
    await p.evaluate(()=>{location.hash='#worlds'});
-   await q('#pc-query').waitFor();assert.equal(await q('dialog[open]').count(),0);assert.deepEqual(fail,[]);
+   await q('.cu-find input').waitFor();assert.equal(new URL(p.url()).hash,'#menu');assert.equal(await q('dialog[open]').count(),0);assert.deepEqual(fail,[]);
  }catch(e){if(p)await p.screenshot({path:path.join(out,'error.png')}).catch(()=>{});throw e}
  finally{await browser?.close();await host.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

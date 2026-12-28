@@ -70,7 +70,8 @@ async function run(browser,url,name,viewport){
    await ready(sky+' '+button);
    assert.equal(hash(),'#map');assert.equal(await q('.score span').innerText(),'100 XP');
    assert.equal(await q(sky+' '+button).count(),5);
-   assert.equal(await q('.pc-tile:visible,.observatories:visible,.map a.world:visible').count(),0);
+   assert.equal(await q('.pc-tile:visible,.cu-planet:visible,main a.world:visible').count(),0);
+   assert.equal(await q('a.mc-first').count(),0,'Start prompt shown to a returning learner');
    await q(sky+' canvas.mcs-cosmos[data-renderer]').waitFor();
    await shot('home');
    if(!touch){
@@ -154,11 +155,78 @@ async function run(browser,url,name,viewport){
    console.error(name,page.url(),state,errors.slice(0,4));await shot('failure').catch(()=>{});throw e;
  }finally{await page.close()}
 }
+// The start prompt must leave the galaxies alone. Measure every sector in a new
+// profile, then record each kind of earlier work and look for it again.
+async function doorway(browser,url){
+ const first='#study/U01-P02-C01-T01';
+ for(const [width,height,shown] of [[390,844,true],[320,640,true],[1280,800,true],[740,360,false]]){
+   const touch=width<1000,size=width+'x'+height;
+   const context=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,serviceWorkers:'block',reducedMotion:'reduce'});
+   try{
+     const page=await context.newPage(),errors=[],q=s=>page.locator(s),hit=el=>touch?el.tap():el.click();
+     page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
+     await page.route('**/*',r=>r.request().url().startsWith(url)||/^(blob|data):/.test(r.request().url())?r.continue():r.abort());
+     const map=async()=>{
+       await page.goto(url+'learn.html#map');await page.reload();
+       await q(sky+' '+button).first().waitFor();await q(sky+' canvas.mcs-cosmos[data-renderer]').waitFor();
+       await page.evaluate(()=>document.fonts.ready);
+     };
+     await map();
+     const prompt=q('a.mc-first');
+     assert.equal(await prompt.count(),1,size);
+     assert.equal(await prompt.isVisible(),shown,size+' start prompt visibility');
+     assert.equal(await prompt.getAttribute('href'),first);
+     for(let sector=0;sector<3;sector++){
+       await hit(q('button[data-sector="'+sector+'"]'));
+       await page.waitForFunction(n=>document.querySelector('button[data-sector="'+n+'"]').getAttribute('aria-pressed')==='true'&&
+         document.querySelectorAll('.mcs-atlas button.mcs-planet').length===5,sector);
+       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+       await page.screenshot({path:path.join(out,'first-'+size+'-'+sector+'.png')});
+       const state=await page.evaluate(()=>{
+         const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom}};
+         const el=document.querySelector('a.mc-first'),a=box(el),clash=[];
+         const parts=[...document.querySelectorAll('.mcs-atlas button.mcs-planet')].flatMap(n=>
+           [['target',n],['galaxy',n.querySelector('.mcs-zone')],['label',n.querySelector('.mcs-name')]].map(([k,e])=>[n.dataset.planet+' '+k,box(e)]));
+         for(const [i,e] of [...document.querySelectorAll('.mast nav,.mc-picker')].entries())parts.push(['chrome '+i,box(e)]);
+         for(const [name,b] of parts)if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>0&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0)clash.push([name,b]);
+         const top=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);
+         return {a,parts:parts.length,empty:parts.filter(([,b])=>b.right<=b.left||b.bottom<=b.top).map(p=>p[0]),clash,reached:!!top&&el.contains(top),
+           overflow:document.documentElement.scrollWidth-innerWidth,inside:a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight};
+       });
+       assert.ok(state.overflow<=1,size+' page overflow');
+       assert.equal(state.parts,17,size);assert.deepEqual(state.empty,[],size);
+       if(!shown)continue;
+       assert.deepEqual(state.clash,[],size+' sector '+sector+' start prompt '+JSON.stringify(state.a));
+       assert.ok(state.inside&&state.reached,size+' start prompt out of reach '+JSON.stringify(state));
+       assert.ok(state.a.bottom-state.a.top>=44,size+' small start prompt');
+     }
+     // Work saved by any part of the game makes this a return visit.
+     for(const [name,hash,act] of [
+       ['classic',null,()=>page.evaluate(save=>localStorage.setItem('vector-guild-save-v2',save),classic)],
+       ['Statistics','city/cases',async()=>{await hit(q('[data-s=predict][data-value=unsure]'));await q('[data-s=set]').first().waitFor()}],
+       ['planet',null,async()=>{
+         if(shown)await hit(prompt);else await page.goto(url+'learn.html'+first);
+         await q('input[name=idea]').first().check();assert.equal(new URL(page.url()).hash,first);
+         await q('input[name=reason]').first().check();
+         await hit(q('[data-form=predict] button'));await q('[data-act=guide]').waitFor();
+       }]]){
+       await page.evaluate(()=>localStorage.clear());await map();
+       assert.equal(await prompt.count(),1,size+' cleared profile');
+       if(hash)await page.goto(url+'learn.html#'+hash);
+       await act();await map();
+       assert.equal(await prompt.count(),0,size+' start prompt remains after '+name+' progress');
+     }
+     assert.deepEqual(errors,[]);
+     console.log('PASS start prompt',size,shown?'clear of every galaxy and label, gone after progress':'hidden, gone after progress');
+   }finally{await context.close()}
+ }
+}
 (async()=>{
  const server=await serve();let browser;
  try{
    console.log(out);
    browser=await driver.launch({headless:true,...(engine==='chromium'?{channel:'chrome',chromiumSandbox:true,args:['--mute-audio','--disable-background-networking']}:{})});
+   await doorway(browser,server.url);
    await run(browser,server.url,'phone',{width:320,height:700});
    await run(browser,server.url,'desktop',{width:1280,height:840});
  }finally{await browser?.close();await server.close()}

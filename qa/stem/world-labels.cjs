@@ -17,7 +17,7 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-labels-
    const fail=[];
    await p.route('**/*',r=>r.request().url().startsWith(host.url)||/^(blob|data):/.test(r.request().url())?r.continue():r.abort());
    p.on('pageerror',err=>fail.push(err.message));
-   await p.goto(host.url+'learn.html#worlds');await p.locator('#pc-query').waitFor();
+   await p.goto(host.url+'learn.html#menu');await p.locator('.cu-find input').waitFor();
    const ids=await p.evaluate(()=>Object.keys(PlanetLessons));
    let frames=0,labels=0;const issues=[];
    for(let off=0;off<ids.length;off+=25){

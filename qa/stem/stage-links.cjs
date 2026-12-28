@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright');
-const out=fs.mkdtempSync(path.resolve('../evidence','showcase-')),engine=process.env.BROWSER||'chromium';
+const out=fs.mkdtempSync(path.resolve(process.env.STEM_EVIDENCE||'../evidence','showcase-')),engine=process.env.BROWSER||'chromium';
 let ctx,s;
 (async()=>{
  console.log(out);s=await require('./preview-stages.cjs')(0);
@@ -9,7 +9,7 @@ let ctx,s;
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
  const shot=async n=>{await p.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});await p.waitForTimeout(280);await p.screenshot({path:path.join(out,n+'.png')})};
  await p.goto(s.url+'learn.html#map');await p.locator('.mcs-atlas .mcs-planet').first().waitFor();await shot('01-home');
- await p.locator('.mast a[href="#menu"]').click();await p.locator('.observatories.next strong').waitFor();await shot('01-menu');
+ await p.locator('.mast a[href="#menu"]').click();await p.locator('.cu-hero .next[href="#study/U01-P02-C01-T01"] strong').waitFor();await shot('01-menu');
  await p.locator('a[href="#statistics-films"]').click();
  await p.locator('.shelf a').first().waitFor();
  assert.equal(await p.locator('.shelf a').count(),105);await shot('02-films');

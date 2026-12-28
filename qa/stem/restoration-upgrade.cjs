@@ -1,7 +1,10 @@
 /* Offline restoration upgrade, with a single disposable profile and loopback
    origin. It never unregisters workers, edits a cache or uses a real profile.
    PLAYWRIGHT_PATH=/installed/playwright node qa/stem/restoration-upgrade.cjs
-   STEM_MIXED_ONLY=1 tests just the previous worker serving a newly opened page. */
+   STEM_MIXED_ONLY=1 tests just the previous worker serving a newly opened page.
+   The earlier player is git archive 76e8353 game qa/preview-site.js. Set
+   STEM_EARLIER_PATH to that folder, or STEM_RESTORED_PATH to one of b80cd85.
+   STEM_EVIDENCE_PATH is an existing folder for results (../evidence). */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const crypto=require('node:crypto'),assert=require('node:assert/strict');
@@ -10,9 +13,9 @@ const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAY
 // Select a fresh extraction of the restored player to exercise same-voice
 // upgrades. Keep the old controller test for the pre-restoration snapshot.
 const previous=process.env.STEM_RESTORED_PATH;
-const root=path.resolve(__dirname,'../..'),older=path.resolve(root,previous||'../review-runs/candidate.bGk9Yh/source');
+const root=path.resolve(__dirname,'../..'),older=path.resolve(root,previous||process.env.STEM_EARLIER_PATH||'../review-runs/candidate.bGk9Yh/source');
 const mixedOnly=process.env.STEM_MIXED_ONLY==='1';
-const out=fs.mkdtempSync(path.resolve(root,'../evidence/restore-offline-'+engine+'-'));
+const out=fs.mkdtempSync(path.resolve(root,process.env.STEM_EVIDENCE_PATH||'../evidence','restore-offline-'+engine+'-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-restoration-'));
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 const bytes=(site,file)=>fs.readFileSync(path.join(site,'game',file));

@@ -198,7 +198,7 @@
    (a,b)=>{const t=[90,180,360][a],n=b?24:16;
      return [{n,t},[['Motor teeth',12],['Output teeth',n],['Input',t+'° clockwise'],['Output',t*12/n+'° counterclockwise']]];},
    'Follow the light spoke through the animation. Compare tooth counts and travel recorded in the table.',
-   physics+'The motor is an actuator. Two ideal external gears mesh without slip. Output angle magnitude equals input angle times driving teeth divided by driven teeth. The drawing shows the final orientation in the workshop and the table retains full travel.',
+   physics+'The motor is an actuator. Two ideal external gears mesh without slip. Output angle magnitude equals input angle times driving teeth divided by driven teeth. The drawing shows the final orientation in the experiment and the table retains full travel.',
    degrees(60,'A 12-tooth driver turns through 120 degrees into a 24-tooth gear. Output magnitude?','The tooth ratio is one half.','Multiply by the driving count before dividing by the output count.'),
    (i,r)=>{const t=6*(i+2),n=i%2?18:24;
      return story(`A motor turns ${t} degrees ${i%2?'counterclockwise':'clockwise'}. Its 12-tooth gear drives a ${n}-tooth output ${r?'through one extra idler gear with 20 teeth':'directly'}. All contacts are external. An idler cancels from the magnitude ratio. Count total travel before wrapping.`,
@@ -584,7 +584,7 @@
  const contact=(i,v)=>solveMark(i,'Does the path remain clear under the stated contact rule?',v>0,
     'A strictly positive residual gap is required. Equality means contact in this model.','Subtract all radii and stated error bounds from the closest separation.');
  const clearGap=(v)=>val(v,'Signed clearance?', 'Subtract the excluded radius and any uncertainty from the minimum center distance. A negative result means overlap.','Use the closest point on the whole path.');
- const routeNote='This workshop isolates planar point or disk motion. The orange circle is a fixed obstacle. Touching counts as a collision. Link geometry is excluded until the final arm example. The table uses the entire stated path. '+physics;
+ const routeNote='This experiment isolates planar point or disk motion. The orange circle is a fixed obstacle. Touching counts as a collision. Link geometry is excluded until the final arm example. The table uses the entire stated path. '+physics;
  const obstacle=(x,y,r)=>circle([x,y],r,rose,wine,4)+line([x-.45*r,y-.45*r],[x+.45*r,y+.45*r],rose,6)+line([x-.45*r,y+.45*r],[x+.45*r,y-.45*r],rose,6);
  const lane=(d,r,error,u)=>{
    const y=306-d*50,q=[147+506*u,y];

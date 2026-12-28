@@ -12,9 +12,11 @@ assert.ok(['chromium','webkit'].includes(engine));
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const legacyKeys=[V1,V2,A,B,NOTE],allKeys=legacyKeys.concat(STEM,STATS);
 const files=Object.fromEntries(Object.entries(fixtures).map(([k,source])=>[k,original(source)]));
-const destinations={fresh:'#statistics',partial:'realm.html?realm=found&mission=q02',
- archived:'#statistics',festival:'voyage.html?realm=queues&mission=v2',activeTrail:'voyage.html?realm=astro&mission=v16',
- trip:'#statistics',both:'realm.html?realm=found&mission=q02'};
+// Without an active mission, Curriculum offers the first short lesson.
+const firstLesson='#study/U01-P02-C01-T01';
+const destinations={fresh:firstLesson,partial:'realm.html?realm=found&mission=q02',
+ archived:firstLesson,festival:'voyage.html?realm=queues&mission=v2',activeTrail:'voyage.html?realm=astro&mission=v16',
+ trip:firstLesson,both:'realm.html?realm=found&mission=q02'};
 const file=content=>({name:'migration-synthetic.json',mimeType:'application/json',
  buffer:Buffer.from(typeof content==='string'?content:JSON.stringify(content))});
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mira-migration-'+engine+'-'));
@@ -49,15 +51,22 @@ async function shell(p,base,from,where) {
  assert.deepEqual(count,{stars:0,ranks:0,archive:[]},from);
  checks++;
 }
-async function menu(p) {
+// The opening film greets a player without a map save once per session.
+// Leaving it must not write, and a returning player must never be stopped.
+async function menu(p,greeted=false) {
  await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
+ const film=p.locator('dialog.mc-welcome');
+ if(greeted){
+   await film.locator('.mcw-skip').tap();
+   await film.waitFor({state:'detached'});
+ }else assert.equal(await film.count(),0,'Unexpected opening film');
  await p.locator('.mast a[href="#menu"]').tap();
  await p.locator('#content .next').waitFor();
 }
 async function inspect(name,source) {
  const {p,base}=await start(source);
  try {
-   await shell(p,base,'index.html','map');await menu(p);
+   await shell(p,base,'index.html','map');await menu(p,!source[V2]);
    const link=p.locator('#content .next');
    assert.equal(await link.getAttribute('href'),destinations[name],name+' Continue');
    assert.ok((await link.locator('strong').innerText()).trim().length>0);
@@ -88,8 +97,9 @@ async function inspect(name,source) {
    await shell(p,base,'index.html','map');await menu(p);
    assert.equal(await link.getAttribute('href'),destinations[name],name+' restored CTA');
    await link.tap();
-   if (destinations[name]==='#statistics') {
-     await p.locator('#locations').waitFor();
+   if (destinations[name]===firstLesson) {
+     await p.locator('[data-field="U01-P02-C01-T01"] .fl-play').waitFor();
+     assert.equal(await p.evaluate(()=>localStorage.getItem(CourseProgress.key('U01-P02'))),null,name+' wrote a planet journal on opening');
      assert.deepEqual(await read(p),source);
    } else if(destinations[name].startsWith('realm')){
      await p.locator('#dialog[open] #mission-title').waitFor();

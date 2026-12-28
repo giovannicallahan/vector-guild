@@ -1,6 +1,6 @@
 /* Each planet has a tint, a survey portrait and a matching navigable model. */
-body:is([data-location=world],[data-location=worlds],[data-location=study],[data-location=district]) [data-cosmos-depth] .cd-orbit{opacity:.24}
-body:is([data-location=world],[data-location=worlds],[data-location=study],[data-location=district]) [data-cosmos-depth] .cd-limb{opacity:.48}
+body:is([data-location=world],[data-location=study],[data-location=district]) [data-cosmos-depth] .cd-orbit{opacity:.24}
+body:is([data-location=world],[data-location=study],[data-location=district]) [data-cosmos-depth] .cd-limb{opacity:.48}
 .pc p,.pc-title,.pc-rank>div{text-shadow:0 1px 5px #020916,0 1px 10px #010613}
 .pc,.pc-tile,.pc-title{--accent:var(--cyan);overflow-wrap:anywhere}
 .pc .crumbs a,.pc-crumbs a,.pc-links a,.pc-title a{display:inline-flex;align-items:center;min-height:44px}

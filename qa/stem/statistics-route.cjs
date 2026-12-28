@@ -31,11 +31,15 @@ async function run(){
  p=ctx.pages()[0]||await ctx.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>errors.push(e.message));
  await p.goto(s.url+'learn.html#statistics');await wait('#locations a');await p.waitForTimeout(1300);await shot('01-globe');
  await go('city/frequency');assert.equal(await l('[data-s=predict]').count(),0);await wait('a[href="#city/capital01"]');
- await go('country/01');await wait('a[href="#city/cases"]');await shot('02-foundations');
+ await go('country/01');await wait('a[href="#city/cases"]');
+ assert.equal(await l('main .eyebrow').first().textContent(),'Chapter 1');assert.equal(await p.getByRole('heading',{name:'Chapter test',exact:true}).count(),1);
+ await shot('02-foundations');
  for(const [i,id] of order.entries()){
    if(i===0)await l('a[href="#city/cases"]').first().click();
    else await l('a.primary[href="#city/'+id+'"]').click();
    await wait('[data-s=predict]');
+   if(i<7)assert.deepEqual(await l('.buildings a').allTextContents(),['Watch','Experiment','Apply']);
+   else assert.match(await l('.lesson-title .eyebrow').textContent(),/Chapter test/);
    if(!i){await film();await shot('03-film')}
    for(let k=0;k<2;k++){
      await btn('predict','unsure');await wait('[data-s=set]');

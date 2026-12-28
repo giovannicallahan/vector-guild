@@ -1,12 +1,14 @@
 /* Isolated navigation regression. Service workers blocked, synthetic data only.
    STEM_ENGINE=webkit PLAYWRIGHT_PATH=/path/to/playwright-core node qa/stem/route-stress.cjs
-   STEM_ROUTE_BASELINE=76e8353 serves just the three shell JS files from that revision. */
+   STEM_ROUTE_BASELINE=76e8353 serves every page, style and script from that
+   revision (media still comes from this tree), since modules cannot be mixed between builds.
+   STEM_EVIDENCE=/existing/folder keeps the output elsewhere. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const serve=require('../preview-site.js');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
-const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/route-stress-'+engine+'-'));
+const out=fs.mkdtempSync(path.join(path.resolve(process.env.STEM_EVIDENCE||path.join(__dirname,'../../../evidence')),'route-stress-'+engine+'-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-routes-'));
 const baseline=process.env.STEM_ROUTE_BASELINE||'';
 const rounds=Number(process.env.STEM_ROUTE_ROUNDS||12);
@@ -15,10 +17,15 @@ const bad=[],scripts=new Map();
 let phase='launch';
 if(baseline){
  assert.match(baseline,/^[a-f0-9]{7,40}$/);
- for(const file of ['stem/entry.js','stem/cosmos.js','stem/statistics/cinema.js']){
-   scripts.set('/'+file,execFileSync('git',['show',baseline+':game/'+file],{cwd:path.resolve(__dirname,'../..'),encoding:'utf8'}));
+ const git=(...args)=>execFileSync('git',args,{cwd:path.resolve(__dirname,'../..'),encoding:'utf8',maxBuffer:1<<28});
+ for(const file of git('ls-tree','-r','--name-only','--full-tree',baseline,'game/').split('\n')){
+   if(/\.(?:html|js|css)$/.test(file))scripts.set(file.slice(4),git('show',baseline+':'+file));
  }
+ assert.ok(scripts.has('/stem/cosmos.js'),'No STEM shell in '+baseline);
 }
+// An older shell can predate the galaxy map, or only the star-chart Curriculum.
+const shell=scripts.get('/stem/cosmos.js')||'';
+const galaxy=!baseline||shell.includes('STEMNavigation.map'),chart=!baseline||shell.includes('cu-hero');
 function check(label,pass,actual){
  results.checks.push({label,pass,actual});
  if(!pass){bad.push(label);console.log('FAIL',label,JSON.stringify(actual).slice(0,260))}
@@ -62,7 +69,7 @@ async function run(){
      const u=new URL(route.request().url());
      if(u.protocol==='blob:'||u.protocol==='data:')return route.continue();
      if(u.origin!==origin){results.external.push(u.origin);return route.abort()}
-     if(scripts.has(u.pathname))return route.fulfill({status:200,contentType:'text/javascript',body:scripts.get(u.pathname)});
+     if(scripts.has(u.pathname))return route.fulfill({status:200,contentType:{'.html':'text/html','.css':'text/css'}[path.extname(u.pathname)]||'text/javascript',body:scripts.get(u.pathname)});
      return route.continue();
    });
    await ctx.addInitScript(trace);
@@ -86,16 +93,29 @@ async function run(){
    }));
    const storage=()=>p.evaluate(()=>localStorage.getItem(StatProgress.KEY));
    const media=()=>p.evaluate(()=>window.__mediaState());
-   // The comparison fixture predates the galaxy map and opens the curriculum directly.
-   const home=baseline?'.next':'.mcs-atlas .mcs-planet';
+   // The oldest comparison fixture predates the galaxy map and opens the curriculum directly.
+   const home=!galaxy?'.next':'.mcs-atlas .mcs-planet';
    const menu=async()=>{
      await wait(home);
-     if(!baseline)await tap('.mast a[href="#menu"]');
+     if(galaxy)await tap('.mast a[href="#menu"]');
      await wait('.next');
    };
+   // Search left the header and now opens from the Curriculum page. An older
+   // shell has no such form; its header link may be absent from today's page.
+   const search=async(query='')=>{
+     if(chart){
+       await tap('.mast nav a[href="#menu"]');await wait('.cu-find');
+       await l('.cu-find input').fill(query);await press('.cu-find button');
+     }else if(await p.locator('.mast nav [href="#list"]').count())await press('.mast nav [href="#list"]');
+     else await p.evaluate(()=>location.hash='list');
+     await wait('#matches');
+     if(!chart&&query)await l('.search input').fill(query);
+     await wait('#matches a');
+   };
    phase='skip bookmark';await load('learn.html#content');
-   await wait(home);
-   check(phase,await p.locator(home).count()===(baseline?1:5),await state());await snap('skip-bookmark');
+   // An old shell can leave this page blank: record that below and carry on comparing.
+   await wait(home).catch(e=>{if(!baseline)throw e});
+   check(phase,await p.locator(home).count()===(galaxy?5:1),await state());await snap('skip-bookmark');
    await go('map',home);
    const blank=await p.evaluate(()=>StatisticsPlanet.db.export());
    phase='plain bookmark';await load('index.html#bridges');
@@ -105,7 +125,12 @@ async function run(){
    phase='missing lesson bookmark';await load('learn.html#city/unknown-lesson');
    s=await state();check(phase,!!s.heading&&!!await l('main a').count(),s);
    phase='first visit';await go('map',home);await menu();
-   check(phase,await l('.next').getAttribute('href')==='#statistics',await state());
+   const start=await p.locator('.next').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
+   check(phase,start.length===1&&start[0]===(chart?'#study/U01-P02-C01-T01':'#statistics'),start);
+   if(chart){
+     const links=await p.locator('.mast nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href')).join());
+     check('header has three places',links==='#map,#menu,#notebook',links);
+   }
    await press('#cinema');await wait('dialog[open] .mco-card');
    await press('.mco-card');await wait('dialog[open] video');
    await p.keyboard.press('Escape');await wait('.mco-card');
@@ -127,8 +152,9 @@ async function run(){
    s=await state();check('Back to filtered shelf',s.focus==='#statistics-films/mcmc'&&s.query==='MCMC',s);
    await l('.search input').fill('');
    check('film only leaves journal unchanged',fresh===await storage(),await media());
-   phase='global search';await press('.mast nav [href="#list"]');await wait('#matches a');
-   await l('.search input').fill('Record Bay');await l('.search select').selectOption('mathematics');
+   phase='global search';await search('Record Bay');
+   s=await state();check('search starts with the query',s.hash==='#list'&&s.query==='Record Bay',s);
+   await l('.search select').selectOption('mathematics');
    await press('#matches a[href="#city/cases"]');await wait('.buildings');
    await p.goBack();await wait('#matches a');
    s=await state();check('Back to filtered lessons',s.focus==='#city/cases'&&s.query==='Record Bay'&&s.subject==='mathematics',s);
@@ -142,7 +168,7 @@ async function run(){
    s=await state();check('Back to paged lessons',s.focus===target&&s.shown===more.shown,s);
    await p.goForward();await wait('.statistics h1');
    s=await state();check('Forward reopens city',s.hash===target,s);
-   await tap('.mast nav [href="#list"]');await wait('#matches a');
+   await search();
    s=await state();check('fresh list has defaults',s.query===''&&s.subject===''&&s.shown<more.shown&&s.top<80,s);
    phase='globe';await go('statistics','#locations');
    await l('.sg-stage').press('ArrowRight');await l('.sg-stage').press('=');await tick();
@@ -154,7 +180,7 @@ async function run(){
    await tap('[data-s=predict][data-value=unsure]');await wait('[data-s=pin]');
    await tap('[data-s=pin]');await wait('.pinned');
    await press('.mast nav [href="#map"]');await menu();
-   check('Continue correct destination',await l('.next').getAttribute('href')==='#city/cases'&&!!(await l('.next strong').innerText()).trim(),await state());
+   check('Continue correct destination',await p.locator('.next').count()===1&&await l('.next').getAttribute('href')==='#city/cases'&&!!(await l('.next strong').innerText()).trim(),await state());
    await tap('.next');await wait('.pinned');await snap('continue');
    await press('.skip');await tick();
    s=await state();check('skip link keeps live lesson',s.hash==='#city/cases'&&s.focus==='content'&&!!await l('.pinned').count(),s);
@@ -163,7 +189,7 @@ async function run(){
    check('Back to pinned work',!(await media()).playing,await media());
    const journal=await storage();assert.ok(journal);
    phase='fast film teardown';
-   await p.evaluate(async ({rounds,baseline})=>{
+   await p.evaluate(async ({rounds,galaxy})=>{
      const frame=()=>new Promise(r=>requestAnimationFrame(r));
      async function move(hash){
        await new Promise((resolve,reject)=>{
@@ -182,7 +208,7 @@ async function run(){
          if(i%2===1)document.querySelector('.mco-cue').click();
        }
        await move('#statistics-films');await move('#map');
-       if(!baseline)await move('#menu');
+       if(galaxy)await move('#menu');
        if(!document.querySelector('.next strong')?.textContent.trim())throw Error('Blank Continue');
        await move('#list');await move('#city/cases/film');document.querySelector('.mco-play').click();
        await move('#city/cases');
@@ -190,7 +216,7 @@ async function run(){
        // Pause between bursts so automated hash assignments don't swamp the browser.
        if(rounds>12)await new Promise(r=>setTimeout(r,450));
      }
-   },{rounds,baseline});
+   },{rounds,galaxy});
    await tick();const videos=await media();
    check('no detached players',videos.played>=rounds*4&&!videos.detached&&!videos.playing&&!videos.attached,videos);
    check('film stress preserves progress',await storage()===journal,await state());

@@ -10,7 +10,7 @@ const playwright = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const preview = require('../preview-site.js');
 const engine = process.env.STEM_ENGINE || 'webkit';
 assert.ok(['webkit','chromium'].includes(engine), 'Use WebKit or Chromium');
-const directory = path.resolve(__dirname, '../../../evidence');
+const directory = path.resolve(process.env.STEM_EVIDENCE || path.join(__dirname, '../../../evidence'));
 fs.mkdirSync(directory, {recursive:true});
 const run = fs.mkdtempSync(path.join(directory, 'webkit-' + engine + '-'));
 const noteKey = 'mira-stem-v1', lesson = 'chemistry.solutions.dilution';
@@ -259,8 +259,12 @@ async function exercise(width, height) {
     await mark(p,'discovery');
     await p.locator('.mast nav a[href="#notebook"]').tap();
     await wait(p,'.paper details summary');
-    await p.locator('.paper details summary').first().tap();
-    assert.match(await p.locator('.paper').first().innerText(),/12 units in 100 mL/);
+    // Statistics keeps its own page above the experiment pages.
+    const lessonTitle=await p.evaluate(id=>MiraLessons.find(d=>d.id===id).title,lesson);
+    const notebookPage=p.locator('.paper').filter({has:p.locator('h2',{hasText:lessonTitle})});
+    assert.equal(await notebookPage.count(),1);
+    await notebookPage.locator('details summary').first().tap();
+    assert.match(await notebookPage.innerText(),/12 units in 100 mL/);
     await p.reload();
     await wait(p,'.paper details summary');
     assert.equal(await stars(p),1);

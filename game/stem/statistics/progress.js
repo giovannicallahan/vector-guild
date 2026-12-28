@@ -255,7 +255,7 @@
      if(memory)warning=restoring?'Restored in memory only. Export a copy before closing. Reloading will lose this restore.':'Changes are in memory. Export a copy before closing.';
      batch=edit;state=next;doc=d;locked=false;return true;
    }
-   return {state:()=>state,issue:()=>warning,export:()=>locked?raw:JSON.stringify(doc),
+   return {state:()=>state,issue:()=>warning,locked:()=>locked,export:()=>locked?raw:JSON.stringify(doc),
      act(a){
        const e={...a,time:Date.now()},next=reduce(state,e);if(next===state)return false;
        const list=doc.events.slice(),last=list.at(-1);

@@ -6,7 +6,7 @@ const pw=require(process.env.PLAYWRIGHT_PATH||'playwright'), fs=require('node:fs
 const preview=require('../preview-site'),tour=require('./statistics-progress.test.js');
 const assert=require('node:assert/strict'),spawn=require('node:child_process').execFileSync;
 const ff=process.env.FFMPEG||'ffmpeg';
-const out=fs.mkdtempSync(path.resolve('../evidence','arrival-')),frames=path.join(out,'frames');
+const out=fs.mkdtempSync(path.resolve(process.env.STEM_EVIDENCE||'../evidence','arrival-')),frames=path.join(out,'frames');
 fs.mkdirSync(frames);
 let browser,host,page;
 function audioTap(){
@@ -93,7 +93,7 @@ async function run(){
  await page.waitForFunction(()=>!document.querySelector('.mcw-contact video'),null,{timeout:14000});
  await click('.mc-land');await hold(1650);await shot('04-map');
  assert.equal(await page.locator('.mcw-orbit').count(),0);
- await click('.mast a[href="#menu"]');await click('.observatories');await see('.sg-stage');await hold(1770);
+ await click('.mast a[href="#menu"]');await click('.cu-planet[href="#statistics"]');await see('.sg-stage');await hold(1770);
  await page.locator('.sg-select').selectOption('02');await hold(1370);await shot('05-statistics');
  await click('.sg-open');await see('.country-list');await hold(1920);await shot('06-country');
  await click('.country-list a[href="#city/frequency"]');await see('.mco-play');

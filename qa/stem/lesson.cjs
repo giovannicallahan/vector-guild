@@ -54,7 +54,9 @@ async function check(){
  await click('.mast a[href="#menu"]');await wait('.world');
  assert.equal(await loc('.world').count(),15);
  const menuCanvases=(await status()).canvases;
- assert.equal(await loc('.world canvas[data-world]').count(),15);
+ // The star chart shows planet portraits and holds no canvas of its own.
+ assert.equal(await loc('.cu-planet[data-planet] img').count(),68);
+ assert.equal(await loc('main canvas').count(),0);
  await open();await wait('video');await page.waitForFunction(()=>document.querySelector('video').readyState>=1);
  assert.equal(await loc('table').count(),0);
  assert.equal(await page.evaluate(()=>typeof window.GenesisDilution),'undefined');

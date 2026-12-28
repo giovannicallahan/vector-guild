@@ -1,10 +1,14 @@
 /* Real shell screenshots at CSS-pixel widths, against a disposable local profile.
-   Run with STEM_ENGINE=chromium|webkit and a matching PLAYWRIGHT_PATH. */
+   Run with STEM_ENGINE=chromium|webkit and a matching PLAYWRIGHT_PATH.
+   STEM_EVIDENCE moves the output folder. STEM_PREVIEW_SHARD=1/8 visits a part
+   of the planets. The shared pages and the planet search always run in full. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const serve=require('../preview-site.js'),engine=process.env.STEM_ENGINE||'chromium';
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
-const proof=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-preview-'+engine+'-'));
+const evidence=path.resolve(process.env.STEM_EVIDENCE||path.join(__dirname,'../../../evidence'));
+fs.mkdirSync(evidence,{recursive:true});
+const proof=fs.mkdtempSync(path.join(evidence,'world-preview-'+engine+'-'));
 const result={engine,proof,views:[],errors:[]};
 (async()=>{
  const server=await serve();
@@ -48,7 +52,13 @@ const result={engine,proof,views:[],errors:[]};
      }
      await loc(selector).first().waitFor();
      await p.evaluate(()=>document.fonts.ready.then(()=>true));
-     if(hash==='#worlds'||hash.startsWith('#world/'))await p.waitForFunction(()=>Array.from(document.querySelectorAll('.pc-portrait')).every(img=>img.complete&&img.naturalWidth===512));
+     // The star chart loads its portraits as they scroll into view. See each one.
+     if(hash==='#menu'){
+       for(const img of await loc('.cu-planet img').all())await img.scrollIntoViewIfNeeded();
+       await p.waitForFunction(()=>[...document.querySelectorAll('.cu-planet img')].every(img=>img.complete&&img.naturalWidth>=(img.src.includes('/portraits/')?512:84)));
+       await p.evaluate(()=>scrollTo(0,0));
+     }
+     if(hash.startsWith('#world/'))await p.waitForFunction(()=>Array.from(document.querySelectorAll('.pc-portrait')).every(img=>img.complete&&img.naturalWidth===512));
      const render=Date.now()-start;
      if(hash.startsWith('#world/'))await loc('.pc-globe[data-ready]').waitFor({timeout:2200}).catch(()=>{});
      await p.evaluate(()=>Promise.all([...document.querySelectorAll('main img')].map(el=>el.decode().catch(()=>{}))));
@@ -70,16 +80,57 @@ const result={engine,proof,views:[],errors:[]};
    const routes=await p.evaluate(()=>CourseCatalog.map(c=>c.id));
    assert.ok(routes.length>=10);
    const keep=require('./proof-policy.cjs')(routes);
+   const shard=process.env.STEM_PREVIEW_SHARD||'1/1';
+   assert.match(shard,/^[1-9]\d*\/[1-9]\d*$/);
+   const [part,total]=shard.split('/').map(Number);
+   assert.ok(part<=total&&total<=routes.length);
+   const planets=routes.filter((_,i)=>i%total===part-1);
+   result.shard={part,total,planets};
+   console.log('Preview partition',shard,planets.length,'of',routes.length);
+   const chart=await p.evaluate(()=>({first:STEMSyllabus.firstPlanet,playable:STEMSyllabus.universes.filter(u=>u.planets.some(x=>x.id===STEMSyllabus.firstPlanet||CourseCatalog.some(c=>c.id===x.id))).length,all:STEMSyllabus.universes.length}));
+   assert.deepEqual([routes.length+1,chart.playable,chart.all],[68,11,15]);
+   const shown=()=>loc('.cu-planet:visible').evaluateAll(cards=>cards.map(c=>c.dataset.planet));
    for(const width of [1300,390,320]){
      await p.setViewportSize({width,height:width===1300?960:780});
      await visit('#map','.mcs-atlas .mcs-planet','map');
-     await visit('#menu','.pc-trail','menu');
-     await visit('#worlds','.pc-tiles','courses');
-     await loc('#pc-query').fill('echoes pendulum');
-     assert.deepEqual(await loc('.pc-tile:visible').evaluateAll(cards=>cards.map(c=>c.dataset.planet)),['U01-P08']);
-     await loc('#pc-active').tap();await loc('#pc-none button').tap();
-     assert.equal(await loc('.pc-tile:visible').count(),routes.length);
-     for(const id of routes){
+     assert.equal(await loc('a.mc-first[href="#study/U01-P02-C01-T01"]').count(),1);
+     await visit('#menu','.cu-planet','menu');
+     assert.deepEqual(await loc('.next').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#study/U01-P02-C01-T01']);
+     assert.equal(await loc('.cu-hero .next').count(),1);
+     assert.equal(await loc('.cu-continue').count(),0);
+     assert.equal(await loc('.cu-universe[data-universe]').count(),chart.playable);
+     assert.equal(await loc('.cu-universe a.world').count(),chart.playable);
+     assert.equal(await loc('.cu-later a.world').count(),chart.all-chart.playable);
+     assert.equal(await loc('main canvas').count(),0);
+     assert.deepEqual((await loc('.cu-planet').evaluateAll(a=>a.map(x=>[x.dataset.planet,x.getAttribute('href'),x.querySelector('img').loading]))).sort(),
+       [[chart.first,'#statistics','lazy'],...routes.map(id=>[id,'#world/'+id,'lazy'])].sort());
+     const everyPlanet=await shown();
+     assert.equal(everyPlanet.length,routes.length+1);
+     await loc('.cu-find input').fill('echoes pendulum');
+     assert.deepEqual(await shown(),['U01-P08']);
+     assert.equal(await loc('.cu-universe:visible').count(),1);
+     assert.equal(await loc('#cu-count').innerText(),'1 planet match');
+     await loc('.cu-find input').fill('no such planet');
+     assert.deepEqual(await shown(),[]);
+     assert.match(await loc('#cu-count').innerText(),/No planet matches/);
+     await loc('.cu-find input').fill('');
+     assert.deepEqual(await shown(),everyPlanet);
+     assert.equal(await loc('.cu-universe:visible').count(),chart.playable);
+     assert.equal(await loc('#cu-count').innerText(),'');
+     // Submitting carries the words to the search over every lesson.
+     await loc('.cu-find input').fill('U01-P02-C01-T01');
+     await loc('.cu-find button').tap();
+     await p.waitForFunction(()=>location.hash==='#list');
+     assert.equal(await loc('.search input').inputValue(),'U01-P02-C01-T01');
+     await loc('#matches a[href="#study/U01-P02-C01-T01"]').waitFor();
+     // The retired directory address opens the star chart without a history trap.
+     await p.evaluate(()=>{location.hash='#worlds'});
+     await p.waitForFunction(()=>location.hash==='#menu'&&document.body.dataset.location==='menu');
+     assert.equal(await loc('.cu-planet').count(),routes.length+1);
+     assert.equal(await loc('.pc-trail,.pc-find,#pc-query,.pc-research,.pc-resume,.pc-group').count(),0);
+     await p.goBack();
+     await p.waitForFunction(()=>location.hash==='#list'&&document.body.dataset.location==='list');
+     for(const id of planets){
        await visit('#world/'+id,'.pc-row[href="#district/'+id+'-C01"]',id);
        assert.equal(await loc('.pc-row').count(),6);
        await visit('#district/'+id+'-C01','.pc-stop[href="#study/'+id+'-C01-T01"]',id+'-cities');
@@ -98,7 +149,16 @@ const result={engine,proof,views:[],errors:[]};
    assert.equal(await loc('a[href="#study/U01-P02-C01-T01"]').count(),1);
    await loc('.search input').fill('Kitchen Math');
    assert.equal(await loc('#matches a').count(),0);
-   await visit('#notebook','main a[href="#dossier/U01-P02"]');
+   await visit('#curriculum','.syllabus section ol a');
+   assert.equal(await loc('.syllabus section').count(),9);
+   assert.equal(await loc('.syllabus section>ol').count(),9);
+   // No planet is in use, so every backup link waits in one closed section.
+   await visit('#notebook','details.paper>summary');
+   assert.equal(await loc('main a[href^="#dossier/"]').count(),routes.length);
+   assert.equal(await loc('details.paper:not([open]) a[href^="#dossier/"]').count(),routes.length);
+   assert.equal(await loc('main a[href^="#dossier/"]:visible').count(),0);
+   await loc('details.paper>summary',{hasText:'another planet'}).tap();
+   await loc('main a[href="#dossier/U01-P02"]').waitFor();
    await visit('#subject/mathematics','.pc-tiles');
    assert.equal(await loc('.pc-tile').count(),routes.filter(id=>id.startsWith('U01-')).length);
    await visit('#country/05','a[href="#diagnostic/05"]');

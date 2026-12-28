@@ -1,13 +1,14 @@
 /* Run a real, uninterrupted first visit from a clean profile. The only goto
    opens index.html. No preloaded events, journal writes, dispatch shortcuts,
    answer-key lookups or direct links. Requires installed Playwright.
+   Screenshots go to STEM_EVIDENCE, or to an existing sibling evidence folder.
    STEM_ENGINE=chromium|webkit PLAYWRIGHT_PATH=… node qa/stem/field-bridge.cjs */
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),os=require('node:os'),path=require('node:path');
 const serve=require('../preview-site.js'),engine=process.env.STEM_ENGINE||'chromium';
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-field-bridge-'));
-const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/field-bridge-'+engine+'-'));
+const out=fs.mkdtempSync(path.join(process.env.STEM_EVIDENCE||path.resolve(__dirname,'../../../evidence'),'field-bridge-'+engine+'-'));
 const report={engine,profile,screens:[],stars:[],journey:[],media:[],errors:[],status:'running'};
 const version=()=>fs.readFileSync(path.resolve(__dirname,'../../game/sw.js'),'utf8').match(/var VERSION='([0-9a-f]+)'/)[1];
 const journals=['mira-statistics-v1','mira-fields-v1'];
@@ -62,8 +63,9 @@ async function arrival(){
  await p.waitForFunction(()=>!document.querySelector('.mcw-contact video'),null,{timeout:16000});
  await click('.mc-land');await wait('.mcs-atlas .mcs-planet');await p.waitForTimeout(700);
  assert.equal(await loc('dialog.mc-welcome[open]').count(),0);
- await stars(0,'original welcome');await shot('04-map');
- await link('menu','.mast');await link('subject/mathematics','.map');await wait('main .catalog a[href="#statistics"]');
+ await stars(0,'original welcome');assert.ok(await loc('a.mc-first').isVisible(),'first visit start prompt');await shot('04-map');
+ await link('menu','.mast');await wait('.cu-hero a.next');assert.equal(await loc('main .next').count(),1);
+ await link('subject/mathematics','.cu');await wait('main .catalog a[href="#statistics"]');
  assert.equal(await loc('main h1').first().innerText(),'Mathematics');
  stage('Mathematics');await link('statistics');await wait('.sg-stage');await p.waitForTimeout(680);
  await shot('05-statistics');await loc('.sg-select').selectOption({value:'01'});
@@ -146,11 +148,11 @@ async function study(id,n){
  await checkField(oxygen?['4','2',1]:[0,'2',1]);await wait('[data-act=next]');
  await stars(n,id+' guide');await click('[data-act=next]');
  await wait('.fl-prior');
- assert.match(await loc('.fl-prior').innerText(),/Workshop snapshot · Use the new evidence/i);
+ assert.match(await loc('.fl-prior').innerText(),/Your experiment · Use the new evidence/i);
  if(oxygen)await shot('M19-transfer',true);
  await checkField(oxygen?['4','5',1]:['4','2',0,1]);await wait('[data-act=practice]');
  const title=await loc('.fl-prior').innerText(),scene=await loc('.fl-panel .fl-case').innerText();
- assert.match(title,/Workshop snapshot · Your saved experiment/i);assert.match(scene,/Field office evidence/i);
+ assert.match(title,/Your saved experiment/i);assert.match(scene,/Independent evidence/i);
  if(oxygen){
    const model=await loc('.fl-stage .fl-left').innerText(),spoken=await loc('.fl-stage').getAttribute('aria-label');
    const feedback=await loc('.fl-panel .fl-good').allTextContents();
@@ -162,7 +164,11 @@ async function study(id,n){
  await stars(n+1,id+' independent');await shot(id+'-discovery',true);
 }
 async function pond(){
- await link('map','nav');await wait('.mcs-atlas .mcs-planet');await link('menu','.mast');await link('subject/biology','.map');await wait('main a[href="#field-planet/U04-P01"]');
+ await link('map','nav');await wait('.mcs-atlas .mcs-planet');
+ assert.equal(await loc('a.mc-first').count(),0,'start prompt leaves after progress');
+ await link('menu','.mast');await wait('.cu-continue.next[href^="#city/"]');
+ assert.equal(await loc('main .next').count(),1);assert.equal(await loc('.cu-hero').count(),0);
+ await link('subject/biology','.cu');await wait('main a[href="#field-planet/U04-P01"]');
  assert.equal(await loc('main h1').innerText(),'Biology');stage('Biology');
  await link('field-planet/U04-P01');await link('field-country/U04-P01-C04');
  await wait('main a[href="#field/M19"]');await shot('13-biology');
@@ -203,7 +209,7 @@ async function notebook(){
    await row.locator('summary').filter({hasText:'Recorded observation'}).click();
    await row.locator('summary').filter({hasText:'Applications and feedback (2)'}).click();
    const record=await row.innerText();
-   assert.match(record,/★ Discovered/i);assert.match(record,/Field office 1 · Unaided · Correct/);
+   assert.match(record,/★ Discovered/i);assert.match(record,/On your own 1 · Unaided · Correct/);
    if(id==='M19'){
      assert.match(record,/06:00\s+6 mg\/L/);assert.match(record,/Net loss so far\s+2 mg\/L/);
      assert.match(record,/What is the last reading\? — 5 mg\/L · Correct/);

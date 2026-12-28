@@ -6,7 +6,7 @@
  const N=(ask,number,unit,why,clue)=>({ask,number,unit,why,clue,numericTolerance:1e-6});
  const value=(ask,n,why,clue='Trace the expressions in execution order.')=>N(ask,n,'integer',why,clue);
  const count=(ask,n,unit,why,clue='Count the operations described in this trace.')=>N(ask,n,unit,why,clue);
- const make=(ask,correct,b,c,why,clue='Follow the rule shown in the workshop.')=>[ask,correct,b,c,why,clue];
+ const make=(ask,correct,b,c,why,clue='Follow the rule shown in the experiment.')=>[ask,correct,b,c,why,clue];
  function Q(i,ask,key,b,c,why,clue='Track the names and values in the question.'){
    const answer=(i+ask.length)%3,options=i%2?[b,c]:[c,b];
    options.splice(answer,0,key);

@@ -306,7 +306,7 @@ for reading in readings:
        $('.fl-response').innerHTML=`<p class="fl-instruction"><span>${E(todo.length&&suggested===s.visited.length?'Try this: '+todo[0].label:info.task)}</span>${space}</p>${n?`<small>${s.visited.length} of ${n} key comparisons found</small>`:''}<strong${ready?'':' aria-hidden="true"'}>✓ Ready to apply</strong>`;
      }
      const help=$('.fl-suggest');
-     if(help)help.disabled=!todo.length||suggested===s.visited.length;
+     if(help)help.setAttribute('aria-disabled',String(!todo.length||suggested===s.visited.length));
      $('.fl-model p').textContent=info.note;
      if(m.id==='M06')updateTrace(area,info.model);
      if(!exploring)$('[data-act="guide"]').disabled=!ready;
@@ -426,6 +426,7 @@ for reading in readings:
      if(type==='return'){leaveWorkshop();return}
      // Ask for the exact setting only when the open goal is not enough.
      if(type==='suggest'){
+       if(btn.getAttribute('aria-disabled')==='true')return;
        suggested=ps().visited.length;observation(ps());
        $('.fl-response').scrollIntoView({block:'nearest'});return
      }

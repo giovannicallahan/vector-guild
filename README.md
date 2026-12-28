@@ -4,11 +4,11 @@
 
 [Open the cosmos](https://mirascosmos.space/) · [Curriculum](https://mirascosmos.space/learn.html#menu) · [Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 
-Choose a galaxy in **Core**, **Applied** or **Beyond** to fly to its planets. Start with **Mathematics → Statistics**. Drag galaxies, pinch to zoom or use the keyboard. Choose **Curriculum** for the course directory, films, field studies and your next lesson. The map reads the existing local journals. Updating over the installed Android app keeps its local storage.
+Choose a galaxy in **Core**, **Applied** or **Beyond** to fly to its planets. New here? Choose **Start** for one short lesson. Drag galaxies, pinch to zoom or use the keyboard. Choose **Curriculum** to pick up a lesson in progress, search, or pick any planet from the star chart. **Progress** holds your notebook, review, stars and backups. The map reads the existing local journals. Updating over the installed Android app keeps its local storage.
 
-Android and web share 68 playable planets. The other 18 are marked **Coming soon** across Data Science, Cognitive Science, Scientific Research and Applied Technology. You can find them by name and read their goals. Their workshops, research projects and field shortcuts stay locked until release.
+Android and web share 68 playable planets. The other 18 are marked **Coming soon** across Data Science, Cognitive Science, Scientific Research and Applied Technology. You can find them by name and read their goals. Their lessons and projects stay locked until release.
 
-Statistics has its own 15-country progression. Other planet courses add short narrated demonstrations, experiments, city and capital assessments, and a research defense. Your existing history remains in the notebook. Planetary travel has been retired from the active learning path.
+Statistics has 15 chapters. Each of the other planets has six chapters of three lessons and a chapter test, then a final project to defend. A lesson is a short film, a prediction, an experiment and an answer on your own. Your existing history remains in the notebook. Planetary travel has been retired from the active learning path.
 
 Run `node qa/preview-site.js` from the repository root, then open [the local cosmos](http://127.0.0.1:45151/). Use the same browser and address for subsequent sessions. For practice without writing progress, run `node qa/stem/world-reels.cjs 45367` and open [the separate gallery](http://127.0.0.1:45367/reels.html). If a preview is already running, use its existing address.
 

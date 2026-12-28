@@ -53,7 +53,6 @@
  const solved=r=>Array.isArray(r?.solved)?new Set(r.solved.filter(x=>typeof x==='string')).size:0;
  const legacyXP=()=>Object.values(legacy.realms).reduce((n,r)=>n+count(r?.xp),0);
  const path=d=>'#lesson/'+d.id;
- const planetMark=id=>'<canvas aria-hidden="true" data-subject="'+esc(id)+'" data-world="'+Math.max(0,R.subjects.findIndex(s=>s.id===id))+'"></canvas>';
  const row=(href,title,note,badge='›')=>`<a class="course" href="${esc(href)}"><span><strong>${esc(title)}</strong><small>${esc(note)}</small></span><b>${esc(badge)}</b></a>`;
  const heading=(title,strap='Mira’s Cosmos')=>'<div class="eyebrow">'+esc(strap)+'</div><h1>'+esc(title)+'</h1>';
  const back=(href,name)=>'<div class="crumbs"><a href="'+href+'">‹ '+esc(name)+'</a></div>';
@@ -82,7 +81,9 @@
  const firstLesson='U01-P02-C01-T01';
  let wanted='';
  const arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>';
- const started=()=>!!(S.current()||book.current()||notes.last()||courses.recent()||legacyXP()||R.resume(legacy));
+ // A finished planet or a protected, unreadable notebook is still a returning
+ // learner, even though neither has a lesson to resume.
+ const started=()=>!!(S.current()||S.stars()||S.db.locked()||book.current()||book.locked?.()||notes.last()||notes.locked()||courses.begun()||legacyXP()||R.resume(legacy));
  function continuing(){
    const current=defs.find(d=>d.id===book.current()),now=S.current(),old=R.resume(legacy);
    const list=[];
@@ -91,8 +92,10 @@
    else if(old)list.push({href:old.href,title:old.title,note:old.name,art:'mira.jpg'});
    const recent=courses.recent();
    if(recent)list.push(recent);
+   const short=notes.last();
+   if(short&&field.active().includes(short)&&notes.page(short).phase!=='done')list.push({href:'#field/'+short.id,title:field.title(short),note:'Short lesson',art:'mira.jpg'});
    if(!list.length)list.push({...courses.lesson(firstLesson),fresh:true});
-   return list;
+   return list.slice(0,2);
  }
  function planetLink(p){
    const {portrait}=w.CourseGlobe.look(p.id),course=courses.get(p.id),stats=p.id===w.STEMSyllabus.firstPlanet;
@@ -133,6 +136,8 @@
      for(const s of root.querySelectorAll('.cu-universe'))s.hidden=!s.querySelector('.cu-planet:not([hidden])');
      status.textContent=!words[0]?'':shown?shown+' planet'+(shown===1?'':'s')+' match':'No planet matches. Search every lesson instead.';
    };
+   // Back returns to the planet that was opened, not to the top of the page.
+   rememberResults('menu',root.querySelector('.cu'),input);
    form.onsubmit=e=>{e.preventDefault();wanted=input.value.trim();location.hash='list'};
    root.querySelector('#cinema').onclick=()=>w.MCObservatory.open();
    root.querySelector('#mc-intro').onclick=w.MCArrival.play;
@@ -219,7 +224,7 @@
      more.onclick=()=>{if(limit<end){const from=limit;limit+=32;addPage(from)}};
      addPage(0);
    }
-   input.value=wanted;wanted='';input.oninput=sel.onchange=()=>{limit=32;search()};search();
+   if(wanted)input.value=wanted;wanted='';input.oninput=sel.onchange=()=>{limit=32;search()};search();
    rememberResults('list',root.querySelector('#matches'),input,()=>({limit,subject:sel.value}),saved=>{
      sel.value=subject(saved.subject)?.id||'';
      if(Number.isSafeInteger(saved.limit)&&saved.limit>=32)limit=saved.limit;
@@ -359,7 +364,7 @@
    pages=next;
    for(const a of document.querySelectorAll('.mast nav a')){
      const tab=['notebook','review','history','field-notes','dossier'].includes(where)?'notebook':
-       ['menu','list','curriculum','statistics-films','field','world','district','study'].includes(where)?'menu':'map';
+       ['menu','list','curriculum','statistics-films','field','field-planet','field-country','world','district','study','statistics','country','city','diagnostic','test','bridges'].includes(where)?'menu':'map';
      const current=a.hash==='#'+tab;
      if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    }

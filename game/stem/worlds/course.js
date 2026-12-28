@@ -90,7 +90,7 @@
      const {p}=c,look=globe.look(p.id),next=c.resume(),project=sites.get(c.project);
      const bridges=w.CourseBridges.tasks(p,sites);
      const action=!next?'Revisit project':next.kind==='project'&&c.page(next.id).mastered?'Defend project':c.page(next.id).prediction?'Continue':'Start';
-     root.innerHTML=`<section class="pc" style="--accent:${look.color}">${crumbs(href('#map','Explore'),href('#subject/'+studio.subjectId(uOf(p)),uOf(p).name),href(notes(p),'Notes'))}
+     root.innerHTML=`<section class="pc" style="--accent:${look.color}">${crumbs(atlasLink,href('#subject/'+studio.subjectId(uOf(p)),uOf(p).name),href(notes(p),'Notes'))}
       <div class="pc-layout"><section class="pc-overview">
        ${banner(p)}<h1>${E(p.name)}</h1><p class="pc-intro">${E(p.goal)}</p>
        <div class="pc-globe">${seal(p)}<canvas aria-hidden="true"></canvas>
@@ -168,7 +168,8 @@
      return (used.length?'<h2>Your planets</h2><div class="catalog">'+used.map(backup).join('')+'</div>':'')+
        '<details class="paper"><summary>Restore notes for another planet</summary><div class="catalog">'+rest.map(backup).join('')+'</div></details>';
    };
-   return {get,stars,issue,recent,lesson,terms,shortcut,mount,search,rows,review,backups,pending,locked,unavailable,searchPending};
+   const begun=()=>courses.some(c=>c.db.last()||c.db.locked());
+   return {get,stars,issue,begun,recent,lesson,terms,shortcut,mount,search,rows,review,backups,pending,locked,unavailable,searchPending};
  }
  w.PlanetCourses={create};
 })(window);

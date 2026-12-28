@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const engine=process.env.STEM_ENGINE||'chromium';
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const serve=require('../preview-site.js');
-const roster=require('../../docs/stem/catalog/curriculum.json').universes;
+const {universes:roster,pathways}=require('../../docs/stem/catalog/curriculum.json');
 const pending=roster.slice(11).flatMap(u=>u.planets);
 assert.equal(pending.length,18);
 const ids=pending.map(p=>p.id);
@@ -26,40 +26,53 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/release-locks
      await page.evaluate(id=>location.hash=id,id);
      await loc(selector).first().waitFor();
    };
+   // The retired directory address opens the Curriculum. Only playable planets are
+   // links there. Locked ones are counted, then shown on their universe pages.
    await page.goto(server.url+'learn.html#worlds');
-   await loc('#pc-query').waitFor();
+   await loc('.cu-find input').waitFor();
+   assert.equal(new URL(page.url()).hash,'#menu');
    const locked=async sel=>loc(sel+' [data-locked]').evaluateAll(els=>els.map(e=>{
      if(e.querySelector('a,button,input,[tabindex]')||e.matches('a,button,[tabindex]')||e.getAttribute('aria-disabled')!=='true'||!e.textContent.includes('Coming soon'))throw Error(e.outerHTML);
      return e.dataset.locked;
    }));
-   assert.deepEqual(await locked('main'),ids);
-   assert.equal(await loc('.pc-tile[href]').count(),67);
-   assert.equal(await loc('.pc-research a[href="#statistics"]').count(),1);
-   assert.equal(await loc('#pc-count').innerText(),'68 playable · 18 coming soon');
+   const playable=roster.slice(0,11).flatMap(u=>u.planets.map(p=>p.id));
+   assert.equal(playable.length,68);
+   assert.deepEqual(await loc('a.cu-planet[href]').evaluateAll(els=>els.map(e=>[e.dataset.planet,e.getAttribute('href')])),
+     playable.map(id=>[id,id==='U01-P01'?'#statistics':'#world/'+id]));
+   const noLockedLinks=async()=>assert.deepEqual(await loc('main a').evaluateAll((els,ids)=>els.map(e=>e.getAttribute('href')).filter(h=>ids.some(id=>h.includes(id))),ids),[]);
+   await noLockedLinks();
+   assert.equal(await loc('.cu-universe[data-universe]').count(),11);
+   assert.deepEqual(await loc('.cu-later a.world').allInnerTexts(),roster.slice(11).map(u=>u.name));
+   assert.match(await loc('.cu-later').innerText(),/18 more planets/);
    assert.equal(await page.evaluate(ids=>ids.some(id=>CourseProgress.build().open(id,localStorage)),ids),false);
-   await loc('#pc-universe').selectOption('U12');
-   assert.equal(await loc('.pc-soon:visible').count(),5);
    await page.evaluate(()=>document.fonts.ready);
    await page.screenshot({path:path.join(out,'planets.png')});
-   await loc('.pc-soon:visible').first().tap();
-   assert.equal(new URL(page.url()).hash,'#worlds');
-   await loc('#pc-query').fill('predictive');
-   assert.equal(await loc('.pc-soon:visible').count(),1);
-   await loc('#pc-active').tap();
-   assert.equal(await loc('.pc-soon:visible').count(),0);
-   await loc('#pc-none button').tap();
    await page.setViewportSize({width:320,height:740});
-   await loc('#pc-universe').selectOption('U13');
-   await loc('#pc-query').fill('memory');
-   await loc('#pc-query').blur();
+   for(const p of pending){
+     // Another planet may teach a related topic, but the locked one never appears.
+     await loc('.cu-find input').fill(p.id);
+     assert.equal(await loc('.cu-planet:visible').count(),0,p.id);
+     assert.match(await loc('#cu-count').innerText(),/No planet matches/);
+   }
+   await loc('.cu-find input').blur();
    await page.screenshot({path:path.join(out,'phone.png'),fullPage:true});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await go('curriculum','.syllabus');
-   assert.deepEqual(await locked('main'),ids);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await noLockedLinks();
+   const stops=await loc('.syllabus section').evaluateAll(all=>all.map(s=>[...s.querySelectorAll('ol>li')].map(li=>
+     [li.querySelector('a')?.getAttribute('href')||null,li.textContent])));
+   assert.equal(stops.length,9);
+   const names=new Map(roster.flatMap(u=>u.planets.map(p=>[p.id,p.name])));
+   for(const [i,t] of pathways.entries())assert.deepEqual(stops[i],t.steps.map(id=>ids.includes(id)?
+     [null,names.get(id)+' Coming soon']:[id==='U01-P01'?'#statistics':'#world/'+id,names.get(id)]),t.name);
    for(const u of roster.slice(11)){
      await go('subject/'+(u.id==='U12'?'data-science':u.id),'main [data-locked="'+u.planets[0].id+'"]');
      assert.deepEqual(await locked('main'),u.planets.map(p=>p.id));
      assert.equal(await loc('main a[href^="#world/"],main a[href^="#field-"]').count(),0);
+     const here=new URL(page.url()).hash;
+     await loc('.pc-soon:visible').first().tap();
+     assert.equal(new URL(page.url()).hash,here,'Locked planet opened a page');
    }
    await go('list','#matches');
    for(const p of pending){

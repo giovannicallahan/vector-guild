@@ -1,5 +1,6 @@
 /* Independent controls-to-catalog check. Paths here transcribed from the
    21 Teaching/LESSONS.md assignments, never from the player route builder.
+   Screenshots go to STEM_EVIDENCE, or to an existing sibling evidence folder.
    STEM_ENGINE=chromium|webkit PLAYWRIGHT_PATH=… node qa/stem/field-atlas.cjs */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
@@ -7,7 +8,7 @@ const http=require('node:http');
 const serve=require('../preview-site.js'),catalog=require('../../docs/stem/catalog/curriculum.json');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const width=Number(process.env.FIELD_ATLAS_WIDTH||320),height=width<=320?700:844;
-const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/field-atlas-'+engine+'-'+width+'-'));
+const out=fs.mkdtempSync(path.join(process.env.STEM_EVIDENCE||path.resolve(__dirname,'../../../evidence'),'field-atlas-'+engine+'-'+width+'-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-field-atlas-'));
 const report={engine,width,height,profile,traversed:[],searched:[],links:[],errors:[],layout:[],screens:[],routes:[],controlCount:0};
 const universeSlugs=['mathematics','physics','chemistry','biology','botany','programming','ai','U08','astronomy',
@@ -87,7 +88,13 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
          count++;
          const id=el.getAttribute('href')||el.getAttribute('aria-label')||el.innerText?.slice(0,40);
          if(r.left< -1||r.right>innerWidth+1)problems.push([id,'outside',r.left,r.right]);
-         if(el.clientWidth>0&&el.scrollWidth>el.clientWidth+3&&!el.matches('input,select'))
+         // A map label paints a soft shadow past its box. Measure its words.
+         const name=el.querySelector('.mcs-name');
+         if(name){
+           const range=document.createRange();range.selectNodeContents(name);
+           const words=range.getBoundingClientRect();
+           if(words.width>name.clientWidth+3||words.left<-1||words.right>innerWidth+1)problems.push([id,'label',name.clientWidth,Math.round(words.width)]);
+         }else if(el.clientWidth>0&&el.scrollWidth>el.clientWidth+3&&!el.matches('input,select'))
            problems.push([id,'content',el.clientWidth,el.scrollWidth]);
          for(let a=el.parentElement;a&&a!==document.body;a=a.parentElement){
            const css=getComputedStyle(a),b=a.getBoundingClientRect();
@@ -110,23 +117,45 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
      assert.deepEqual(await saved(),[null,null,null,null,null],'unscored preview changed a progress key');
      assert.match(await loc('.score').innerText(),/★\s*0/);
    };
-   const menu=async()=>{await tap('.mast a[href="#menu"]');await expectPage('#menu','.map a.world')};
+   const menu=async()=>{await tap('.mast a[href="#menu"]');await expectPage('#menu','.cu a.world')};
    await p.goto(server.url+'learn.html#map');await expectPage('#map','.mcs-atlas .mcs-planet');
    await verifyEmpty();await layout('map');await shot('map',true);
    await menu();
-   report.map=await loc('.map a.world').evaluateAll(cards=>cards.map(a=>[a.hash,a.querySelector('strong').innerText,a.querySelector('small').innerText]));
+   assert.deepEqual(await links('.mast nav a'),['#map','#menu','#notebook']);
+   // The star chart names every universe once: 11 playable, 4 still charted.
+   report.map=await loc('.cu a.world').evaluateAll(as=>as.map(a=>{
+     const group=a.closest('.cu-universe');
+     return [a.hash,a.innerText,group?.dataset.universe||'',group?.querySelector('small').innerText||''];
+   }));
+   assert.equal(report.map.length,15);assert.equal(await loc('.cu-later a.world').count(),4);
    eqSet(report.map.map(r=>r[0]),universeSlugs.map(s=>'#subject/'+s));
-   await p.waitForFunction(()=>[...document.querySelectorAll('.map canvas[data-world]')].every(c=>c.dataset.portrait));
-   report.portraits=await loc('.map canvas[data-world]').evaluateAll(cs=>cs.map(c=>c.dataset.portrait));
-   assert.equal(new Set(report.portraits).size,15);
+   const playable=catalog.universes.filter(u=>report.map.some(r=>r[2]===u.id));
+   assert.equal(playable.length,11);
+   const planets=playable.flatMap(u=>u.planets);assert.equal(planets.length,68);
+   eqSet(await links('.cu a.cu-planet[data-planet]'),planets.map(x=>x.id==='U01-P01'?'#statistics':'#world/'+x.id));
+   assert.equal(await loc('main canvas').count(),0);
+   assert.equal(await loc('.cu-planet img[loading=lazy]').count(),68);
+   // Lazy portraits must really decode once a visitor scrolls to them.
+   for(const u of playable){
+     const group='.cu-universe[data-universe="'+u.id+'"]';
+     await loc(group).scrollIntoViewIfNeeded();
+     for(const img of await loc(group+' .cu-planet img').all()){
+       await img.scrollIntoViewIfNeeded();
+       await img.evaluate(i=>i.decode());
+     }
+   }
+   report.portraits=await loc('.cu-planet img').evaluateAll(is=>is.map(i=>[i.currentSrc,i.naturalWidth]));
+   assert.equal(new Set(report.portraits.map(r=>r[0])).size,68);
+   assert.ok(report.portraits.every(r=>r[1]>0),'every portrait loads');
+   assert.equal(await loc('main .next').count(),1);
+   assert.equal(await loc('.cu-hero a.next').getAttribute('href'),'#study/U01-P02-C01-T01');
    await verifyEmpty();await layout('menu');await shot('menu',true);
    for(const m of stops){
      const {id,sid,subject,city,universe,planet,country,topic,places}=m;
      const [planetHash,countryHash,fieldHash]=places;
      if(hash()!=='#menu')await menu();
-     const card=url('.map',subject);
-     const label=await loc(card+' strong').innerText();
-     assert.ok([universe,({programming:'Programming',ai:'AI'})[sid]].includes(label),label);
+     const card=url('.cu',subject);
+     assert.equal(await loc(card).innerText(),universe);
      await tap(card);await expectPage(subject,url('main',planetHash));
      assert.equal(await loc('main .mc-system-title h1').innerText(),universe);
      const studies=stops.filter(x=>x.sid===sid);
@@ -135,10 +164,12 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
      await layout(id+'-subject');
      const subjectsLegacy=await links('main a[href^="#planet/"]');
      if(!sid.startsWith('U'))assert.ok(subjectsLegacy.length);
-     const n=sid.startsWith('U')?new Set(studies.map(x=>x.places[0])).size:subjectsLegacy.length+Number(['mathematics','chemistry'].includes(sid));
-     const summary=report.map.find(r=>r[0]===subject)[2].replace(/\s+/g,' ');
-     const count=catalog.universes[universeSlugs.indexOf(sid)].planets.length-Number(sid==='mathematics');
-     assert.equal(summary,n+(sid.startsWith('U')?'':' core')+' planet'+(n===1?'':'s')+' · '+studies.length+' stud'+(studies.length===1?'y':'ies')+' · '+count+' planet courses');
+     const count=catalog.universes[universeSlugs.indexOf(sid)].planets.length;
+     assert.equal(report.map.find(r=>r[0]===subject)[3],count+' planets');
+     for(const place of [...new Set(studies.map(x=>x.places[0]))]){
+       const n=studies.filter(x=>x.places[0]===place).length;
+       assert.equal(await loc(url('main',place)+' small').innerText(),n+' short lesson'+(n===1?'':'s')+' · 0 discovered');
+     }
      if(id==='M08'||id==='M19')await shot(id+'-subject',true);
      await tap(url('main',planetHash));await expectPage(planetHash,url('main',countryHash));
      assert.equal(await loc('main h1').innerText(),planet);
@@ -179,8 +210,20 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
      report.traversed.push({...m,title,legacy:subjectsLegacy.length});
      if(report.traversed.length%5===0)console.log('Mapped',report.traversed.length,'layout findings',report.layout.length);
    }
-   await tap('nav a[href="#list"]');await expectPage('#list','#matches a');
+   // Search moved from the header to the Curriculum page and carries the query.
    const input=loc('.search input'),select=loc('.search select');
+   await menu();
+   await loc('.cu-find input').fill('statistics');
+   assert.match(await loc('#cu-count').innerText(),/^\d+ planets? match$/);
+   assert.ok(await loc('.cu-planet[data-planet="U01-P01"]').isVisible());
+   assert.ok(await loc('.cu-planet').evaluateAll(as=>as.some(a=>!a.getClientRects().length)),'filter hides planets');
+   await loc('.cu-find input').fill('M19');
+   assert.match(await loc('#cu-count').innerText(),/No planet matches/);
+   await layout('menu-filtered');
+   await tap('.cu-find button');await expectPage('#list',url('#matches','#field/M19'));
+   assert.equal(await input.inputValue(),'M19');
+   eqSet(await links('#matches a[href^="#field/"]'),['#field/M19']);
+   await input.fill('');
    eqSet(await loc('.search select option').evaluateAll(os=>os.map(o=>o.value)),['',...universeSlugs]);
    eqSet(await links('#matches a[href^="#field/"]'),stops.map(s=>s.places[2]));
    report.total=await loc('#count').innerText();
@@ -203,7 +246,7 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
    }
    await select.selectOption('');await input.fill('Kitchen Math');assert.equal(await loc('#matches a').count(),0);
    await input.fill('ice sample');assert.equal(await loc(url('#matches','voyage.html?realm=chem&mission=v1')).count(),1);
-   await menu();await tap(url('.map','#subject/chemistry'));await expectPage('#subject/chemistry',url('main','#planet/chem'));
+   await menu();await tap(url('.cu','#subject/chemistry'));await expectPage('#subject/chemistry',url('main','#planet/chem'));
    await tap(url('main','#planet/chem'));await expectPage('#planet/chem',url('main','voyage.html?realm=chem&mission=v1'));
    await verifyEmpty();
    await menu();await tap(url('main','#field'));await expectPage('#field','.fl-library');

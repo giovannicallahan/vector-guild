@@ -213,8 +213,10 @@ async function trace(base,width,height){
     await shot('06-discovery');
     await p.keyboard.press('Enter');
     await p.waitForURL(base+'learn.html#notebook');
-    await key('.paper details summary');
-    const note=await p.locator('.paper').first().innerText();
+    // The Statistics summary and the closed planet list are papers as well.
+    const entry='.paper:has(a[href="#lesson/'+id+'"])';
+    await key(entry+' details summary');
+    const note=await p.locator(entry).innerText();
     assert.match(note,/Prediction\s*·\s*Yes/i);
     assert.match(note,/12 units in 100 mL/);
     assert.match(note,/Independent attempt/i);

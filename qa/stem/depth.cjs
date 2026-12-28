@@ -63,6 +63,8 @@ const capture=async(label,size,baseline)=>{
        await page.waitForFunction(()=>Array.from(document.querySelectorAll('canvas[data-world]')).every(n=>n.dataset.portrait));
        await page.evaluate(()=>Promise.all([...document.querySelectorAll('.cd-planet')].map(im=>im.decode())));
      }
+     // Curriculum planets are plain lazy images. Load every one before checking it.
+     if(tag==='map'&&!baseline)await page.evaluate(()=>Promise.all([...document.querySelectorAll('.cu-planet img')].map(im=>{im.loading='eager';return im.decode()})));
      if(tag==='statistics'||tag==='return')await page.waitForSelector('.sg-atlas[data-renderer] .sg-pin:not([hidden])');
      await page.evaluate(async focus=>{
        await document.fonts.ready;
@@ -93,7 +95,8 @@ const capture=async(label,size,baseline)=>{
          plates:sky.querySelectorAll('.cd-plate').length,
          detail:sky.dataset.detail,motion:sky.dataset.motion,stars:Number(c.dataset.stars),
          planets:[...sky.querySelectorAll('.cd-planet')].map(im=>[im.src.split('/').pop(),im.naturalWidth]),
-         portraits:[...document.querySelectorAll('canvas[data-world]')].map(n=>n.dataset.portrait),
+         portraits:[...document.querySelectorAll('.cu-planet img')].map(im=>[im.getAttribute('src'),im.naturalWidth]),
+         worlds:new Set([...document.querySelectorAll('main a.world')].map(a=>a.hash)).size,canvases:document.querySelectorAll('main canvas').length,
          live:sky.getAnimations({subtree:true}).length
        };
        return {route:location.hash,dpr:devicePixelRatio,width:innerWidth,height:innerHeight,overflow:document.documentElement.scrollWidth-innerWidth,
@@ -113,7 +116,11 @@ const capture=async(label,size,baseline)=>{
      assert.ok(s.planets.every(([name,width])=>width===1280));
      assert.ok(state.buffer[0]*state.buffer[1]<=5500000);
      if(isMobile)assert.deepEqual(s.decoded,[1620,2880]);
-     if(tag==='map')assert.equal(new Set(s.portraits).size,15);
+     if(tag==='map'){
+       assert.equal(s.worlds,15);assert.equal(s.canvases,0);
+       assert.equal(new Set(s.portraits.map(([src])=>src)).size,68);
+       assert.ok(s.portraits.every(([,width])=>width>0));
+     }
      return state;
    };
    if(!baseline){

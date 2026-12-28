@@ -85,8 +85,12 @@ const snapshot = save => ({
     await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
     assert.equal(await p.locator('.mcs-atlas .mcs-planet').count(),5);
     await noArchivedLink();
+    assert.deepEqual(await p.locator('.mast nav a').evaluateAll(nodes=>nodes.map(n=>n.hash)),['#map','#menu','#notebook']);
+    // Legacy progress counts: a returning player never sees the new-visitor prompt.
+    assert.equal(await p.locator('.mc-first').count(),0);
     await p.locator('.mast a[href="#menu"]').tap();
-    await p.locator('#content .next').waitFor();
+    await p.locator('#content .cu-continue.next').waitFor();
+    assert.equal(await p.locator('#content .next').count(),1);
     await noArchivedLink();
   }
   async function noArchivedLink() {
@@ -124,6 +128,11 @@ const snapshot = save => ({
       await noArchivedLink();
       await checkSave(true);
     }
+    // The retired course directory still opens, now as the Curriculum page.
+    await shell('learn.html#worlds','menu');
+    assert.equal(await p.locator('.cu-universe').count(),11);
+    await noArchivedLink();
+    await checkSave(true);
     await shell('learn.html#subject/chemistry','subject/chemistry');
     await p.locator('#content a[href="#planet/chem"]').first().waitFor();
     await noArchivedLink();
