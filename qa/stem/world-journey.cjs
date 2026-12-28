@@ -21,7 +21,7 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
    p.on('pageerror',e=>report.failures.push(e.stack));
    p.on('response',r=>{if(r.status()>=400)report.failures.push([r.status(),r.url()])});
    const page=(s)=>p.locator(s);
-   const capture=async(name,fullPage=true)=>p.screenshot({path:path.join(out,name+'.png'),fullPage});
+   const capture=async(name,fullPage=true)=>{if(report.failures.length||keep(name))await p.screenshot({path:path.join(out,name+'.png'),fullPage})};
    const visit=async(h,sel)=>{
      await p.evaluate(hash=>{location.hash=hash},h);
      await p.waitForURL(u=>u.hash===h);
@@ -43,6 +43,7 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
    assert.ok(evidence['mira-statistics-v1']);
    await p.reload();await page('.buildings').first().waitFor();
    const planets=await p.evaluate(()=>CourseCatalog.map(x=>x.id));
+   const keep=require('./proof-policy.cjs')(planets);
    for(const pid of planets){
      const ids=await p.evaluate(k=>CourseProgress.build().open(k).lessons.map(m=>m.id),pid);
      assert.equal(ids.length,25);

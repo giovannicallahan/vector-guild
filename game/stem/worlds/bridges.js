@@ -100,6 +100,26 @@
    'U07-P03':[
     [2,'A signal of 3 enters with a weight of −2. What does this term contribute before the activation?','−6','1','6','Multiply the input by its signed weight.'],
     [2,'An input has weight zero. How does changing only that input affect the weighted sum?','It stays the same.','It always increases.','It changes sign.','Every value times zero contributes zero.']
+   ],
+   'U04-P05':[
+    [1,'Which term describes a point closer to the body’s midline?','Medial','Lateral','Distal','Medial indicates a position toward the midline.'],
+    [1,'Move a marker away from the midline toward one ear. Which direction is that?','Lateral','Medial','Anterior only','Lateral means away from the midline.']
+   ],
+   'U08-P01':[
+    [3,'An atlas uses a rear view with no mirror reversal. Which page side represents anatomical right?','Page right','Page left','The top','The observer faces the same direction as the subject.'],
+    [3,'A person faces you. Where does the subject’s left appear in an unmirrored front view?','On your right','On your left','At the top','Left and right refer to the subject.']
+   ],
+   'U08-P02':[
+    [1,'Which part of this neuron carries its outgoing signal toward a distant target?','Axon','Nucleus','Cell body alone','The axon carries the output to terminal branches.'],
+    [1,'Where do many incoming connections reach a typical branching neuron?','Dendrites','Only the far axon tip','Inside the nucleus','Dendrites provide surface for many incoming contacts.']
+   ],
+   'U01-P08':[
+    [2,'Two traces follow the same rate rule but start at different values. What differs at time zero?','The initial condition','The time unit','The rate rule','An initial condition fixes the starting state.'],
+    [2,'A trace begins at 4 and ends at 9. What is its initial value?','4','9','5','The initial value precedes every update.']
+   ],
+   'U06-P10':[
+    [1,'The trace is sampled in milliseconds. What must be done before comparing with times in seconds?','Use the same time unit.','Round both numbers to integers.','Drop all the timestamps.','Convert one time unit into the other before comparing.'],
+    [1,'Two samples are 0.01 seconds apart. What interval in milliseconds describes the same gap?','10 ms','0.01 ms','100 ms','Each second contains one thousand milliseconds.']
    ]
  };
  function tasks(p,sites){

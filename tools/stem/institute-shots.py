@@ -17,7 +17,8 @@ parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent'
     'cell', 'shells', 'planes', 'islands', 'marine', 'corridor',
     'veins', 'canopy', 'flora', 'visits', 'reserve',
     'rover', 'dispatch', 'dashboard', 'drum', 'airwatch', 'archives', 'transfer', 'index', 'planner', 'solver',
-    'nightshift', 'survey', 'junction', 'rims', 'library', 'relay'])
+    'nightshift', 'survey', 'junction', 'rims', 'library', 'relay',
+    'retina', 'dendrites', 'focus', 'tuning'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -2537,4 +2538,212 @@ def beacon_trial():
     cam_data.lens=33;cam_data.dof.aperture_fstop=.31
 if args.shot=='relay':
     beacon_trial()
+    finish()
+
+def tube_path(points,width,material,name='Path'):
+    path=bpy.data.curves.new(name,'CURVE')
+    path.dimensions='3D'
+    path.resolution_u=13
+    path.bevel_depth=width
+    path.bevel_resolution=3
+    path.use_fill_caps=True
+    s=path.splines.new('BEZIER')
+    s.bezier_points.add(len(points)-1)
+    for q,pt in zip(s.bezier_points,points):
+        q.co=pt[:3]
+        q.radius=pt[3] if len(pt)>3 else 1
+        q.handle_left_type='AUTO';q.handle_right_type='AUTO'
+    path.materials.append(material)
+    obj=bpy.data.objects.new(name,path)
+    S.collection.objects.link(obj)
+    return obj
+
+def optic_atlas():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    shell=metal('Sclera resin',(.704,.748,.713),.024,.31,92,.006)
+    material=metal('Atlas base',(.017,.032,.074),.407,.307,77,.012)
+    pupil=metal('Optical black',(.004,.008,.012),.456,.17)
+    inks=[metal('Iris',c,.21,.33,87,.032) for c in [(.051,.247,.274),(.108,.439,.396),(.057,.164,.204),(.115,.311,.386),(.279,.407,.329)]]
+    box((0,2,-1.151),(32,22,.23),material,.148)
+    for i in range(19):
+        box((i-9,2,-1.033),(.013,15,.008),dark)
+        box((0,i-7,-1.033),(18,.013,.008),dark)
+    for s in [-1,1]:
+        c=X*s*2.13
+        rod(c-Z*1.05,c-Z*.82,.532,brass,64,.028)
+        sphere(c,.971,shell,96)
+        rod(c-.859*Y,c-.962*Y,.461,pupil,112)
+        v=[];f=[];index=[]
+        for i in range(160):
+            t=i*pi/80
+            u=X*M.cos(t)+Z*M.sin(t)
+            v.extend([c+u*.182-Y*.974,c+u*R.uniform(.251,.341)-Y*.978,c+u*.437-Y*.964])
+            k=i*3;b=(i+1)%160*3
+            f.extend([(k,k+1,b+1,b),(k+1,k+2,b+2,b+1)])
+            index.extend([R.choice([2,3,4]),R.randrange(4)])
+        sculpt('Radial fibers',v,f,inks,index)
+        rod(c-.936*Y,c-.993*Y,.182,pupil,84)
+        ring(c-.962*Y,Y,.439,.014,inks[2])
+        # Colored bundles share the optic nerve and separate after the chiasm.
+        # A small vertical offset keeps crossing colored strands visible.
+        a=V((s*1.99,.853,.081))
+        end=V((s*1.714,4.57,.085))
+        mat=blue if s==1 else gold
+        tube_path([a+X*s*.142,(s*1.564,1.666,.074),(s*.414,2.869,.107),(s*1.371,4.083,.105),end],.083,mat)
+        tube_path([V((-s*1.893,.82,.031)),(-s*1.39,1.541,.026),(-s*.315,2.488,.118*s),(0,2.877,.133*s),
+            (s*.369,3.301,.107*s),(s*1.229,4.224,.031),end],.081,mat)
+        for k in [-1,1]:
+            tube_path([end,(s*(2.408+.21*k),5.31,.31*k),(s*(2.567+.27*k),6.697,.26*k),(s*.88,7.755,.15)],.051,mat)
+        part=sphere(end,.379,al,48);part.scale.y=1.267
+        rod(end-Z*1.117,end,.129,brass)
+        part=sphere((s*.88,7.78,.102),.646,white,48);part.scale.y=.573
+        rod((s*.88,7.78,-1.03),(s*.88,7.78,.102),.205,brass)
+    frame(1,(.18,-6.479,2.396),(.01,.286,.14),(.931,-.811,0))
+    frame(48,(.229,-4.84,7.841),(0,1.605,-.171),(0,2.722,0))
+    frame(96,(.189,.845,17.53),(.08,3.564,0),(0,3.443,.03))
+    cam_data.lens=33;cam_data.dof.aperture_fstop=.733
+    studio_day(.553,.64)
+if args.shot=='retina':
+    optic_atlas()
+    finish()
+
+def branching_cell():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    soma=metal('Cell tint',(.106,.337,.59),.168,.43,6.7,.062,.079)
+    lamella=metal('Ensheathing segment',(.483,.744,.633),.139,.28,36,.014,.149)
+    deep=metal('Neighbor',(.076,.146,.237),.05,.478,6,.118,.101)
+    sky_panel([(.241,(.005,.009,.024)),(.386,(.008,.069,.089)),(.56,(.034,.093,.217)),(.711,(.008,.021,.052))],14,34,16)
+    def fork(p,angle,r,length,gen,mat):
+        path=[(*p,1.4)]
+        for j in range(5):
+            angle+=R.uniform(-.226,.226)
+            p=p+V((M.cos(angle),R.uniform(-.29,.29),M.sin(angle)))*length/5
+            path.append((*p,1-.075*j))
+        tube_path(path,r,mat,'Dendritic branch')
+        if gen>0:
+            for sign in [-1,1]:
+                fork(p,angle+sign*R.uniform(.243,.681),r*.508,length*R.uniform(.514,.914),gen-1,mat)
+        return p
+    for j in range(4):
+        c=V((-1.899,0,.042)) if j==0 else V((R.uniform(-5.2,3.81),R.uniform(3.4,7.8),R.uniform(-2,2)))
+        mat=soma if not j else deep
+        body=sphere(c,.683,mat,64);body.scale=(1.112,.87,.88)
+        for k in range(6):
+            angle=.927+.873*k+R.uniform(-.183,.183)
+            p=V((M.cos(angle),R.uniform(-.32,.32),M.sin(angle)))
+            tube_path([(*c,1.76),(*(c+p*.517),1),(*(c+p*.791),.399)],.258,mat)
+            fork(c+p*.736,angle,.081,1.039,3 if not j else 2,mat)
+    ax=[(-1.672,0,0,1.36),(-1.125,0,.02,.777),(-.509,0,0,.283)]
+    tube_path(ax,.254,soma,'Hillock')
+    rod((-.548,0,0),(3.984,0,0),.072,soma,32)
+    for j in range(5):
+        a=V((-.451+j*.884,0,0))
+        rod(a,a+X*.752,.173,lamella,44,.086)
+        for k in [.081,.673]:
+            ring(a+X*k,X,.168,.007,white)
+    for k in [-1,0,1]:
+        p=fork(V((3.97,0,0)),.756*k,.038,1.072,0,soma)
+        sphere(p,.083,soma)
+    # Tracer indicates propagation direction only. It is not an ion or a spike shape.
+    pulse=sphere(O,.097,gold,24)
+    for t,x in [(1,-1.03),(24,-.514),(73,3.87),(96,3.99)]:
+        pulse.location=(x,-.159,0)
+        pulse.keyframe_insert(data_path='location',frame=t)
+    for j in range(64):
+        sphere((R.uniform(-9,9),R.uniform(1,9),R.uniform(-5,5)),R.uniform(.006,.046),blue if j%7 else gold,8)
+    light((2.4,-3,3.27),O,492,(.468,.766,1),3.1)
+    light((-5,-4,-1),O,141,(.342,.549,1),4.2)
+    light((1,3,1),O,907,(.84,.453,.209),3.48)
+    frame(1,(-3.278,-6.73,.962),(-1.625,0,.107),(-2,-.486,.112))
+    frame(96,(3.606,-8.14,1.24),(1.806,0,0),(3,0,0))
+    cam_data.lens=40;cam_data.dof.aperture_fstop=.28
+    S.world.color=(.077,.114,.149)
+    bloom(1.414)
+if args.shot=='dendrites':
+    branching_cell()
+    finish()
+
+def attention_bench():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    shell=metal('Cabinet',(.43,.239,.13),.076,.441,123,.007)
+    slate=metal('Display glass',(.008,.021,.042),.354,.206)
+    box((0,0,-.21),(34,34,.35),shell,.061)
+    box((0,1,.114),(2.731,1.374,.217),dark,.173)
+    box((0,1.64,1.44),(.752,.314,2.77),al,.046)
+    box((0,1.13,2.637),(7.415,.366,4.488),dark,.166)
+    box((0,.931,2.642),(7.065,.146,4.137),slate,.076)
+    for j in range(2):
+        x=1.939*(2*j-1)
+        center=V((x,.806,2.623))
+        ring(center,Y,.614,.019,al)
+        cue=metal('Cue halo',(.032,.063,.146),.232,.447)
+        bs=surface(cue);bs.inputs['Emission Color'].default_value=(.968,.421,.09,1)
+        brightness=bs.inputs['Emission Strength']
+        for t,p in [(1,0),(15,0),(18,2.941),(41,2.941),(44,0),(96,0)]:
+            brightness.default_value=p if j==0 else 0
+            brightness.keyframe_insert(data_path='default_value',frame=t)
+        ring(center,Y,.734,.047,cue)
+        if j==1:
+            target=metal('Target emitter',(.012,.045,.081),.3,.306)
+            bs=surface(target);bs.inputs['Emission Color'].default_value=(.13,.712,.949,1)
+            intensity=bs.inputs['Emission Strength']
+            for t,h in [(1,0),(62,0),(64,3.6),(96,3.6)]:
+                intensity.default_value=h
+                intensity.keyframe_insert(data_path='default_value',frame=t)
+            disk=rod(center+Y*.008,center-Y*.031,.251,target,48,.016)
+            for t,size in [(1,.0001),(62,.0001),(64,1),(96,1)]:
+                disk.scale=(size,size,size);disk.keyframe_insert(data_path='scale',frame=t)
+    box((0,.797,2.619),(.344,.058,.052),white,.016)
+    box((0,.796,2.619),(.052,.059,.344),white,.016)
+    for j in range(3):
+        x=(j-1)*2.11
+        box((x,-1.741,.144),(1.812,1.629,.427),al,.121)
+        rod((x,-1.741,.291),(x,-1.741,.429),.669,dark,48,.038)
+        rod((x,-1.741,.41),(x,-1.741,.605),.496,brass if j==0 else white,48,.069)
+    studio_day(.328,.714)
+    frame(1,(-2.223,-8.781,4.523),(-.382,0,2.201),(-1.91,.81,2.581))
+    frame(96,(1.476,-6.831,2.872),(.31,.82,2.625),(1.939,.816,2.623))
+    cam_data.lens=37;cam_data.dof.aperture_fstop=.487
+if args.shot=='focus':
+    attention_bench()
+    finish()
+
+def radial_channels():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    plate=metal('Receiver plate',(.066,.081,.173),.472,.296,143,.011)
+    box((0,0,-.437),(22,22,.363),dark,.047)
+    for z,r,m in [(-.176,3.286,al),(-.093,3.22,plate),(-.047,1.284,brass),(.023,1.187,dark)]:
+        rod((0,0,-.271),(0,0,z),r,m,96,.035)
+    for radius in [1.471,2.148,2.878,3.07]:
+        ring((0,0,-.091),Z,radius,.011,al)
+    for i in range(16):
+        t=i*pi/8
+        u=V((M.cos(t),M.sin(t),0))
+        p=u*2.129
+        rod(p-Z*.17,p+Z*.019,.362,al,36,.036)
+        rod(p,p+Z*.067,.311,dark)
+        m=blue if i%2==0 else gold
+        col=rod(p,p+Z,.205,m,48,.025)
+        cap=rod(p,p+Z*.064,.273,brass,48,.017)
+        for n in range(1,97,5):
+            a=.36+4.46*(n-1)/95
+            h=.211+1.415*((1+M.cos(t-a))*.5)**4
+            col.scale.z=h;col.keyframe_insert(data_path='scale',frame=n)
+            col.location.z=.5*h;col.keyframe_insert(data_path='location',frame=n)
+            cap.location.z=h+.032;cap.keyframe_insert(data_path='location',frame=n)
+        box(u*2.814-Z*.077,(.33,.039,.043),white,0,t)
+    needle=bpy.data.objects.new('Direction',None);S.collection.objects.link(needle)
+    box((.374,0,.178),(1.28,.117,.086),white,.036).parent=needle
+    for s in (-1,1):
+        rod((1.004,0,.176),(.692,.341*s,.176),.063,gold).parent=needle
+    rod(O,.311*Z,.18,brass)
+    for n in range(1,97,5):
+        needle.rotation_euler.z=.36+4.46*(n-1)/95
+        needle.keyframe_insert(data_path='rotation_euler',frame=n)
+    frame(1,(-3.4,-6.719,5.245),(-.23,0,.424),(-1.21,-1.27,.213))
+    frame(96,(2.177,-4.447,8.724),(.076,-.079,.208),(.11,-.281,.293))
+    cam_data.lens=33;cam_data.dof.aperture_fstop=.643
+    studio_day(.453,.581)
+if args.shot=='tuning':
+    radial_channels()
     finish()

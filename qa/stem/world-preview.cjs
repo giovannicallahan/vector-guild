@@ -65,10 +65,11 @@ const result={engine,proof,views:[],errors:[]};
      });
      result.views.push({hash,render,...state});
      if(state.bad.length||state.overflow>1)result.errors.push([hash,state]);
-     if(shot)await p.screenshot({path:path.join(proof,shot+'-'+state.width+'.png'),fullPage:true,timeout:12000});
+     if(shot&&(result.errors.length||keep(shot)))await p.screenshot({path:path.join(proof,shot+'-'+state.width+'.png'),fullPage:true,timeout:12000});
    };
    const routes=await p.evaluate(()=>CourseCatalog.map(c=>c.id));
    assert.ok(routes.length>=10);
+   const keep=require('./proof-policy.cjs')(routes);
    for(const width of [1300,390,320]){
      await p.setViewportSize({width,height:width===1300?960:780});
      await visit('#map','.pc-trail','map');

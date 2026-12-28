@@ -2702,4 +2702,193 @@
        choice(i,'Which result fits the primary objective?',['The fixed rule delivers more.','Both deliver equally often.','The reward policy delivers more.'],done<good?0:1,'Compare delivery counts directly. A larger score is insufficient.','Use matched terrains.'));
    }
  });
+ // Neuroscience models are simplified teaching diagrams. No biological
+ // measurements are inferred from learner responses.
+ const atlasSides=['Left','Right'],visualRelay=['Geniculate','Colliculus'];
+ function eyeRoute(field,eye){
+   const nasal=eye===field;
+   return {nasal,side:1-field,retina:nasal?'Nasal':'Temporal'};
+ }
+ machine('U08-P01','Neuroanatomy',{
+   title:'Where the paths cross',clip:'retina',
+   goal:'Construct a map for one point in the binocular field. Trace both eyes to the same side of the brain and test what a coarse atlas can resolve.',
+   lines:['Two eyes share one visual field.','Some fibers cross at the chiasm.','Follow the same spot from each eye.','What can a coarse map hide?'],
+   prediction:ask(1,'For a point left of fixation seen by both eyes, which rule organizes the main route after the chiasm?', 'Visual field side','Eye color','One eye per hemisphere','The two eyes send information about a shared half-field to the opposite side.','Think about what each eye sees.'),
+   reason:ask(2,'If two endpoints share a map cell, what is established?', 'The map cannot separate their locations at that resolution.','They have the same function.','They must be the same structure.','Combining locations loses spatial detail.','A grid cell can contain more than one landmark.'),
+   controls:[ctrl('field','Half of visual field',atlasSides),ctrl('eye','Eye to trace',atlasSides),ctrl('branch','Route',visualRelay),ctrl('scale','Atlas grid',['Fine','Coarse'])],
+   steps:[['Trace the left field in the left eye to the geniculate on the fine map.',0,0,0,0],['Trace the same field in the right eye.',0,1,0,0],['Follow the alternative collicular route.',0,1,1,0],['Merge the distant endpoints into a coarse atlas cell.',0,1,1,1],['Change to the right visual field.',1,1,1,1]],
+   script:[[0,0,0,0],[0,0,0,0],[0,1,0,0],[0,1,1,1]],
+   note:'The flat map uses anatomical left at page left. For a point in the binocular field away from the midline, projection reverses left and right on each retina. Nasal retinal axons cross at the optic chiasm. Temporal axons stay on their side. The main route reaches the lateral geniculate nucleus (LGN) and then primary visual cortex. Other fibers reach the superior colliculus (SC), involved in orienting. The grid deliberately merges two schematic sites. Lines represent routes, not relative fiber counts.',
+   task:'Keep one half-field fixed and switch eyes. Find one crossing and one uncrossed route ending on the same side. What evidence is lost on the coarse map?',
+   run({field,eye,branch,scale}){
+     const m=eyeRoute(field,eye);
+     return [m,[['Retinal half',m.retina],['At chiasm',m.nasal?'Crosses':'Stays'],['Tract side',atlasSides[m.side]],['Selected route',branch?'SC':'LGN → cortex'],['Map resolves',scale?'One shared cell':'Two sites']]];
+   },
+   diagram({side,nasal,params:{field,eye,branch,scale}}){
+     const x=eye?581:219,y=side?581:219,z=y+(branch?76:-76);
+     return grid(2,j=>lane(108+362*j,89,222,48,atlasSides[j]+' eye',teal,j===eye))+
+       line(x,140,x,166,teal,4)+lane(x-86,167,172,44,nasal?'Nasal':'Temporal',teal,true,21)+
+       line(x,213,y,294,teal,6)+text(400,246,nasal?'':'Same side',ice,21)+
+       (nasal?text(100,258,'Crosses',ice,21):'')+
+       grid(2,j=>scale?lane(82+362*j,303,274,51,'Shared cell',amber,j===side):
+         grid(2,k=>lane(78+362*j+k*152,303,130,51,k?'SC':'LGN',teal,j===side&&k===branch)))+
+       line(y,294,scale?y:z,301,teal,4)+text(400,410,atlasSides[field]+' field → '+atlasSides[side].toLowerCase()+' tract',white,25);
+   },
+   guide:[ask(0,'A point in the left field reaches the nasal half of the left retina. Which tract receives it?', 'Right tract','Left tract','Neither tract','Nasal retinal fibers cross at the chiasm.','Trace the crossing.'),
+     ask(1,'Which relay belongs to the main route toward primary visual cortex?', 'Lateral geniculate nucleus','The eye lens','The pupil','Geniculate neurons project to visual cortex.','Use the main relay on the map.')],
+   brief(i,defend){
+     const n=2+i%16,t=2+(i>>4)%16,field=(i+(i>>3))%2,side=1-field,k=1+(i*3)%(n+t-1);
+     const u=3+(i%7),v=u+1+(i>>4)%4,w=defend?5:3,same=Math.floor(u/w)===Math.floor(v/w);
+     return report(`An idealized atlas traces the ${atlasSides[field].toLowerCase()} visual field. It contains ${n} nasal retinal paths from the ${atlasSides[field].toLowerCase()} eye and ${t} temporal paths from the other eye. Only nasal paths cross. Of all these paths, ${k} end at the superior colliculus and the rest at the geniculate in this simplified map. The endpoints have model coordinates ${u} and ${v}. Cells start at zero, have width ${w}, and include their lower edge only. Cell ID is the whole part of coordinate divided by width.`,
+       num('How many marked routes cross the chiasm?',n,'paths','Only the nasal subset crosses.','Read the marked subset, not a population estimate.'),
+       choice(i,'Which side receives these paths after the chiasm?', ['Left','Right','Neither'],side,'The tract represents the opposite visual field.','The temporal route stays ipsilateral to its eye.'),
+       num('How many of the marked routes reach the geniculate?',n+t-k,'paths','Subtract the alternative endpoints from the marked paths.','This atlas treats endpoints as disjoint.'),
+       num('Which cell contains the smaller coordinate?',Math.floor(u/w),'cell','Use the whole part of the coordinate divided by width.','The first cell is zero.'),
+       num('Which cell contains the larger coordinate?',Math.floor(v/w),'cell','Use the same grid origin and width.','An exact boundary belongs to the next cell.'),
+       choice(i,'What can this grid show?', ['Separate cells for the two sites','One unresolved cell for both sites','Identical functions for the two sites'],same?1:0,'Cell membership describes the map resolution only.','Compare the two cell IDs.'));
+   }
+ });
+ const firingMethods=['Instant','Integrate','Adapt'];
+ function traceEvents(input,method,threshold){
+   let prior=0,last=false;
+   const signal=[],cutoffs=[],events=[];
+   for(const current of input){
+     const raised=threshold+(method===2&&last?2:0);
+     const combined=current+(method===0?0:prior);
+     last=combined>=raised;
+     prior=last?0:combined;
+     signal.push(combined);cutoffs.push(raised);events.push(Number(last));
+   }
+   return {signal,events,cutoffs};
+ }
+ const patternSet=[[2,2,4,2,2,4],[4,4,4,4,4,4],[1,0,3,2,1,1]];
+ machine('U08-P02','Cellular Neuroscience',{
+   title:'The missing spikes',clip:'dendrites',
+   goal:'Fit a fictional event trace with three different rules. Find a second input that separates two models that first appeared identical.',
+   lines:['Follow the signal down an axon.','Several small inputs may add up.','A recent spike can change the next response.','Which rule matches these events?'],
+   prediction:ask(0,'Two inputs of two arrive in succession. Which model can reach four by retaining the first input?', 'An accumulator','A rule reading only the current two','A rule that discards every input','An accumulator may preserve subthreshold signals.','Where is the earlier input stored?'),
+   reason:ask(1,'If two rules reproduce the same short trace, what next?', 'Choose an input where their predictions diverge.','Declare both mechanisms proven.','Repeat only the matching sequence forever.','Competing explanations need a discriminating test.','Seek different predictions.'),
+   controls:[ctrl('train','Input series',['Pairs','Repeated fours','Scattered']),ctrl('method','Explanation',firingMethods),ctrl('level','Base threshold',[4,5,6])],
+   steps:[['Use Pairs with Instant at four.',0,0,0],['Accumulate the pairs instead.',0,1,0],['Add adaptation.',0,2,0],['Switch to repeated fours.',1,2,0],['Keep those inputs and remove adaptation.',1,1,0],['Test Instant on the same repeated inputs.',1,0,0]],
+   script:[[0,0,0],[0,1,0],[0,2,0],[1,2,0]],
+   note:'Toy voltage units and equal ticks. Instant reads only the current input. Integrate adds it to the state retained since the last event. Adapt integrates too, but raises the cutoff by two for one tick after an event. Each tick permits at most one spike. Reaching or exceeding the cutoff resets the retained state to zero. The target events were recorded from a fixed fictional model. The gold marker in the film indicates signal direction.',
+   task:'Find two explanations that agree on repeated fours at threshold four and disagree on pairs. Separate the target from the two alternatives using both traces.',
+   run({train,method,level}){
+     const input=patternSet[train],target=[[0,1,0,1,0,1],[1,0,1,0,1,0],[0,0,1,0,0,1]][train];
+     const m=traceEvents(input,method,4+level),bad=target.filter((v,k)=>v!==m.events[k]).length;
+     return [{...m,input,target},[['Input',input.join(' ')],['Target events',target.join(' ')],['Predicted events',m.events.join(' ')],['Mismatched ticks',bad]]];
+   },
+   diagram({input,events,target,signal,cutoffs}){
+     const rows=[input,signal,cutoffs,target,events];
+     return grid(5,k=>text(36,123+k*63,['Input','Voltage','Cutoff','Target','Model'][k],ice,22,'start'))+
+       pins(6,184,91,83,13,(j,x,y,w)=>grid(5,k=>{
+         const c=k===4&&target[j]!==events[j]?amber:teal;
+         return lane(x,y+63*k,w,45,rows[k][j],c,k<3||!!rows[k][j]||c===amber,23);
+       }));
+   },
+   guide:[num('Integrate receives 2 then 2 at cutoff 4. On which tick does the first spike occur, starting at tick one?',2,'tick','The second input brings the total to four.','The state carries over.'),
+     num('Adapt has a base cutoff of 4. What is the cutoff one tick after a spike?',6,'units','The transient increase adds two.','Use the stated rule.')],
+   brief(i,defend){
+     const base=3+(i%6),a=1+i%8,b=1+(i>>3)%8,c=1+(i>>6)%4;
+     const input=[a,b,base,c,base,a+b],m=traceEvents(input,defend?2:1,base);
+     const target=traceEvents(input,0,base).events,miss=target.filter((v,k)=>v!==m.events[k]).length;
+     const final=m.events[5]?0:m.signal[5];
+     return report(`Input in order [${input.join(', ')}]. Base threshold ${base}. Begin at zero. Add one input per tick. At or above the current threshold, emit one event and reset to zero, discarding excess. ${defend?'Raise the threshold by two only on the tick immediately after each event.':'Keep the threshold fixed.'} Compare with an instant rule that tests only the newest input against the fixed base. Number ticks from one.`,
+       num('What is the cumulative input through tick two, before accounting for any reset?',a+b,'units','Add the first two values.','This is the raw total.'),
+       num('At which tick does the accumulating model fire first?',m.events.indexOf(1)+1,'tick','The third input alone reaches the base threshold if no spike has occurred.','Start by checking tick one.'),
+       num('How many events does the accumulating model emit?',m.events.reduce((x,y)=>x+y),'events','Its sequence is '+m.events.join(' ')+'.','Reset after every event.'),
+       num('On how many ticks do these two event trains disagree?',miss,'ticks','The instant sequence is '+target.join(' ')+'. Compare timing as well as totals.','Align the sequences tick by tick.'),
+       num('What is left in the accumulator after tick six and any reset?',final,'units','A last-tick event clears the state.','Check the last cutoff.'),
+       ask(i,'What does a good match on this trace support?', 'Agreement on the tested inputs only','Proof of a unique cellular mechanism','The height of real spikes','Distinct rules can generate indistinguishable events on a short series.','Try another input pattern.'));
+   }
+ });
+ const cueSets=[[401,445,89,76],[389,421,84,84],[404,403,79,81],[426,462,68,81]];
+ function cueVerdict(gap,accuracy,balanced){
+   const fast=gap>=20,precise=accuracy>=5;
+   return !balanced?0:fast&&precise?1:Math.abs(gap)<20&&Math.abs(accuracy)<5?2:3;
+ }
+ const claims=['Confounded','Spatial pattern','No clear effect','Mixed pattern'];
+ machine('U08-P03','Cognitive Neuroscience',{
+   title:'A cue on the wrong side',clip:'focus',
+   goal:'Compare a spatial prediction with a general warning account. Balance the response keys and check whether two measures point the same way.',
+   lines:['A cue draws attention left.','The target appears on the right.','Does the cue help at one location?','Check speed and accuracy together.'],
+   prediction:ask(0,'How can a warning without useful direction help?', 'It can prepare a response on either side.','It guarantees a left target.','It reveals which button is correct.','Timing information alone can help readiness.','Separate when from where.'),
+   reason:ask(1,'Why balance which hand responds in each condition?', 'Hand speed could mimic a location benefit.','The cue would otherwise be invisible.','It makes accuracy unnecessary.','A change in response demands competes with the attention explanation.','Keep the manual demands comparable.'),
+   controls:[ctrl('data','Fictional dataset',['Jade','Ochre','Blue','Violet']),ctrl('balance','Response keys',['Different hands','Balanced']),ctrl('read','Evidence',['Speed','Accuracy','Both measures'])],
+   steps:[['Use Jade speed with different hands.',0,0,0],['Balance the response keys.',0,1,0],['Inspect accuracy too.',0,1,2],['Compare the Blue study.',2,1,2],['Check the Violet study for disagreement.',3,1,2]],
+   script:[[0,0,0],[0,1,0],[0,1,2],[3,1,2]],
+   note:'Fictional repeated-task summaries with equal warning times. Valid cues name the target side. Invalid cues name the opposite side. A spatial account predicts a valid advantage in both measures. A warning-only account predicts no location difference. For these examples only, require at least 20 ms faster on correct trials and five percentage points more accurate. Gaps below both cutoffs in magnitude are inconclusive. Different hands add 32 ms to invalid responses in the model. No learner responses are recorded as study data.',
+   task:'Use balanced keys. Find one dataset with both advantages and another where a faster response comes with worse accuracy. Explain what neither can prove about the brain.',
+   run({data,balance,read}){
+     const [a,b,c,d]=cueSets[data],invalid=b+(balance?0:32),gap=invalid-a,acc=c-d;
+     const claim=cueVerdict(gap,acc,balance);
+     return [{a,invalid,c,d,gap,acc,claim},[['Valid and invalid time',read===1?'Hidden':a+' / '+invalid+' ms'],['Correct',read===0?'Hidden':c+'% / '+d+'%'],['Design',balance?'Balanced':'Confounded'],['Joint reading',read===2?claims[claim]:'Show both']]];
+   },
+   diagram({a,invalid,c,d,params:{read}}){
+     return text(325,107,'Valid',teal,24)+text(593,107,'Invalid',amber,24)+
+       grid(2,j=>{
+         const on=j?read!==0:read!==1,y=136+j*102;
+         return text(109,y+43,j?'Correct':'Time',ice,22)+grid(2,k=>lane(205+k*267,y,241,67,on?String((j?[c,d]:[a,invalid])[k])+(j?'%':' ms'):'Hidden',k?amber:teal,on));
+       })+text(400,387,'Matched timing  ·  compare both measures',white,23);
+   },
+   guide:[num('Mean correct time is 400 ms valid and 431 ms invalid. How much faster are valid trials?',31,'ms','Subtract valid from invalid.','Smaller time means faster.'),
+     ask(0,'A faster response comes with more errors. Do both measures favor the valid cue?', 'No, this could be a speed and accuracy tradeoff.','Yes, speed alone settles it.','Yes, errors always mean better attention.','The measures point in different directions.','Read the accuracy column too.')],
+   brief(i,defend){
+     const a=351+i%16+2*((i>>4)%16),b=a+3*(i%16)-4,c=74+((i>>4)%16),d=80+(i%5),motor=defend?16:0;
+     const gap=b-a,acc=c-d,idx=cueVerdict(gap,acc,true);
+     return report(`Two matched cue conditions give valid and invalid mean correct times of ${a} and ${b+motor} ms respectively. Accuracy is ${c}% valid and ${d}% invalid. A separate motor check attributes exactly ${motor} ms of invalid time to a response-key delay. Subtract it in this model. Equal alerting predicts zero location effect. A joint spatial pattern requires a valid advantage of at least 20 ms and five percentage points. If both absolute differences fall below their cutoffs, call it no clear effect. Otherwise call it mixed.`,
+       num('What is the raw invalid minus valid time?',gap+motor,'ms','Subtract the two reported times before adjustment.','Retain a possible minus sign.'),
+       num('What is the adjusted invalid time?',b,'ms','Remove the key delay only once.','Use the invalid condition.'),
+       num('What is the adjusted valid speed advantage, in milliseconds?',gap,'ms','Adjusted invalid time minus valid time.','Positive favors valid.'),
+       num('What is the valid minus invalid accuracy difference?',acc,'points','Subtract percentages directly.','Use percentage points.'),
+       choice(i,'How do the adjusted effects compare with the preset criteria?',claims.slice(1),idx-1,'Use both thresholds and keep the signs of the effects.','No clear effect is not proof of equality.'),
+       ask(i,'What would strengthen this comparison?', 'Replicate with balanced responses and uncertainty estimates.','Infer a particular thought from one brain image.','Report only the more favorable measure.','Replication tests robustness and a matched design reduces motor confounding.','Retain both outcomes.'));
+   }
+ });
+ const orientationPairs=[[2,4,8,7],[3,6,6,6],[6,4,5,3]];
+ function tuneError(row,amplitude){
+   const predicted=[5-amplitude,5,5+amplitude,5];
+   const errors=row.map((v,j)=>Math.abs(v-predicted[j]));
+   return {predicted,errors,total:errors.reduce((a,b)=>a+b,0)};
+ }
+ const tuneChoices=['Flat','Tuned','Equal error'];
+ machine('U08-P04','Computational Neuroscience',{
+   title:'A signal with a preference',clip:'tuning',
+   goal:'Evaluate two encoders on unseen synthetic spike counts. Test whether a gain on one block survives a different direction or block.',
+   lines:['Each direction drives a different response.','One model predicts the same count.','Another prefers a particular direction.','Which predicts unseen trials better?'],
+   prediction:ask(0,'Which quantity does a direction encoder predict?', 'A response given a direction','A direction given the response','The number of subjects in a study','Encoding maps an input to an expected response.','Check which variable is supplied.'),
+   reason:ask(1,'Why inspect each test block separately?', 'A gain on one block can hide a failure on another.','A good fit identifies the only possible mechanism.','Repeated tests turn guesses into training data automatically.','A combined average can mask different behavior.','Keep block identities.'),
+   controls:[ctrl('block','Test block',['A','B','C']),ctrl('amplitude','Tuning amplitude',[1,2,3]),ctrl('display','Compare',['Flat encoder','Tuned encoder'])],
+   steps:[['Use block A and amplitude one with the flat baseline.',0,0,0],['Compare the tuned encoder on A.',0,0,1],['Raise tuning amplitude to three.',0,2,1],['Check the same model on B.',1,2,1],['Check C without changing the model.',2,2,1],['Compare the flat baseline on C.',2,2,0]],
+   script:[[0,0,0],[0,0,0],[0,2,1],[2,2,1]],
+   note:'Synthetic counts from equal windows ordered West, North, East, South. The animated dial illustrates a population. The experiment tests one unit. The flat prediction is five in every direction. For amplitude a, the second model predicts 5 − a, 5, 5 + a, 5. Compare total absolute error on each held-out block. These are predefined comparisons. Choosing a new model after viewing test results would require a fresh evaluation.',
+   task:'Choose an amplitude before comparing blocks. Report the improvement over flat in each block, including a loss. Can a three-block range guarantee future performance?',
+   run({block,amplitude,display}){
+     const row=orientationPairs[block],base=tuneError(row,0),tuned=tuneError(row,amplitude+1),model=display?tuned:base;
+     const all=orientationPairs.map(r=>tuneError(r,0).total-tuneError(r,amplitude+1).total);
+     return [{row,...model,all},[['Observed',row.join(' · ')],['Predicted',model.predicted.join(' · ')],['Flat error',base.total],['Tuned error',tuned.total],['Gain range',Math.min(...all)+' to '+Math.max(...all)]]];
+   },
+   diagram({row,predicted,errors}){
+     return pins(4,58,92,151,26,(j,x,y,w)=>{
+       const a=row[j]*19,b=predicted[j]*19;
+       return box(x,y,w,204,'#0c2035')+box(x+29,277-a,35,a,teal)+box(x+85,277-b,35,b,amber)+
+         text(x+46,268-a,row[j],teal,20)+text(x+102,268-b,predicted[j],amber,20)+
+         text(x+w/2,332,['West','North','East','South'][j],white,21)+text(x+w/2,365,'Miss '+errors[j],ice,20);
+     })+text(400,418,'Mint observed  /  Gold predicted',white,22);
+   },
+   guide:[num('The observed counts are 2, 4, 8 and 7. A flat model predicts 5 at each. What is the total absolute error?',9,'counts','Add 3, 1, 3 and 2.','Use absolute deviations.'),
+     ask(2,'A score improves on A and gets worse on C. What should we report?', 'Both changes and the tested conditions','Only the favorable block','A guarantee of future improvement','The reversals indicate sensitivity to the evaluation block.','Keep all evidence.')],
+   brief(i,defend){
+     const a=1+(i%3),row=[1+i%4,3+((i>>2)%4),4+((i>>4)%4),4+((i>>6)%4)],second=[2+(i%7),6,2+((i>>3)%7),4];
+     if(defend)row.reverse();
+     const flat=tuneError(row,0),tune=tuneError(row,a),d=flat.total-tune.total,other=tuneError(second,0).total-tuneError(second,a).total;
+     return report(`The held-out counts for block A are [${row.join(', ')}] in West, North, East, South order. Block B gives [${second.join(', ')}]. Compare a constant five with predictions [${tune.predicted.join(', ')}] in that order. Sum the absolute deviations in each block separately. Gain equals flat error minus tuned error.`,
+       num('What count does the tuned encoder predict in the east direction?',5+a,'counts','East is the third direction.','Read the model vector.'),
+       num('What is the flat total error on block A?',flat.total,'counts','Add absolute differences from five.','Use all four directions.'),
+       num('What is the tuned total error on A?',tune.total,'counts','Pair each predicted count with its observation before summing.','Use the same ordering.'),
+       num('What is the signed gain on B?',other,'counts','Compare the two error totals on B alone.','The gain can be negative.'),
+       num('What is the range width of gains across the two blocks?',Math.abs(d-other),'counts','Subtract the smaller of the two gains from the larger.','Compute the A gain first.'),
+       choice(i,'Which encoder has the lower combined absolute error over A and B?',tuneChoices,d+other<0?0:d+other>0?1:2,'The sign of the combined gain indicates the lower total. This comparison does not identify a biological mechanism.','Use both blocks.'));
+   }
+ });
 })(typeof window==='undefined'?globalThis:window);

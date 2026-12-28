@@ -321,10 +321,16 @@ async function run(mobile){
   report('film library returns keyboard focus',await p.evaluate(()=>document.activeElement.id==='cinema'));
   await click('.mast a[href="#list"]');await stable('#matches a');
   const totals=await p.evaluate(()=>{
-    let more=document.querySelector('button.more'),n=0;
-    while(!more.hidden&&n++<90)more.click();
+    const more=document.querySelector('button.more'),results=document.querySelector('#matches');
+    const count=parseInt(document.querySelector('#count').textContent.replace(/,/g,''));
+    while(!more.hidden){
+      const before=results.childElementCount;
+      more.click();
+      const after=results.childElementCount;
+      if(after<=before||after>count)throw Error('Search pages stalled or exceeded the total '+[before,after,count]);
+    }
     const links=[...document.querySelectorAll('#matches a')].map(a=>a.getAttribute('href'));
-    return {count:parseInt(document.querySelector('#count').textContent.replace(/,/g,'')),loaded:links.length,unique:new Set(links).size,
+    return {count,loaded:links.length,unique:new Set(links).size,
       studies:links.filter(h=>h.startsWith('#field/')).length,
       courses:links.filter(h=>h.startsWith('#study/')).length,
       stats:links.filter(h=>h.startsWith('#city/')).length,blocked:links.filter(h=>!h.startsWith('#')&&STEMRoutes.guard(h)).length};
