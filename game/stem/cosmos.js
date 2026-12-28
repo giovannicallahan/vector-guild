@@ -403,4 +403,12 @@
  w.addEventListener('hashchange',route);w.addEventListener('pagehide',()=>{mount?.();mount=null;w.MCObservatory.close()});
  w.addEventListener('pageshow',e=>{if(e.persisted){location.reload()}});
  route().then(w.MCArrival.enter);
+ // The first ★ → ↗ ◎ on a page sends the browser through the system fonts, which
+ // holds up a whole tab change. Look them up once while the map is idle.
+ w.requestIdleCallback?.(()=>{
+   const line=document.createElement('p');
+   line.setAttribute('aria-hidden','true');line.textContent='★ → ↗ ◎ ▶';
+   line.style.cssText='position:fixed;left:0;top:0;visibility:hidden;font:700 16px var(--heading)';
+   document.body.append(line);line.getBoundingClientRect();line.remove();
+ },{timeout:4000});
 })(window);

@@ -97,6 +97,10 @@
   function rest() { W.clearTimeout(idle); idle = W.setTimeout(function () { try { if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); } catch (e) { /* it stays open */ } }, 4000); }
   api.play = function (name, n) { try { if (SOUNDS[name] && audio()) { SOUNDS[name](n); rest(); } } catch (e) { /* silence is fine */ } };
 
+  /* The first audio context blocks the page for over 100 ms. Open it while the page is idle, not on the first tap, then let it sleep. */
+  function early() { try { if (!ctx && prefs.sound && audio() && ctx.suspend) ctx.suspend(); } catch (e) { /* the first tap opens it */ } }
+  if (W.requestIdleCallback && W.addEventListener) W.addEventListener('load', function () { W.requestIdleCallback(early, { timeout: 2000 }); });
+
   /* ---------- the combo badge and the floating reward ---------- */
   function host() { var all = D.querySelectorAll ? D.querySelectorAll('dialog[open]') : []; return all.length ? all[all.length - 1] : D.body; }
   function make(tag, cls, text) { var e = D.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; }

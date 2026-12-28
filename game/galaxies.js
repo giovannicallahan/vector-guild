@@ -535,7 +535,14 @@
     async function build(target){
       let bitmaps=images;
       if(root.createImageBitmap)try{
-        const decoded=await Promise.all(keys.map(k=>root.createImageBitmap(images[k],{imageOrientation:'flipY',premultiplyAlpha:'none'})));
+        const decoded=[];
+        for(const k of keys){
+          // Only a Blob is decoded off the main thread. An image element is decoded in this task.
+          const [head,text]=images[k].src.split(','),raw=root.atob(text),bytes=new Uint8Array(raw.length);
+          for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+          decoded.push(await root.createImageBitmap(new Blob([bytes],{type:head.slice(5).split(';')[0]}),{imageOrientation:'flipY',premultiplyAlpha:'none'}));
+          if(dead||target!==canvas){decoded.forEach(b=>b.close());return}
+        }
         bitmaps=Object.fromEntries(keys.map((k,i)=>[k,decoded[i]]));
       }catch(e){/* The images themselves upload more slowly. */}
       if(dead||target!==canvas)return;
