@@ -72,7 +72,7 @@ async function open(query, w, h, opts) {
   if (opts.reduced !== undefined) await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: opts.reduced ? 'reduce' : 'no-preference' }] });
   p.eval = async x => { const r = await p.send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   p.until = async (x, what, tries) => { for (let i = 0; i < (tries || 600); i++) { try { if (await p.eval(x)) return; } catch (e) { /* changing */ } await sleep(100); } throw new Error('never happened: ' + (what || x) + ' ' + await p.eval("JSON.stringify([GenesisApp.session.scenes.status(),document.getElementById('gx-say').textContent])")); };
-  p.go = async a => { await p.send('Page.navigate', { url: a }); await p.until("document.readyState==='complete'&&!!window.GenesisApp", 'ready'); };
+  p.go = async a => { const archived = new URL(a); archived.searchParams.set('classic', '1'); await p.send('Page.navigate', { url: archived.href }); await p.until("document.readyState==='complete'&&!!window.GenesisApp", 'ready'); };
   await p.go(base + query);
   await p.eval("Object.keys(localStorage).filter(k=>k.startsWith('genesis-expedition')).forEach(k=>localStorage.removeItem(k))");
   await p.go(base + query + (query ? '&' : '?') + 'new'); await p.eval(HELPERS); await p.send('Page.bringToFront');

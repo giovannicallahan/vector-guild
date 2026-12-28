@@ -43,7 +43,7 @@ async function browser(profile) {
     p.until = async (x, what, ms) => { const end = Date.now() + (ms || WAIT); for (;;) { try { if (await p.eval(x)) return; } catch (e) { if (e instanceof Inconclusive) throw e; } if (Date.now() > end) throw new Inconclusive('timed out waiting for ' + (what || x)); await sleep(100); } };
     p.frames = () => p.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
     p.ready = () => p.until("!window.__old&&document.readyState==='complete'&&!!(window.GenesisApp&&GenesisApp.session.state())", 'page ready');
-    p.go = async a => { await p.eval('window.__old=true'); await p.send('Page.navigate', { url: a }); await p.ready(); await p.eval(PAGE); };
+    p.go = async a => { await p.eval('window.__old=true'); const archived = new URL(a); archived.searchParams.set('classic', '1'); await p.send('Page.navigate', { url: archived.href }); await p.ready(); await p.eval(PAGE); };
     p.reload = async () => { await p.eval('window.__old=true'); await p.send('Page.reload'); await p.ready(); await p.eval(PAGE); await p.frames(); };
     p.close = () => send('Target.closeTarget', { targetId });
     await p.go(address); return p;

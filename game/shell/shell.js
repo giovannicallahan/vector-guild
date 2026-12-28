@@ -308,7 +308,7 @@ function showHome(arrive){
   if(canBackup)actions.push({label:'Back up or restore save',kind:'backup',onClick:openBackup});
   if(location.protocol==='https:'&&['mirascosmos.space','www.mirascosmos.space','giovannicallahan.github.io'].includes(location.hostname)){
     var installedOnWindows=/^Win/i.test(navigator.platform)&&root.matchMedia?.('(display-mode: standalone)').matches;
-    if(!installedOnWindows)actions.push({label:'Download Android APK · v5.1.0',href:'https://github.com/giovannicallahan/vector-guild/releases/download/v5.1.0/MirasCosmos-5.1.0.apk'});
+    if(!installedOnWindows)actions.push({label:'Get the Android APK',href:'https://github.com/giovannicallahan/vector-guild/releases/latest'});
     actions.push({label:'Help and privacy',href:'support.html'});
   }
   try{root.VGHome.mount(homeHost,{realms:REALMS,save:Save,three:forceFlat?null:THREE,actions:actions})}
