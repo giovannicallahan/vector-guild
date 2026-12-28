@@ -11,3 +11,7 @@ Generate and verify the worker in the fresh copy with `node tools/build-sw.js` t
 ## Evidence policy
 
 The preview and journey suites keep every image by default. With `STEM_PROOF_UNIVERSE=U08` they retain the new subject’s per-course screenshots, the original Arithmetic comparison, global views and failure evidence. Change the code to the subject under review. Unknown codes fail. All routes, viewport checks, control changes, media actions and save comparisons still run. The journals and metrics include the full roster. Keep the default for a global visual revision.
+
+## Parallel replay
+
+For long catalogs, run `qa/stem/world-journey.cjs` in separate profiles with `STEM_JOURNEY_SHARD=1/3`, `2/3` and `3/3` for each engine. Each partition contains whole planets and performs its own export, restoration and earlier save checks. Default `1/1` runs the complete roster as before. Pass the three `journey.json` paths from the same frozen tree and engine to `node qa/stem/combine-journeys.cjs`. It requires every planet exactly once, a complete set of routes, successful research exports and no reported errors. Report these timings separately from a single-profile sequential run.

@@ -1,0 +1,20 @@
+# Oceanography · U11-P03
+
+Eighteen city models and six capitals follow a survey vessel from bottom soundings to a sea-level budget. All samples and profiles are authored examples. Each has a four-cue introduction, three reproducible comparisons, a guided case, an independent case and later practice.
+
+## Investigation
+
+Start in C02-CAP. Cool the upper parcel from 10 to 8 °C while keeping practical salinity 35. The modeled surface density rises by 0.4 kg/m³. Keep the temperature and change only salinity to 34. The top is now 0.4 kg/m³ lighter than the bottom. Cooling it further to 6 °C yields equality in the classroom model. This intentionally local, linear representation fixes reference pressure. Exact seawater behavior needs a nonlinear equation of state.
+
+## Sources and model limits
+
+* [NOAA seafloor features](https://noaa.gov/education/resource-collections/ocean-coasts/ocean-floor-features) and [sound travel times](https://gml.noaa.gov/education/lesson_plans/Using%20Sound%20Waves%20to%20Study%20Climate%20Change.pdf#page=7) inform the section and depth models. A vertical path traverses the water twice. The drawing exaggerates relief. One transect cannot establish lateral extent.
+* [Pressure, temperature and density](https://rwu.pressbooks.pub/oceanhydro/chapter/pressure/) and [TEOS-10](https://www.teos-10.org/pubs/TEOS-10_Manual.pdf#page=87) inform C02. Practical salinity is dimensionless. The earlier mass-balance exercise explicitly uses grams per kilogram of solution. Its salt dots are symbolic.
+* [Smithsonian wave measurements](https://ocean.si.edu/planet-ocean/waves-storms-tsunamis/anatomy-wave), [NOAA tides](https://oceanservice.noaa.gov/facts/tides.html) and [USGS coastal change](https://www.usgs.gov/programs/coastal-and-marine-hazards-and-resources-program/science/integration-processes-over) support C03. A single symmetric wave rides a fixed baseline within each short window. The beach calculation uses horizontal tidal displacements provided in meters and a constant slope.
+* [Open University wind stress](https://www.open.edu/openlearn/science-maths-technology/the-oceans/content-section-4.2), [NOAA Coriolis deflection](https://oceanservice.noaa.gov/education/tutorial_currents/04currents1.html) and [Woods Hole coastal upwelling](https://www2.whoi.edu/staff/lpratt/wp-content/uploads/sites/120/2019/07/PrattSec4.2_12324.pdf#page=1) support C04. The qualitative deflection drawing shows the initial horizontal tendency. The ideal right-angle Ekman rule describes integrated transport away from the equator. The classroom coastal volume closes without lateral supply.
+* [Air–sea carbon flux](https://gmd.copernicus.org/articles/12/1541/2019/gmd-12-1541-2019.html), [NOAA acidification](https://oceanservice.noaa.gov/facts/acidification.html) and [nutrient profiles](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Oceanography_%28Webb%29/05%3A_Chemical_Oceanography/5.06%3A_Nitrogen_and_Nutrients) inform C05. Pressure differences drive net flux. Carbonate and pH are separately supplied observations. A nutrient increase and oxygen loss are consistent with breakdown at depth, with circulation an alternative influence.
+* [Seawater specific heat examples](https://repository.library.noaa.gov/view/noaa/25182/noaa_25182_DS1.pdf#page=24), [NOAA overturning](https://oceanservice.noaa.gov/facts/conveyor.html) and [NASA sea level](https://science.nasa.gov/earth/climate-change/sea-level-101-part-two-all-sea-level-is-local/) support C06. The heat model uses 4 kJ/kg per degree. Volume accounting ignores compressibility. The level budget uses one area, interval and reference, and admits residuals with either sign.
+
+## Verification
+
+`node --test qa/stem/world-oceanography.test.js` covers 96 cues, all 144 settings, deterministic seeks, 48,000 cases checked from the displayed quantities and 24 synthetic saves with assistance, later mastery, practice and reload. Independent SVG sizing checks at 320 CSS pixels passed 936 frames per engine in headless Chromium and Playwright WebKit. Final audio and in-game navigation are separate integration checks.

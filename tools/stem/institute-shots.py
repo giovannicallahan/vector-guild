@@ -20,7 +20,8 @@ parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent'
     'nightshift', 'survey', 'junction', 'rims', 'library', 'relay',
     'retina', 'dendrites', 'focus', 'tuning',
     'transit', 'twoclusters', 'starlanes', 'ruler',
-    'parcel', 'weatherbox', 'crossing', 'earthwatch', 'sorter', 'pointer'])
+    'parcel', 'weatherbox', 'crossing', 'earthwatch', 'sorter', 'pointer',
+    'outcrop', 'isobars', 'upwelling', 'weir'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -3159,4 +3160,177 @@ def access_console():
     frame(96,(.78,-4.499,3.552),(.136,0,.322))
 if args.shot=='pointer':
     access_console()
+    finish()
+
+def rock_archive():
+    # A closed educational block, with dipping lower beds truncated at a
+    # common erosional contact. Newer beds lap across the irregular surface.
+    colors=[(.126,.047,.024),(.435,.162,.064),(.678,.339,.112),(.119,.067,.039),
+            (.357,.123,.043),(.698,.404,.203),(.189,.1,.046),(.439,.202,.12),(.677,.418,.253)]
+    beds=[metal('Bed '+str(j),c,0,.83,44,.021) for j,c in enumerate(colors)]
+    def surfaces(x,y):
+        slope=.161*x+.112*M.sin(1.91*x+.43*y)
+        roof=.239+.026*M.sin(4*x)*M.cos(3*y)+.042*M.sin(x*3+y)
+        u=.026*M.cos(x*4+y)*M.sin(2*y)+.012*M.cos(8*x-y)
+        return [-1.12,-.923+.045*x+u,-.751+.083*x+u,-.548+slope*.68+u,
+                -.338+slope*.92+u,min(roof,max(-.296+slope*.92+u,-.038+.215*x+.05*M.sin(x+y)+u)),roof,
+                .438+u,.657+.05*M.sin(y)+u,.93+u+.096*M.sin(x-2*y)]
+    # Form each side from shared sampled boundaries. Avoid caps on
+    # coincident internal surfaces and omit a pinched-out face.
+    n=80
+    vertices=[];faces=[];codes=[]
+    for j in range(n+1):
+        for i in range(n+1):
+            x=3.88*(i/n-.5);y=2.56*(j/n-.5)
+            vertices.extend([(x,y,h) for h in surfaces(x,y)])
+    for i in range(n):
+        for j in range(n):
+            a=10*(j*(n+1)+i);b=a+10;c=b+10*(n+1);d=c-10
+            faces.extend([(a,d,c,b),(a+9,b+9,c+9,d+9)])
+            codes.extend([0,8])
+            for side,l,r in [(j==0,a,b),(i==n-1,b,c),(j==n,c,d),(i==0,d,a)]:
+                if not side:continue
+                for k in range(9):
+                    if vertices[l+k][2]==vertices[l+k+1][2] and vertices[r+k][2]==vertices[r+k+1][2]:continue
+                    faces.append((l+k,r+k,r+k+1,l+k+1));codes.append(k)
+    nodes={};panels=[]
+    for face in faces:
+        cells=[nodes.setdefault(vertices[idx],len(nodes)) for idx in face]
+        panels.append(tuple(dict.fromkeys(cells)))
+    sculpt('Erosional contact',list(nodes),panels,beds,codes,False)
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    box((0,0,-1.23),(4.187,2.871,.205),dark,.062)
+    box((0,0,-1.35),(4.099,2.769,.055),copper,.009)
+    for x in [-1.271,1.332]:
+        rod((x,-1.318,-1.116),(x,-1.318,1.111),.013,white)
+        for j in range(12):
+            z=.189*j-1.02
+            rod((x,-1.328,z),(x+(.061 if j%2 else .105),-1.328,z),.008,gold)
+    studio_day(.914)
+    cam_data.lens=43
+    frame(1,(-3.152,-7.826,2.752),(0,0,-.234))
+    frame(96,(2.386,-7.091,1.043),(.067,0,-.097))
+if args.shot=='outcrop':
+    rock_archive()
+    finish()
+
+def rain_radar():
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    sky_panel([(.12,(.047,.095,.197)),(.477,(.68,.597,.546)),(.635,(.127,.183,.279)),(.74,(.056,.083,.182))],h=15)
+    studio_day(.802)
+    hill=metal('Rock',(.066,.11,.098),.03,.87,19,.045)
+    for j in range(24):
+        m=sphere((R.uniform(-14,14),R.uniform(4,9),R.uniform(-1.92,-1.04)),1,hill,28)
+        m.scale=(R.uniform(1.8,3),2,R.uniform(.5,1.661))
+    box((0,0,-.181),(5,4,.32),dark,.07)
+    for k in range(4):
+        a=k*pi/2+.8
+        p=V((M.cos(a),M.sin(a),0))
+        rod(.614*p,.396*p+.873*Z,.073,al)
+        rod(.614*p,.396*Z.cross(p)+.873*Z,.032,white)
+    rod(Z*.83,Z*.946,.64,al,64,.018)
+    rod(Z*.946,Z*1.127,.534,dark,64,.013)
+    ring(Z*1.046,Z,.535,.015,aqua)
+    turn=bpy.data.objects.new('Scan azimuth',None)
+    S.collection.objects.link(turn)
+    turn.location.z=1.13
+    axis=V((0,-.942,.335)).normalized()
+    up=X.cross(-axis)
+    center=.693*Z
+    for s in (-1,1):
+        rod(.326*s*X,.281*s*X+center-axis*.112,.096,al).parent=turn
+    rod(center-axis*.28,center,.332,copper,60,.026).parent=turn
+    verts=[];faces=[]
+    for j in range(28):
+        r=(j+.001)/27
+        for k in range(96):
+            a=k*pi/48;v=X*M.cos(a)+up*M.sin(a)
+            verts.append(center+v*r+axis*(r*r*.411))
+            if j:
+                n=(j-1)*96+k;m=(j-1)*96+(k+1)%96
+                faces.append((n,m,m+96,n+96))
+    dish=sculpt('Paraboloid',verts,faces,[white]);dish.parent=turn
+    dish.modifiers.new('Dish thickness','SOLIDIFY').thickness=.016
+    ring(center+axis*.411,axis,1.002,.027,al).parent=turn
+    for j in range(3):
+        a=j*pi*2/3+pi/2
+        rod(center+axis*.411+X*M.cos(a)+up*M.sin(a),center+axis*.718,.017,dark).parent=turn
+    rod(center+axis*.584,center+axis*.777,.127,copper,40,.013).parent=turn
+    for t in range(1,97):
+        turn.rotation_euler.z=-1.12+.019*t
+        turn.keyframe_insert(data_path='rotation_euler',frame=t)
+    cam_data.lens=50
+    frame(1,(3.563,-7.483,2.371),(0,0,1.52))
+    frame(96,(1.874,-7.835,2.712),(0,0,1.468))
+if args.shot=='isobars':
+    rain_radar()
+    finish()
+
+def profiling_float():
+    sinking()
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    red=metal('Buoy lacquer',(.926,.132,.009),.192,.283,115,.0008)
+    hull=bpy.data.objects.new('Water column float',None)
+    S.collection.objects.link(hull)
+    parts=[rod(Z*-.846,Z*.714,.247,red,96,.042)]
+    for z in [-.836,-.729,.452,.614,.72]:
+        parts.append(rod(Z*z,Z*(z+.063),.26,dark if z<0 else al,72,.011))
+    parts.append(rod(Z*.762,Z*.818,.207,white,72,.017))
+    for x in (-.136,0,.136):
+        b=x*X+Z*.807
+        parts.extend([rod(b,b+Z*.175,.042,copper),rod(b+Z*.116,b+Z*(.47 if x else .696),.019,white)])
+    parts.append(ring(Z*.533,Z,.246,.012,aqua))
+    parts.append(sphere(-.818*Z,.221,dark,52))
+    for p in parts:p.parent=hull
+    for t in range(1,97):
+        hull.location=(.132*M.sin(t*.044),0,-.624+t*.0094)
+        hull.rotation_euler.y=.077*M.sin(t*.073)
+        hull.rotation_euler.z=t*.022
+        hull.keyframe_insert(data_path='location',frame=t)
+        hull.keyframe_insert(data_path='rotation_euler',frame=t)
+    cam_data.dof.aperture_fstop=.96
+    cam_data.lens=53
+    frame(1,(-1.444,-7.913,.346),(0,0,-.296),O)
+    frame(96,(1.314,-7.836,.616),(0,0,.367),O)
+if args.shot=='upwelling':
+    profiling_float()
+    finish()
+
+def watershed_table():
+    white,dark,al,copper,aqua,gold=workshop_metals()
+    water=metal('Catchment',(.021,.19,.32),.17,.256,163,.004)
+    soil=metal('Soil',(.304,.142,.053),0,.77,52,.026)
+    turf=metal('Meadow',(.121,.314,.072),0,.766,91,.027)
+    leaf=metal('Crown',(.071,.216,.046),0,.71,28,.052)
+    box((0,0,-.414),(5.11,3.183,.426),dark,.093)
+    box((0,0,-.177),(4.96,3.044,.143),water,.033)
+    for s in (-1,1):
+        x=s*1.378
+        box((x,0,-.052),(2.169,3,.246),soil,.023)
+        box((x,0,.088),(2.166,3,.054),turf if s<0 else al,.018)
+    for i in range(6):
+        x=.909+(i%2)*.929;y=-.954+(i//2)*.945
+        box((x,y,.332),(.626,.617,.436),white,.032)
+        for j in (-1,1):
+            roof=box((x+.172*j,y,.644),(.436,.708,.044),copper,.008)
+            roof.rotation_euler.y=j*.548
+            box((x+.142*j,y-.316,.342),(.127,.016,.147),dark,.009)
+    for j in range(24):
+        x=R.uniform(-2.21,-.66);y=R.uniform(-1.277,1.27)
+        rod((x,y,.102),(x,y,.415),.027,copper,12)
+        sphere((x,y,.465),R.uniform(.12,.226),leaf,20)
+    for j in range(15):
+        x=R.uniform(-.21,.21)
+        drop=sphere((x,0,-.104),.024,aqua,12)
+        drop.scale.y=2.51
+        for i in range(1,97):
+            drop.location.y=1.436-((j*.194+.031*i)%2.883)
+            drop.keyframe_insert(data_path='location',frame=i)
+    studio_day(.954)
+    S.cycles.max_bounces=2
+    cam_data.lens=41
+    frame(1,(-2.261,-6.158,5.062),(0,0,.125))
+    frame(96,(2.171,-5.518,5.619),(.145,0,.118))
+if args.shot=='weir':
+    watershed_table()
     finish()

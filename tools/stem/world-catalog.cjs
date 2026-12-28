@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),catalog=require('../../docs/stem/catalog/curriculum.json');
-const through='U10-P06';
+const through='U11-P04';
 const roster=catalog.universes.flatMap(u=>u.planets);
 assert.equal(roster[0].id,'U01-P01'); // Statistics keeps its original journal and routes.
 const last=roster.findIndex(p=>p.id===through);

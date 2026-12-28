@@ -3313,4 +3313,171 @@
        ask(i+1,'Which limitation belongs in the report?',defend?'Spacing and width are confounded, and only two synthetic patterns were tried.':'These traces alone cannot establish access for real users.','The winning design guarantees no misses.','All differences must be caused by width alone.','Several factors vary and no users were tested.','Check what else changed.'));
    }
  });
+ const gaps=['West longer','East longer','Order unresolved'];
+ function gapBounds(b,t,u){
+   return [b-t-u*2,b-t+u*2];
+ }
+ machine('U11-P01','Geology',{
+   title:'Lost pages of a basin',clip:'outcrop',
+   goal:'Reconstruct two incomplete basin logs from independently dated layers. Compare the missing intervals and consider an alternative history.',
+   lines:['Trace the beds across this basin.','Older layers end at a surface.','The record skips part of time.','Did erosion remove the evidence?'],
+   prediction:ask(0,'In a sequence deposited upright, which of two unbroken beds was deposited first?','The lower one','The upper one','The darker one regardless of position','Superposition puts earlier deposition below later deposits in this example.','Keep the original orientation.'),
+   reason:ask(1,'Can a missing interval establish that sediment was removed?','No, deposition might also have stopped.','Yes, a gap proves erosion alone.','No, rock records are always complete.','A local time gap can reflect erosion, nondeposition or both.','Consider how a record might never form.'),
+   controls:[ctrl('region','Correlation',['Near','Far','Revised']),ctrl('uncertainty','Age bounds ± Myr',[1,2,3]),ctrl('history','Explanation',['Erosion','Nondeposition'])],
+   steps:[['Compare the Near logs with tight bounds.',0,0,0],['Widen the ages to two million years.',0,1,0],['Test nondeposition on the same dates.',0,1,1],['Try Far with the same bounds.',1,1,1],['Check the revised correlation.',2,1,1]],
+   script:[[0,0,0],[1,0,0],[0,1,0],[0,1,1]],
+   note:'Fictional contacts. Markers date the last lower deposit and first upper deposit, in millions of years ago. The duration in Myr is older minus younger. Each endpoint can shift independently within its stated bound. The film illustrates truncated beds, a clue to removal at one exposure. The two test logs contain dates alone. Changing the history leaves those dates unchanged.',
+   task:'Compare both histories and both logs. Which interval must be longer? Suggest a field observation, such as truncated beds, to test the erosion account.',
+   run({region,uncertainty,history}){
+     const west=[46,20],east=[[40,22],[43,16],[34,23]][region];
+     const ranges=[west,east].map(([a,b])=>gapBounds(a,b,uncertainty+1));
+     return [{west,east,ranges},[['West ages',west.join(' → ')],['East ages',east.join(' → ')],['West gap',ranges[0].join(' to ')+' Myr'],['East gap',ranges[1].join(' to ')+' Myr'],['Proposed cause',history?'No new layer':'Layer removed']]];
+   },
+   diagram({west,east,ranges,params}){
+     return text(400,107,'Time before present   /   Ma',white,23)+pins(2,78,131,282,78,(j,x,y,w)=>{
+       const [b,t]=j?east:west;
+       return text(x+w/2,y+21,j?'East':'West',white,22)+
+        box(x,173,w,48,teal)+text(x+w/2,206,t+' Ma','#0b1b2d',22)+box(x,296,w,48,amber)+text(x+w/2,328,b+' Ma','#0b1b2d',22)+
+        text(x+w/2,265,params.history?'No deposit?':'Removed?',ice,22)+text(x+w/2,393,ranges[j].join(' to ')+' Myr',white,24);
+     });
+   },
+   guide:[num('A lower bed ends 46 million years ago. The upper begins 20 million years ago. What is the central gap?',26,'Myr','Subtract the younger age from the older.','Use the two dates.'),
+     ask(2,'A channel cuts across several older layers below a younger fill. Which reading does it support?','At least some material was removed.','There was never any erosion.','The channel gives an exact duration.','Truncation is evidence of removal, while timing requires separate constraints.','Follow the cut.')],
+   brief(i,defend){
+     const west=31+i%16,east=32+((i>>4)%16),wTop=defend?18:14,eTop=defend?14:17,r=1+(i%3);
+     const [lo,hi]=gapBounds(west,wTop,r),[a,b]=gapBounds(east,eTop,r);
+     return report(`Logs bracket a gap between the end of lower deposition and the start of upper deposition. West dates are ${west} and ${wTop} million years ago. East dates are ${east} and ${eTop}. Each endpoint may independently shift by up to ${r} million years either way. Use inclusive bounds. No contact textures survive.`,
+       num('Which central West age marks the earlier event?',west,'Ma','Larger ages before present are earlier.','Read the West pair.'),
+       num('What is the central East gap?',east-eTop,'Myr','Subtract the East upper age from the lower age.','Use central dates.'),
+       num('What is the shortest allowed West gap?',lo,'Myr','Move the endpoints toward each other.','Apply both bounds.'),
+       num('What is the longest allowed East gap?',b,'Myr','Move the endpoints apart.','Each endpoint can shift.'),
+       choice(i,'Which ordering holds for every allowed pair?',gaps,lo>b?0:a>hi?1:2,'Overlapping or touching bands prevent a strict ordering.','Compare the endpoint ranges.'),
+       ask(i+1,'What history can the dates alone support?','Erosion or nondeposition could explain the gap.','Only erosion is possible.','The basin was continuously recorded.','More local field evidence is needed to distinguish the causes.','Dates constrain the gap, not its mechanism.'));
+   }
+ });
+ const skyForecasts=[
+   [[4,0,4,0],[3,1,3,2],[4,1,4,3]],
+   [[0,4,4,4],[2,3,1,3],[1,3,3,3]],
+   [[0,0,0,4],[2,1,1,3],[0,1,1,1]]
+ ];
+ const wetPick=['System A','System B','Equal error'];
+ function rainScore(truth,forecast){return truth.reduce((sum,n,i)=>sum+(forecast[i]-n)**2,0)}
+ machine('U11-P02','Meteorology',{
+   title:'Will it rain?',clip:'isobars',
+   goal:'Compare two probability forecasts on withheld dates. Test whether the winning system also beats a fixed local climate forecast.',
+   lines:['The radar scans the sky.','Forecasters assign a chance of rain.','Tomorrow supplies the observation.','Which forecast holds up across seasons?'],
+   prediction:ask(0,'What does a well calibrated forecast of seventy percent rain suggest?','Rain on about seven of ten comparable occasions over many trials','Rain for exactly seventy percent of each day','Rain is guaranteed','Calibration is a frequency property over many comparable predictions.','Think about repeated forecasts.'),
+   reason:ask(1,'Why include a fixed climate forecast?','To check whether a system improves on a simple benchmark','To make rain more common','To erase seasonal differences','A reference shows how well a simple local frequency would do.','Compare the score with a baseline.'),
+   controls:[ctrl('season','Withheld dates',['Spring','Summer','Autumn']),ctrl('source','Forecast',['System A','System B','Climate']),ctrl('normal','Climate frequency',['25%','50%','75%'])],
+   steps:[['Check A on spring dates.',0,0,0],['Check B on those dates.',0,1,0],['Use a fifty percent benchmark.',0,2,1],['Take that benchmark into summer.',1,2,1],['Check A on summer.',1,0,1],['Compare B in summer.',1,1,1]],
+   script:[[0,0,0],[0,1,0],[1,2,1],[1,1,1]],
+   note:'Four held-out days per season. Binary Brier score is the mean squared gap between forecast probability and outcome, one for rain and zero for dry. Forecasts are in quarters. Sum squared quarter-step gaps and divide by 64 for the score. Lower is better. The selected climate frequency is a hypothetical benchmark fixed before evaluation. Four days cannot establish calibration.',
+   task:'Keep one reference fixed and compare scores season by season. Find a ranking reversal. Why should you avoid selecting the climate reference on the test dates?',
+   run({season,source,normal}){
+     const [obs,a,b]=skyForecasts[season],all=[a,b,Array(4).fill(1+normal)],row=all[source],nums=all.map(v=>rainScore(obs,v));
+     return [{obs,row,nums},[['A score',nums[0]+'/64'],['B score',nums[1]+'/64'],['Climate',nums[2]+'/64'],['Shown score',nums[source]/64]]];
+   },
+   diagram({obs,row}){
+     return pins(4,66,107,143,31,(j,x,y,w)=>{
+       const h=37*row[j];
+       return box(x,y,w,206,'#091932')+(h?box(x+44,305-h,54,h,ice):'')+
+         text(x+w/2,143,(25*row[j])+'%',white,23)+text(x+w/2,354,obs[j]?'Rain':'Dry',obs[j]?teal:amber,22);
+     })+text(400,411,'Chance of rain   /   Observed weather',white,23);
+   },
+   guide:[num('A probability of three quarters meets a dry day. What is the squared gap in quarter-step units?',9,'squared steps','The gap from zero is three steps. Square it.','Work in quarters.'),
+     ask(1,'A wins one season and loses in two others. What should go into a report?','All season scores and the short test period','Only the winning season','A guarantee about future weather','The held-out results vary. The amount of evidence matters.','Report uncertainty.')],
+   brief(i,defend){
+     const y=defend?[0,4,4,0]:[4,0,4,0],a=seq(4,j=>(i>>(2*j))%4),b=defend?[1,2,3,2]:[3,1,2,1],c=defend?1:2;
+     const l=rainScore(y,a),r=rainScore(y,b),z=rainScore(y,[c,c,c,c]);
+     return report(`Four new days use quarter steps. Dry is zero and rain is four. Outcomes [${y.join(', ')}]. A forecasts [${a.join(', ')}]. B forecasts [${b.join(', ')}]. Climate forecasts ${c} on every day. Sum squared step gaps for each model. Divide by sixty-four for its Brier score. Lower is better.`,
+       num('What is the first A forecast in quarter steps?',a[0],'steps','Read the first A entry.','Use the forecast column.'),
+       num('What is the squared step gap for A on day one?',(y[0]-a[0])**2,'squared steps','Subtract the observation and square.','Use day one.'),
+       num('What is the total squared step error for A?',l,'squared steps','Sum four separate squares.','Do not divide yet.'),
+       num('If the first observation flips to the other weather outcome, what is A’s new total?',l-(a[0]-y[0])**2+(a[0]-(4-y[0]))**2,'squared steps','Replace only the first squared gap.','Swap zero and four for day one.'),
+       num('Recompute the original climate error total.',z,'squared steps','Repeat the fixed probability on every original day.','Use the unmodified record.'),
+       choice(i,'Which system has the lower original Brier score?',wetPick,l<r?0:l>r?1:2,'Both totals have the same denominator, so their order is unchanged.','Score B on the same original days.'));
+   }
+ });
+ const seaClaims=['Redistribution fits','Net cooling fits','Neither alone fits'];
+ function coastProfile(top,deep,w){
+   const heat=top+deep*w;
+   return {heat,key:heat===0?0:heat<0?1:2};
+ }
+ machine('U11-P03','Oceanography',{
+   title:'Beneath a cold patch',clip:'upwelling',
+   goal:'Compare a satellite surface anomaly with float measurements. Test whether local redistribution alone can explain the layer heat balance.',
+   lines:['A surface patch looks colder.','A float samples beneath it.','Deeper water might gain heat.','Did the whole column cool?'],
+   prediction:ask(1,'What can a surface temperature map establish by itself?','The pattern at the surface','Heat content at every depth','The direction of every current','A surface map cannot provide the full vertical profile.','Consider depth.'),
+   reason:ask(2,'Why weight each temperature anomaly by layer thickness?','More water stores more heat per degree under the stated assumptions.','Deep water has no heat capacity.','Thickness changes the sign of a temperature anomaly.','Mass per area scales with thickness at fixed density.','Compare volumes over equal areas.'),
+   controls:[ctrl('station','Float',['Shelf','Bay','Channel']),ctrl('depth','Lower thickness',[1,2,3]),ctrl('show','Display',['Top only','Both layers'])],
+   steps:[['View the shelf surface.',0,0,0],['Add the lower measurement.',0,0,1],['Double the deeper layer thickness.',0,1,1],['Compare Bay.',1,1,1],['Check Channel.',2,1,1]],
+   script:[[0,0,0],[0,0,1],[0,1,1],[1,1,1]],
+   note:'Synthetic matched observations use a common baseline. The satellite anomaly agrees with the upper float reading. Assume each reading represents its whole layer. One upper thickness unit, constant density and heat capacity. Sum temperature change times thickness in relative heat units. Internal exchange alone conserves this quantity. A net loss could reflect surface cooling or horizontal export. The model cannot resolve those contributions.',
+   task:'Test the redistribution claim under several depth assumptions. Contrast the result with a net export account. Identify another observation needed to distinguish a current from surface cooling.',
+   run({station,depth,show}){
+     const a=[-4,-3,-2][station],b=[2,-1,3][station],w=depth+1,r=coastProfile(a,b,w);
+     return [{a,b,w,...r},[['Satellite Δ',a+' °C'],['Upper float Δ',a+' °C'],['Lower float Δ',show?b+' °C':'Hidden'],['Heat change',show?r.heat:'Unknown'],['Reading',show?seaClaims[r.key]:'Need depth']]];
+   },
+   diagram({a,b,w,params}){
+     return text(400,107,'Layer changes from baseline',white,23)+box(72,142,408,57,'#1c6094')+
+       text(276,178,a+' °C',white,25)+box(72,203,408,57*w,params.show&&b>0?'#944732':'#17385f')+
+       text(276,212+28*w,params.show?b+' °C':'Unknown',white,24)+text(605,179,'1 layer unit',ice,22)+
+       text(605,212+28*w,'Depth × '+w,ice,22)+text(400,422,'Constant density and heat capacity',white,21);
+   },
+   guide:[num('The upper anomaly is minus four at unit thickness. The lower anomaly is plus two at double thickness. What is the heat change?',0,'units','The lower contribution cancels the upper loss.','Weight by thickness.'),
+     ask(0,'A matched profile shows a net loss. What remains uncertain?','How much escaped through the surface or moved horizontally','Whether the weighted sum is negative','Whether temperatures were measured','A column difference cannot uniquely identify the exchange pathway.','Distinguish a balance from a mechanism.')],
+   brief(i,defend){
+     const a=-(1+i%16),b=((i>>4)%16)-4,w=defend?3:2,r=coastProfile(a,b,w);
+     return report(`The satellite and upper float agree on a change of ${a} tenths of a degree. The deeper float reports ${b} tenths. Their layer thicknesses are one and ${w} units respectively. Use constant density and heat capacity. Sum change times thickness. Compare pure redistribution, which requires zero, with net cooling, which requires a negative result.`,
+       num('What is the signed surface anomaly?',a,'tenths','Read the upper value.','Keep its sign.'),
+       num('What contribution comes from the lower layer?',b*w,'units','Multiply the deeper change by its thickness.','Include the layer weight.'),
+       num('What is the signed column change?',r.heat,'units','Add both weighted contributions.','Do not count the satellite twice.'),
+       num('What change would result if the lower thickness were one unit larger?',r.heat+b,'units','One extra thickness adds one deeper anomaly.','Keep both temperatures fixed.'),
+       num('How many independent depth layers are represented?',2,'layers','The satellite and upper float represent the same layer.','Count depths rather than sensors.'),
+       choice(i,'Which hypothesis fits the original balance?',seaClaims,r.key,'A positive change requires a net gain. A matching balance alone cannot identify the cause.','Compare the original sum with zero.'));
+   }
+ });
+ const pathsWater=['Meadow','Storage','Equal score'];
+ function catchScore(b,r,t){
+   const cost=[6,8],benefits=[[6,4],[3,8]];
+   const runoff=benefits.map(([base,extra])=>Math.max(0,r-base-(r>=12?extra:0)));
+   const access=[5,2],score=runoff.map((x,i)=>x*t+access[i]),allowed=cost.map(n=>n<=b);
+   return {cost,runoff,score,allowed};
+ }
+ machine('U11-P04','Environmental Science',{
+   title:'Where the storm goes',clip:'weir',
+   goal:'Choose a watershed portfolio under budget. Compare remaining runoff and loss of access across storms and priorities.',
+   lines:['Rain falls across a watershed.','Some land holds water longer.','Different plans change access too.','Which choice survives a heavier storm?'],
+   prediction:ask(2,'What can happen when permeable ground is covered with pavement?','Less water can enter the ground.','Rain can no longer fall there.','All water evaporates immediately.','Cover can redirect water into runoff.','Follow the path after rain.'),
+   reason:ask(1,'Why report access alongside the runoff total?','Water benefits and loss of access can affect different communities.','A single total guarantees fairness.','Access cannot affect a decision.','Stakeholders can experience different costs.','Ask who uses each site.'),
+   controls:[ctrl('plan','Portfolio',pathsWater.slice(0,2)),ctrl('budget','Budget',[6,8]),ctrl('storm','Runoff input',[8,12,16]),ctrl('priority','Weight on runoff',[1,2,3])],
+   steps:[['Check Meadow at the low budget.',0,0,0,0],['Try Storage at that budget.',1,0,0,0],['Allow eight points.',1,1,0,0],['Prioritize runoff reduction.',1,1,0,2],['Switch to Meadow.',0,1,0,2],['Test the heavier storm.',0,1,2,2]],
+   script:[[0,0,0,0],[0,1,1,0],[1,1,1,0],[1,1,2,2]],
+   note:'Synthetic design exercise. Meadow costs six and retains six units. Storage costs eight and retains three. At inflow twelve or higher both activate overflow areas and retain four and eight additional units respectively. Access penalties are five for Meadow and two for Storage. Loss is weighted remaining runoff plus access penalty. A lower feasible loss wins. These rules illustrate thresholds, not a site prediction.',
+   task:'Choose a plan before seeing the larger storm. Does it still fit the budget and minimize loss? Name a local group whose costs the access score may conceal.',
+   run({plan,budget,storm,priority}){
+     const r=8+storm*4,b=6+2*budget,u=catchScore(b,r,priority+1);
+     return [{...u,r},[['Cost',u.cost[plan]+' of '+b],['Remaining runoff',u.runoff[plan]],['Access penalty',plan?2:5],['Loss',u.score[plan]],['Budget',u.allowed[plan]?'Fits':'Over']]];
+   },
+   diagram({r,params,runoff,score,allowed}){
+     return text(400,105,'Rain retained and runoff remaining',white,22)+grid(2,j=>{
+       const y=159+j*110,x=196,h=r-runoff[j];
+       return text(104,y+26,pathsWater[j],params.plan===j?teal:white,23)+box(x,y,33*h,39,teal)+
+        box(x+33*h,y,33*runoff[j],39,amber)+text(x,y+74,allowed[j]?'Loss '+score[j]:'Over budget',ice,21,'start');
+     })+text(400,410,'Mint retained   /   Gold runoff',white,23);
+   },
+   guide:[num('A storm sends sixteen units. Storage retains three plus eight additional units. How much remains?',5,'units','Subtract eleven from sixteen.','Include the overflow area.'),
+     ask(0,'Should one preferred weighting be treated as a physical law?','No, the weighting reflects priorities.','Yes, it is independent of community values.','Yes, if the arithmetic is correct.','A priority weight is a decision about tradeoffs.','Separate a measurement from a preference.')],
+   brief(i,defend){
+     const rain=12+i%16,a=1+((i>>4)%16),t=defend?3:1;
+     const l=(rain-10)*t+a,h=(rain-11)*t+5;
+     return report(`Both plans fit an eight-point budget. Meadow costs six and Storage eight. The test storm brings ${rain} units. With overflow areas active Meadow retains ten and Storage eleven. Their local access penalties are ${a} and five. Loss equals remaining runoff times ${t} plus access penalty. A separate budget cut removes one point.`,
+       num('What budget is left after the cut?',7,'points','Subtract one from eight.','The cut affects the budget alone.'),
+       num('How much runoff remains with Meadow?',rain-10,'units','Remove the amount retained.','Use the active overflow value.'),
+       num('What is the original Meadow loss?',l,'points','Weight its runoff, then add its local penalty.','Use the first penalty.'),
+       num('What is the original Storage loss?',h,'points','Weight remaining runoff and add five.','Storage retains eleven.'),
+       choice(i,'Which plan has lower loss before the cut?',pathsWater,l<h?0:l>h?1:2,'Both plans fit the original budget.','Compare the two losses.'),
+       ask(i+1,'What remains feasible after the budget cut?','Only Meadow','Only Storage','Both plans','Only six is within the reduced limit of seven.','Check costs again.'));
+   }
+ });
 })(typeof window==='undefined'?globalThis:window);

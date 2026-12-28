@@ -42,8 +42,15 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
    evidence['mira-statistics-v1']=await p.evaluate(()=>localStorage.getItem('mira-statistics-v1'));
    assert.ok(evidence['mira-statistics-v1']);
    await p.reload();await page('.buildings').first().waitFor();
-   const planets=await p.evaluate(()=>CourseCatalog.map(x=>x.id));
-   const keep=require('./proof-policy.cjs')(planets);
+   const all=await p.evaluate(()=>CourseCatalog.map(x=>x.id));
+   const keep=require('./proof-policy.cjs')(all);
+   const shard=process.env.STEM_JOURNEY_SHARD||'1/1';
+   assert.match(shard,/^[1-9]\d*\/[1-9]\d*$/);
+   const [part,total]=shard.split('/').map(Number);
+   assert.ok(part<=total&&total<=all.length);
+   const planets=all.filter((_,i)=>i%total===part-1);
+   report.shard={part,total,planets,all};
+   console.log('Journey partition',shard,planets.length,'of',all.length);
    for(const pid of planets){
      const ids=await p.evaluate(k=>CourseProgress.build().open(k).lessons.map(m=>m.id),pid);
      assert.equal(ids.length,25);
