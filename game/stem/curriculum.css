@@ -123,3 +123,4 @@ body:has(.mc-first) .mc-sky-map .mc-system.mcs-atlas{padding-bottom:calc(var(--n
  .cu-steps{margin-top:.7rem}
 }
 .search input::placeholder{color:#b3c5df;opacity:1}
+.mc-tight img,.mc-tight small{display:none}

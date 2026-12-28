@@ -36,8 +36,25 @@
      '</div></header><div class="mc-chart"></div>'+
      (first?'<a class="mc-first" href="'+first.href+'"><img src="'+first.art+'" alt="" width="52" height="52"><span><small>New here?</small><strong>Start with one short lesson</strong></span><b>Start</b></a>':'')+'</section>';
    const host=main.querySelector('.mc-chart'),tabs=main.querySelectorAll('[data-sector]');
+   // Android's largest text sizes outgrow the strip kept for this prompt.
+   // Drop its picture and small line first, then fit the words.
+   const prompt=main.querySelector('.mc-first');
+   function fit(){
+     if(!prompt?.isConnected)return;
+     const words=prompt.querySelector('strong');
+     prompt.classList.remove('mc-tight');words.style.zoom='';
+     const spills=()=>prompt.scrollHeight>prompt.clientHeight+1||prompt.querySelector('span').offsetHeight>prompt.clientHeight-8;
+     if(spills())prompt.classList.add('mc-tight');
+     for(let size=.9;spills()&&size>.45;size-=.1)words.style.zoom=String(size);
+   }
+   if(prompt){fit();d.fonts?.ready.then(fit)}
    function show(n){
      sector=n;
+     // Large text can push the sector buttons over the gesture hint.
+     requestAnimationFrame(()=>{
+       const hint=host.querySelector('.mcs-hint'),bar=tabs[0].parentElement;
+       if(hint?.isConnected&&hint.getBoundingClientRect().top<bar.getBoundingClientRect().bottom)hint.style.visibility='hidden';
+     });
      tabs.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
      const offset=n*5;
      const nodes=groups.slice(offset,offset+5).map((u,i)=>({

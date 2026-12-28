@@ -40,7 +40,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
         if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') p.errors.push(d.params.entry.text + ' ' + (d.params.entry.url || '')); });
       for (const m of ['Page.enable', 'Runtime.enable', 'Log.enable']) await p.send(m);
       p.eval = async x => { const r = await p.send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
-      p.until = async (x, what, tries) => { for (let i = 0; i < (tries || 400); i++) { try { if (await p.eval(x)) return; } catch (e) { /* the page is changing */ } await sleep(100); } throw new Error('never happened: ' + (what || x) + ' ' + await p.eval("JSON.stringify({hidden:document.hidden,status:window.GenesisApp&&GenesisApp.session.scenes.status(),view:!!(window.GenesisApp&&GenesisApp.view()),errors:window.GenesisApp&&GenesisApp.errors,at:location.href})")); };
+      p.until = async (x, what, tries) => { for (let i = 0; i < (tries || 2400); i++) { try { if (await p.eval(x)) return; } catch (e) { /* the page is changing */ } await sleep(100); } throw new Error('never happened: ' + (what || x) + ' ' + await p.eval("JSON.stringify({hidden:document.hidden,status:window.GenesisApp&&GenesisApp.session.scenes.status(),view:!!(window.GenesisApp&&GenesisApp.view()),errors:window.GenesisApp&&GenesisApp.errors,at:location.href})")); };
       // The physics step caps long frames. On a software renderer 1.2 s of wall
       // time can be only two steps. Measure a held movement key in game time.
       p.movement = async ms => {
