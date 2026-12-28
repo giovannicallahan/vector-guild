@@ -70,11 +70,11 @@
      'The dusk entry is smudged. The last reading is '+show(end)+'. The pond lost '+show(loss)+' every '+step+' hours.'
    ];
    const last=kind===0?number('What is the last reading?',end,unit,
-     'Subtract '+n+' losses of '+show(loss)+' from '+show(start)+'.','Apply the loss once for each gap in the record.'):
+     'Subtract '+n+' losses of '+show(loss)+' from '+show(start)+' to get '+show(end)+'.','Apply the loss once for each gap in the record.'):
      kind===1?number('How much oxygen is lost in each interval?',loss,unit,
-       'The probe fell by '+show(start-end)+' across '+n+' equal gaps.','Divide the total decrease by the number of gaps.'):
+       'The probe fell by '+show(start-end)+' across '+n+' equal gaps, or '+show(loss)+' per gap.','Divide the total decrease by the number of gaps.'):
      number('What was the dusk reading?',start,unit,
-       'Add back '+n+' losses of '+show(loss)+' to the last reading.','Work backward from the last measurement.');
+       'Add back '+n+' losses of '+show(loss)+' to the last reading to get '+show(start)+'.','Work backward from the last measurement.');
    const cause=[
      ['What could change the net loss in another real pond?','A different total rate of respiration.',
        ['Changing the clock display to minutes.','Recording the same measurements twice.'],

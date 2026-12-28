@@ -157,7 +157,7 @@ async function study(id,n){
    report.pond={title,model,spoken,scene,feedback};
    assert.match(model,/06:00\s*·\s*6 mg\/L/);assert.match(spoken,/06:00 6 mg\/L/);
    assert.match(scene,/second pond.*12 hours.*7 mg\/L.*3 hours.*0\.5 mg\/L/i);
-   assert.match(feedback.join(' '),/4 losses of 0\.5 mg\/L from 7 mg\/L/);
+   assert.match(feedback.join(' '),/4 losses of 0\.5 mg\/L from 7 mg\/L to get 5 mg\/L/);
  }
  await stars(n+1,id+' independent');await shot(id+'-discovery',true);
 }

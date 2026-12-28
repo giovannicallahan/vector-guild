@@ -147,6 +147,9 @@ test('100 biology transfers solved from hours, start, loss and recorded endpoint
      close(reading.number,first);
      assert.match(answer(reason),/daytime photosynthesis/);
    }
+   const explained=[...reading.why.matchAll(/(\d+(?:\.\d+)?) mg\/L/g)];
+   assert.ok(explained.length>1,'Include both the evidence and its result');
+   close(Number(explained.at(-1)[1]),reading.number);
    if(!i)assert.deepEqual([hours,a,b,c,gaps.number,reading.number],[12,7,3,.5,4,5]);
  });
 });

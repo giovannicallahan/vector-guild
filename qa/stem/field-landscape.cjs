@@ -31,6 +31,7 @@ const check=(id,ok,data)=>{report.checked++;if(!ok){report.problems.push([id,dat
    p=ctx.pages()[0];p.setDefaultTimeout(5000);
    p.on('pageerror',e=>report.errors.push([p.url(),e.message]));
    const loc=css=>p.locator(css),tap=css=>loc(css).tap();
+   const labelText=async selector=>(await loc(selector).innerText()).replace(/\u00ad/g,'').replace(/\s+/g,' ');
    const frames=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
    const stable=async(ms=250)=>{await frames();await p.waitForTimeout(ms);await frames()};
    const raw=()=>p.evaluate(()=>['mira-fields-v1','mira-statistics-v1','vector-guild-save-v2','mira-stem-v1'].map(k=>localStorage.getItem(k)));
@@ -98,6 +99,12 @@ const check=(id,ok,data)=>{report.checked++;if(!ok){report.problems.push([id,dat
      await show('.fl-stage');
      const before=await raw();
      await view(id,'initial');
+     if(id==='M19'){
+       assert.equal(await labelText('.fl-light'),'Light fading');
+       await tap('.fl-next');
+       assert.equal(await labelText('.fl-light'),'Photosynthesis off');
+       await tap('.fl-prev');await show('.fl-stage');
+     }
      const cue=await loc('.fl-controls input').inputValue();
      for(const size of wide){
        await rotate(size);
@@ -113,7 +120,10 @@ const check=(id,ok,data)=>{report.checked++;if(!ok){report.problems.push([id,dat
      await tap('[data-form=predict] .primary');await loc('[data-act=pin]').waitFor();
      const set=(key,n)=>loc('[data-knob='+key+']').selectOption({value:String(n)});
      if(id==='M19'){
+       assert.equal(await labelText('.fl-light'),'Photosynthesis adds O₂');
+       await show('.fl-stage');await view(id,'sunlit');
        for(let i=0;i<4;i++)await tap('[data-inc="1"][data-step=time]');
+       assert.equal(await labelText('.fl-light'),'Photosynthesis off');
        await tap('[data-act=pin]');await set('start',1);await set('start',0);await set('loss',1);
      }else for(const [key,value] of Object.entries({minA:1,maxA:7,minB:2,maxB:6}))await set(key,value);
      assert.ok(await loc('[data-act=guide]').isEnabled());

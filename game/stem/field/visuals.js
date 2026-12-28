@@ -68,8 +68,13 @@
    const read=data.series[0].data[index];
    let html=tag(data.labels[index]+'   ·   '+read+' mg/L','fl-left');
    if((mode==='intro'&&t>=3.4)||mode==='experiment'){
+     // The ridge blocks the last sunlight at 7.4 s. The workshop starts
+     // at the final sunlit observation, then samples in the dark.
      const lit=mode==='intro'?t<7.4:index===0;
-     html+=tag(lit?'Light adds O₂':'No light input','fl-light')+tag('Respiration uses O₂','fl-life');
+     const source=!lit?'Photosynthesis off':mode==='intro'&&t>=4?'Light fading':'Photosynthesis adds O₂';
+     // Preserve whole syllables at large text sizes without shrinking the type.
+     html+=tag(source.replace('Photosynthesis','Photo\u00adsynthesis'),'fl-light')
+       +tag('Respira\u00adtion uses O₂','fl-life');
    }
    return html;
  }
