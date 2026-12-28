@@ -261,7 +261,8 @@
        const list=doc.events.slice(),last=list.at(-1);
        // Toggle, classify and order actions keep their full interaction history.
        const field=e.type==='answer'&&e.key==='number'?'number':
-         e.type==='craft'&&typeof e.value==='string'?'cell/'+e.index:null;
+         e.type==='craft'&&typeof e.value==='string'&&w.StatConstruction?.get(e.id,state.pages[e.id].run)?.kind==='table'?'cell/'+e.index:
+         e.type==='project'&&e.value.type==='edit'?'project/'+e.value.key:null;
        if(field){
          if(batch&&batch.id===e.id&&batch.field===field){
            // Returning to the original value can also dismiss an error.
@@ -270,7 +271,11 @@
              list[list.length-1]=e;
              return commit(next,list,false,batch);
            }
-           if(!page(batch.base,e.id).run.wrong){
+           // A rejection can clear rehearsal fields between two edits.
+           // Only the actual state immediately before this batch determines
+           // whether its final entry can safely disappear.
+           if((e.type==='project'||!page(batch.base,e.id).run.wrong)&&
+              batch.base.current===next.current&&batch.base.region===next.region){
              list.pop();
              return commit(next,list);
            }
@@ -280,16 +285,6 @@
          return commit(next,list,false,{id:e.id,field,base:state,prefix});
        }
        if(last&&e.type==='camera'&&last.type==='camera')list.pop();
-       if(e.type==='project'&&e.value.type==='edit'&&last?.type==='project'&&last.value.type==='edit'&&last.value.key===e.value.key){
-         list.pop();
-         for(let i=list.length-1;i>=0;i--){
-           const entry=list[i];
-           if(entry.type==='project'&&entry.value.type==='edit'&&entry.value.key===e.value.key){
-             if(entry.value.value===e.value.value)return commit(next,list);
-             break;
-           }
-         }
-       }
        list.push(e);return commit(next,list);
      },
      restore(text){
@@ -301,12 +296,13 @@
          // No scores, responses or private text are copied into another book.
          if(!locked){
            const seen={...state.restored};
+           // Two backups can have the same number of checks but reach
+           // different cases. A run with three attempts at one problem
+           // cannot account for exposure to the next two problems.
+           const exposed=p=>p?p.evidence.reduce((n,x)=>Math.max(n,x.case),p.run.assisted?p.run.i:-1):-1;
            for(const [id,prior] of Object.entries(state.pages)){
-             const p=next.pages[id];
-             const n=p?.evidence.length||0;
-             for(let i=n;i<prior.evidence.length;i++)seen[id]=Math.max(seen[id]??-1,prior.evidence[i].case);
-             if(prior.run.assisted&&(!p||p.run.i!==prior.run.i||!p.run.assisted))
-               seen[id]=Math.max(seen[id]??-1,prior.run.i);
+             const through=exposed(prior);
+             if(through>exposed(next.pages[id]))seen[id]=Math.max(seen[id]??-1,through);
            }
            for(const [id,through] of Object.entries(seen)){
              if(through<=(next.restored?.[id]??-1))continue;
