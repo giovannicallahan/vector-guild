@@ -103,14 +103,16 @@
    const reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
    const scene=pond(m.id)?w.GenesisPond?.mount(stage):mechanical(m.id)?w.GenesisMechanics?.mount(stage,m.id):laboratory(m.id)?w.GenesisLaboratory?.mount(stage,m.id):null;
    let previous='',lastTime=-1;
-   function set(time,mode,values,data,force=false){
+   function set(time,mode,values,data,force=false,covered=false){
      const motion=!reduced.matches;
      const t=motion?minmax(time,0,16):4*cue(time)+3.6;
      const i=Math.floor(t*24);
      if(!force&&lastTime===i&&mode==='intro')return;
      lastTime=i;
      const params={time:t,mode,night:m.id==='M19'?values.time/4:m.id==='M21'?0.95:0,motion,values};
-     scene?.set(params);
+     // Time is absolute. The first uncovered frame is reproducible even
+     // after many skipped renders. Keep text and announcements in sync.
+     if(!covered||force)scene?.set(params);
      const html=draw(m.id,params,data);
      if(html!==previous){layer.innerHTML=html;previous=html}
    }

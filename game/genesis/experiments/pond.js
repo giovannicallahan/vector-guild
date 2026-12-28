@@ -25,7 +25,9 @@
   // rows of firs. This distant matte also supplies the shoreline reflection.
   function watershed(){
     const c=d.createElement('canvas'),W=c.width=2048,H=c.height=480;
-    const g=c.getContext('2d'),r=seed(952);
+    // Rasterize this one static, densely clipped matte on the CPU before
+    // texture upload. Deferred mobile GPU clipping can block the first draw.
+    const g=c.getContext('2d',{willReadFrequently:true}),r=seed(952);
     function ridge(points,amplitude,top,base,trees){
       const a=[],layers=[5,13,34,85,215,511].map(n=>Array.from({length:n+1},r));
       for(let i=0;i<=W;i++){

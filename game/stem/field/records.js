@@ -142,7 +142,10 @@
        return commit(d,p,true);
      }catch{warning='Could not read these field notes. Choose a compatible field export.';return false}
    }
-   return {act,restore,page:m=>pages[tag(m)]||initial(m),last:()=>map.get(data.last),
+   function canRead(txt){
+     try{unpack(txt);return true}catch{return false}
+   }
+   return {act,restore,canRead,page:m=>pages[tag(m)]||initial(m),last:()=>map.get(data.last),
      issue:()=>warning,locked:()=>locked,export:()=>locked?raw:JSON.stringify(data)};
  }
  const api=Object.freeze({open,key,tag,initial,reduce,trials,task,grade,ready});

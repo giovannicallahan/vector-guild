@@ -21,7 +21,7 @@ body:before{display:none}
 dialog .loading-skip{position:absolute;top:8%;right:5%}
 body:has(.mc-welcome[open]){overflow:hidden}
 .stage-note{position:relative;z-index:1}
-body[data-location=notebook] .issue[data-visible]{position:relative;inset:auto;margin:1rem auto;overflow-wrap:anywhere}
+body:is([data-location=notebook],[data-location^=field]) .issue[data-visible]{position:relative;inset:auto;margin:1rem auto;overflow-wrap:anywhere}
 #importResult:not(:empty){padding:.6rem 0;color:#ffdc98;scroll-margin:1rem 0 6rem}
 .map-head .map-tools{gap:.45rem;flex-wrap:wrap}
 .map-head .map-tools>*{flex:auto;font-size:.88rem;border-radius:24px;min-height:44px;padding:.58rem .94rem;background:#0b1c32c7}

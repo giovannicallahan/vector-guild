@@ -53,6 +53,9 @@
      if(shot.readyState>0&&!shot.seeking&&Math.abs(shot.currentTime-local)>(playing?.18:.045))shot.currentTime=local;
      if(playing&&shot.paused&&!shot.ended)shot.play().catch(()=>{});
      else if(!playing&&!shot.paused)shot.pause();
+     // Only the timed establishing shot can fully cover the GPU scene.
+     // During either fade, a stall or a manual seek keep the model current.
+     return playing&&shot.style.opacity==='1'&&!shot.paused&&!shot.seeking&&shot.readyState>=3;
    }
    function render(force=false){
      if(dead||mode!=='intro')return;
@@ -62,7 +65,8 @@
        stage.setAttribute('aria-label',lines[i]);
        for(const el of movie.querySelectorAll('[data-seek]'))el.setAttribute('aria-current',+el.dataset.seek===4*i?'step':'false');
      }
-     scene.set(time,'intro',defaults,initial,force);filmPlate();
+     const covered=filmPlate();
+     scene.set(time,'intro',defaults,initial,force,covered);
      range.value=time;range.style.setProperty('--progress',pct(time)+'%');stamp.textContent=fmt(time)+' / 0:16';
    }
    function pause(){

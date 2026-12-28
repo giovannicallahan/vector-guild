@@ -74,7 +74,7 @@
     <p>Predictions are unscored. A hint or correction opens a new transfer case. Your earlier stars stay with their original missions.</p>
     <section class="paper"><div class="tools"><button id="field-backup">Export field notes</button><button id="field-open">Import field notes</button>
       <input id="field-file" type="file" accept=".json,application/json" hidden></div>
-      <p>Imports add compatible evidence and keep newer work. Save a copy before switching devices.</p><p id="field-msg" role="status"></p></section>
+      <p>Imports add compatible evidence and keep newer work. Save a copy before switching devices.</p><p id="field-msg" role="status" tabindex="-1"></p></section>
     ${s.length?s.map(m=>{
       const x=db.page(m),p=x.prediction;
       return `<section class="paper"><div class="eyebrow">${E(m.subject)} · ${E(label(m,x))}</div><h2><a href="${path(m)}">${E(title(m))} ↗</a></h2>
@@ -88,7 +88,18 @@
         <small>${E(R.tag(m))}</small></section>`;
     }).join(''):banner(db)}</div>`;
    const input=root.querySelector('#field-file');
+   function feedback(msg){
+     const status=root.querySelector('#field-msg');
+     status.textContent=msg;status.focus();
+   }
    root.querySelector('#field-backup').onclick=()=>{
+     if(w.AndroidSave?.exportFile){
+       try{
+         const bytes=new TextEncoder().encode(db.export());
+         let binary='';for(const n of bytes)binary+=String.fromCharCode(n);
+         w.AndroidSave.exportFile('Mira-field-notes.json',btoa(binary));return;
+       }catch{feedback('The save picker did not open. Your field notes are unchanged.');return}
+     }
      const link=d.createElement('a'),url=URL.createObjectURL(new Blob([db.export()],{type:'application/json'}));
      link.download='Mira-field-notes.json';link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
    };
@@ -100,11 +111,12 @@
      try{
        if(file.size>5400000)throw Error();
        const text=await file.text();if(!live())return;
+       if(db.locked()&&!db.canRead(text)){feedback('Could not read the selected field notebook. Your protected copy is unchanged.');return}
        if(db.locked()&&!w.confirm('The current field notes could not be read. Export them first. Replace them with this validated file?'))return;
-       if(!db.restore(text))throw Error();
-       backup(root,db,notify);root.querySelector('#field-msg').textContent=db.issue()||'Compatible evidence restored.';
+       if(!db.restore(text)){feedback(db.issue()||'Could not read this field notebook.');return}
+       backup(root,db,notify);feedback(db.issue()||'Compatible evidence restored.');
        notify(db.issue());
-     }catch{if(live())root.querySelector('#field-msg').textContent=db.issue()||'Could not read this field notebook.'}
+     }catch{if(live())feedback('Could not read this field notebook. Your current notes are unchanged.')}
    };
  }
  function question(q,id,v,verdict,clue){
@@ -297,14 +309,21 @@ for reading in readings:
      const type=btn.dataset.act;
      if(type==='reset')area.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',false));
      if(type==='rerun'){if(film)changeView(false,ps());else player.replay();return}
-     if(type==='film'){changeView(!film,ps());$('.fl-visual').scrollIntoView({block:'start'});return}
+     if(type==='film'){
+       changeView(!film,ps());
+       const target=film?$('.fl-play'):$('.fl-stage');
+       if(!film)target.tabIndex=-1;
+       target.focus({preventScroll:true});$('.fl-visual').scrollIntoView({block:'start'});return
+     }
      if(type==='hint'){
        if(db.act(m,{type})){
          const list=R.task(m,ps()).questions;
          area.querySelectorAll('.fl-form fieldset').forEach((fs,i)=>{
            const hint=d.createElement('p');hint.className='fl-clue';hint.textContent=list[i].clue;fs.append(hint);
          });
-         btn.hidden=true;notify(db.issue());report('Clues added below each question.');
+         btn.hidden=true;notify(db.issue());
+         const first=$('.fl-form .fl-clue');
+         if(first){first.tabIndex=-1;first.focus();first.scrollIntoView({block:'center'})}
        }else report(db.issue());
        return;
      }

@@ -127,4 +127,3 @@ window.FieldVoice = {
     "Should we show the third part yet?"
   ]
 };
-
