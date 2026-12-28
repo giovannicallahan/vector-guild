@@ -16,7 +16,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent', 'twins', 'crystal', 'colorimeter', 'equilibrium', 'bilayer',
     'cell', 'shells', 'planes', 'islands', 'marine', 'corridor',
     'veins', 'canopy', 'flora', 'visits', 'reserve',
-    'rover', 'dispatch', 'dashboard', 'drum', 'airwatch', 'archives', 'transfer', 'index', 'planner', 'solver'])
+    'rover', 'dispatch', 'dashboard', 'drum', 'airwatch', 'archives', 'transfer', 'index', 'planner', 'solver',
+    'nightshift', 'survey', 'junction', 'rims', 'library', 'relay'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -2257,4 +2258,283 @@ def kepler_pass():
     bloom(1.544)
 if args.shot=='solver':
     kepler_pass()
+    finish()
+
+def night_array():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    stone=metal('Dust',(.187,.084,.044),.04,.88,78,.29)
+    frost=metal('Receiver',(.733,.751,.787),.296,.396,103,.011)
+    sky_panel([(.39,(1,.32,.112)),(.513,(2.112,.529,.178)),(.545,(.25,.137,.245)),(.615,(.046,.055,.172)),(.84,(.005,.009,.044))],108,221,206)
+    stars((-46,46),(41,68),(3,28),182)
+    box((0,0,-.28),(171,174,.39),stone)
+    for j,c in enumerate([(.061,.054,.127),(.137,.102,.169),(.374,.201,.172)]):
+        v=[];f=[];d=21+18*j
+        hills=metal('Treetop',c,0,.956,glow=.421)
+        for i in range(121):
+            x=(i-60)*1.5
+            h=.77+j*.816+.577*M.sin(x*.309+.9*j)+1.07*M.cos(x*.127-.62*j)+R.uniform(-.259,.527)
+            v.extend([(x,d,h),(x,d,-2.6)])
+            k=i*2
+            if i:f.append((k-2,k,k+1,k-1))
+        sculpt('Desert ridge',v,f,[hills])
+    for j,(x,y) in enumerate([(0,0),(6,4),(-6,5),(12,13),(-12,14)]):
+        p=V((x,y,0))
+        for z,r,h,m in [(0,1.25,.26,dark),(.26,.78,1.31,frost),(1.57,.84,.18,al),(1.76,.92,.17,dark),(1.93,.914,.056,gold)]:
+            rod(p+Z*(z-.1),p+Z*(z+h),r,m,48,.042)
+        for s in (-1,1):
+            box(p+V((s*.717,0,2.316)),(.244,.752,1.367),frost,.071)
+        p+=Z*3.021
+        rod(p-X*.966,p+X*.966,.294,dark,40,.038)
+        for s in (-1,1):
+            rod(p+X*(s*.93),p+X*(s*1.04),.21,al)
+        rotor=bpy.data.objects.new('Declination drive',None);S.collection.objects.link(rotor)
+        rotor.location=p
+        def mount(o):o.parent=rotor
+        mount(rod(O,.665*Z,.308,al))
+        def dish(r,t):return V((r*M.cos(t),r*M.sin(t),.621+.221*r*r))
+        v=[dish(0,0)];f=[];idx=[]
+        for k in range(1,16):
+            for i in range(72):
+                v.append(dish(k*.12,i*pi/36))
+                a=(k-1)*72+i+1
+                b=(k-1)*72+(i+1)%72+1
+                f.append((0,a,b) if k==1 else (a-72,a,b,b-72))
+                idx.append((i//6+k//8)%2)
+        mount(sculpt('Enamel panels',v,f,[white,frost],idx))
+        mount(ring(dish(1.8,0).z*Z,Z,1.8,.034,al))
+        for t in range(4):
+            a=t*pi/2+pi/4
+            mount(rod(dish(1.67,a),Z*1.81,.024,dark,12))
+            mount(rod(dish(.61,a)-Z*.423,dish(1.72,a)-Z*.021,.051,al))
+        mount(rod(1.65*Z,2.06*Z,.127,brass,24,.026))
+        mount(rod(2.06*Z,2.126*Z,.092,blue))
+        for t,ang in [(1,.379),(96,1.004)]:
+            rotor.rotation_euler.x=ang+.055*j
+            rotor.rotation_euler.z=-.105+.098*j
+            rotor.keyframe_insert(data_path='rotation_euler',frame=t)
+    light((-18,3,5),O,4.47,(1,.397,.119),.06,'SUN')
+    light((-6,-3,11),O,1087,(.368,.674,1),6.3)
+    light((5,-2,6),O,347,(.948,.641,.427),7.1)
+    S.world.color=(.186,.237,.375)
+    frame(1,(-4.138,-11.25,2.573),(.681,1.014,3.287),(-.3,-.31,3.638))
+    frame(96,(2.167,-7.885,2.336),(-.297,0,3.44),(0,-1.076,3.706))
+    cam_data.lens=30;cam_data.dof.aperture_fstop=1.16
+    bloom(1.3)
+if args.shot=='nightshift':
+    night_array()
+    finish()
+
+def photographic_survey():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    velvet=metal('Black film',(.008,.013,.026),.284,.344,112,.0023)
+    magenta=metal('Redshift',(.714,.12,.177),.15,.34,glow=2.49)
+    pearl=metal('Starlight',(.659,.81,.945),.06,.26,glow=3.16)
+    box((0,0,-.317),(35,43,.49),dark,.071)
+    verts=[];faces=[];colors=[]
+    def disc(x,y,r,c,tilt=0,ratio=1):
+        k=len(verts);z=.247+R.random()*.004
+        for j in range(10):
+            t=j*pi/5;u=r*M.cos(t);v=r*ratio*M.sin(t)
+            verts.append((x+M.cos(tilt)*u-M.sin(tilt)*v,y+M.sin(tilt)*u+M.cos(tilt)*v,z))
+        faces.append(tuple(range(k,k+10)));colors.append(c)
+    for i in range(-2,3):
+        for j in [-1,0,1]:
+            x=i*2.791;y=j*2.791
+            box((x,y,.065),(2.563,2.563,.306),al,.068)
+            box((x,y,.182),(2.441,2.441,.127),velvet,.049)
+            for u in [-1,1]:
+                box((x+.994*u,y-1.11,.253),(.274,.053,.029),brass,.017)
+            for k in range(91):
+                disc(x+R.uniform(-1.132,1.132),y+R.uniform(-1.024,1.135),R.uniform(.004,.016),R.randrange(4))
+            mag=R.uniform(.32,.688)
+            a=R.uniform(.2,5)
+            if (i+j)%3==1:
+                for k in range(46):
+                    t=k*pi/23
+                    disc(x+mag*M.cos(t),y+mag*M.sin(t),.024,0 if k%3 else 2)
+                disc(x,y,.072,3)
+            else:
+                for k in range(720):
+                    r=mag*R.random()**.66;t=r*8+pi*(k%2)+R.gauss(0,.298)
+                    dx=r*M.cos(t);dy=r*M.sin(t)*.616
+                    disc(x+dx*M.cos(a)-dy*M.sin(a),y+dx*M.sin(a)+dy*M.cos(a),R.uniform(.003,.017),R.choice([0,0,3,3,2]) if r>.169 else 1)
+                disc(x,y,.057,3,a,.683)
+    sculpt('Survey points',verts,faces,[blue,gold,magenta,pearl],colors,False)
+    holder=bpy.data.objects.new('Comparison frame',None);S.collection.objects.link(holder)
+    ring((0,0,.494),Z,1.05,.044,brass).parent=holder
+    ring((0,0,.494),Z,1.003,.014,gold).parent=holder
+    for s in [-1,1]:
+        box((0,s*1.732,.499),(.122,1.393,.08),dark,.031).parent=holder
+        box((0,s*1.177,.509),(.379,.326,.129),brass,.049).parent=holder
+        box((0,s*1.164,.589),(.25,.141,.024),blue,.011).parent=holder
+    for t,x in [(1,-2.791),(14,-2.791),(48,0),(58,0),(91,2.791),(96,2.791)]:
+        holder.location.x=x;holder.keyframe_insert(data_path='location',frame=t)
+        frame(t,(x*.78-.136,-3.151+t*.0191,4.987-t*.019),(x*.951,0,.275),(x,0,.258))
+    cam_data.lens=42;cam_data.dof.aperture_fstop=.396
+    studio_day(.326,.726)
+if args.shot=='survey':
+    photographic_survey()
+    finish()
+
+def pulse_board():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    base=metal('Indigo board',(.031,.074,.102),.677,.251,189,.017)
+    box((0,0,-.218),(25,21,.307),dark,.108)
+    box((0,0,.014),(8.77,5.96,.283),al,.18)
+    box((0,0,.16),(8.41,5.607,.117),base,.063)
+    for s in [-1,1]:
+        for i in range(-6,7):
+            x=.487*i
+            box((x,s*2.427,.293),(.204,.306,.183),dark,.031)
+            for k in [-1,1]:
+                box((x,s*2.427+k*.144,.291),(.206,.074,.208),al,.016)
+        for k in [-1,1]:
+            rod((s*3.86,k*2.423,.184),(s*3.86,k*2.423,.34),.136,al,8,.011)
+            box((s*3.86,k*2.423,.342),(.17,.026,.007),dark)
+    q=[V((x,y,.233)) for x,y in [(-2.86,1.291),(-2.86,-1.291),(0,1.291),(0,-1.291),(2.853,0)]]
+    for j,k in [(0,2),(1,3),(0,3),(1,2),(2,4),(3,4)]:
+        p=q[j];u=q[k]
+        for s in [-1,1]:
+            h=Z*(.145 if j==1 and k==2 else .022)
+            w=Y*s*.094
+            rod(p+h+w,u+h+w,.047,brass,10)
+        for x in [.286,.714]:
+            a=p.lerp(u,x)+h
+            rod(a,a+Z*.019,.081,al,20)
+    for j,p in enumerate(q):
+        for z,r,d,m in [(0,.625,.134,dark),(.131,.509,.09,al),(.217,.456,.119,brass),(.31,.389,.042,dark)]:
+            rod(p+Z*z,p+Z*(z+d),r,m,72,.017)
+        mat=metal('Active lamp',(.016,.055,.096),.38,.16)
+        bs=surface(mat)
+        bs.inputs['Emission Color'].default_value=(1,.291,.036,1) if j<2 else (.035,.711,1,1)
+        charge=bs.inputs['Emission Strength']
+        for t,v in [(1,[1,0,1,0,1]),(22,[1,0,1,0,1]),(26,[1,1,0,0,0]),(49,[1,1,0,0,0]),(53,[0,0,0,0,0]),(66,[0,0,0,0,0]),(70,[0,1,0,1,1]),(96,[0,1,0,1,1])]:
+            charge.default_value=v[j]*3.8
+            charge.keyframe_insert(data_path='default_value',frame=t)
+        orb=sphere(p+Z*.344,.341,mat,48)
+        orb.scale.z=.61
+        for n in range(12):
+            a=n*pi/6
+            box(p+V((.713*M.cos(a),.713*M.sin(a),.013)),(.092,.033,.012),white,0,a)
+    frame(1,(-2.76,-6.451,8.367),(-.35,0,.316),(0,0,.446))
+    frame(96,(1.81,-5.991,7.421),(.299,0,.35),(1,-.09,.51))
+    cam_data.lens=37;cam_data.dof.aperture_fstop=.542
+    studio_day(.43,.631)
+if args.shot=='junction':
+    pulse_board()
+    finish()
+
+def crater_survey():
+    # Fixed surface, moving light. Profile is illustrative, in scene units.
+    dust=metal('Regolith',(.311,.294,.272),.028,.884,124,.009)
+    tex=node(dust,'TexNoise')
+    tex.inputs['Scale'].default_value=57.6;tex.inputs['Detail'].default_value=6
+    val=node(dust,'ValToRGB');r=val.color_ramp
+    r.elements[0].position=.232;r.elements[0].color=(.117,.112,.113,1)
+    r.elements[1].position=.716;r.elements[1].color=(.443,.415,.407,1)
+    link(dust,tex.outputs[0],val.inputs[0]);link(dust,val.outputs[0],surface(dust).inputs['Base Color'])
+    holes=[(0,0,2.68),(-3.72,2.34,.922),(3.61,-.55,.561),(-4,-3.78,1.26),(3.6,4.2,1.891),(-.991,-2.42,.363)]
+    for j in range(92):
+        x=R.uniform(-9,9);y=R.uniform(-8,10)
+        holes.append((x,y,R.uniform(.077,.394)))
+    cols=266
+    v=[];f=[]
+    for iy in range(cols):
+        y=(iy-116)*.076
+        for ix in range(cols):
+            x=(ix-133)*.076
+            z=.078*M.sin(.86*x+.351*y)+.052*M.cos(.443*y-1.25*x)+.028*M.sin(3*y+2*x)
+            for a,b,c in holes:
+                if abs(x-a)>1.71*c or abs(y-b)>1.71*c:continue
+                d=M.hypot(x-a,y-b)/c
+                d*=1+.013*M.sin(6*x-y)+.011*M.cos(3*x+4*y)
+                if d<1.695:
+                    z+=c*(.113*M.exp(-((d-.993)/.137)**2)-.289*max(0,1-d*d)**1.014)
+                    if c>2:z+=c*.115*M.exp(-(d/.162)**2)
+            k=len(v)
+            v.append((x,y,z+R.uniform(-.016,.016)))
+            if ix and iy:f.append((k-1-cols,k-cols,k,k-1))
+    sculpt('Terrain',v,f,[dust])
+    sun=light((-4,0,1),O,6.77,(1,.945,.859),.014,'SUN')
+    for t,p in [(1,(-7,2,1.361)),(47,(-5,-4,2.348)),(96,(.6,-8,1.798))]:
+        aim(sun,-V(p));sun.keyframe_insert(data_path='rotation_euler',frame=t)
+    S.world.color=(.092,.111,.149)
+    cam_data.lens=36
+    frame(1,(-1.578,-6.312,9.49),(.013,.062,-.095))
+if args.shot=='rims':
+    crater_survey()
+    finish()
+
+def star_records():
+    white,dark,al,brass,blue,gold=workshop_metals()
+    leather=[metal('Binding',col,.18,.44,169,.014) for col in [(.202,.048,.028),(.016,.062,.081),(.081,.042,.145),(.027,.145,.115)]]
+    paper=metal('Compressed leaves',(.727,.511,.319),.116,.63,58,.024)
+    oak=metal('Cabinet',(.117,.044,.025),.227,.327,67,.032)
+    box((0,.862,2),(18,1.156,12),dark)
+    for shelf in [-1,0,1]:
+        floor=shelf*2.687
+        box((0,-.417,floor-.144),(18,2.087,.28),oak,.038)
+        box((0,-1.47,floor-.144),(18,.042,.034),brass,.01)
+        for n in range(-8,9):
+            x=n*.757
+            h=R.uniform(1.879,2.477)
+            p=V((x,.029,floor+h/2))
+            m=leather[(n*3+shelf)%4]
+            group=bpy.data.objects.new('Volume',None);S.collection.objects.link(group)
+            def add(obj):obj.parent=group
+            add(box(p,(.584,1.868,h-.118),paper,.022))
+            for s in [-1,1]:
+                add(box(p+X*s*.323,(.061,1.956,h),m,.022))
+            add(box(p-Y*.966,(.708,.243,h),m,.098))
+            for b in (-.39,-.35,.279,.33):
+                add(box(p-Y*1.089+Z*h*b,(.554,.024,.023 if b!=.279 else .058),brass,.008))
+            if shelf==0:
+                r=.185
+                c=p-Y*1.102
+                add(ring(c,Y,r,.013,brass))
+                add(rod(c-Y*.012,c,.087,brass,48))
+                add(sphere(c+X*r,.039,blue if n%2 else gold))
+                for j in range(1+n%3):
+                    add(box(c-Z*(.377+.051*j),(.379,.018,.019),brass,.003))
+            if n==0 and shelf==0:
+                for t,y in [(1,0),(29,0),(53,-.984),(79,-.984),(96,-.384)]:
+                    group.location.y=y;group.keyframe_insert(data_path='location',frame=t)
+    frame(1,(-2.762,-5.349,1.931),(-1.142,-1.1,1.142),(-1.5,-1.095,1.085))
+    frame(53,(-.893,-5.012,1.382),(0,-2.12,1.1),(0,-2.114,1.185))
+    frame(96,(1.301,-4.521,1.32),(.204,-1.41,1.06),(0,-1.494,1.04))
+    light((-4.5,-4.6,3.5),O,518,(1,.653,.346),2.7)
+    light((4,-4.2,2),O,237,(.387,.67,1),3.76)
+    S.world.color=(.117,.077,.049)
+    cam_data.lens=49;cam_data.dof.aperture_fstop=.369
+    bloom(1.281)
+if args.shot=='library':
+    star_records()
+    finish()
+
+def beacon_trial():
+    expedition_rover()
+    white,dark,al,brass,blue,gold=workshop_metals()
+    p=V((-2.517,-1.87,0))
+    for z,r,h,m in [(0,.615,.164,dark),(.154,.514,.095,brass),(.218,.376,.099,al),(.32,.149,1.196,white),(1.436,.317,.148,dark)]:
+        rod(p+Z*z,p+Z*(z+h),r,m,48,.024)
+    for i in range(3):
+        a=i*2*pi/3+.2
+        rod(p+Z*1.169,p+V((.496*M.cos(a),.496*M.sin(a),.087)),.044,al)
+    flash=metal('Beacon light',(.86,.172,.024),.047,.219,glow=2.1)
+    rod(p+1.58*Z,p+2.032*Z,.241,flash,48,.059)
+    rod(p+2.038*Z,p+2.131*Z,.314,dark,48,.022)
+    for z in [1.62,1.803,1.988]:ring(p+z*Z,Z,.252,.014,brass)
+    intensity=surface(flash).inputs['Emission Strength']
+    for t,d in [(1,.01),(9,4),(17,.01),(35,.01),(43,4),(51,.01),(69,.01),(77,4),(85,.01)]:
+        intensity.default_value=d;intensity.keyframe_insert(data_path='default_value',frame=t)
+    for j in range(3):
+        c=V((3.05,2*j-1.321,0))
+        rod(c,c+Z*.719,.091,al)
+        box(c+Z*.824,(.481,.164,.35),dark,.049)
+        box(c+Z*.828-Y*.104,(.366,.062,.221),blue,.019)
+    frame(1,(-4.731,-4.819,2.182),(-2.061,-1.401,1.607),p+Z*1.812)
+    frame(96,(-1.551,-7.428,3.394),(-.083,-.126,1.061),(-.417,-.851,2.183))
+    cam_data.lens=33;cam_data.dof.aperture_fstop=.31
+if args.shot=='relay':
+    beacon_trial()
     finish()

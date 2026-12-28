@@ -84,6 +84,22 @@
    'U06-P08':[
     [1,'Which indices address a dense array containing four items with zero-based indexing?','0 through 3','1 through 4','0 through 4','Start at zero and stop before the length.'],
     [1,'An array has room at the end. Insert at the first position and preserve order. What must move?','Every existing item','Only the last item','No item','All existing items move one position toward the end.']
+   ],
+   'U06-P09':[
+    [1,'A map with 20 sites gains 12 new links and no new sites. Which input count increased?','Number of links','Number of sites','Both counts','Site and link counts describe different parts of a graph.'],
+    [1,'The planner inspects every directed link once. Which size determines the number of inspections?','Directed link count','Site label length','Chosen path length','The scan includes links it never uses.']
+   ],
+   'U07-P01':[
+    [1,'Two probes share a location. Only one carries a sample. Which information matters for a delivery goal?','Location and cargo','Location alone','Probe color','Being at the destination without the sample cannot count as delivery.'],
+    [1,'The same position permits different moves depending on fuel. What must a planning state retain?','Position and fuel','Position alone','Last screen color','Available actions depend on the remaining fuel.']
+   ],
+   'U07-P02':[
+    [2,'A survey model predicts which images contain rings. What is the target?','The ring label','Image brightness','Camera height','The target is the output we train it to predict.'],
+    [2,'A model uses color and length to predict a class. Which entry is a training target?','Known class','Measured length','Color channel','The inputs describe the item. The target supplies the desired output.']
+   ],
+   'U07-P03':[
+    [2,'A signal of 3 enters with a weight of −2. What does this term contribute before the activation?','−6','1','6','Multiply the input by its signed weight.'],
+    [2,'An input has weight zero. How does changing only that input affect the weighted sum?','It stays the same.','It always increases.','It changes sign.','Every value times zero contributes zero.']
    ]
  };
  function tasks(p,sites){

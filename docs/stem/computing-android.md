@@ -1,0 +1,9 @@
+# Computer Science · Android touch evidence
+
+This is an offline smoke test on an isolated API 36 ARM64 emulator at 1080 × 2400 and 480 dpi. Its WebView was 133.0.6943.137. The private test variant uses the regular activity and a distinct application ID. It requests no permissions. This test cannot establish physical-device frame rates, speaker quality, or signing compatibility with an installed production app.
+
+- Source `c442063f909dd28528fa965d59f0d25e19dda995`, worker `27f4ed3d9f85`. The local package in `android-check/computing_plain_8t09kwsd` contains 4,584 verified assets, 1,019,440,191 bytes. SHA-256 `0d4133b0808be5ee5f58b364c7fc28f953286ee026cb8475443100527f544719`.
+- The host blocked non-loopback connectivity. The guest had no default route. The emulator reported activity TotalTime of 555 ms on the initial start and 341 ms on a forced cold relaunch. These are two observations during parallel rendering, separate from lesson readiness.
+- Review `android-check/computing_touch_3l1cvbyj/events.ndjson` and the numbered PNGs. Select Computer Science and open R (003–004). Open Field notes, then tap near the lower-right corner of the expanded back link (005–006). Start A common type, play and pause at four seconds (007–008). Enlarge, fit and close (009–011). Predict integer and a common atomic type, then run the workshop (012–014).
+- Pin the initial integer vector and advance to 2.5 (015). Cold restart, select the R continuation, and scroll to the recovered earlier and current observations (016–018). In a fresh `Rscript --vanilla` session, `typeof(c(TRUE,4L))` was integer, `c(2L,TRUE)` returned 2 and 1, and `c(2.5,TRUE)` returned doubles 2.5 and 1.0. The results on screen matched.
+- The test ended with an offline check and shutdown of only this emulator and its private ADB server. Keep the production Android release in draft. Assess the overall media footprint before distribution.

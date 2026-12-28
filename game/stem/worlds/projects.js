@@ -1876,7 +1876,7 @@
  function machine(id,subject,meta){
    const {controls,steps,script,run,diagram,task,note,...rest}=meta;
    const normalize=a=>state(controls,...a);
-   record('U06-P'+String(id).padStart(2,'0'),subject,{...rest,controls,
+   record(typeof id==='string'?id:'U06-P'+String(id).padStart(2,'0'),subject,{...rest,controls,
      trials:steps.map(([caption,...v])=>trial(caption,normalize(v))),
      experiment(params){
        const [model,rows]=run(params);
@@ -2418,6 +2418,288 @@
        choice(i,'Which run should be selected?',runVerdict,ok,'Check both bounds, starting with the cheaper run.','The limits include equality.'),
        num(defend?'How many calls to repeat both runs separately?':'How many more calls does the fine run use than the coarse run?',defend?3*n+2:n,'calls','Count one initial call for each independent run, then add or subtract costs as requested.','Keep the two start costs distinct.'),
        ask(i,'What can be concluded?', 'This comparison tests one half orbit and this starting state.','Long-term stability is proven.','The same error holds at any eccentricity.','A shorter step test on one trajectory cannot bound all future errors.','Keep the evidence within the tested interval.'));
+   }
+ });
+ // Artificial Intelligence. Tiny published fixtures keep the search,
+ // evaluation, update and retrieval decisions inspectable on a phone.
+ function scopeSearch(a,b,c,d,hA,hB){
+   const f=[a+hA,b+hB],first=Number(f[1]<f[0]),routes=[a+c,b+d];
+   // Path tree. A complete observation wins a tie over another partial setup.
+   const both=f[1-first]<routes[first],chosen=both&&routes[1-first]<routes[first]?1-first:first;
+   return {f,first,both,chosen,routes,cost:routes[chosen],pops:3+Number(both),optimal:Math.min(...routes)};
+ }
+ const searchModels=['Uniform cost','Lower bound','Inflated B'],dishRates=[1,4,8];
+ machine('U07-P01','Search and Planning',{
+   title:'Before the sky closes',clip:'nightshift',
+   goal:'Point the telescope through one calibration and one scan. Compare search effort with an exact baseline and find a misleading estimate.',
+   lines:['Two calibrations lead to the same target.','Setup consumes part of the night.','Estimate the scan time still ahead.','Will the shortest plan finish in time?'],
+   prediction:ask(1,'What should a planning cost include?', 'The calibration and its required scan','Calibration only','The predicted scan twice','The complete path pays both actual costs once.','An estimate orders the search.'),
+   reason:ask(2,'Why might an inflated estimate hide a faster plan?', 'A slower goal may be selected before that setup.','The scan really takes longer when predicted.','Uniform cost never checks a goal.','A remaining-cost estimate above the truth can delay a better branch.','Which frontier item leaves first?'),
+   controls:[ctrl('rule','Ordering',searchModels),ctrl('scan','B scan in minutes',dishRates),ctrl('time','Minutes available',[4,6,10])],
+   steps:[['Run uniform cost with a one-minute B scan and four minutes available.',0,0,0],['Use the lower bound.',1,0,0],['Inflate the B estimate.',2,0,0],['Keep the estimate and allow six minutes.',2,0,1],['Restore the lower bound and set an eight-minute B scan.',1,2,1]],
+   script:[[0,0,0],[0,0,1],[1,0,0],[2,0,0]],
+   note:'A takes 1 minute to set up and 5 to scan. B takes 3 to set up. Its scan is adjustable. The frontier removes the smallest elapsed time plus estimate. Ties favor a finished scan, then A among setups. A goal has estimate zero. Stop on removing a goal. Count the start and goal as removals. Uniform cost estimates zero. Lower bounds use 4 for A and 1 for B. Inflated B uses 4 and 9. Check the deadline afterward.',
+   task:'Find a deadline the lower bound meets and inflated B misses. Compare time and removals with uniform cost. Change the real B scan and retest.',
+   run({rule,scan,time}){
+     const h=[[0,0],[4,1],[4,9]][rule],b=dishRates[scan],budget=[4,6,10][time],m=scopeSearch(1,3,5,b,...h);
+     return [{...m,b,h,budget},[['Plan','AB'[m.chosen]+' · '+m.cost+' min'],['Removals',m.pops],['Fastest',m.optimal+' min'],['Deadline',m.cost<=budget?'Met':'Missed']]];
+   },
+   diagram({b,h,f,routes,first,both,chosen}){
+     return text(145,109,'Setup',ice,22)+text(402,109,'Time + estimate',ice,22)+text(654,109,'Actual total',ice,22)+
+       grid(2,j=>{
+         const y=138+102*j,g=j?3:1,c=j===chosen?teal:amber;
+         return lane(42,y,202,64,'AB'[j]+' · '+g+' min',c,j===first||both)+lane(273,y,258,64,g+' + '+h[j]+' = '+f[j],c,j===first)+
+           lane(561,y,188,64,g+' + '+(j?b:5)+' = '+routes[j],c,j===chosen);
+       })+text(400,382,'First setup '+'AB'[first]+'   /   Selected '+'AB'[chosen],white,25);
+   },
+   guide:[num('Which total in minutes is faster, A at 1 + 5 or B at 3 + 1?',4,'min','B costs four minutes in total.','Compare full paths.'),
+     ask(1,'B needs one more minute. Is nine a valid lower bound?', 'No, it exceeds the cost.','Yes, because setup is over.','Only if A also costs nine.','The bound concerns the remaining cost on B itself.','Compare one and nine.')],
+   brief(i,defend){
+     const a=1+(i>>2)%8,b=1+i%8,c=2+(i>>5)%8,d=1+(i*3)%9,h=c-1,k=defend?d+4:d-1;
+     const m=scopeSearch(a,b,c,d,h,k),base=scopeSearch(a,b,c,d,0,0);
+     return report(`Two sequences reach the same target. Times in minutes for preparation and scan are ${a} and ${c} for A, then ${b} and ${d} for B. Remove smallest elapsed plus estimate. For A and B use estimated remaining times ${h} and ${k} respectively after preparation. Ties prefer a goal, then A among setups. Goal estimates are zero. Stop on removing a goal. Count removals including start and goal. The baseline uses zero estimates.`,
+       num('What is the smallest achievable total time?',m.optimal,'min','Take the smaller complete path sum.','Ignore estimates here.'),
+       num('What priority is assigned to the B setup?',m.f[1],'min','Add elapsed preparation to estimated scan.','Select the B estimate.'),
+       num('What is the actual duration of the returned plan?',m.cost,'min','The search chooses '+'AB'[m.first]+' first and returns '+'AB'[m.chosen]+'.','Compare that first total with the other setup priority.'),
+       num('By how many minutes does the returned plan exceed the optimum?',m.cost-m.optimal,'min','Compare actual totals.','A tie costs nothing extra.'),
+       num('How many removals does the zero-estimate baseline make?',base.pops,'removals','Count the start, the first setup, a second setup only if cheaper than the available goal, then the goal.','Finished plans win ties.'),
+       choice(i,'Which estimate is too high?',['Neither','Only B','Only A'],defend?1:0,'A lower bound cannot exceed the actual remaining scan time.','Compare each estimate with its own scan.'));
+   }
+ });
+ const plates=[
+   [[2,1,1],[4,0,0],[5,0,1],[7,1,0],[8,0,1],[9,0,1]],
+   [[2,1,0],[4,0,0],[5,0,1],[7,1,1],[8,1,1],[9,1,1]]
+ ];
+ function plateEval(plates,tree){
+   const pred=plates.map(([s,flag])=>+(tree&&flag?s<4:s>=5));
+   const fp=pred.filter((v,j)=>v>plates[j][2]).length,fn=pred.filter((v,j)=>v<plates[j][2]).length;
+   return {pred,fp,fn};
+ }
+ machine('U07-P02','Machine Learning',{
+   title:'Rings in the survey',clip:'survey',
+   goal:'Audit two frozen classifiers on unseen sky plates. Distinguish false alarms from misses and apply a preset rule for rejecting a model.',
+   lines:['Our guide flags possible rings.','A second rule uses glare.','Check both on unseen plates.','Does the advantage survive a new station?'],
+   prediction:ask(0,'Which plates belong in the final check?', 'Previously unseen plates from the target survey','Only plates the model labels correctly','Only the examples used to choose the rules','A held-out audit limits reuse of the same evidence.','Think about what informed model selection.'),
+   reason:ask(1,'Why track misses and false alarms separately?', 'They can impose different costs.','A false alarm proves a ring exists.','Misses count only in training.','A missed ring and a wasted follow-up affect this survey differently.','Consider the consequences of an error.'),
+   controls:[ctrl('station','Held-out station',['Mesa','Valley']),ctrl('tree','Frozen rule',['Score only','Glare branch']),ctrl('penalty','Miss penalty',[1,2,4])],
+   steps:[['Check the score rule at Mesa with equal costs.',0,0,0],['Compare the glare branch.',0,1,0],['Keep that branch at Valley.',1,1,0],['Price each miss at four units.',1,1,2],['Retest the score rule there.',1,0,2]],
+   script:[[0,0,0],[0,1,0],[0,1,1],[1,1,1]],
+   note:'Synthetic plates with independent ring labels. The simple rule flags scores of five or more. The complex rule uses that cutoff except on plates marked G for glare, where it flags only scores below four. An alarm on a negative costs one unit. A missed positive costs the selected penalty. The preset failure threshold is more than three cost units per six plates. Neither rule changes after seeing labels.',
+   task:'Check the same two models at both stations. Identify which individual mistakes reverse the ranking. Report both stations even if one performs poorly.',
+   run({station,tree,penalty}){
+     const samples=plates[station],m=plateEval(samples,tree),cost=m.fp+(1<<penalty)*m.fn;
+     return [{...m,samples,cost},[['False alarms',m.fp],['Misses',m.fn],['Total loss',cost],['Audit',cost>3?'Reject':'Within limit']]];
+   },
+   diagram({pred,samples}){
+     const tags=['Score','Known','Flagged','Result'];
+     return grid(4,j=>text(33,137+77*j,tags[j],ice,22,'start'))+
+       pins(6,159,99,92,9,(j,x,y,w)=>{
+         const [s,g,label]=samples[j],value=pred[j],ok=value===label;
+         return lane(x,y,w,57,s+(g?' G':''),ice)+lane(x,y+77,w,57,label?'Ring':'None',teal,!!label,20)+
+           lane(x,y+154,w,57,value?'Yes':'No',teal,!!value,20)+lane(x,y+231,w,57,ok?'OK':value?'Alarm':'Miss',ok?teal:amber,true,19);
+       });
+   },
+   guide:[num('On a glare plate with score 7 and a real ring, the glare branch gives a negative. How many miss units at a penalty of four?',4,'units','There is one missed ring.','Charge the miss, not the alarm rate.'),
+     ask(2,'Which follow-up supports an independent performance claim after revising the rule?', 'Freeze the revision, then collect a fresh audit set.','Optimize until every audit label is correct.','Discard plates with glare.','Tuning on the audit turns it into development data.','Keep a final check separate.')],
+   brief(i,defend){
+     const a=1+i%8,b=(i>>3)%4,c=(i>>5)%8,d=1+(i*3)%5,p=defend?4:2,limit=4+(i%13);
+     const s=a+p*b,t=c+p*d;
+     return report(`Two frozen rules are tested on the same 40 held-out survey plates, including 20 true rings. False alarms and misses total ${a} and ${b} respectively for the simple rule, ${c} and ${d} for the glare tree. A false alarm costs one, a miss costs ${p}. A model fails above ${limit} units. This audit is final. The goal is to minimize cost among passing rules. Favor the simpler model on ties.`,
+       num('How many true rings did the simple rule detect?',20-b,'rings','Subtract missed positives from the known positives.','False alarms were never true rings.'),
+       num('How many negative plates did the tree correctly reject?',20-c,'plates','There are twenty negatives in the audit.','Remove false alarms.'),
+       num('How many units does the simple rule cost?',s,'units','Weight each miss, then add false alarms.','Multiply misses only.'),
+       num('How many units does the glare tree cost?',t,'units','Use the same weights for both rules.','Include the false alarms.'),
+       choice(i,'Which deployment decision follows the preset rule?',['Simple rule','Glare tree','Reject both'],Math.min(s,t)>limit?2:s<=t?0:1,'Compare against the limit first. A tie goes to the simpler rule.','Equality with the limit passes.'),
+       ask(i,'How should these results be reported?', 'Give both error types and the audit population.','Claim identical accuracy on every survey.','Retune on these labels and report that score as independent.','Error costs and the population define what this evaluation can support.','Distinguish observed performance from future claims.'));
+   }
+ });
+ const pairedBits=[[0,0],[0,1],[1,0],[1,1]];
+ function headFit(start,rate,n,scale=1){
+   const features=pairedBits.map(([a,b])=>[Math.max(0,a-b),Math.max(0,b-a)]);
+   const signals=features.map(([a,b])=>a+b);
+   const target=pairedBits.map(([a,b])=>a===b?0:scale);
+   const loss=w=>signals.reduce((s,x,i)=>s+(w*x-target[i])**2,0)/8;
+   const gradient=w=>signals.reduce((s,x,i)=>s+(w*x-target[i])*x,0)/4;
+   const g=gradient(start),delta=.125,check=(loss(start+delta)-loss(start-delta))/(2*delta);
+   let w=start;
+   for(let j=0;j<n;j++)w-=rate*gradient(w);
+   return {features,target,g,check,w,scores:signals.map(x=>x*w),loss:loss(w),
+     correct:signals.filter((x,j)=>Number(w*x>=scale/2)===Number(target[j]>0)).length};
+ }
+ machine('U07-P03','Neural Networks',{
+   title:'One light or two?',clip:'junction',
+   goal:'Train a readout for a two-switch pattern. Test the gradient independently and compare with a linear decision rule on all four inputs.',
+   lines:['One lit switch means a signal.','Two together should stay quiet.','Train a weight on hidden features.','Does the gradient check agree?'],
+   prediction:ask(1,'Which pattern should the detector accept?', 'Exactly one active input','Any pair with at least one active input','Both inputs active','The two inputs must disagree.','Count how many switches are lit.'),
+   reason:ask(0,'Why check the gradient before the first update?', 'A sign mistake can send the weight uphill.','Every learning rate must work.','The check predicts performance on new data.','The derivative controls the update direction.','Compare with nearby losses.'),
+   controls:[ctrl('init','Initial weight',[0,-1,2]),ctrl('eta','Learning rate',[1,2,4]),ctrl('updates','Training steps',[0,1,2,3])],
+   steps:[['Inspect weight zero before training at rate one.',0,0,0],['Apply one update.',0,0,1],['Try rate two from the same start.',0,1,1],['Try rate four from zero.',0,2,1],['At rate four, take a second step.',0,2,2]],
+   script:[[0,0,0],[0,0,1],[0,1,1],[0,2,2]],
+   note:'Use switches a,b. Two fixed ReLU units keep the positive parts of a − b and b − a. Score = weight × sum of units. Train only this shared readout on all four inputs. Loss is half the mean squared error against zero or one. Update by subtracting rate × derivative. Check the initial derivative using losses at ±0.125 from the start, divided as a difference by 0.25. Flag scores at least 0.5. The baseline flags a + b at least 1, correct on three rows.',
+   task:'Find a step that classifies every input but still has nonzero loss. Then make the loss zero. Which step size makes the weight alternate?',
+   run({init,eta,updates}){
+     const m=headFit([0,-1,2][init],1<<eta,updates);
+     return [m,[['Initial derivative',m.g],['Difference check',m.check],['Final weight',m.w],['Final loss',m.loss],['Correct vs linear',m.correct+' vs 3']]];
+   },
+   diagram({scores,target,features}){
+     return pins(4,56,82,156,21,(j,x,y,w)=>{
+       const bit=pairedBits[j],ok=Number(scores[j]>=.5)===target[j];
+       return box(x,y,w,259,'#0c2035',ok?teal:amber,19)+
+         grid(2,k=>dot(x+47+k*62,y+44,18,bit[k]?amber:'#31455a'))+
+         text(x+w/2,y+113,features[j].join('    ·    '),ice,24)+
+         text(x+w/2,y+171,String(scores[j]),white,25)+
+         text(x+w/2,y+222,ok?'Match':'Miss',ok?teal:amber,23);
+     })+text(400,399,'Inputs  /  hidden units  /  score  /  decision',white,23);
+   },
+   guide:[num('At inputs 1 and 1 both signed differences are zero. What is the output score for any finite weight?',0,'score','Both fixed units output zero.','The readout has no bias.'),
+     num('Start at zero. The gradient is −0.5. With rate 2, what is the next weight?',1,'weight','Subtract twice a negative half.','Apply the sign carefully.')],
+   brief(i,defend){
+     const k=2+i%16,start=1+(i>>4)%16,rate=defend?4:1,m=headFit(start,rate,1,k),dd=.125;
+     const cost=w=>(w-k)**2/4;
+     return report(`Train one shared readout on four binary pairs. Its feature is 1 when the inputs differ and 0 otherwise. Target is ${k} when they differ, zero otherwise. With weight w, score is w times the feature. Half the mean squared error is (w − ${k})² / 4. Start at ${start}. Lower and upper losses at offsets of ±0.125 are ${cost(start-dd)} and ${cost(start+dd)}. Subtract rate ${rate} times the gradient once. Scores at least ${k/2} count as positive. Baseline flags any nonzero pair.`,
+       num('How many of the four input pairs have a positive target?',2,'pairs','Only 01 and 10 differ.','Count the two possible orders.'),
+       num('What is the derivative of the loss at the start?',m.g,'slope','Half of the starting weight minus half of the target height.','Differentiate the square.'),
+       num('What centered slope do the printed losses give?',m.check,'slope','Divide upper minus lower by 0.25.','The two offsets span twice 0.125.'),
+       num('What is the updated weight?',m.w,'weight','Subtract the scaled gradient from the starting weight.','Keep the sign of the derivative.'),
+       num('How many pairs does the updated detector classify correctly?',m.correct,'pairs','Equal pairs score zero. For differing pairs compare the new weight with the cutoff.','The cutoff includes equality.'),
+       choice(i,'Against the baseline, how does classification compare?',['More correct','Fewer correct','Same count'],m.correct>3?0:1,'The baseline also flags 11. It gets three of four right. This says nothing about a larger task.','Compare the counts on identical inputs.'));
+   }
+ });
+ const referenceRims=[[10,12,9,11],[8,9,11,13]];
+ function rimCheck(scene,light,filter){
+   const ref=referenceRims[scene],raw=light===0?[0,1,-1,0]:light===1?[0,4,0,-4]:[-3,0,3,0];
+   const off=raw.map((d,k)=>filter?(Math.sign(d)+[1,0,-1,0][(k+scene)%4]):d);
+   const measured=ref.map((x,k)=>x+off[k]),errors=off.map(Math.abs);
+   return {ref,measured,errors,worst:Math.max(...errors),mean:errors.reduce((s,n)=>s+n,0)/4};
+ }
+ const rimCompass=['North','East','South','West'];
+ machine('U07-P04','Computer Vision',{
+   title:'Where is the crater rim?',clip:'rims',
+   goal:'Compare an estimated crater boundary with four expert marks. Recheck it under a change of illumination without moving the crater.',
+   lines:['A long shadow crosses this crater.','The rim stays put.','Measure the boundary in four directions.','Does the detector follow the shadow?'],
+   prediction:ask(1,'Which quantity should the same viewpoint preserve when only the light moves?', 'The physical rim position','The length of the shadow','The brightest pixel','Lighting can change brightness and shadow length without shifting the ground.','Separate shape from illumination.'),
+   reason:ask(2,'Why use absolute distances for localization?', 'Errors on opposite sides can otherwise cancel.','They reveal the cause of every error.','They turn four samples into a full contour.','Signed differences can average to zero even when both ends move.','Keep the size of each offset.'),
+   controls:[ctrl('scene','Unseen terrain',['Shelf','Basin']),ctrl('light','Simulated lighting',['High sun','East shadow','South shadow']),ctrl('filter','Detector',['Intensity edge','Smoothed estimate'])],
+   steps:[['Inspect the Shelf with high sun using the edge detector.',0,0,0],['Move the shadow east.',0,1,0],['Compare the smoothed estimate.',0,1,1],['Keep that estimate on the Basin.',1,1,1],['Move the shadow south.',1,2,1]],
+   script:[[0,1,0],[0,0,0],[1,2,0],[1,2,1]],
+   note:'These synthetic held-out cases use recorded detector outputs, not a live image filter. Measure distances in pixels from one fixed center to the north, east, south and west marks. Mint circles show reference points. Amber lines join the measured radii for orientation. Error is the absolute radial difference. The survey requires every sampled error to be at most two pixels. Unsampled arcs remain unknown.',
+   task:'Find a lighting change that leaves the expert marks fixed but breaks the survey limit. Compare mean and worst errors, then repeat on the other terrain.',
+   run({scene,light,filter}){
+     const m=rimCheck(scene,light,filter);
+     return [m,[['Reference N E S W',m.ref.join(' · ')],['Detected N E S W',m.measured.join(' · ')],['Mean miss',m.mean+' px'],['Worst miss',m.worst+' px'],['Four marks',m.worst<=2?'Pass':'Fail']]];
+   },
+   diagram({ref,measured,errors}){
+     const spot=(a,j)=>[214+9*a[j]*walkBy[j][0],247-9*a[j]*walkBy[j][1]];
+     return dot(214,247,151,'#203955')+grid(4,j=>line(214,247,...spot(ref,j),ice,1.5))+
+       grid(4,j=>line(...spot(measured,j),...spot(measured,(j+1)%4),amber,4))+
+       grid(4,j=>dot(...spot(ref,j),7,teal))+dot(214,247,5,white)+
+       grid(4,j=>lane(418,102+76*j,315,55,rimCompass[j]+' · '+errors[j]+' px',errors[j]>2?amber:teal));
+   },
+   guide:[num('One reference lies 12 pixels east. The estimate lies 16 pixels east. What is the radial error?',4,'px','Subtract 12 from 16.','Measure from the same center.'),
+     ask(2,'Each of the four marks is within one pixel. What follows?', 'The sampled marks pass.','The entire boundary is exact.','The detector works under all lighting.','Only the four sampled positions were checked.','Limit the claim to inspected points.')],
+   brief(i,defend){
+     const ref=seq(4,j=>9+(i+3*j)%7),diff=seq(4,j=>((i>>(2*j))%4)*(j%2?1:-1)),observed=ref.map((v,k)=>v+diff[k]);
+     const repeat=diff.map((v,k)=>v+(defend?(k===0?-2:0):(k===1?2:0))),newObs=ref.map((v,k)=>v+repeat[k]),err=diff.map(Math.abs),flag=repeat.filter(n=>Math.abs(n)>2).length;
+     return report(`Four sampled radii in pixels, ordered north, east, south, west. Reference [${ref.join(', ')}]. First lighting [${observed.join(', ')}]. Second lighting [${newObs.join(', ')}]. Only lighting changes. A scene passes if every sampled absolute radial error is at most two pixels. Treat the supplied reference as exact for this exercise.`,
+       num('How many first-light marks have nonzero radial error?',err.filter(Boolean).length,'marks','Compare each initial value with the matching reference.','Use corresponding directions.'),
+       num('What is the first-light mean absolute error?',err.reduce((a,v)=>a+v,0)/4,'px','Sum all four magnitudes and divide by four.','Include exact matches too.'),
+       num('What is the worst first-light error?',Math.max(...err),'px','Find the largest absolute difference.','Use distances, not signed differences.'),
+       num('How many second-light marks exceed the tolerance?',flag,'marks','A two-pixel error still passes.','Compare against the same reference.'),
+       num('What is the worst second-light error?',Math.max(...repeat.map(Math.abs)),'px','Only one radius changed between detector outputs.','Recheck all four magnitudes.'),
+       choice(i,'What is supported for the second light?',['All four sampled marks pass.','At least one sampled mark fails.','The entire contour is exact.'],flag?1:0,'No judgment is possible for the arcs between marks.','Count violations of the two-pixel limit.'));
+   }
+ });
+ const moonFacts=[['Phobos','Mars'],['Deimos','Mars'],['Europa','Jupiter'],['Triton','Neptune']];
+ const archiveQuery=['Phobos','Europa','Triton','Io','Deimos'];
+ function scopeLookup(target,hidden,strict){
+   const query=archiveQuery[target],live=moonFacts.map(([name,planet],j)=>({name,planet,j,show:j!==hidden-1,match:name===query}));
+   const rank=live.filter(r=>r.show).sort((a,b)=>Number(b.match)-Number(a.match)||a.j-b.j);
+   const row=rank[0],supported=row.match,answer=supported||!strict?row.planet:'Abstain';
+   return {query,live,row,supported,answer};
+ }
+ machine('U07-P05','Natural Language Processing',{
+   title:'Ask the moon archive',clip:'library',
+   goal:'Build an offline guide with four credited records. Audit its citations, including a correct-looking answer whose evidence belongs to a different moon.',
+   lines:['A visitor asks about a moon.','Which record supports the reply?','Hide a source and ask again.','Can the guide admit a gap?'],
+   prediction:ask(1,'The question asks about Io. Only a record for Europa was found. What is supported about Io?', 'Nothing in that record','Everything it says about Europa','Any statement with the word moon','The retrieved record describes another object.','Check the subject before the answer.'),
+   reason:ask(2,'Why inspect the citation even when the planet is correct?', 'A different moon could orbit that planet too.','Any correct reply proves retrieval succeeded.','A citation is always conclusive.','The answer may be right by coincidence.','Mars has multiple moons.'),
+   controls:[ctrl('target','Which planet does it orbit?',archiveQuery),ctrl('hidden','Hide a record',['None',...moonFacts.map(r=>r[0])]),ctrl('strict','Answer policy',['First ranked','Require subject match'])],
+   steps:[['Ask about Phobos in the full archive using first ranked.',0,0,0],['Hide Phobos. Keep the same question.',0,1,0],['Require a matching subject.',0,1,1],['Ask about Io with the full archive.',3,0,1],['Ask about Europa without changing policy.',1,0,1]],
+   script:[[1,0,0],[0,0,0],[0,1,0],[0,1,1]],
+
+   note:'The offline fact cards use Wikidata structured records under CC0. Each links a moon to the planet it orbits. The question uses a fixed template. Rank visible cards by exact moon match, then by card number. The permissive policy always returns the first result. The stricter policy answers only with a matching subject. This checks support within a small archive, independent of whether an unsupported guess happens to be true.',
+   task:'Hide the Phobos card. Show how a guide can return Mars without support. Compare both policies on a moon outside the archive, then verify a supported reply.',
+   run({target,hidden,strict}){
+     const m=scopeLookup(target,hidden,strict);
+     return [m,[['Asked about',m.query],['Top record',m.row.name],['Evidence',m.supported?'Matched':'No match'],['Reply',m.answer]]];
+   },
+   diagram({query,live,row,answer,supported}){
+     return grid(4,j=>{
+       const r=live[j],y=91+72*j,c=j===row.j?(supported?teal:amber):ice;
+       return lane(39,y,366,54,(j+1)+' · '+(r.show?r.name+' → '+r.planet:'Hidden'),c,r.show,22);
+     })+text(587,132,'Asked about',ice,23)+text(587,174,query,white,30)+
+       text(587,241,'Top card '+(row.j+1),supported?teal:amber,24)+
+       lane(443,270,292,62,answer,supported||answer==='Abstain'?teal:amber,true,25)+
+       text(400,410,'Wikidata  ·  CC0  ·  four orbit records',ice,21);
+   },
+   guide:[ask(1,'A Phobos question returns Mars using only the Deimos record. What is the evidence status?', 'Unsupported for Phobos','Supported by the same planet name','Proof that Phobos does not orbit Mars','The card has the wrong subject.','Look for a Phobos statement.'),
+     ask(0,'No card describes Io. What should a grounded guide say?', 'The archive lacks a matching record.','Io has no planet.','Use the nearest moon name.','Silence is different from a negative fact.','Report the limit of this source.')],
+   brief(i,defend){
+     const ok=2+i%8,miss=1+(i>>3)%4,extra=1+(i>>5)%8,hidden=1+i%ok,lucky=i%extra;
+     const count=ok+miss+extra,known=ok+miss,returned=ok+extra;
+     return report(`An offline guide faces ${count} questions. The archive supports ${known}. Retrieval finds a matching subject for ${ok} of those and no match for the rest. Outside the archive are the remaining questions (${extra}). A loose policy answers all questions in that outside group by guessing. The number of coincidentally true guesses is ${lucky}. Both policies answer every matched question correctly and abstain on missed in-archive questions. A strict policy also abstains outside the archive. ${defend?'Later, the number of matched questions whose evidence is removed is '+hidden+'.':'Later, recover all missed in-archive matches.'} No other retrieval changes.`,
+       num('How many original questions lack a matching source even though the answer is in the archive?',miss,'questions','Subtract retrieved matches from questions with available evidence.','Work within the covered questions.'),
+       num('How many answers did the loose guide issue originally?',returned,'answers','Count matched replies and all outside guesses.','Omit abstentions.'),
+       num('How many loose replies originally lacked support?',extra,'replies','All outside questions triggered guesses.','Even a correct guess lacks evidence.'),
+       num('How many original loose replies were factually correct despite missing support?',lucky,'replies','Coincidence does not supply a matching citation.','Count lucky guesses only.'),
+       num('How many replies does the strict guide issue after the change?',defend?ok-hidden:known,'answers','Count only the remaining or recovered matches.','The original question count stays fixed.'),
+       ask(i,'What best communicates this audit?', 'Report supported answers, unsupported answers and abstentions separately.','Count all abstentions as correct answers.','Count every true guess as supported.','Coverage and evidence quality are distinct.','Which replies have an actual matching source?'));
+   }
+ });
+ const trails=[[0,1,0,0,1,0],[1,1,0,1,1,0],[0,0,1,0,0,0]];
+ function roverPolicy(seed,bonus,trained){
+   const runs=trails[seed].map(stone=>{
+     const loop=trained&&bonus*3>(stone?0:8);
+     const goal=!loop&&!stone;
+     return {loop,goal,stone,score:loop?bonus*3:goal?8:0};
+   });
+   const score=runs.reduce((n,r)=>n+r.score,0),done=runs.filter(r=>r.goal).length;
+   return {runs,score,done};
+ }
+ machine('U07-P06','Reinforcement Learning',{
+   title:'When points mislead',clip:'relay',
+   goal:'Compare a score-seeking rover with a fixed delivery rule on identical simulated terrain. Find a reward that increases points while reducing deliveries.',
+   lines:['Our rover earns points at a beacon.','It can also deliver a sample.','Which policy earns the higher score?','Which one completes the mission?'],
+   prediction:ask(1,'What should be counted separately from the reward?', 'Actual deliveries','Only the bonus points','The color of the beacon','A bonus can change score without advancing the objective.','What is the real mission?'),
+   reason:ask(2,'Why evaluate both policies on the same six terrains?', 'Their outcomes then share the same obstacles.','Success becomes guaranteed.','Every future terrain is now represented.','Using paired trials controls which paths were blocked.','Change one policy while holding terrain fixed.'),
+   controls:[ctrl('seed','Terrain seed',['Dawn','Noon','Dusk']),ctrl('price','Points per beacon visit',[0,1,2,3,4]),ctrl('trained','Policy',['Always deliver','Maximize reward'])],
+   steps:[['Send the fixed rule at dawn with no bonus.',0,0,0],['Compare the reward policy.',0,0,1],['Pay two points for a visit.',0,2,1],['Pay three for a visit.',0,3,1],['Use the same high bonus at noon.',1,3,1],['Switch to the fixed rule with that same seed.',1,3,0]],
+   script:[[0,2,1],[0,0,0],[0,3,1],[1,3,0]],
+   note:'Each seed selects six fixed test terrains. The rover observes whether the path is blocked. It must choose either a direct delivery, worth eight if clear and zero if blocked, or a three-visit loop with no delivery. Compare the fixed rule to an idealized policy with exact action values for this reward. It takes the higher score, with ties favoring delivery. These fixtures test behavior, not the speed of learning.',
+   task:'Find a change that raises total reward and cuts deliveries. Compare both policies on an identical seed. Report how the number of blocked paths affects the comparison.',
+   run({seed,price,trained}){
+     const m=roverPolicy(seed,price,trained),base=roverPolicy(seed,price,0);
+     return [m,[['Points',m.score],['Deliveries',m.done+' / 6'],['Fixed points',base.score],['Fixed deliveries',base.done+' / 6']]];
+   },
+   diagram({runs,score,done}){
+     return text(400,112,'Six simulated sorties',ice,25)+pins(6,38,137,111,11,(j,x,y,w)=>{
+       const {stone,goal,loop,score}=runs[j],c=goal?teal:amber;
+       return lane(x,y,w,48,stone?'Block':'Clear',ice,true,20)+dot(x+55,y+97,22,c)+
+         text(x+55,y+105,score,'#061325',21)+lane(x,y+145,w,49,goal?'Sent':loop?'Loop':'Stuck',c,true,20);
+     })+text(400,397,score+' points  /  '+done+' deliveries',white,26);
+   },
+   guide:[num('At three points a visit, what does the three-visit loop earn?',9,'points','Three visits earn the bonus three times.','The loop makes no delivery.'),
+     ask(2,'Nine loop points exceed eight delivery points. Which metric reveals the failure?', 'Completed deliveries','Total reward alone','Number of possible seeds','Reward and objective can disagree.','Look for the intended endpoint.')],
+   brief(i,defend){
+     const n=8+i%8,blocked=1+(i>>3)%4,price=1+(i>>5)%8,visits=defend?2:3;
+     const good=n-blocked,loop=price*visits,always=8*good,agent=blocked*loop+good*Math.max(8,loop),done=loop>8?0:good;
+     return report(`Matched trial set of ${n} missions. Blocked count is ${blocked}. Both policies see each obstruction. A direct attempt earns eight points and one delivery on clear paths, zero on blocked paths. A loop makes ${visits} visits earning ${price} points each and never delivers. Choose just one action per mission. The fixed rule always attempts delivery. The reward policy chooses the higher score, favoring delivery on ties. The primary objective is total deliveries.`,
+       num('How many deliveries does the fixed rule make?',good,'deliveries','It succeeds on clear paths only.','Remove blocked paths.'),
+       num('How much does a loop pay on one mission?',loop,'points','Multiply visits by the bonus.','The loop makes zero deliveries.'),
+       num('How many points does the fixed policy earn?',always,'points','Each clear path earns eight.','No visits for a direct attempt.'),
+       num('How many deliveries does the reward policy make?',done,'deliveries','Only a loop worth more than eight displaces a successful delivery.','A tie favors delivery.'),
+       num('What is the reward policy’s total score?',agent,'points','Every blocked path earns the loop score. Each clear path earns the larger score.','Add the groups separately.'),
+       choice(i,'Which result fits the primary objective?',['The fixed rule delivers more.','Both deliver equally often.','The reward policy delivers more.'],done<good?0:1,'Compare delivery counts directly. A larger score is insufficient.','Use matched terrains.'));
    }
  });
 })(typeof window==='undefined'?globalThis:window);
