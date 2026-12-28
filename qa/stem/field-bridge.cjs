@@ -60,10 +60,10 @@ async function arrival(){
  await p.waitForTimeout(1850);await shot('02-flight');
  await playing('.mcw-contact video','/orbit/mira-welcome.mp4');await shot('03-welcome');
  await p.waitForFunction(()=>!document.querySelector('.mcw-contact video'),null,{timeout:16000});
- await click('.mc-land');await wait('.world');await p.waitForTimeout(700);
+ await click('.mc-land');await wait('.mcs-atlas .mcs-planet');await p.waitForTimeout(700);
  assert.equal(await loc('dialog.mc-welcome[open]').count(),0);
  await stars(0,'original welcome');await shot('04-map');
- await link('subject/mathematics','.map');await wait('main .catalog a[href="#statistics"]');
+ await link('menu','.mast');await link('subject/mathematics','.map');await wait('main .catalog a[href="#statistics"]');
  assert.equal(await loc('main h1').first().innerText(),'Mathematics');
  stage('Mathematics');await link('statistics');await wait('.sg-stage');await p.waitForTimeout(680);
  await shot('05-statistics');await loc('.sg-select').selectOption({value:'01'});
@@ -162,7 +162,7 @@ async function study(id,n){
  await stars(n+1,id+' independent');await shot(id+'-discovery',true);
 }
 async function pond(){
- await link('map','nav');await link('subject/biology','.map');await wait('main a[href="#field-planet/U04-P01"]');
+ await link('map','nav');await wait('.mcs-atlas .mcs-planet');await link('menu','.mast');await link('subject/biology','.map');await wait('main a[href="#field-planet/U04-P01"]');
  assert.equal(await loc('main h1').innerText(),'Biology');stage('Biology');
  await link('field-planet/U04-P01');await link('field-country/U04-P01-C04');
  await wait('main a[href="#field/M19"]');await shot('13-biology');

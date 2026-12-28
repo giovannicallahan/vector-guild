@@ -49,10 +49,15 @@ async function shell(p,base,from,where) {
  assert.deepEqual(count,{stars:0,ranks:0,archive:[]},from);
  checks++;
 }
+async function menu(p) {
+ await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
+ await p.locator('.mast a[href="#menu"]').tap();
+ await p.locator('#content .next').waitFor();
+}
 async function inspect(name,source) {
  const {p,base}=await start(source);
  try {
-   await shell(p,base,'index.html','map');
+   await shell(p,base,'index.html','map');await menu(p);
    const link=p.locator('#content .next');
    assert.equal(await link.getAttribute('href'),destinations[name],name+' Continue');
    assert.ok((await link.locator('strong').innerText()).trim().length>0);
@@ -80,7 +85,7 @@ async function inspect(name,source) {
        await shell(p,base,route,'history');
      assert.deepEqual(await read(p),source,name+' changed on retired deep link');
    }
-   await shell(p,base,'index.html','map');
+   await shell(p,base,'index.html','map');await menu(p);
    assert.equal(await link.getAttribute('href'),destinations[name],name+' restored CTA');
    await link.tap();
    if (destinations[name]==='#statistics') {
@@ -294,7 +299,7 @@ async function restore(){
      assert.deepEqual(await read(p,legacyKeys),fixtures.both);
      await p.reload();
    }
-   await shell(p,base,'learn.html#map','map');
+   await shell(p,base,'learn.html#map','map');await menu(p);
    assert.equal(await p.locator('#content .next').getAttribute('href'),'#city/cases');
    const journal=(await read(p))[STATS];
    await p.goto(base+'index.html?classic=1');

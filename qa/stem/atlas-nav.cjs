@@ -176,7 +176,10 @@ async function run(mobile){
   await shot('00-welcome');
   await click('.mcw-skip');
   await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
-  await press('#mc-intro');
+  const menu=async()=>{await stable('.mcs-atlas .mcs-planet');await press('.mast a[href="#menu"]');await stable('.observatories')};
+  await stable('.mcs-atlas .mcs-planet');await pageCheck('home');
+  await shot('01-home',true);await shot('01-home-viewport');
+  await menu();await press('#mc-intro');
   await stable('dialog.mc-welcome[open] .mcw-contact:not([hidden])');
   await p.keyboard.press('Escape');
   await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
@@ -184,7 +187,7 @@ async function run(mobile){
   await stable('.observatories');
   await p.waitForTimeout(365);
   assert.equal(await journal(p),null);
-  await shot('01-home',true);await shot('01-home-viewport');await pageCheck('home');
+  await shot('01-menu',true);await shot('01-menu-viewport');await pageCheck('menu');
   const summary=await p.evaluate(()=>{
     const c=STEMSyllabus,fields=c.universes.flatMap(x=>x.planets);
     const active=c.universes.map(x=>x.legacy||x.id);
@@ -280,7 +283,7 @@ async function run(mobile){
   await p.goBack();await stable('video[src$="variables.mp4"]');
   await press('a[href="#statistics-films"]');await stable('.shelf');
   await p.waitForFunction(()=>document.activeElement.dataset.reel==='variables');
-  await press('.crumbs a[href="#map"]');await stable('.observatories');
+  await press('.crumbs a[href="#map"]');await menu();
   await noWrite();assert.equal(await journal(p),null);
   await press('a[href="#curriculum"]');
   await stable('.syllabus');await pageCheck('guide');
@@ -304,9 +307,10 @@ async function run(mobile){
   await shot('03-guide-math');await pageCheck('expanded guide');
   await click('.syllabus a[href="#statistics"]');await stable('#locations');
   assert.equal(await p.locator('main a[href="#statistics-films"]').count(),1);
-  await click('.crumbs a[href="#subject/mathematics"]');await stable('.universe-head');
+  await click('.crumbs a[href="#subject/mathematics"]');await stable('.mc-system-title');
+  assert.equal(await get('.mc-system-title h1').innerText(),'Mathematics');
   assert.equal(await p.locator('a[href="#statistics"]').count(),1);
-  await click('.crumbs a[href="#map"]');await stable('.map');
+  await click('.mc-system-title a[href="#map"]');await menu();
   await press('#cinema');await stable('dialog[open] .mco-card');
   const library=await p.evaluate(()=>{
    const shown=[...document.querySelectorAll('.mco-card')].map(b=>b.dataset.film);
@@ -450,7 +454,7 @@ async function run(mobile){
   await press('a[href="#statistics-films"]');await stable('.shelf');
   await p.waitForFunction(()=>document.activeElement.dataset.reel==='population');
   await noWrite();assert.equal(await journal(p),wrong);
-  await go('map','.next');
+  await go('map','.mcs-atlas .mcs-planet');await menu();
   assert.equal(await get('.next').getAttribute('href'),'#city/population');
   assert.equal(await p.locator('main .next').count(),1);
   await click('.next');await stable('.pinned');assert.equal(await get('.pinned table').innerText(),pin);
@@ -463,7 +467,8 @@ async function run(mobile){
   await stale.locator('[data-s=set][data-value="0"]').click();
   assert.match(await stale.locator('#issue').textContent(),/Another tab/);
   assert.equal(await journal(stale),latest,'old tab changed storage');
-  await stale.locator('.mast nav a[href="#map"]').click();await stale.locator('.next').waitFor();
+  await stale.locator('.mast nav a[href="#map"]').click();await stale.locator('.mcs-atlas .mcs-planet').first().waitFor();
+  await stale.locator('.mast a[href="#menu"]').click();await stale.locator('.next').waitFor();
   report('stale warning survives navigation',/Another tab/.test(await stale.locator('#issue').textContent()));
   await stale.reload();await stale.locator('.next').click();await stale.locator('.pinned').waitFor();
   assert.equal(await stale.locator('.pinned table').innerText(),pin);

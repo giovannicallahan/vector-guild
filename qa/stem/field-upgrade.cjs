@@ -219,6 +219,8 @@ async function upgraded(p){
  },next.name);
  result.new=await cache(p,next);
  assert.deepEqual(await saveHashes(p),result.records);
+ await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
+ await p.locator('.mast a[href="#menu"]').tap();
  assert.equal(await p.locator('main .next').getAttribute('href'),'#city/cases');
  console.log('Activated',result.new);
  await ctx.close();ctx=null;
@@ -230,7 +232,7 @@ async function upgraded(p){
  const tap=sel=>q.locator(sel).first().tap();
  const saved=async()=>assert.deepEqual(await saveHashes(q),result.records);
  const warm=await q.goto(base+'learn.html?arrive=1#map',{waitUntil:'domcontentloaded'});
- await q.locator('.next').waitFor();
+ await q.locator('.mcs-atlas .mcs-planet').first().waitFor();
  result.relaunchMs=took();
  result.workerResponse=warm.fromServiceWorker();
  result.offline=await cache(q,next);
@@ -238,7 +240,7 @@ async function upgraded(p){
  assert.equal(await q.evaluate(()=>navigator.onLine),false);
  await saved();
  assert.equal(await q.locator('dialog.mc-welcome[open]').count(),0,'Resume should avoid automatically replaying welcome');
- await shot('resumed-map');await tap('main .next');
+ await shot('resumed-map');await tap('.mast a[href="#menu"]');await tap('main .next');
  await q.locator('.pinned').waitFor();
  assert.equal(await q.locator('.pinned table').innerText(),result.pin);
  await saved();await shot('pinned');
@@ -368,6 +370,8 @@ async function checkWorkshop(){
  phase='offline field return after another restart';
  const p=await launch(true);
  await p.goto(base+'learn.html#map');
+ await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
+ await p.locator('.mast a[href="#menu"]').tap();
  await p.locator('.fl-banner[href="#field/M19"]').tap();
  await p.locator('[data-act=clear]').waitFor();
  result.readback=await p.evaluate(()=>FieldRecords.open(localStorage).page(FieldLessons.M19));

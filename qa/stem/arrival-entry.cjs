@@ -50,7 +50,21 @@ async function run({id,width,height,blocked=false,reduced=false}){
    const act=sel=>mobile?loc(sel).tap():loc(sel).press('Enter');
    const shot=name=>p.screenshot({path:path.join(out,id+'-'+name+'.png')});
    const active=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.className);
-   const gone=async()=>{await p.locator('dialog.mc-welcome').waitFor({state:'detached'});await wait('.next')};
+   const gone=async()=>p.locator('dialog.mc-welcome').waitFor({state:'detached'});
+   const galaxy=async()=>{
+     await wait('.mcs-atlas .mcs-planet');
+     const canvas=loc('.mcs-atlas canvas.mcs-cosmos[data-renderer]');
+     await canvas.waitFor();
+     // Renderer selection precedes the first composited frame, especially in WebKit.
+     await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+     if(blocked){
+       assert.equal(await canvas.getAttribute('data-renderer'),'canvas');
+       await p.waitForFunction(()=>document.querySelector('.mcs-cosmos').getContext('2d').getImageData(0,0,1,1).data[3]>0);
+     }
+     assert.equal(new URL(p.url()).hash,'#map');
+     assert.equal(await p.locator('.mcs-atlas .mcs-planet').count(),5);
+   };
+   const menu=async()=>{await act('.mast a[href="#menu"]');await wait('.next')};
    const reading=()=>p.evaluate(()=>({
       where:location.pathname.split('/').pop()+location.search+location.hash,
       dialogs:document.querySelectorAll('dialog.mc-welcome[open]').length,
@@ -61,7 +75,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
       playing:[...document.querySelectorAll('video')].some(v=>!v.paused),
       tooWide:document.documentElement.scrollWidth-innerWidth,
       geometry:[innerWidth,document.documentElement.clientWidth,document.body.scrollWidth,document.documentElement.scrollWidth,visualViewport.width,scrollX,visualViewport.scale],
-      edges:[...document.querySelectorAll('.mast *,.map-head *,.observatories,.world')].map(el=>{
+      edges:[...document.querySelectorAll('.mast *,.mcs-atlas .mcs-planet,.map-head *,.observatories,.world')].map(el=>{
         const r=el.getBoundingClientRect();
         return [el.tagName,el.className?.baseVal||String(el.className),Math.round(r.right+scrollX)];
       }).sort((a,b)=>b[2]-a[2]).slice(0,6),
@@ -93,10 +107,10 @@ async function run({id,width,height,blocked=false,reduced=false}){
    if(blocked&&!reduced)ok('no GL retains ship',!first.cameras&&first.ship>0&&first.stillVisible,first);
    if(reduced)ok('reduced skips camera',!first.cameras&&first.contact,first);
    await shot('first');
-   step='skip';await act('.mcw-skip');await gone();
+   step='skip';await act('.mcw-skip');await gone();await galaxy();
    ok('skip cleanup',await p.locator('.mcw-orbit,.mcw-feed video').count()===0);
    await shot('skipped');
-   step='keyboard replay';
+   step='keyboard replay';await menu();
    await loc('#mc-intro').focus();await p.keyboard.press('Enter');await wait('.mcw-skip');
    const replay=await reading();
    ok('single replay and script',replay.dialogs===1&&replay.entryCount===1&&replay.focus.includes('mcw-audio'),replay);
@@ -112,7 +126,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
      await shot('contact');
      await act('.mc-land');await gone();
    }
-   step='repeat direct index';await p.goto(host.url+'index.html');await wait('.next');await p.waitForTimeout(140);
+   step='repeat direct index';await p.goto(host.url+'index.html');await galaxy();await p.waitForTimeout(140);
    const repeat=await reading();
    ok('repeat session bypass',!repeat.dialogs&&!repeat.entryCount&&!repeat.saved.some(Boolean),repeat);
    if(repeat.tooWide>1){
@@ -120,7 +134,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
        const sheet=document.createElement('style');
        document.head.append(sheet);
        const diagnostics={};
-       for(const sel of ['[data-cosmos-depth]','.cd-distance','.cd-stars','.cd-planet','main','.map','.world canvas','.map-head','.observatories','.mast','main *::before,main *::after']){
+       for(const sel of ['[data-cosmos-depth]','.cd-distance','.cd-stars','.cd-planet','main','.mcs-atlas','.map','.world canvas','.map-head','.observatories','.mast','main *::before,main *::after']){
          sheet.textContent=sel+'{display:none!important}';
          diagnostics[sel]=document.documentElement.scrollWidth;
        }
@@ -131,6 +145,7 @@ async function run({id,width,height,blocked=false,reduced=false}){
    }
    step='bookmarks';
    const routes=[
+     ['index.html#menu','.map .world','#menu'],
      ['index.html#list','#matches','#list'],['index.html#bridges','.statistics h1','#bridges'],
      ['learn.html?intro=1#country/02','.statistics h1','#country/02'],
      ['index.html#statistics-films/frequency','.mco-video','#statistics-films/frequency'],
@@ -146,14 +161,15 @@ async function run({id,width,height,blocked=false,reduced=false}){
    const records=()=>p.evaluate(()=>localStorage.getItem(StatProgress.KEY));
    const saved=await records();assert.ok(saved);
    const firstTab=p;p=await ctx.newPage();await firstTab.close();
-   await p.goto(host.url+'index.html');await wait('.next');await p.waitForTimeout(200);
+   await p.goto(host.url+'index.html');await galaxy();await p.waitForTimeout(200);
    const returning=await reading();
    ok('saved user bypass in fresh tab',!returning.session&&!returning.dialogs&&!returning.entryCount&&returning.saved[0],returning);
+   await menu();
    ok('Continue city and preserved record',await loc('.next').getAttribute('href')==='#city/cases'&&saved===await records());
    step='force saved replay';await p.goto(host.url+'learn.html?intro=1#map');await wait('.mcw-skip');
    await p.evaluate(()=>location.hash='review');await wait('main h1');await p.locator('dialog.mc-welcome').waitFor({state:'detached'});
    ok('navigation releases forced intro',!await p.locator('.mcw-orbit canvas,.mcw-feed video').count()&&saved===await records());
-   step='continue';await act('.mast nav [href="#map"]');await wait('.next');await act('.next');await wait('.pinned');
+   step='continue';await act('.mast nav [href="#map"]');await galaxy();await menu();await act('.next');await wait('.pinned');
    ok('resume still pinned',saved===await records());
    console.log(id,result.checks.length,'checks, bridge canvases',first.cameras,'findings',result.checks.filter(x=>!x[1]).map(x=>x[0]));
  }catch(e){errors.push([id,step,e.message.slice(0,450)]);console.error(id,step,e.message.slice(0,170))}

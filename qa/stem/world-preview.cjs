@@ -72,7 +72,8 @@ const result={engine,proof,views:[],errors:[]};
    const keep=require('./proof-policy.cjs')(routes);
    for(const width of [1300,390,320]){
      await p.setViewportSize({width,height:width===1300?960:780});
-     await visit('#map','.pc-trail','map');
+     await visit('#map','.mcs-atlas .mcs-planet','map');
+     await visit('#menu','.pc-trail','menu');
      await visit('#worlds','.pc-tiles','courses');
      await loc('#pc-query').fill('echoes pendulum');
      assert.deepEqual(await loc('.pc-tile:visible').evaluateAll(cards=>cards.map(c=>c.dataset.planet)),['U01-P08']);

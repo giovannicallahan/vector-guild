@@ -32,7 +32,7 @@ async function profile(offline=false){
    if(!localStorage.getItem(V2))localStorage.setItem(V2,sample);
  },{V2,sample});
  await page.goto(server.url,{waitUntil:'domcontentloaded'}).catch(e=>{if(!/ERR_ABORTED/.test(e.message))throw e});
- await wait('.world');
+ await wait('.mcs-atlas .mcs-planet');
 }
 const status=async()=>page.evaluate(()=>({
  screens:document.querySelectorAll('video').length,
@@ -51,7 +51,10 @@ async function film(){
 async function check(){
  console.log(out);server=await http();report.url=server.url;await profile();
  await shot('01-map');
+ await click('.mast a[href="#menu"]');await wait('.world');
  assert.equal(await loc('.world').count(),15);
+ const menuCanvases=(await status()).canvases;
+ assert.equal(await loc('.world canvas[data-world]').count(),15);
  await open();await wait('video');await page.waitForFunction(()=>document.querySelector('video').readyState>=1);
  assert.equal(await loc('table').count(),0);
  assert.equal(await page.evaluate(()=>typeof window.GenesisDilution),'undefined');
@@ -109,8 +112,9 @@ async function check(){
      await act('rewatch');await click('.mco-play');await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
      await act('return');assert.equal((await status()).players,0);
      await act('view','3d');await page.waitForFunction(()=>document.querySelector('.model3 canvas')?.width>300||document.querySelector('.bench .callout'));
-     await click('nav a[href="#map"]');await wait('.world');await tick();
-     const stats=await status();assert.equal(stats.screens,0);assert.equal(stats.players,0);assert.equal(stats.canvases,12);
+     await click('nav a[href="#map"]');await wait('.mcs-atlas .mcs-planet');
+     await click('.mast a[href="#menu"]');await wait('.world');await tick();
+     const stats=await status();assert.equal(stats.screens,0);assert.equal(stats.players,0);assert.equal(stats.canvases,menuCanvases);
      report.cycles.push(stats);await open();await wait('.award');
    }
  }
@@ -119,7 +123,7 @@ async function check(){
  if(worker){
    await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:95000});
    report.worker=await page.evaluate(async()=>{const names=await caches.keys();return Promise.all(names.map(async n=>[n,(await(await caches.open(n)).keys()).length]))});
-   await ctx.close();await profile(true);await open();await wait('.award');assert.deepEqual(await saved(),final);
+   await ctx.close();await profile(true);await click('.mast a[href="#menu"]');await open();await wait('.award');assert.deepEqual(await saved(),final);
    await act('rewatch');await film();await shot('15-offline');report.coldOffline=true;
  }
  assert.deepEqual(report.errors,[]);console.log('PASS',report.worker,report.coldOffline,report.graphics,report.recovery,report.cycles.length);

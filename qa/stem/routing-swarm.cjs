@@ -147,8 +147,9 @@ async function content({p,q,tap,skip,jump,store,shot}){
  await shot('playing');
 }
 async function bookmarked({p,q,tap}){
- await q('a[href="#statistics"]').waitFor();
- check('direct #content bookmark resolves to the map',p.url().endsWith('#map')&&await q('.next').isVisible());
+ await q('.mcs-atlas .mcs-planet').waitFor();
+ check('direct #content bookmark resolves to the map',p.url().endsWith('#map')&&await p.locator('.mcs-atlas .mcs-planet').count()===5);
+ await tap('.mast a[href="#menu"]');await q('.next').waitFor();
  await tap('a[href="#statistics"]');await q('.directory input').waitFor();
  check('bookmarked map opens a working atlas',p.url().endsWith('#statistics'));
 }
@@ -207,7 +208,7 @@ async function notebook({p,q,store,live,jump,choose,hold,paused,release,shot}){
  await choose(button,fn,true);await q('#importResult').filter({hasText:'Incompatible'}).waitFor();await release();
  check('newer bad notebook supersedes older slow valid restore',before===await store()&&await q('#stat-file').inputValue()===''&&/Incompatible/.test(await q('#importResult').textContent()));
  fs.writeFileSync(fn,backup('variables'));
- await hold();await choose(button,fn,true);await paused();await jump('#map','.next');await release();
+ await hold();await choose(button,fn,true);await paused();await jump('#map','.mcs-atlas .mcs-planet');await release();
  check('detached restore ignored with no stray feedback',before===await store()&&!await q('#importResult').count());
  await jump('#notebook',button);await choose(button,fn,true);await q('#importResult').filter({hasText:'Statistics restored'}).waitFor();
  check('same repaired notebook after navigation can be loaded',(await live()).current==='variables');
@@ -270,7 +271,7 @@ async function rubric({p,q,store,live,jump,choose,hold,paused,release,shot},revi
  check('exponential contrast and estimate open pending report',await pending());
  await upload('{');await reject();
  check('malformed review leaves picker reusable',await q(picker).inputValue()===''&&await pending()&&raw===await store());
- await hold();await upload(JSON.stringify(review));await paused();await jump('#map','.next');await release();
+ await hold();await upload(JSON.stringify(review));await paused();await jump('#map','.mcs-atlas .mcs-planet');await release();
  check('late review after navigation cannot award progress',await pending()&&raw===await store());
  await jump('#city/capital15',picker);
  await hold();await upload(JSON.stringify(review));await paused();

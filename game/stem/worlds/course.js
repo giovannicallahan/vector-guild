@@ -151,7 +151,7 @@
      const {p}=c,look=globe.look(p.id),next=c.resume(),project=sites.get(c.project);
      const bridges=w.CourseBridges.tasks(p,sites);
      const action=!next?'Revisit project':next.kind==='project'&&c.page(next.id).mastered?'Defend project':c.page(next.id).prediction?'Continue':'Start';
-     root.innerHTML=`<section class="pc" style="--accent:${look.color}">${crumbs(href('#map','Universes'),atlasLink,href(notes(p),'Field notes'))}
+     root.innerHTML=`<section class="pc" style="--accent:${look.color}">${crumbs(href('#map','Universes'),href('#subject/'+studio.subjectId(uOf(p)),uOf(p).name),atlasLink,href(notes(p),'Field notes'))}
       <div class="pc-layout"><section class="pc-overview">
        ${banner(p)}<h1>${E(p.name)}</h1><p class="pc-intro">${E(p.goal)}</p>
        <div class="pc-globe">${seal(p)}<canvas aria-hidden="true"></canvas>

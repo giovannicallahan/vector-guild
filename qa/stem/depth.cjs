@@ -116,6 +116,10 @@ const capture=async(label,size,baseline)=>{
      if(tag==='map')assert.equal(new Set(s.portraits).size,15);
      return state;
    };
+   if(!baseline){
+     await page.waitForSelector('.mcs-atlas .mcs-planet');
+     await page.locator('.mast a[href="#menu"]').click();
+   }
    await page.waitForSelector('.world');
    await view('map','core');
    await go('statistics');await view('statistics','math');

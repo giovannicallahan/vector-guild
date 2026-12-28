@@ -32,7 +32,7 @@
   if(path.endsWith('/index.html')||path.endsWith('/')){
     const topic=/^planet\/([a-zA-Z0-9-]+)$/.exec(hash);
     const dest=topic&&w.STEMRoutes?.active(topic[1])?'planet/'+topic[1]:
-      /^(lesson\/|subject\/|notebook$|review$|history$|list$|field(?:$|\/)|field-planet\/|field-country\/|field-notes$|worlds$|world\/|district\/|study\/|dossier\/|statistics$|statistics-films(?:$|\/)|curriculum$|bridges$|city\/|country\/|test\/|diagnostic\/)/.test(hash)?hash:'map';
+      /^(lesson\/|subject\/|menu$|notebook$|review$|history$|list$|field(?:$|\/)|field-planet\/|field-country\/|field-notes$|worlds$|world\/|district\/|study\/|dossier\/|statistics$|statistics-films(?:$|\/)|curriculum$|bridges$|city\/|country\/|test\/|diagnostic\/)/.test(hash)?hash:'map';
     loc.replace('learn.html'+(!hash?'?arrive=1':'')+'#'+dest);
   }
 })(window);

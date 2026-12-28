@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="application-version" content="5.2.2">
+  <meta name="application-version" content="5.2.3">
   <meta name="theme-color" content="#080e20">
   <title>Mira’s Cosmos · Universes</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="stem/rosenbridge.css">
   <link rel="stylesheet" href="stem/field/studio.css">
   <link rel="stylesheet" href="stem/worlds/course.css">
+  <link rel="stylesheet" href="system-map.css">
+  <link rel="stylesheet" href="stem/navigation.css">
   <script src="stem/entry.js"></script>
 </head>
 <body>
@@ -26,10 +28,11 @@
   <header class="mast"><div class="wrap">
     <a class="brand" href="#map"><img src="icons/logo.svg" alt="" height="36" width="36">Mira’s Cosmos</a>
     <nav aria-label="Main">
-      <a href="#map">Universes</a>
-      <a href="#list">Search</a>
-      <a href="#review">Review</a>
-      <a href="#notebook">Notebook</a>
+      <a href="#map"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M8 15C10 8 15 3 21 3c0 6-5 11-12 13ZM7 11H3l5-5h5m0 11v4l5-5v-5M6 16l-3 3m5-1-3 3M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Universes</a>
+      <a href="#menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></svg>Curriculum</a>
+      <a href="#list"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>Search</a>
+      <a href="#review"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7m2-4v6l3 2"/></svg>Review</a>
+      <a href="#notebook"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v18m4-12h4m-4 4h3"/></svg>Notebook</a>
     </nav>
     <button id="mc-sound" type="button" aria-haspopup="dialog" aria-label="Sound and introduction" title="Sound and introduction"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg></button>
     <a class="score" href="#history" aria-label="View achievements and progress"></a>
@@ -89,6 +92,7 @@
   <script src="genesis/host/checkpoint.js"></script>
   <script src="save-store.js"></script>
   <script src="stem/legacy-backup.js"></script>
+  <script src="sectors.js"></script>
   <script src="skyfield.js"></script>
   <script src="stem/cosmos-depth.js"></script>
   <script src="stem/field/credits.js"></script>
@@ -111,7 +115,14 @@
   <script src="stem/field/player.js"></script>
   <script src="stem/field/locations.js"></script>
   <script src="stem/field/studio.js"></script>
+  <script src="shell/vendor/three.min.js"></script>
   <script src="planet.js"></script>
+  <script src="flight-deck.js"></script>
+  <script src="stellar-maps.js"></script>
+  <script src="galaxies.js"></script>
+  <script src="atlas-view.js"></script>
+  <script src="system-map.js"></script>
+  <script src="stem/navigation.js"></script>
   <script src="stem/worlds/catalog.js"></script>
   <script src="stem/worlds/arithmetic.js"></script>
   <script src="stem/worlds/algebra.js"></script>

@@ -83,8 +83,13 @@ async function exercise(width, height) {
     p=ctx.pages()[0] || await ctx.newPage();
     p.on('pageerror',e=>errors.push(String(e)));
     await p.goto(server.url);
-    await wait(p,'a.world[href="#subject/chemistry"]');
+    await wait(p,'dialog.mc-welcome .mcw-skip');
+    await p.locator('dialog.mc-welcome .mcw-skip').tap();
+    await wait(p,'.mcs-atlas .mcs-planet');
     await mark(p,'map');
+    await p.locator('.mast a[href="#menu"]').tap();
+    await wait(p,'a.world[href="#subject/chemistry"]');
+    await mark(p,'menu');
     await p.locator('a.world[href="#subject/chemistry"]').tap();
     await wait(p,'a.course[href="'+anchor+'"]');
     await p.locator('a.course[href="'+anchor+'"]').tap();

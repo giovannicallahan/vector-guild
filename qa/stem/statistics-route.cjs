@@ -65,7 +65,7 @@ async function run(){
  await answer(/A leads after/);await answer(/Restoring A adds/);await btn('check');await btn('next');await btn('predict','unsure');
  await tally([3,3,2]);await shot('11-tie');await answer(/J and K tie/);await answer(/same greatest/);await btn('check');
  await wait('.result');assert.equal(await l('.score i').innerText(),'★ 9');
- await l('nav a[href="#map"]').click();await wait('.world');await p.reload();await wait('.next');await l('.next').click();await wait('.result');await shot('12-resumed');
+ await l('nav a[href="#map"]').click();await wait('.mcs-atlas .mcs-planet');await p.reload();await wait('.mcs-atlas .mcs-planet');await l('.mast a[href="#menu"]').click();await wait('.next');await l('.next').click();await wait('.result');await shot('12-resumed');
  await go('notebook');await wait('[data-s=export-stat]');await shot('13-saved');
  await go('statistics');await wait('#stat-globe');await p.waitForTimeout(570);await shot('14-phone-map');
  assert.deepEqual(errors,[]);console.log('PASS 01 and capital unlocked 02. Restored 5/3/2 then independent 3/3/2. 9 stars after reload.');

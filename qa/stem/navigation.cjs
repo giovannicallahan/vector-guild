@@ -81,6 +81,14 @@ const snapshot = save => ({
     assert.ok(overflow<=1,from+' overflows by '+overflow+'px');
     checks.push(to);
   }
+  async function menu() {
+    await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
+    assert.equal(await p.locator('.mcs-atlas .mcs-planet').count(),5);
+    await noArchivedLink();
+    await p.locator('.mast a[href="#menu"]').tap();
+    await p.locator('#content .next').waitFor();
+    await noArchivedLink();
+  }
   async function noArchivedLink() {
     const ids = /(?:[?&]realm=|#planet\/)(?:kitchen|market|pantry|arena|garden|tailor|home|schedule|parks|clocks|metro|kennel)(?:[#&?]|$)|genesis\/index|#trail\/harvest/;
     const links=await p.locator('a[href]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')));
@@ -89,10 +97,10 @@ const snapshot = save => ({
   try {
     await boot(true);
     await shell('index.html','map');
+    await menu();
     const subjects = await p.locator('#content a[href^="#subject/"]').evaluateAll(nodes=>nodes.map(n=>n.hash));
-    assert.equal(new Set(subjects).size,15,'all universes on default map, including the four without a 5.2 collection');
+    assert.equal(new Set(subjects).size,15,'all universes in the curriculum menu, including the four without a 5.2 collection');
     assert.equal(await p.locator('#content .next').getAttribute('href'),'voyage.html?realm=chem&mission=v2');
-    await noArchivedLink();
     await p.locator('#cinema').tap();
     await p.locator('.mco-grid [data-film="splitter"]').waitFor();
     const films = await p.locator('.mco-grid [data-film]').evaluateAll(nodes=>nodes.map(n=>n.dataset.film));
@@ -165,7 +173,7 @@ const snapshot = save => ({
     await context.close();
     await boot(false);
     await shell('index.html','map');
-    await noArchivedLink();
+    await menu();
     await checkSave();
     await p.locator('#content a[href="voyage.html?realm=chem&mission=v2"]').first().tap();
     await p.locator('form.mission-panel[data-slot="1"]').waitFor();

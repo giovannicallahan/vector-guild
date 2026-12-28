@@ -86,9 +86,17 @@ async function run(){
    }));
    const storage=()=>p.evaluate(()=>localStorage.getItem(StatProgress.KEY));
    const media=()=>p.evaluate(()=>window.__mediaState());
+   // The comparison fixture predates the galaxy map and opens the curriculum directly.
+   const home=baseline?'.next':'.mcs-atlas .mcs-planet';
+   const menu=async()=>{
+     await wait(home);
+     if(!baseline)await tap('.mast a[href="#menu"]');
+     await wait('.next');
+   };
    phase='skip bookmark';await load('learn.html#content');
-   check(phase,await l('.next').count()===1,await state());await snap('skip-bookmark');
-   await go('map','.next');
+   await wait(home);
+   check(phase,await p.locator(home).count()===(baseline?1:5),await state());await snap('skip-bookmark');
+   await go('map',home);
    const blank=await p.evaluate(()=>StatisticsPlanet.db.export());
    phase='plain bookmark';await load('index.html#bridges');
    let s=await state();check(phase,s.hash==='#bridges'&&s.heading==='Short bridges',s);
@@ -96,7 +104,7 @@ async function run(){
    s=await state();check(phase,s.hash==='#history'&&s.heading==='Your progress',s);
    phase='missing lesson bookmark';await load('learn.html#city/unknown-lesson');
    s=await state();check(phase,!!s.heading&&!!await l('main a').count(),s);
-   phase='first visit';await go('map','.next');
+   phase='first visit';await go('map',home);await menu();
    check(phase,await l('.next').getAttribute('href')==='#statistics',await state());
    await press('#cinema');await wait('dialog[open] .mco-card');
    await press('.mco-card');await wait('dialog[open] video');
@@ -110,7 +118,7 @@ async function run(){
    await press('.mco-play');await press('.mco-speed');await l('.mco-seek').press('ArrowRight');
    await press('main [href="#statistics-films"]');await wait('.shelf');
    s=await state();check('return to last film',s.focus===last,s);
-   await tap('.mast nav a[href="#map"]');await wait('.next');
+   await tap('.mast nav a[href="#map"]');await menu();
    await tap('main [href="#statistics-films"]');await wait('.shelf');
    s=await state();check('fresh shelf starts at search',s.top<80&&s.focus!==last,s);await snap('fresh-shelf');
    await l('.search input').fill('MCMC');
@@ -145,7 +153,7 @@ async function run(){
    phase='continue';await go('city/cases','.buildings');
    await tap('[data-s=predict][data-value=unsure]');await wait('[data-s=pin]');
    await tap('[data-s=pin]');await wait('.pinned');
-   await press('.mast nav [href="#map"]');await wait('.next');
+   await press('.mast nav [href="#map"]');await menu();
    check('Continue correct destination',await l('.next').getAttribute('href')==='#city/cases'&&!!(await l('.next strong').innerText()).trim(),await state());
    await tap('.next');await wait('.pinned');await snap('continue');
    await press('.skip');await tick();
@@ -155,7 +163,7 @@ async function run(){
    check('Back to pinned work',!(await media()).playing,await media());
    const journal=await storage();assert.ok(journal);
    phase='fast film teardown';
-   await p.evaluate(async rounds=>{
+   await p.evaluate(async ({rounds,baseline})=>{
      const frame=()=>new Promise(r=>requestAnimationFrame(r));
      async function move(hash){
        await new Promise((resolve,reject)=>{
@@ -174,6 +182,7 @@ async function run(){
          if(i%2===1)document.querySelector('.mco-cue').click();
        }
        await move('#statistics-films');await move('#map');
+       if(!baseline)await move('#menu');
        if(!document.querySelector('.next strong')?.textContent.trim())throw Error('Blank Continue');
        await move('#list');await move('#city/cases/film');document.querySelector('.mco-play').click();
        await move('#city/cases');
@@ -181,7 +190,7 @@ async function run(){
        // Pause between bursts so automated hash assignments don't swamp the browser.
        if(rounds>12)await new Promise(r=>setTimeout(r,450));
      }
-   },rounds);
+   },{rounds,baseline});
    await tick();const videos=await media();
    check('no detached players',videos.played>=rounds*4&&!videos.detached&&!videos.playing&&!videos.attached,videos);
    check('film stress preserves progress',await storage()===journal,await state());
@@ -218,9 +227,9 @@ async function run(){
    for(const text of ['{',blank]){
      phase=text==='{'?'detached feedback':'detached valid restore';
      await defer();await pick(text,true);await p.waitForFunction(()=>!!window.__finishRead);
-     await tap('.mast nav [href="#map"]');await wait('.next');
+     await tap('.mast nav [href="#map"]');await wait(home);
      const before=await storage();await finish();s=await state();
-     check(phase,s.hash==='#map'&&before===await storage()&&!!await l('.next').count(),s);
+     check(phase,s.hash==='#map'&&before===await storage()&&await l(home).isVisible(),s);
      await go('notebook','#restore');
    }
    phase='bad input';await pick('{',true);

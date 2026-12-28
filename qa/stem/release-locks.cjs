@@ -81,7 +81,7 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/release-locks
      return localStorage.getItem('mira-fields-v1');
    });
    await page.goto(server.url+'learn.html#map');await page.reload();
-   await loc('.map a.world').first().waitFor();
+   await loc('.mcs-atlas .mcs-planet').first().waitFor();
    assert.equal(await loc('.score i').innerText(),'★ 1');
    assert.equal(await loc('a[href="#field/M12"]').count(),0);
    await go('field-notes','#field-backup');

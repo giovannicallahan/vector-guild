@@ -158,6 +158,11 @@
       button.dataset.planet=node.id;
       button.dataset.musicStart=home?node.id:'';
       button.setAttribute('aria-label',node.title+(p===1?', complete':p?`, ${Math.min(99,Math.max(1,Math.round(p*100)))}% complete`:''));
+      if(node.locked){
+        button.disabled=true;
+        button.setAttribute('aria-disabled','true');
+        button.setAttribute('aria-label',node.title+', Coming soon');
+      }
       if(home){
         button.style.setProperty('--tint',node.tint);
         const zone=create('span','mcs-zone',button);
@@ -190,6 +195,7 @@
       }
       const name=create('span','mcs-name',button);
       name.textContent=node.title;
+      if(node.locked)create('span','mcs-locked',name).textContent='Coming soon';
       return {button,name,index:Object.keys(artSize).indexOf(art),variant:repeat};
     });
     let course,wake,ship;
@@ -363,7 +369,7 @@
       select(id);
     }
     function start(i){
-      if(!active||flight||paused||Date.now()<cooldown)return;
+      if(!active||flight||paused||nodes[i]?.locked||Date.now()<cooldown)return;
       if(!layout)arrange(true);
       if(!layout)return;
       camera?.stop();
@@ -398,6 +404,7 @@
       const spots=camera?.spots||layout.spots,p=spots[i];
       let best=-1,minimum=Infinity;
       spots.forEach(({x,y},j)=>{
+        if(targets[j].button.disabled)return;
         const dx=x-p.x,dy=y-p.y;
         const ahead=dx*dir[0]+dy*dir[1];
         if(ahead<1)return;

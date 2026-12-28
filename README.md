@@ -1,18 +1,20 @@
 # Mira’s Cosmos
 
-## STEM learning atlas
+## 5.2.3 · The cosmos map
 
-[Play Mira’s Cosmos](https://mirascosmos.space/) · [Browse planet courses](https://mirascosmos.space/learn.html#worlds)
+[Open the cosmos](https://mirascosmos.space/) · [Curriculum](https://mirascosmos.space/learn.html#menu) · [Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 
-This web release brings 68 playable planets to the atlas. The other 18 are marked **Coming soon** across Data Science, Cognitive Science, Scientific Research and Applied Technology. You can find them by name and read their goals. Their workshops, research projects and field shortcuts stay locked until release.
+Choose a galaxy in **Core**, **Applied** or **Beyond** to fly to its planets. Start with **Mathematics → Statistics**. Drag galaxies, pinch to zoom or use the keyboard. Choose **Curriculum** for the course directory, films, field studies and your next lesson. The map reads the existing local journals. Updating over the installed Android app keeps its local storage.
+
+Android and web share 68 playable planets. The other 18 are marked **Coming soon** across Data Science, Cognitive Science, Scientific Research and Applied Technology. You can find them by name and read their goals. Their workshops, research projects and field shortcuts stay locked until release.
 
 Statistics has its own 15-country progression. Other planet courses add short narrated demonstrations, experiments, city and capital assessments, and a research defense. Your existing history remains in the notebook. Planetary travel has been retired from the active learning path.
 
-Run `node qa/preview-site.js` from the repository root, then open [the local atlas](http://127.0.0.1:45151/learn.html#worlds). Use the same browser and address for subsequent sessions. For practice without writing progress, run `node qa/stem/world-reels.cjs 45367` and open [the separate gallery](http://127.0.0.1:45367/reels.html). If a preview is already running, use its existing address.
+Run `node qa/preview-site.js` from the repository root, then open [the local cosmos](http://127.0.0.1:45151/). Use the same browser and address for subsequent sessions. For practice without writing progress, run `node qa/stem/world-reels.cjs 45367` and open [the separate gallery](http://127.0.0.1:45367/reels.html). If a preview is already running, use its existing address.
 
 See [the current development checkpoint](docs/stem/WORK.md), [research institutes](docs/stem/COURSES.md), [visual and voice restoration](docs/stem/RESTORATION.md) and [Android verification](docs/stem/botany-android.md). On the web, classic briefings continue to stream from the original portfolio address. The offline copy includes the STEM course narration. For an existing installation, allow the offline update to finish, then close all game tabs and reopen the same address. Keep your existing browser data.
 
-The release history below describes earlier builds. The Android download remains separate from this web release.
+The release history below describes earlier builds.
 
 ## Prior releases
 

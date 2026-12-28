@@ -2,7 +2,7 @@
    A route, a resume and the end of a transit must all release the camera. */
 (function(w,d){
  'use strict';
- const files=['shell/vendor/three.min.js','deep-space.js','surveyor.js','flight-deck.js','bridge.js','welcome.js'];
+ const files=['deep-space.js','surveyor.js','bridge.js','welcome.js'];
  const loaded=new Map();
  let session;
  function script(src){

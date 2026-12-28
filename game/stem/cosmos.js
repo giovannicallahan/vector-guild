@@ -77,7 +77,7 @@
  function update(fn){if(!fn)return;root.innerHTML=fn;w.CosmosDepth.replaceWorlds(root)}
  function newRows(items){return items.map(d=>row(path(d),d.title,getTitle(d),isEarned(d)?'★':'›')).join('')}
  const oldRows=items=>items.map(p=>row(p.href,p.title,subject(p.subject)?.name+' / '+p.name,p.solved?'✓':'›')).join('');
- function home(){
+ function menu(){
    const current=defs.find(d=>d.id===book.current()),resume=R.resume(legacy);
    const currentNew=current&&!isEarned(current)?current:null;
    const d=currentNew||(!resume&&(defs.find(l=>!isEarned(l))||defs[0]));
@@ -97,7 +97,7 @@
      const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+Number(s.id==='mathematics')+new Set(ranks.map(d=>d.planet)).size;
      return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} core planet${planetCount===1?'':'s'} · ${studies} stud${studies===1?'y':'ies'}${extra}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
    }).join('');
-   update(`<div class="map-head"><div>${heading('Choose your universe','The subject map')}</div>
+   update(`<div class="map-head"><div>${heading('Curriculum','Learning library')}</div>
      <div class="tools map-tools"><button id="mc-intro" type="button">Replay intro</button><a class="option" href="#field">Field studies</a><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
      <a class="observatories${href==='#statistics'?' next':''}" href="#statistics"><div><small>Mathematics · Statistics</small><h2><strong>Reopen Mira’s observatories</strong></h2>
      <p>Follow a missing telescope request all the way to your first research project.</p></div><span>Explore Statistics&nbsp; ›</span></a>
@@ -127,13 +127,17 @@
      const progress=solved(legacy.realms[p.realm]);
      return row('#planet/'+p.realm,p.realm==='stats'?'Statistics · 5.2 practice':p.name,p.lessons.length+' topics'+(progress?' · '+progress+' missions solved':''));}).join('');
    const groups=[...new Set(journeys.map(d=>d.planet))];
-   update(back('#map','Universes')+`<div class="universe-head"><div>${heading(s.name,'Learning universe')}</div>${planetMark(s.id)}</div>
-     <p>${esc(u.story)}</p>
+   update(`<section class="mc-star-system">
+     <header class="mc-system-title"><div><div class="eyebrow">${u.planets.length} planets</div><h1>${esc(u.name)}</h1></div>
+       <a href="#map">‹ Universes</a></header>
+     <div class="mc-chart"></div></section>
+     <section class="wrap mc-directory" aria-label="Course directory"><p>${esc(u.story)}</p>
      ${groups.map(planet=>'<h2>'+esc(planet)+'</h2><div class="catalog featured">'+newRows(journeys.filter(d=>d.planet===planet))+'</div>').join('')}
      ${s.id==='mathematics'?'<div class="catalog featured">'+row('#statistics','Statistics','Research network · 15 countries')+'</div>':''}
      ${courses.shortcut(u)}
      ${field.routes(u,notes)}
-     ${topics?'<h2>Classic lessons</h2><div class="catalog">'+topics+'</div>':''}`);
+     ${topics?'<h2>Classic lessons</h2><div class="catalog">'+topics+'</div>':''}</section>`);
+   return w.STEMNavigation.system(root.querySelector('.mc-chart'),u,courses,S);
  }
  function planet(p){
    update(back('#subject/'+p.subject,subject(p.subject).name)+heading(p.name,'Planet')+'<div class="catalog">'+
@@ -210,7 +214,7 @@
      <p>${defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars()} new discovery stars</p>
      <p>Planet courses · ${courses.stars()} &nbsp; / &nbsp; Statistics · ${S.stars()} &nbsp; / &nbsp; Field studies · ${field.stars(notes)} &nbsp; / &nbsp; Other lessons · ${defs.filter(isEarned).length}</p>
      <a class="option" href="#notebook">Open notebook</a></section>
-     <section class="paper"><h2>Classic campaign</h2><p>${legacyXP().toLocaleString('en-US')} XP · ${totals} missions solved</p>
+     <section class="paper"><h2>Classic campaign</h2><p>${legacyXP().toLocaleString('en-US')} XP · ${totals} mission${totals===1?'':'s'} solved</p>
      <p>${count(meta.dust??meta.stardust)} Stardust · ${ach.length} achievements · ${Object.keys(meta.owned||{}).length} figures</p>
      ${ach.length?'<details><summary>Earned achievements</summary><p>'+ach.map(esc).join(' · ')+'</p></details>':''}
      </section>
@@ -311,7 +315,8 @@
    if(target)try{w.history.replaceState(w.history.state,'',target)}catch{}
    const [where='map',id]=((target||location.hash).split('#')[1]||'map').split('/');
    visibleHash=location.hash||'#map';
-   w.CosmosDepth.setRoute(where,id);
+   if(where==='map'||where==='subject')w.CosmosDepth.destroy();
+   else w.CosmosDepth.setRoute(where==='menu'?'map':where,id);
    document.body.dataset.location=where;
    document.body.toggleAttribute('data-observatory',where==='city'&&id==='frequency'&&w.StatProgress.open(S.db.state(),id));
    legacy=getLegacy();
@@ -335,7 +340,8 @@
      mount=S.mount(root,where,id,notify);
      if(where==='statistics')rememberResults(where,root.querySelector('#locations'),root.querySelector('.directory input'));
    }
-   else if(where==='subject'&&subject(id))universe(subject(id));
+   else if(where==='subject'&&subject(id))mount=universe(subject(id));
+   else if(where==='menu')menu();
    else if(['worlds','world','district','study','dossier'].includes(where))mount=courses.mount(root,where,id,notify);
    else if(where==='field-planet'||where==='field-country')update(field.atlas(where,id,notes)||back('#field','Field studies')+heading('Location unavailable'));
    else if(where==='field')mount=field.mount(root,id,notes,notify);
@@ -348,7 +354,7 @@
    else if(where==='notebook')notebook();
    else if(where==='history')history();
    else if(where==='lesson'&&d){root.textContent='Opening experiment…';mount=L.mount(root,d,book,notify)}
-   else home();
+   else {document.body.dataset.location='map';mount=w.STEMNavigation.map(root)}
    document.title=(where==='lesson'&&d?d.title:root.querySelector('h1')?.textContent||'Universes')+' · Mira’s Cosmos';
    notify();root.focus({preventScroll:true});w.scrollTo(0,0);
  }

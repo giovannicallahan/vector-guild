@@ -174,6 +174,8 @@ async function upgraded(p){
  },next.name);
  result.new=await cache(p,next);
  assert.deepEqual(await saveHashes(p),result.records);
+ await p.locator('.mcs-atlas .mcs-planet').first().waitFor();
+ await p.locator('.mast a[href="#menu"]').tap();
  assert.equal(await p.locator('main .next').getAttribute('href'),'#city/cases');
  console.log('Activated',result.new);
  await ctx.close();ctx=null;
@@ -185,7 +187,7 @@ async function upgraded(p){
  const tap=sel=>q.locator(sel).first().tap();
  const saved=async()=>assert.deepEqual(await saveHashes(q),result.records);
  const warm=await q.goto(base+'learn.html?arrive=1#map',{waitUntil:'domcontentloaded'});
- await q.locator('.next').waitFor();
+ await q.locator('.mcs-atlas .mcs-planet').first().waitFor();
  result.relaunchMs=took();
  result.workerResponse=warm.fromServiceWorker();
  result.offline=await cache(q,next);
@@ -193,7 +195,7 @@ async function upgraded(p){
  assert.equal(await q.evaluate(()=>navigator.onLine),false);
  await saved();
  assert.equal(await q.locator('dialog.mc-welcome[open]').count(),0,'Resume should avoid automatically replaying welcome');
- await shot('resumed-map');await tap('main .next');
+ await shot('resumed-map');await tap('.mast a[href="#menu"]');await tap('main .next');
  await q.locator('.pinned').waitFor();
  assert.equal(await q.locator('.pinned table').innerText(),result.pin);
  await saved();await shot('pinned');
@@ -277,7 +279,8 @@ async function upgraded(p){
  assert.equal(result.movie.caption,await q.evaluate(()=>StatisticsFilms.frequency.cues[2][1]));
  await saved();await shot('offline-third-cue');
  phase='offline overview return';
- await q.goto(base+'index.html');await q.locator('.next').waitFor();
+ await q.goto(base+'index.html');await q.locator('.mcs-atlas .mcs-planet').first().waitFor();
+ await tap('.mast a[href="#menu"]');await q.locator('.next').waitFor();
  await tap('main .next');await q.locator('.pinned').waitFor();
  await saved();
  result.noOverlap=await q.evaluate(()=>!document.querySelector('video'));
