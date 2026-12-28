@@ -39,7 +39,7 @@ const keys={
  capital01:[[/random.*whole registry/i,/registered observers/i],[/sample all current permit holders/i,/weekend.*chance/i],[/separately sample night/i,/omitted/i]],
  tallies:[[/two blue.*one gold/i,/R3.*twice/i],[/four H.*two M/i,/1, 2, 4.*6.*3.*5/i],[/four each.*missing/i,/category.*unknown/i]],
  frequency:[[/A leads.*correction/i,/restoring A.*total/i],[/J and K tie/i,/same greatest frequency/i],[/S and T tie.*missing/i,/unknown.*zero/i]],
- relative:[[/^South$/i,/40%.*30%/],[/20 labeled/i,/having a label/i],[/undefined/i,/no labeled/i]],
+ relative:[[/^South$/i,/urgent requests as a fraction of each crew[’']s own total/i],[/20 labeled/i,/having a label/i],[/undefined/i,/no labeled/i]],
  cumulative:[[/^7$/,/boundary.*lower/i],[/7 of 12/,/low.*middle.*exclude high/i],[/separate category/i,/no.*order/i]],
  bars:[[/zero/i,/proportional/i],[/equal widths/i,/only length/i],[/optical/i,/0\.2.*0\.1/]],
  histogram:[[/second bin/i,/first bin excludes/i],[/narrow/i,/six divided by two/i],[/compare.*width/i,/depend on.*bin/i]],
@@ -50,11 +50,11 @@ const keys={
  capital02:[[/separate.*bars.*median/i,/unordered.*mean/i],[/60%.*labeled.*two gaps/i,/ten.*symmetric/i],[/histogram.*count per second/i,/areas.*equal/i]],
  range:[[/increases by three/i,/upper endpoint/i],[/same extremes/i,/minimum.*maximum/i],[/investigate/i,/real or erroneous/i]],
  quartiles:[[/8 min/i,/fence is 13/i],[/2 to 8/,/two and four/i],[/interpolate.*2 and 4/i,/three quarters/i]],
- deviations:[[/below/i,/6|six/i],[/below/i,/balance.*three/i],[/unchanged/i,/same amount/i]],
+ deviations:[[/below/i,/observation is smaller than the mean/i],[/below/i,/balance.*three/i],[/unchanged/i,/same amount/i]],
  variance:[[/^2$/,/two free/i],[/^4$/,/population of interest/i],[/undefined/i,/zero degrees/i]],
  sigma:[[/three times/i,/square roots/i],[/precise.*biased/i,/constant.*reference/i],[/multiply by ten/i,/original units/i]],
- zscores:[[/^X$/,/two and one/i],[/below/i,/negative six/i],[/undefined/i,/no positive/i]],
- capital03:[[/A for lower/i,/1 and 3/],[/n − 1.*D/,/three times/i],[/second/i,/2 and 1/]],
+ zscores:[[/^X$/,/scale each excess over the mean by its own sensor SD/i],[/below/i,/negative six/i],[/undefined/i,/no positive/i]],
+ capital03:[[/A for lower/i,/means match.*B has wider deviations.*shared center/i],[/n − 1.*D/,/three times/i],[/second/i,/second pair lies closer to its own midpoint/i]],
  pairs:[[/\(2, 8\)/,/station key/i],[/P and Z.*Q/,/both measurements/i],[/rejoin.*time and site/i,/artifact.*sorting/i]],
  scatter:[[/two points.*4/i,/each observed pair/i],[/increasing.*curved/i,/slope.*smaller/i],[/source and influence/i,/extreme.*slope/i]],
  covariance:[[/sign reverses/i,/negative products/i],[/multiplied by 100/i,/distance.*100/i],[/covariance is zero/i,/cancel/i]],
@@ -114,7 +114,7 @@ assert.match(C.bias.cases[0].scene,/never present at noon/i);
 assert.doesNotMatch(C.shape.cases[0].reasons.join(' '),/most observations are on the left/i);
 assert.match(C.mean.cases[0].scene,/25 seconds/);
 assert.equal(C.mean.cases[0].numeric.unit,'s');
-assert.match(C.deviations.cases[0].reasons[0],/6 ms/);
+assert.match(C.deviations.cases[0].reasons[0],/subtract the mean from the observation/i);
 assert.doesNotMatch(C.variance.teach,/squared sum/i);
 assert.match(C.confounding.cases[0].choices[0],/greater share/i);
 const frequencies=[['ABACBABACA','ABC',[5,3,2],0],['JKJLKKJL','JKL',[3,3,2],0],['STST?','STU',[2,2,0],1]];

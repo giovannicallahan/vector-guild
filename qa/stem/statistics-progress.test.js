@@ -14,7 +14,7 @@ function tour(opts={}){
  const answer=(id,key,value)=>act(id,'answer',{key,value});
  function solve(id,kind){
    const i=run(id).i,q=P.config(id,i),spec=C[id],assisted=kind==='help';
-   act(id,'predict',{value:'unsure',edition:opts.original?1:2,diagnostic:!!opts.diagnostic,rationale:'Check the comparison',confidence:'medium'});
+   act(id,'predict',{value:'unsure',edition:opts.original?1:2,...(opts.original?{}:{wording:2}),diagnostic:!!opts.diagnostic,rationale:'Check the comparison',confidence:'medium'});
    reject(id,'predict',{value:'agree'});reject(id,'check');
    if(assisted){act(id,'hint');act(id,'hint');reject(id,'hint')}
    if(spec.lab==='frequency'){

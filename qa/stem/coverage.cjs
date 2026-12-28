@@ -83,8 +83,8 @@ for(const country of A.countries){
      isCap?'learn.html#city/'+id:['film','lab','office'].map(b=>'learn.html#city/'+id+'/'+b).join(' '),
      film?.src||'Assessment · applies preceding films',film?.cues.map(([t,line])=>id+'@'+t+' '+line).join(' / ')||'Country evidence',
      film?'Transcript, stills and table · '+film.stills.join(' '):'Text, table and keyboard',spec.lab,controls,output,spec.limit,spec.worked,
-     ['claim + evidence',...spec.cases.filter(q=>q.numeric).map(q=>q.numeric.unit+' ± '+(q.numeric.tolerance||0)),...extra.map(t=>t.kind+' · '+t.title),...(id==='capital15'?['Human rubric and critique']:[])].join(' / '),
-     spec.cases[1].scene,'Diagnosis by failed criterion, guided example, new case and paired-file review','1, 3, 7, 14, 30, 60 days',refs.join(' | '),'Local verification · '+check,'2026-12-27','Pending']);
+     ['claim + evidence',...(id==='frequency'?['Tally, bar construction and record repair · new total in cards on extended retry']:[]),...spec.cases.filter(q=>q.numeric).map(q=>q.numeric.unit+' ± '+(q.numeric.tolerance||0)),...extra.map(t=>t.kind+' · '+t.title),...(id==='capital15'?['Human rubric and critique']:[])].join(' / '),
+     spec.cases[1].scene,id==='frequency'?'Tally and record feedback, guided chart, fresh cases, generated new-total tally on retry':'Diagnosis by failed criterion, guided example, new case and paired-file review','1, 3, 7, 14, 30, 60 days',refs.join(' | '),'Local verification · '+check,'2026-12-27','Pending']);
  }
 }
 assert.equal(visited.size,120);assert.equal(shapes.size,4);assert.equal(Object.keys(StatPractical).length,30);

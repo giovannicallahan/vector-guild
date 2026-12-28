@@ -104,7 +104,7 @@ review('adjustment',/more often on warm/i,/warmth raises/i,/mediated/i,/downstre
 review('interaction',/extra slope/i,/slope B minus/i,/intercept offset/i,/stays constant/i,/at relevant times/i,/reference time/i);
 review('logistic',/odds divided/i,/successes to failures/i,/two thirds/i,/three trials/i,/separation/i,/likelihood improves/i);
 review('validation',/receipt-based/i,/unavailable/i,/single fold/i,/cross the split/i,/inside each training/i,/influenced/i);
-review('capital10',/signal units/i,/both one/i,/evaluate on later/i,/morning reading/i,/drift/i,/changed after/i);
+review('capital10',/signal units/i,/absolute errors on the held-out readings/i,/evaluate on later/i,/morning reading/i,/drift/i,/changed after/i);
 review('matrix',/A minus B/i,/subtracts B/i,/reverse the weights/i,/original multiplier/i,/lacks a matching/i,/vector length/i);
 review('matrixcov',/positive sample/i,/swapping/i,/multiplied by 1,000/i,/multiplied by 1,000/i,/deterministic/i,/cancel/i);
 review('scaling',/common units/i,/quadratically/i,/zero spread/i,/standard deviation is zero/i,/covariance PCA/i,/discard/i);
@@ -118,12 +118,12 @@ review('posterior',/5,3/,/three successes/i,/stays Beta/i,/no successes/i,/6 of 
 review('credible',/equally in two/i,/splits/i,/posterior mass/i,/conditional on/i,/sensitivity/i,/depend on/i);
 review('prediction',/higher chance/i,/includes uncertainty/i,/tie/i,/posterior mean/i,/over counts/i,/trial variation/i);
 review('sensitivity',/straddle/i,/5\/14/i,/more counts/i,/smaller share/i,/representativeness/i,/selective sampling/i);
-review('capital12',/withhold/i,/5\/12/i,/both qualify/i,/32\/48/i,/upper-tail/i,/distributed/i);
+review('capital12',/withhold/i,/5\/12/i,/both qualify/i,/lower posterior mean clears/i,/upper-tail/i,/distributed/i);
 review('units',/four station/i,/four stations/i,/paired differences/i,/belong together/i,/station means equally/i,/same total weight/i);
 review('bootstrap',/with replacement/i,/omissions/i,/bootstrap means/i,/recomputed/i,/omitted sites/i,/never collected/i);
 review('permutation',/both extreme/i,/magnitude/i,/within pairs/i,/inside each pair/i,/positive p/i,/numerator and denominator/i);
 review('mcerror',/halves/i,/square root/i,/simulation variability/i,/streams/i,/assess downtime/i,/wrong target/i);
-review('mcmc',/slow movement/i,/autocorrelation/i,/previous state/i,/remaining in place/i,/certainty/i,/capped/i);
+review('mcmc',/slow movement/i,/autocorrelation/i,/previous state/i,/remaining in place/i,/equal proposal density/i,/proposal terms cancel/i);
 review('convergence',/withhold/i,/between-chain/i,/folded/i,/absolute distances/i,/dispersed/i,/missed the same/i);
 review('capital13',/hit count/i,/starting state/i,/effective sample/i,/serial dependence/i,/predefine/i,/suppresses/i);
 review('hierarchy',/site means/i,/contributes once/i,/gains influence/i,/each visit/i,/four schools/i,/school level/i);

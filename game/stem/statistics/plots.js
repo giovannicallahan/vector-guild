@@ -23,8 +23,10 @@
    if(!xs?.length||!ys?.length||![...xs,...ys].every(Number.isFinite))return '<p>Not enough finite observations for a plot. See the table.</p>';
    let lo=Math.min(...xs),hi=Math.max(...xs),bot=Math.min(...ys),top=Math.max(...ys);
    if(lo===hi){lo--;hi++}if(bot===top){bot--;top++}
-   const X=v=>54+342*(v-lo)/(hi-lo), Y=v=>189-154*(v-bot)/(top-bot);
-   graphic=line(54,195,396,195)+label(54,217,num(lo))+label(225,217,num((lo+hi)/2))+label(396,217,num(hi));
+   // Keep one readable row per observation, including the 18-station report.
+   const extra=dev||isInterval?Math.max(0,22*(g.values.length-1)-154):0;
+   const X=v=>54+342*(v-lo)/(hi-lo), Y=v=>189+extra-(154+extra)*(v-bot)/(top-bot);
+   graphic=line(54,195+extra,396,195+extra)+label(54,217+extra,num(lo))+label(225,217+extra,num((lo+hi)/2))+label(396,217+extra,num(hi));
    if(g.kind==='paired'){
      graphic=line(54,195,396,195)+label(88,217,g.ticks?.[0]||'Low')+label(354,217,g.ticks?.[1]||'High');
      graphic+=[bot,(bot+top)/2,top].map(y=>line(54,Y(y),396,Y(y),'grid')+label(50,Y(y)+4,num(y),'end')).join('');
@@ -36,7 +38,7 @@
      if(g.values.length===2)graphic+=label(220,15,'Solid · '+g.labels[0]+'   /   Dashed · '+g.labels[1]);
    }else if(dev||isInterval){
      const ref=dev?g.mean:g.target;
-     if(Number.isFinite(ref))graphic+=line(X(ref),22,X(ref),193,'ref')+label(225,16,(dev&&!g.reference?'Mean ':'Reference ')+num(ref));
+     if(Number.isFinite(ref))graphic+=line(X(ref),22,X(ref),193+extra,'ref')+label(225,16,(dev&&!g.reference?'Mean ':'Reference ')+num(ref));
      g.values.forEach((v,i)=>{
        const y=Y(top-i),n=g.labels?.[i]||String(i+1);
        graphic+=label(42,y+5,n.length<6?n:i+1,'end');
@@ -62,7 +64,7 @@
        xs.forEach((x,i)=>graphic+=point(X(x),Y(ys[i]),g.xLabel+' '+num(x)+', '+g.yLabel+' '+num(ys[i]),xs.length>40?2.4:5));
      }
    }
-   return '<figure class="plot"><figcaption>'+E(caption)+'</figcaption><svg viewBox="0 0 442 239" role="group" aria-label="'+E(caption)+'"><defs><clipPath id="stat-plot-cut"><rect x="54" y="25" width="343" height="170"/></clipPath></defs>'+graphic+'</svg><output aria-live="polite">Select a point or read the table.</output></figure>';
+   return '<figure class="plot"><figcaption>'+E(caption)+'</figcaption><svg '+(extra?'class="tall" ':'')+'viewBox="0 0 442 '+(239+extra)+'" role="group" aria-label="'+E(caption)+'"><defs><clipPath id="stat-plot-cut"><rect x="54" y="25" width="343" height="170"/></clipPath></defs>'+graphic+'</svg><output aria-live="polite">Select a point or read the table.</output></figure>';
  }
  function inspect(e){const el=e.target.closest('.plot [aria-label][tabindex]');if(el)el.closest('.plot').querySelector('output').textContent=el.getAttribute('aria-label')}
  document.addEventListener('focusin',inspect);document.addEventListener('click',inspect);

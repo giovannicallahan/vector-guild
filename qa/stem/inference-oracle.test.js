@@ -126,14 +126,14 @@ review('conditional', /^20 fog/, /limits the log to fog/, /^9\/15$/, /Only cryst
 review('independence', /^Yes$/, /equals the product/, /Exclusive and dependent/, /falls to zero/, /½ to ⅓/, /one gold remains/);
 review('counting', /Divide 6 × 5 by 2/, /two orders/, /^12$/, /leave three second/, /4 × 4 × 4/, /retains all four/);
 review('bayes', /108 warnings/, /either branch/, /equally likely/, /Each lens contributes 4%/, /^20%$/, /preserves the mix/);
-review('capital05', /less likely than calm/, /9 of 108/, /more common/, /180 true and 80 false/, /lower share/, /rarer event/);
+review('capital05', /less likely than calm/, /false alarms outnumber true alarms.*ring raises the storm probability/i, /more common/, /180 true and 80 false/, /lower share/, /rarer event/);
 
 // 06. Outcomes, probability laws, simulation and sampling distributions.
 review('random', /^0, 1, 2$/, /count of zero/, /idealized time/, /another time may occur/, /equal probability/, /single value/);
 review('expectation', /average over many/, /weights each count/, /Same mean, different risk/, /second plan varies/, /loss of 1/, /including failures/);
 review('binomial', /4 × \(½\)⁴/, /sole hit/, /outcomes are linked/, /common switch/, /attempts varies/, /length itself/);
 review('poisson', /third of the hourly/, /third of an hour/, /Investigate clustering/, /exceeds the simple/, /Poisson with mean 3/, /add their means/);
-review('normal', /Right of two SD/, /only the upper tail/, /^It decreases$/, /closer in SD units/, /represents an interval/, /rounds to the same/);
+review('normal', /Right of the standardized threshold/i, /only the upper tail/, /^It decreases$/, /closer in SD units/, /represents an interval/, /rounds to the same/);
 review('simulation', /run is reproducible/, /same stream/, /Finite-run variation/, /counts fluctuate/, /Dependence in the model/, /assumed model/);
 review('sampling', /^One survey mean$/, /twelve values to one/, /^It halves$/, /one over the square root/, /estimate of the sampling distribution/, /same sampling law/);
 review('clt', /Variation of sample means/, /soften skew/, /share one random/, /single observation/, /mass at zero/, /0\.03 expected/);
@@ -160,7 +160,7 @@ review('capital08', /exploratory lead/, /misses the family level/, /fresh powere
 
 // 09. Independent groups, pairs, sparse tables, effects and repeated observations.
 review('independent', /Welch two-sample/, /unequal variances/, /A is slower/, /A took longer/, /School and selection/, /confounds workshop/);
-review('paired', /Eight within-operator/, /Operator identity/, /^2, 1, 6$/, /its baseline from its follow-up/, /recover the original links/, /invents dependence/);
+review('paired', /one within-operator difference per operator/i, /Operator identity/, /^2, 1, 6$/, /its baseline from its follow-up/, /recover the original links/, /invents dependence/);
 review('categorical', /overall failure share/, /same conditional failure/, /exact method/, /Sparse expected counts/, /repeated response/, /matched analysis/);
 review('anova', /Some population means differ/, /requires all means/, /^3$/, /three independent contrasts/, /^It halves$/, /denominator doubles/);
 review('factorial', /load-by-cooling interaction/, /contrast changes with load/, /opposite simple effects/, /signed changes cancel/, /^Zero$/, /effects are parallel/);

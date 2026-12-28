@@ -16,11 +16,20 @@ module.exports=async function defend(p,shot,out){
    await p.locator('[data-review]').setInputFiles({name:'synthetic-review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(o))});
    await p.waitForTimeout(110);
  };
+ async function checkLabels(){
+   const pts=await p.evaluate(()=>[...document.querySelectorAll('.portfolio svg.tall text')].filter(node=>/^S\d+$/.test(node.textContent)).map(node=>{
+     const {top,bottom}=node.getBoundingClientRect();return [top,bottom]
+   }));
+   assert.equal(pts.length,18,'All 18 stations labeled');
+   assert.ok(pts.every(([t,b],i)=>b>t&&(!i||t>=pts[i-1][1])),'Station labels must have independent rows');
+ }
  const mark=async label=>{
    await p.setViewportSize({width:390,height:844});await shot(label+'-phone');
    const width=await p.evaluate(()=>document.documentElement.scrollWidth);
    assert(width<=391,'Phone overflow '+label+' '+width);
+   if(label==='critique')await checkLabels();
    await p.setViewportSize({width:1440,height:920});await shot(label+'-desktop');
+   if(label==='critique')await checkLabels();
  };
  await p.locator('#project-title').waitFor();assert.equal(await status(),'protocol');
  assert.equal(await p.locator('.portfolio table').count(),0);

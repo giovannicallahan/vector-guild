@@ -85,7 +85,7 @@
        const r=J.results(a);
        right=(p.reviews.length?'<p class="callout">Revise after review · '+E(p.reviews.at(-1).review.comment)+'</p>':'')+
          field('audit','Data audit, missingness and decisions')+field('estimate','Reproduce estimate · '+r.unit+' within 0.002','Signed value')+
-         field('scope','Permitted inference',{broad:'Universal causal law',bounded:'Limited to this design and these records'})+
+         field('scope','Permitted inference',{broad:'Universal causal law',bounded:'These records only'})+
          field('figure','Choose a figure to defend',{first:'Figure 1',second:'Figure 2'})+
          field('analysis','Explain the result and why your figure supports it')+field('limits','Address uncertainty, assumptions and a competing explanation')+field('recipe','Write a reproducible recipe for a second analyst');
      }else{
@@ -97,7 +97,7 @@
      }
    }
    if(p.reviews.length)right+='<details><summary>Prior review evidence</summary>'+p.reviews.map(x=>'<p>'+E(x.review.reviewer)+' · '+E(x.review.comment)+'</p>'+x.review.evidence.map((z,i)=>'<p>'+E(J.rubric[i][0])+' · '+x.review.scores[i]+'/3 · '+E(z)+'</p>').join('')).join('')+'</details>';
-   return '<section class="portfolio"><div class="rank"><span>Research Institute · '+(J.stages.indexOf(stage)+1)+' / 7</span><small>Progress is saved locally. No personal or private records.</small></div><h2 tabindex="-1" id="project-title">'+heading[stage]+'</h2><div class="workspace"><div class="bench">'+left+'</div><div class="guide">'+right+rubric()+'<p tabindex="-1" data-pmessage role="status"></p>'+(next[stage]?action('advance',next[stage],'class="primary"'):'')+'</div></div></section>';
+   return '<section class="portfolio"><div class="rank"><span>Research Institute · '+(J.stages.indexOf(stage)+1)+' / 7</span><small>Use only the supplied data. Keep your report anonymous.</small></div><h2 tabindex="-1" id="project-title">'+heading[stage]+'</h2><div class="workspace"><div class="bench">'+left+'</div><div class="guide">'+right+rubric()+'<p tabindex="-1" data-pmessage role="status"></p>'+(next[stage]?action('advance',next[stage],'class="primary"'):'')+'</div></div></section>';
  }
  function exportFile(p,key){
    if(key==='raw')return ['study.csv',S.csv(J.study(p.view).raw)];

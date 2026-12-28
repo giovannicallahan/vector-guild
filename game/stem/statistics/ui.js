@@ -49,10 +49,11 @@
  function lab(spec,r,q){
    if(spec.lab==='frequency')return frequency(r,q);
    const b=r.lab,l=L[spec.lab],o=l.observe(b.values,r.i,q);
+   const settings=values=>'<p class="settings">'+l.fields.map((f,i)=>E(f.name)+' · <strong>'+E(f.options[values[i]])+'</strong>').join(' / ')+'</p>';
    return l.fields.map((f,i)=>'<fieldset class="param"><legend>'+E(f.name)+'</legend><div class="tools">'+
      f.options.map((opt,j)=>button('set',opt,'data-index="'+i+'" data-value="'+j+'" aria-pressed="'+(b.values[i]===j)+'"')).join('')+'</div></fieldset>').join('')+
-     observation(o)+'<div class="tools">'+button('pin',b.pin?'Update pin':'Pin reading')+(b.pin?button('unpin','Clear pin'):'')+'</div>'+
-     (b.pin?'<div class="pinned"><h3>Pinned observation</h3>'+observation(l.observe(b.pin,r.i,q),true)+'</div>':'');
+     (b.pin?settings(b.values):'')+observation(o)+'<div class="tools">'+button('pin',b.pin?'Update pin':'Pin reading')+(b.pin?button('unpin','Clear pin'):'')+'</div>'+
+     (b.pin?'<div class="pinned"><h3>Pinned observation</h3>'+settings(b.pin)+observation(l.observe(b.pin,r.i,q),true)+'</div>':'');
  }
  const remedy={
    total:'Your total must equal the number of labeled cards. Do not assign a missing label to a telescope.',
@@ -89,9 +90,28 @@
      (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
  }
  function outcome(id,p,s){
-   const r=p.run,q=P.config(id,r.i),c=P.country(id);
+   const r=p.run,q=P.config(id,r.i,r.wording),c=P.country(id);
    const passed=r.phase==='done';
-   let html='<section class="paper result"><div class="eyebrow">'+(passed?'★ '+(r.reviewing?'Review recorded':'Research facility restored'):'Evidence recorded')+'</div><h2>'+E(q.choices[0])+'</h2><p>'+E(q.reasons[0])+'</p>';
+   const pair=r.i>=C[id].cases.length&&id!=='frequency';
+   let html='<section class="paper result"><div class="eyebrow">'+(passed?'★ '+(r.reviewing?'Review recorded':'Research facility restored'):'Evidence recorded')+'</div>'+(pair?'<h3>File A · Decision</h3>':'')+'<h2>'+E(q.choices[0])+'</h2>';
+   if(q.numeric){
+     const n=q.numeric;
+     const derivation=({
+       'relative/0':'South has 8 ÷ 20 = 40%, compared with 12 ÷ 40 = 30% for North.',
+       'deviations/0':'The mean is (4 + 5 + 9) ÷ 3 = 6 ms. The deviation is 4 − 6 = −2 ms.',
+       'zscores/0':'For X, (72 − 60) ÷ 6 = 2 SD. For Y, (95 − 85) ÷ 10 = 1 SD.',
+       'capital03/0':'Both means are 5 ms. Divide each sum of squared deviations by 3 − 1. The sample SDs are √(2 ÷ 2) = 1 ms for A and √(18 ÷ 2) = 3 ms for B.',
+       'capital03/2':'For the second population, the deviations are −1 and 1 ms. The SD is √((1 + 1) ÷ 2) = 1 ms. The first has SD 2 ms.',
+       'capital05/0':'There are 9 + 99 = 108 rings. The storm share among rings is 9 ÷ 108, about 8.3%, up from 1% overall.',
+       'normal/0':'The threshold is (120 − 100) ÷ 10 = 2 SD above the mean. Only larger delays count.',
+       'paired/0':'Subtract within each of the eight operators. The 16 times give 8 paired differences.',
+       'capital10/0':'The forecasts are 17 and 19. Mean absolute error is (|18 − 17| + |18 − 19|) ÷ 2 = 1 signal unit.',
+       'capital12/1':'The lower posterior mean is (2 + 30) ÷ (2 + 6 + 40) = 32/48, about 0.667. The other is 36/48.',
+       'mcmc/2':'With symmetric proposals the acceptance probability is min(1, 1.6) = 1. This move is always accepted.'
+     })[id+'/'+r.i];
+     html+='<p class="verified-figure">'+E(derivation||n.label+' · '+Number(n.answer.toPrecision(8))+' '+n.unit)+'</p>';
+   }
+   html+=(pair?'<h3>File B · Corrected reasoning</h3>':'')+'<p>'+E(q.reasons[0])+'</p>';
    if(!passed)html+='<p>'+(r.i?'You used help or a correction. Show the skill on a different, independent problem.':'Apply your idea to a different situation without hints or corrections.')+'</p>'+
      button('next',r.i>=2?'Audit another report':'Try a fresh case','','primary');
    else{
@@ -150,7 +170,7 @@
      else if(!P.open(s,id))html=crumb(c)+'<section class="paper"><h1>'+E(title(id))+'</h1><p>'+(def?'Restore the following places first.':'This investigation is in development. No credit is issued here.')+'</p>'+
        P.needs(s,id).map(k=>row(addr(k),title(k),P.country(k).name,tag(s,k))).join('')+link('#statistics','Back to atlas','option')+'</section>';
      else{
-       const p=P.page(s,id),r=p.run,q=P.config(id,r.i),reel=w.StatisticsFilms?.[id];
+       const p=P.page(s,id),r=p.run,q=P.config(id,r.i,r.wording),reel=w.StatisticsFilms?.[id];
        const stage=P.isCap(id)?'Challenge':r.i?'Apply':'Learn';
        html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+' · '+E(badge(id))+'</span></div>';
        if(!P.isCap(id)){
@@ -256,7 +276,7 @@
      if(key)a.key=key;
      if(value!==undefined)a.value=['set','count','answer','craft'].includes(type)?+value:value;
      if(type==='predict'){
-       a.edition=2;
+       a.edition=2;a.wording=2;
        a.diagnostic=diag||!!P.page(db.state(),id).run.diagnostic;
        a.confidence=root.querySelector('[data-confidence]')?.value||'';
        a.rationale=root.querySelector('[data-rationale]')?.value||'';
@@ -302,7 +322,14 @@
    const s=db.state();
    return '<section class="paper"><h2>Statistics atlas</h2>'+guide(s)+Object.entries(s.pages).map(([id,p])=>'<details><summary>'+E(title(id))+' · '+tag(s,id)+'</summary>'+
      '<p>'+E(C[id].objective)+'</p><p>Prediction · '+E(p.run.pred||'Pending')+' · Hints this run '+p.run.hint+'</p>'+
-     p.evidence.map(x=>'<p>Attempt '+x.attempt+' · '+E(x.confidence||'Unspecified')+' confidence · '+E(x.rationale||'')+'</p><p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.assisted?'With support':'Independent')+' · '+E(P.config(id,x.case).choices[x.answer.claim])+' · '+E(P.config(id,x.case).reasons[x.answer.evidence])+'</p>'+(x.observation.values?'<details><summary>Recorded observation</summary>'+observation(L[C[id].lab].observe(x.observation.values,x.case,P.config(id,x.case)),true)+'</details>':'<p>Tally · '+x.observation.counts.join(' / ')+'</p>')).join('')+
+     p.evidence.map(x=>{
+       const q=P.config(id,x.case,x.wording),l=L[C[id].lab],pair=x.case>=C[id].cases.length&&id!=='frequency';
+       const setting=x.observation.values?l.fields.map((f,i)=>E(f.name)+' · '+E(f.options[x.observation.values[i]])).join(' / '):'';
+       return '<p>Attempt '+x.attempt+' · '+E(x.confidence||'Unspecified')+' confidence · '+E(x.rationale||'')+'</p><p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.assisted?'With support':'Independent')+'</p>'+
+         '<p>'+E(q.scene)+'</p><p>'+E(q.ask)+'</p><p>'+(pair?'File A · ':'')+E(q.choices[x.answer.claim])+' · '+(pair?'File B · ':'')+E(q.reasons[x.answer.evidence])+'</p>'+
+         (q.numeric?'<p>'+E(q.numeric.label)+' · '+E(x.answer.number)+' '+E(q.numeric.unit)+'</p>':'')+
+         (x.observation.values?'<details><summary>Recorded observation</summary><p>'+setting+'</p>'+observation(l.observe(x.observation.values,x.case,q),true)+'</details>':'<p>Tally · '+x.observation.counts.join(' / ')+'</p>');
+     }).join('')+
      link(addr(id),'Open evidence','option')+'</details>').join('')+
      '<div class="tools">'+button('export-stat','Export Statistics')+button('import-stat','Restore Statistics')+'<input id="stat-file" type="file" accept=".json,application/json" hidden></div></section>';
  }

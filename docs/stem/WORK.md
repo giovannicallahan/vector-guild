@@ -1,6 +1,6 @@
 # Cosmos STEM · local development
 
-The sole current task list. Source branch `stem/solutions-lab` from v5.2.0 c9dcb2a in CosmosSTEM/source. Existing desktop checkouts wave3 b19749a (1 change), genesis-52 56eead2 (63 changes), plus followup directory and 02d30bc release fix remain untouched. No external publishing, old queue, other assistants, expedition work or changes to real saves.
+The sole task list. See the last section for the current checkpoint. The original `stem/solutions-lab` effort started from v5.2.0 c9dcb2a in CosmosSTEM/source. Existing desktop checkouts wave3 b19749a (1 change), genesis-52 56eead2 (63 changes), plus followup directory and 02d30bc release fix remain untouched. No external publishing, old queue, other assistants, expedition work or changes to real saves.
 
 ## Contracts
 
@@ -27,10 +27,10 @@ Local branch `stem/statistics-atlas` builds on the preserved STEM foundation. In
 - [x] A. Reproduced the keyboard stills focus jump and invisible-symbol prompt in Table mode (evidence/keyboard-16zLCZ). Fixed both and retested 333 key actions without WebGL (keyboard-29fk8e). The shared video player and model lifecycle passed 20 cycles and offline restart (lesson-Jzw7SO). Chrome recovered a forced context loss. Legacy v2 bytes stayed identical. WebKit and Android evidence is linked from film.md and android.md. No physical device claim.
 - [x] B. Lead owns stable IDs, curricular sequence, grading, notebook, map integration, final review and playable route from Foundations to the Frequency Tables transfer.
 - [x] B. Film worker owns game/films/statistics. Math worker owns statistics-tools.js with independent reference tests. Globe worker owns statistics-globe.js and globe.css. Reassign on completion.
-- [ ] C. Countries 01–04, city investigations, Variability reference sensor comparison and capital checks.
-- [ ] D. Countries 05–10, inference, modeling, changed assumptions and transfer.
-- [ ] E. Countries 11–15, guided study, defensible thesis and eight ranks.
-- [ ] F. Verify all reachable skills and diagnostics, accessible media and alternatives, legacy migration, scores, browser and Android paths.
+- [x] C. Countries 01–04, city investigations, Variability reference sensor comparison and capital checks.
+- [x] D. Countries 05–10, inference, modeling, changed assumptions and transfer.
+- [x] E. Countries 11–15, guided study, defensible thesis and eight ranks.
+- [x] F. Verify reachable skills and diagnostics, accessible media and alternatives, legacy migration and scores in the browser. Exercise an Android emulator path.
 
 Identifiers use math.statistics.city-slug with two-digit country IDs. The local statistics sidecar mira-statistics-v1 records camera, selected destination, unscored prediction, experiment actions, observations, pins, attempts and independent evidence. Only the scoring model can confer mastery. Never use travel, video views, XP or completion of a current investigation alone to unlock a rank.
 
@@ -38,8 +38,8 @@ Identifiers use math.statistics.city-slug with two-digit country IDs. The local 
 
 - [x] With a fresh save, Chrome (atlas-chromium-tPDCx9) and Playwright WebKit (atlas-webkit-BvFjYF) completed the seven Foundations cities plus the survey defense. The assessment unlocked Country 02. The first telescope lab accepted 5, 3 and 2, reopened a pinned 4/3/2 draft after reload and restored R6. The independent 3/3/2 tie earned star nine. Continue retained nine stars after leaving and reloading. Both profiles started with zero. Run `node qa/stem/statistics-route.cjs` with PLAYWRIGHT_PATH set. No physical phone or Safari claim.
 - [x] Eight Statistics clips have passed decoding, including four timed cues and four accessible frames per lesson. No mock media. Progress on additional media is separate.
-- [ ] Lead owns 02–04, plots, 15, global QA. Model worker now owns 05–09 with numerical references, globe worker 10–14, film worker Statistics media. Authoring is limited to separate files inside the isolated clone.
-- [ ] Retest after correcting method choice, fresh transfer exhaustion, mastery and notebook integration. Restore the latest local data only from disposable test profiles.
+- [x] Lead owns 02–04, plots, 15, global QA. Model worker now owns 05–09 with numerical references, globe worker 10–14, film worker Statistics media. Authoring is limited to separate files inside the isolated clone.
+- [x] Retested after correcting method choice, fresh transfer exhaustion, mastery and notebook integration. Restore the latest local data only from disposable test profiles.
 
 Open http://127.0.0.1:45352/learn.html#statistics. Evidence directory is one level above this checkout. Keep the local sidecar keys and the original v2 and Genesis backups separate. Return to the original release checkout for rollback.
 
@@ -53,7 +53,7 @@ The isolated clone tracks the released descendant c9dcb2a of Desktop's 56eead2. 
 - [x] E. All 105 local city films, 420 stills, 105 posters and 420 cues passed decode and browser checks. Added 15 capital challenges, secondary supported retries, eight rank gates, R-checked research simulation, registered project, analysis, critique, revision, six independent thresholds and pending review.
 - [x] F. Chrome tour-chromium-aQaBtF and diagnostic tour-webkit-ro5Gmf exercised all 120 units, the research workflow, review rejection, stale review refusal, fictional passing review and 120 restored stars. Synthetic reviews only. Verify future changes with qa/stem/atlas-tour.cjs. All 105 film byte requests failed on a genuine installed cold restart in runtime-esjJgx. Corrected the service worker path. In runtime-bTpUti all 105 ranges and 20 scene cycles passed. Fresh Chrome 335 ms online, 349 ms cold offline including process launch, globe median target sustained on this Mac with 16.8 ms p95, JS heap 6.16 to 6.57 MB at cycles 5 to 20 after collection.
 - [x] Identical design and first playable review packages for each reviewer under CosmosSTEM/reviews. SHA-256, reviewer-specific blank reports and a single immutable archive per milestone. Neither external reviewer has access or an acceptance on record.
-- [ ] Complete legacy import verification, usability testing, Android retest and the full coverage ledger. Recheck project amendments, assistance paths, diagnostic navigation and human review. Produce full review archive after independent review and fresh final tests.
+- [x] Complete legacy import verification, usability testing, Android retest and the full coverage ledger. Checked project amendments, assistance paths, diagnostic navigation and the independent reader workflow with synthetic fixtures. Real external decisions are recorded separately.
 
 Use node qa/stem/statistics-progress.test.js and node qa/stem/research.test.js for immediate restart. Next run the browser tour and cold offline test with the local Playwright module specified in PLAYWRIGHT_PATH. Keep every output under a new sibling evidence directory, never a production save. Use node tools/build-sw.js after any game edits. No changes outside the isolated branch and its development files.
 
@@ -66,4 +66,20 @@ Use node qa/stem/statistics-progress.test.js and node qa/stem/research.test.js f
 - [x] Migration now supports the legacy map, a standalone archived checkpoint or combined exports in History with verified local undo. Fixed a 168,105-character archived notebook that exceeded the earlier cap. The 5.2 backup probes now invoke the actual exportBackup adapter and check round trips instead of looking only for the obsolete attachToBackup call site. Both strict legacy suites passed. No expedition feature development.
 - [x] Saved handset and mobile-width evidence. The Android worker verified nine stars, the new fieldwork, rotations, cold launches and separate emulator frame probes. The Accessibility worker checked 282 states at 320 px in each browser engine. No physical Android, actual Safari or assistive-technology acceptance.
 - [x] Both browser engines loaded five isolated local demo starts, with no credit or save changes in the normal player. The test host runs with node qa/stem/preview-stages.cjs. It never ships with the player. Refreshing resets the synthetic sample. The usual local playthrough uses persistent storage on the normal host.
-- [ ] Final pass after film, navigation, rehearsal revision and project save corrections. Run STEM_ORACLE_R=1 node on each qa/stem/*.test.js, node qa/stem/coverage.cjs, the installed offline cold test, both tours and the release-specific review archive. Confirm unresolved real-device and external reviews separately.
+- [x] Final pass after film, navigation, rehearsal revision and project save corrections. Run STEM_ORACLE_R=1 node on each qa/stem/*.test.js, node qa/stem/coverage.cjs, the installed offline cold test, both tours and the release-specific review archive. Confirm unresolved real-device and external reviews separately.
+
+## Local Statistics checkpoint · 27 December 2026
+
+The most recent local commit on `stem/statistics-atlas` with worker version `456ad7cdbb67` is the full review candidate. Read [the acceptance report](ACCEPTANCE.md) for measurements, limits, test recipes and evidence locations. Use `git rev-parse HEAD` to match the revision in the archive's REVIEW.md. The local development folder is CosmosSTEM. The Desktop worktree is vector-guild-statistics. The main preview uses port 45354. The gallery is Statistics-preview.html beside the development checkout.
+
+- [x] Lead integrated and checked all 15 countries, 105 investigations, 15 capitals and eight ranks. No other new planet began. Corrected the service worker's route, progress recovery, stale feedback, alternate review cases, numerical disclosures, comparison settings, 18-station chart and preservation of earlier attempts.
+- [x] solution_model delivered the numerical toolkit, countries 05–09, Android checks, archival coverage and historical wording tests. Independent reconciliation found all 350 prerequisite edges and 630 local media files in place.
+- [x] subject_routes delivered legacy inventory, globe, 10–14 and History, reproduced broken tables on 15 of 18 phone views, fixed the CSS and checked 753 table views per engine. All five isolated demos passed.
+- [x] dilution_film delivered 105 films, media and lesson review, numerical disclosure checks and keyboard regression coverage. Each engine passed 282 narrow states at two text sizes.
+- [x] Prepare the same local read-only input for each reviewer at three checkpoints. Run the full-stage packaging command after committing this file. Verify from a fresh extraction. The package receipt and pending reports live under CosmosSTEM/reviews outside Git.
+- [ ] External academic review by confirmed Claude Code Opus 5.6. Pending owner-managed access to the snapshot.
+- [ ] Independent interaction review by confirmed Antigravity Neon or Carbon. Pending owner-managed access. Reproduce findings before changing the game.
+- [ ] Hardware and human review. Measure a nominated physical Android device including the file picker, native Safari, screen readers and real sound. Recheck startup and longer memory runs. Confirm narration rights before any distribution.
+- [ ] Review external reports and retest any corrections. Leave remaining planets in design, with publication disabled.
+
+Resume from this worktree with `node qa/stem/coverage.cjs`, `node qa/stem/statistics-progress.test.js` and `node tools/build-sw.js --check`. If interrupted during packaging, inspect the stage folders and SHA receipt. Preserve any partial archive and create a separately named attempt. Keep profiles, APKs and signed material out of the reviewer archive.

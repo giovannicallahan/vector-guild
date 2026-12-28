@@ -31,8 +31,23 @@
  // A supported last transfer unlocks a two-file audit. Require a decision
  // in one context and a justification in a different one. Never count a
  // corrected answer on the same attempt as an independent application.
- function config(id,i){
-   const cases=C[id]?.cases;
+ // Old attempts used different prompts. Keep their labels and meaning for
+ // history and interrupted runs. Neither wording changes a scoring index.
+ const initialText={
+   relative:{"0":{"reasons":["South has 40% and North has 30%.","The larger count guarantees the larger share.","Only the total number of requests matters."]}},
+   deviations:{"0":{"reasons":["The mean is 6 ms, so 4 − 6 = −2 ms.","The mean stays at five.","Only the changed point can have a deviation."]}},
+   zscores:{"0":{"reasons":["The standardized distances are two and one.","The larger reading always has the larger z-score.","Different units make a relative comparison impossible."]}},
+   capital03:{"0":{"reasons":["Both means are 5 ms, but the sample SDs are 1 and 3 ms.","Equal means guarantee equal squared deviations.","A larger range proves better calibration."]},"2":{"reasons":["Their population SDs are 2 and 1 ms, respectively.","A population SD always divides by n − 1.","Equal means guarantee equal standard deviations."]}},
+   capital05:{"0":{"reasons":["Only 9 of 108 rings indicate storms, above the original 1%","The storm branch alone determines the answer","Any false ring makes a bell useless"]}},
+   normal:{"0":{"choices":["Right of two SD above center","Left of two SD above center","Between the two symmetric cutoffs"]}},
+   paired:{"0":{"choices":["Eight within-operator differences","Sixteen independent times","Two group averages alone"]}},
+   capital10:{"0":{"reasons":["The absolute gaps for 17 and 19 are both one.","Opposite errors cancel in MAE.","Forecasts use the target as a predictor."]}},
+   capital12:{"1":{"reasons":["Even the lower posterior mean is 32/48.","The prior mean can never change.","The interval must lie entirely above the cutoff."]}},
+   mcmc:{"2":{"scene":"For a symmetric proposal the ratio of target densities is 1.6.","ask":"What is the acceptance rule?","choices":["Accept the move with certainty.","Reject values above one.","Divide the ratio by two."],"reasons":["The probability is capped at one.","A target density ratio must itself be a probability.","Symmetry means every move has probability 0.5."]}}
+ };
+ function config(id,i,wording=2){
+   const original=wording===1&&initialText[id];
+   const cases=original?C[id].cases.map((q,k)=>original[k]?{...q,...original[k]}:q):C[id]?.cases;
    if(!cases||i<cases.length)return cases?.[i];
    const turn=i-cases.length;
    if(id==='frequency'){
@@ -143,7 +158,7 @@
    if(a.type==='predict'&&r.phase==='predict'&&['agree','disagree','unsure'].includes(a.value)){
      if(a.edition!==undefined&&a.edition!==1&&a.edition!==2)return s;
      if(a.edition!==2&&p.evidence.some(x=>x.edition===2))return s;
-     return save({...r,pred:a.value,edition:a.edition===2?2:1,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
+     return save({...r,pred:a.value,wording:a.wording===2?2:1,edition:a.edition===2?2:1,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
        rationale:typeof a.rationale==='string'?a.rationale.slice(0,220):'',phase:'lab',diagnostic:a.diagnostic===true});
    }
    if(r.phase!=='lab')return s;
@@ -162,7 +177,7 @@
      const result=extra==='correct'?main:extra;
      if(result==='partial')return s;
      b.evidence=[...p.evidence,{case:r.i,correct:result==='correct',result,prediction:r.pred,help:r.hint,
-       confidence:r.confidence,rationale:r.rationale,attempt:p.evidence.length+1,work:r.work,edition:r.edition,
+       confidence:r.confidence,rationale:r.rationale,attempt:p.evidence.length+1,work:r.work,wording:r.wording,edition:r.edition,
        assisted:r.assisted,answer:r.pick,observation:r.lab,at:date,diagnostic:!!r.diagnostic}];
      if(result!=='correct')return save({...r,attempts:r.attempts+1,assisted:true,wrong:result});
      if(r.reviewing){

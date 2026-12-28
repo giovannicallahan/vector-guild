@@ -29,7 +29,12 @@ function simulate({id,trial,begin,challenge}){
      });
      click('[data-s=build]');if(!r().i){click('[data-s=pin]');click('[data-s=recover][data-index="5"]')}
    }else{
+     const labels=()=>all('.param [aria-pressed=true]').map(b=>b.textContent);
+     const pinned=labels();
      click('[data-s=pin]');click('[data-s=set][aria-pressed=false]');
+     const recorded=sel=>all(sel+' .settings strong').map(b=>b.textContent).join('|');
+     if(!pinned.length||recorded('.pinned')!==pinned.join('|')||
+       all('.bench > .settings strong').map(b=>b.textContent).join('|')!==labels().join('|'))throw Error(id+' mislabeled settings');
    }
    if(!$('table'))throw Error('invalid data '+id);
    if(/NaN|\[object Object\]/.test($('.reading')?.innerText||''))throw Error('bad output '+id);
@@ -55,6 +60,8 @@ function simulate({id,trial,begin,challenge}){
    if(challenge&&trial===2){choose('claim',1);choose('evidence',0);click('[data-s=check]');if(!r().wrong)throw Error('expected failure');}
    choose('claim',0);choose('evidence',0);click('[data-s=check]');inspect('result');
    const shouldPass=trial>=(challenge?3:1);
+   if(caseData.numeric&&$('.result')&&!$('.verified-figure'))throw Error(id+' missing worked value');
+   if($('.verified-figure')&&/NaN|undefined|Infinity/.test($('.verified-figure').textContent))throw Error(id+' invalid value');
    if(count()-before!==Number(shouldPass&&id!=='capital15'))throw Error('reward '+id);
    if(!shouldPass)click('[data-s=next]');
    else if(id==='capital15'?r().phase!=='portfolio':r().phase!=='done')throw Error(id+' '+r().phase);

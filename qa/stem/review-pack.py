@@ -1,10 +1,14 @@
 """Local read-only evidence for both reviewers. No profiles, secrets or live saves."""
-import sys,stat,subprocess as sp,shutil,hashlib,zipfile
+import sys,subprocess as sp,hashlib,zipfile
 from pathlib import Path
 ref=Path('../Mira-STEM')
 def git(*args):return sp.check_output(['git',*args])
 stage,revision=sys.argv[1:3]
 sha=git('rev-parse','--verify',revision+'^{commit}').decode().strip()
+# Restrict even the reference input to its original manifest.
+manifest={line.split('  ',1)[1]:line.split('  ',1)[0] for line in (ref/'MANIFEST.sha256').read_text().splitlines()}
+assert {f.name for f in ref.iterdir()}==set(manifest)|{'MANIFEST.sha256'}
+assert all(not (ref/n).is_symlink() and hashlib.sha256((ref/n).read_bytes()).hexdigest()==v for n,v in manifest.items())
 folder=Path('../reviews')/(stage+'-'+sha[:9])
 folder.mkdir(parents=True,exist_ok=False)
 out=folder/'Mira-STEM.zip'
@@ -14,7 +18,11 @@ with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) a
     run=stage!='design'
     if run:
         # Filter tracked files by allowlist. Preserve relative paths and exact bytes.
-        paths=['game','qa/preview-site.js','qa/stem','docs/stem','tools/build-sw.js']
+        paths=['game','qa/preview-site.js','qa/stem','docs/stem','tools/build-sw.js',
+            'qa/fixtures/genesis-51','qa/fixtures/genesis-51-audit','qa/voyage-packs.js',
+            'qa/harness.js','qa/install.test.js','qa/save-safety.test.js','qa/save-store.test.js','qa/hacks-save.test.js',
+            'qa/genesis-save-audit.test.js','qa/genesis-save-k.test.js','qa/genesis-backup.test.js',
+            'qa/genesis-realm-backup.test.js','qa/genesis-host.test.js','app/src/main/java/com/vectorguild/app/MainActivity.java']
         with sp.Popen(['git','archive',sha,*paths],stdout=sp.PIPE) as stream:
             import tarfile
             with tarfile.open(fileobj=stream.stdout,mode='r|') as archive:
@@ -23,14 +31,22 @@ with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) a
                         assert not obj.name.endswith(('.pem','.jks','.key','.p12','.env','.keystore'))
                         z.writestr('source/'+obj.name,archive.extractfile(obj).read())
         assert stream.returncode==0
+        base=git('rev-parse','c9dcb2a').decode().strip()
+        for name in ['genesis/host/checkpoint.js','save-store.js','trails.js','collection/figures.js','collection/achievements.js','collection/core.js']:
+            z.writestr('source/qa/fixtures/release-'+base+'/'+name,git('show',base+':game/'+name))
+        z.writestr('source/qa/fixtures/release-'+base+'/README.md','Original 5.2 readers for the isolated migration tests. Revision '+base+'\n')
         z.writestr('delta.txt',git('diff','--stat','c9dcb2a',sha,'--',*paths))
         z.writestr('changes.patch',git('diff','c9dcb2a',sha,'--',*paths,':(exclude)game/sw.js'))
     for name in sys.argv[3:]:
-        p=Path('../evidence')/name
-        assert p.is_file() and p.suffix in ['.png','.txt','.md','.csv'] and '..' not in Path(name).parts
+        mobile=name.startswith('android:')
+        root=Path('../android-check/evidence' if mobile else '../evidence').resolve()
+        rel=Path(name[8:] if mobile else name)
+        assert not rel.is_absolute() and len(rel.parts)==2 and '..' not in rel.parts
+        p=root/rel
+        assert p.is_file() and p.suffix=='.png' and p.resolve()==p and p.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
         z.write(p,'evidence/'+p.parent.name+'/'+p.name)
     z.writestr('REVIEW.md','# Mira’s Cosmos · '+stage+'\n\nCommit `'+sha+'`. The design is curriculum edition 1.0.\n\n'+
-        ('Extract a disposable copy. Run `cd source && node qa/preview-site.js`. Use the printed loopback address followed by `learn.html#statistics` with an empty browser profile. Fixtures and synthetic attempts live under qa/stem. The base revision is c9dcb2a.\n\n' if run else 'Design review only. No runtime claim. Read the catalog, authoring guide and model-specific instructions.\n\n')+
+        ('Extract a disposable copy. Run `cd source && node qa/preview-site.js`. Use the printed loopback address followed by `learn.html#statistics` with an empty browser profile. Fixtures and synthetic attempts live under qa/stem. The base revision is c9dcb2a. For the full build see docs/stem/ACCEPTANCE.md. The reviewed surface includes the player, Java activity, learning data and local tests. It excludes signing credentials, personal browser profiles, emulator state and installed test tools. Read the assigned role before opening answer keys or comparison fixtures.\n\n' if run else 'Design review only. No runtime claim. Read the catalog, authoring guide and model-specific instructions.\n\n')+
         'Use the assigned brief only. Record actual model, findings, counterexamples and gaps independently. Never send data, change files or publish. Local access remains with Shifu. Both reviews are pending.\n')
 with out.open('rb') as f:
     digest=hashlib.sha256()

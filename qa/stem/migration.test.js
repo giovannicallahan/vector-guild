@@ -11,9 +11,11 @@ const C=require('../../game/genesis/host/checkpoint.js');
 const [A,B]=C.SLOTS,NOTE='genesis-home-note-v1',STEM='mira-stem-v1',STATS='mira-statistics-v1';
 const json=JSON.stringify,plain=x=>JSON.parse(json(x));
 const world={planetId:'pelara',seed:847291,generatorVersion:'pelara-r01'};
-const read=(name,old)=>old?
- execFileSync('git',['show',baseline+':game/'+name],{cwd:root,encoding:'utf8'}):
- fs.readFileSync(path.join(root,'game',name),'utf8');
+function read(name,old){
+ const file=path.join(root,old?'qa/fixtures/release-'+baseline:'game',name);
+ if(!old||fs.existsSync(file))return fs.readFileSync(file,'utf8');
+ return execFileSync('git',['show',baseline+':game/'+name],{cwd:root,encoding:'utf8'});
+}
 const sources=[false,true].map(old=>['genesis/host/checkpoint.js','save-store.js','trails.js'].map(name=>read(name,old)));
 const collection=['figures','achievements','core'].map(id=>read('collection/'+id+'.js',true));
 function storage(initial={}){

@@ -15,6 +15,105 @@ const errors=[],findings=[];
 function note(label,ok,detail){
  if(!ok){findings.push(label);console.warn('FINDING',label,detail??'')}
 }
+async function checkStages(){
+ const stageHost=require('./preview-stages.cjs');
+ const normal=await serve(0),demo=await stageHost(0);
+ const stages={telescope:'frequency',sensors:'capital03',bayes:'bayes',pca:'pca',study:'capital15'};
+ const origins=[normal,demo].map(x=>new URL(x.url).origin);
+ assert.notEqual(...origins);
+ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-stages-'));
+ const ctx=await driver.launchPersistentContext(profile,{
+   headless:true,viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce',
+   ...(engine==='chromium'?{channel:'chrome',chromiumSandbox:true,args:['--mute-audio','--disable-background-networking']}:{}),
+ });
+ try{
+   console.log(engine,'stage profile',profile);
+   await ctx.route('**/*',route=>{
+     const u=new URL(route.request().url());
+     if(u.protocol==='blob:'||u.protocol==='data:'||origins.includes(u.origin))return route.continue();
+     errors.push('Unexpected external stage request '+u.origin);return route.abort();
+   });
+   await ctx.addInitScript(()=>{
+     window.__stageWrites=[];
+     for(const name of ['removeItem','setItem','clear']){
+       const current=Storage.prototype[name];
+       Storage.prototype[name]=function(...args){
+         window.__stageWrites.push([name,args[0]]);
+         return current.apply(this,args);
+       };
+     }
+   });
+   const main=ctx.pages()[0],disk=await ctx.newPage(),stage=await ctx.newPage();
+   for(const page of [main,disk,stage]){
+     page.setDefaultTimeout(8500);
+     page.on('pageerror',e=>errors.push(page.url()+' '+e.message+' '+e.stack?.slice(0,300)));
+   }
+   const raw=p=>p.evaluate(()=>localStorage.getItem(StatProgress.KEY));
+   const rank=p=>p.evaluate(()=>StatProgress.ranks(StatisticsPlanet.db.state()).title);
+   const stagesFile=fs.readFileSync(path.resolve(__dirname,'../../game/sw.js'),'utf8');
+   assert.doesNotMatch(stagesFile,/tour\.html|preview-stages/);
+   // Give each origin different real progress. Only disposable storage is used.
+   for(const [page,base,id] of [[main,normal.url,'population'],[disk,demo.url,'cases']]){
+     await page.goto(base+'learn.html#city/'+id);
+     await page.locator('[data-s=predict][data-value=unsure]').tap();
+     await page.locator('[data-s=pin]').tap();
+     await page.locator('.pinned').waitFor();
+     assert.equal(await rank(page),'New observer');
+   }
+   const primary=await raw(main),regular=await raw(disk);
+   assert.ok(primary&&regular);assert.notEqual(primary,regular);
+   const skills=A.countries.flatMap(c=>[...c.cities.map(x=>x.id),'capital'+c.id]);
+   const counts={};
+   for(const [key,id] of Object.entries(stages)){
+     const path='tour.html?stage='+key;
+     assert.equal((await ctx.request.get(normal.url+path)).status(),404,'Preview available on main '+key);
+     await main.goto(normal.url+'learn.html?stage='+key+'#city/'+id);
+     await main.locator('main h1').waitFor();
+     assert.equal(await main.locator('.stage-note,[data-s=predict],.portfolio').count(),0);
+     assert.equal(await main.evaluate(id=>StatProgress.open(StatisticsPlanet.db.state(),id),id),false,'Grant on main '+key);
+     assert.equal(await raw(main),primary);
+     const response=await stage.goto(demo.url+path);
+     assert.equal(response.status(),200);assert.match(response.headers()['cache-control'],/no-store/);
+     await stage.locator('.stage-note').waitFor();
+     const start=key==='study'?'.portfolio':'[data-s=predict][data-value=unsure]';
+     await stage.locator(start).waitFor();
+     assert.equal(await stage.locator('.stage-note a').count(),5);
+     assert.equal(await stage.locator('script[src="install.js"]').count(),0);
+     assert.equal(new URL(stage.url()).hash,'#city/'+id);
+     const initial=await stage.evaluate(()=>({
+       native:localStorage instanceof Storage,current:StatisticsPlanet.db.state().current,
+       stars:StatisticsPlanet.stars(),writes:window.__stageWrites
+     }));
+     assert.deepEqual(initial,{native:false,current:id,stars:skills.indexOf(id),writes:[]});
+     counts[key]=initial.stars;
+     if(key==='study'){
+       assert.equal(await rank(stage),'Master');
+       assert.equal(await stage.evaluate(()=>StatProgress.earned(StatisticsPlanet.db.state(),'capital15')),false);
+     }else{
+       await stage.locator(start).tap();
+       assert.equal(await stage.evaluate(id=>StatisticsPlanet.db.state().pages[id].run.phase,id),'lab');
+       assert.deepEqual(await stage.evaluate(()=>window.__stageWrites),[]);
+       await stage.reload();await stage.locator(start).waitFor();
+       assert.equal(await stage.evaluate(id=>StatisticsPlanet.db.state().pages[id].run.phase,id),'predict');
+     }
+     if(key==='telescope'){
+       await stage.locator('.mast nav a[href="#notebook"]').tap();await stage.locator('#stat-file').waitFor({state:'attached'});
+       for(const sel of ['[data-s=export-stat]','[data-s=import-stat]','#export','#restore','#stat-file']){
+         assert.ok(await stage.locator(sel).isHidden(),'Visible demo transfer '+sel);
+       }
+       await stage.locator('.score').tap();await stage.locator('#legacy-backup').waitFor({state:'attached'});
+       assert.ok(await stage.locator('#legacy-backup').isHidden());
+     }
+     assert.deepEqual(await stage.evaluate(()=>window.__stageWrites),[]);
+     assert.equal(await raw(main),primary);assert.equal(await raw(disk),regular);
+   }
+   assert.equal((await ctx.request.get(demo.url+'tour.html?stage=unknown')).status(),404);
+   await disk.reload();await disk.locator('.pinned').waitFor();assert.equal(await raw(disk),regular);
+   await main.goto(normal.url+'learn.html#city/population');await main.locator('.pinned').waitFor();
+   assert.equal(await raw(main),primary);
+   console.log('PASS stage isolation, main route refusal, reload, hidden transfer controls',counts);
+ }finally{await ctx.close();await normal.close();await demo.close()}
+}
 async function run(mobile){
  const screen=mobile?'touch':'desktop',size=mobile?{width:360,height:780}:{width:1440,height:980};
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-atlas-nav-'));
@@ -35,7 +134,7 @@ async function run(mobile){
   await ctx.addInitScript(()=>{window.MCMiraVoice={get:()=>false}});
   function guards(page){
    page.setDefaultTimeout(6800);
-   page.on('pageerror',e=>errors.push(e.message));
+   page.on('pageerror',e=>errors.push(screen+' '+page.url()+' '+e.message+' '+String(e.stack).slice(0,370)));
    page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   }
   const p=ctx.pages()[0];guards(p);
@@ -364,7 +463,8 @@ async function run(mobile){
 }
 (async()=>{
  console.log('Evidence',out);
- for(const mode of [false,true])await run(mode);
+ if(process.env.STEM_NAV_STAGES!=='only')for(const mode of [false,true])await run(mode);
+ if(process.env.STEM_NAV_STAGES)await checkStages();
  console.log('Findings',findings.length,'errors',errors);
  assert.deepEqual(errors,[]);
  if(findings.length)process.exitCode=1;

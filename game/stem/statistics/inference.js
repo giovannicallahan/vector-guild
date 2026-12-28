@@ -129,7 +129,7 @@
   'Moving a detector can change the mix of alerts. Recheck the branch rates at the new site before claiming a forecast.',
   'Will a detector that catches nine out of ten storms usually be right when it rings?',[
    challenge('Of 1,000 observation periods, 10 have storms. The bell catches 9 and rings in 99 calm periods.','What should Mira tell a listener who hears the bell?',
-    'A storm is still less likely than calm|The storm chance is 90%|The bell provides no information','Only 9 of 108 rings indicate storms, above the original 1%|The storm branch alone determines the answer|Any false ring makes a bell useless',measure('Total periods with a ring','periods',108)),
+    'A storm is still less likely than calm|The storm chance is 90%|The bell provides no information','False alarms outnumber true alarms, even though a ring raises the storm probability.|The storm branch alone determines the answer|Any false ring makes a bell useless',measure('Total periods with a ring','periods',108)),
    challenge('At a second site, 200 of 1,000 periods have storms. The bell rings during 90% of storms and 10% of calm periods.','With the same bell, why are more of its rings now reliable?',
     'Storms are more common here|The bell gained sensitivity|It no longer rings in calm weather','There are 180 true and 80 false rings|The denominator contains the 200 storms only|The 10% false-ring rate describes all rings',pct('True share of rings',100*180/260)),
    challenge('A ridge station reports 40 real alerts and 60 false ones. A valley has a lower event rate per observation period, with the same sensitivity and the same nonzero false-positive rate.','Can the valley quote the ridge’s 40% real-alert share?',
@@ -191,7 +191,7 @@
   'The height at one point is density. A continuous model gives that exact point probability zero. Check boundaries and skew before using an unbounded bell curve.',
   'Would a wider curve leave less probability near the center?',[
    challenge('Normal delays have mean 100 ms and SD 10 ms. Flag delays above 120 ms.','Which area counts flags?',
-    'Right of two SD above center|Left of two SD above center|Between the two symmetric cutoffs','The rule selects only the upper tail|Both unusually short and long delays are flagged|The height at 120 gives the entire area',measure('Threshold relative to the mean','SD',2)),
+    'Right of the standardized threshold|Left of the standardized threshold|Between the two symmetric cutoffs','The rule selects only the upper tail|Both unusually short and long delays are flagged|The height at 120 gives the entire area',measure('Threshold relative to the mean','SD',2)),
    challenge('A centered normal error keeps its mean while the SD doubles. The accepted range stays fixed at ±1 mm.','What happens to the share accepted?',
     'It decreases|It stays the same|It increases','The fixed endpoints are now closer in SD units|Symmetry fixes the area in every interval|A wider curve adds total probability'),
    challenge('A spectrometer displays 5.0 after rounding to the nearest tenth. Underlying readings follow a continuous normal model.','Can a displayed 5.0 have positive probability?',
@@ -449,7 +449,7 @@
   'Check independence across pairs and the shape of the differences. Missing partners, order effects and unrelated matches can undermine the comparison.',
   'Should two measurements on one operator count as two independent operators?',[
    challenge('Eight operators try both layouts in randomized order. Each has two completion times.','What is the input to a paired t test?',
-    'Eight within-operator differences|Sixteen independent times|Two group averages alone','Operator identity links the two measurements|Randomizing order makes the times unrelated|Group means retain all pairing information',measure('Number of paired differences','pairs',8)),
+    'One within-operator difference per operator|Sixteen independent times|Two group averages alone','Operator identity links the two measurements|Randomizing order makes the times unrelated|Group means retain all pairing information',measure('Number of paired differences','pairs',8)),
    challenge('A, B and C start at 9, 12 and 15 units. Their own follow-up readings are 11, 13 and 21.','Which change series respects follow-up minus baseline?',
     '2, 1, 6|−2, −1, −6|6, 1, 2','Keep each identifier and subtract its baseline from its follow-up|Sorting by amount is required before matching|The baseline must always come first in subtraction',measure('Average change','units',3)),
    challenge('Before and after files lost their participant IDs. Their sample sizes are equal.','Should the lab sort both lists and pair by rank?',
