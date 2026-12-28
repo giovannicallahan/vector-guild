@@ -12,7 +12,7 @@
  const available=m=>!!m&&w.CourseProgress.released(m.city.slice(0,7));
  const active=()=>archive().filter(available);
  const title=m=>m.id==='M09'?'A planet in the light':m.title;
- const stageLabel={film:'Observatory',experiment:'Workshop',guide:'Apply',transfer:'Field office',advanced:'Challenge',done:'Discovery'};
+ const stageLabel={film:'Watch',experiment:'Experiment',guide:'Apply',transfer:'On your own',advanced:'Challenge',done:'Discovery'};
  const fieldName=m=>universe(m).name+' / '+planet(m).name;
  const label=(m,s)=>m.rubric&&s.mastered&&!s.recalls?'Defense due':s.phase==='advanced'?'Resume challenge':s.mastered&&s.due&&s.due<=Date.now()?'★ Review due':s.mastered?'★ Discovered':s.prediction?stageLabel[s.phase]:'Start';
  const checked=(v,i)=>String(v)===String(i)?' checked':'';
@@ -28,11 +28,11 @@
  const locations=(m)=>[universe(m).name,planet(m).name,locationOf(m).country,locationOf(m).city].join(' ');
  const jump=(href,a,b)=>`<a class="course" href="${href}"><span><strong>${E(a)}</strong><small>${E(b)}</small></span><b aria-hidden="true">›</b></a>`;
  const group=(studies,key,render)=>[...new Set(studies.map(key))].map(k=>render(studies.find(m=>key(m)===k),studies.filter(m=>key(m)===k))).join('');
- const numberOf=a=>a.length+' field '+(a.length===1?'study':'studies');
+ const numberOf=a=>a.length+' short lesson'+(a.length===1?'':'s');
  function routes(u,db){
    const studies=active().filter(m=>universe(m)===u);
    if(!studies.length)return '';
-   return `<h2>Field studies</h2><div class="catalog featured">${group(studies,m=>planet(m).id,(m,a)=>
+   return `<h2>Short lessons</h2><div class="catalog featured">${group(studies,m=>planet(m).id,(m,a)=>
      jump(planetPath(m),planet(m).name,numberOf(a)+' · '+a.filter(t=>db.page(t).mastered).length+' discovered'))}</div>`;
  }
  function atlas(where,id,db){
@@ -42,14 +42,14 @@
    const m=studies[0],u=universe(m),p=planet(m),site=locationOf(m);
    const crumb=(href,name)=>`<a href="${href}">${E(name)}</a>`;
    return `<div class="fl-directory"><div class="crumbs">${crumb('#map','Universes')}${crumb(subjectPath(m),u.name)}${planetRoute?'':crumb(planetPath(m),p.name)}</div>
-     <div class="eyebrow">${planetRoute?'Planet':'Country · '+E(site.level)}</div>
+     <div class="eyebrow">${planetRoute?'Planet':'Chapter · '+E(site.level)}</div>
      <h1>${E(planetRoute?p.name:site.country)}</h1><p>${E(planetRoute?p.goal:u.story)}</p>
-     <h2>${planetRoute?'Countries with field studies':'Cities'}</h2>
+     <h2>${planetRoute?'Chapters with short lessons':'Lessons'}</h2>
      <div class="catalog featured">${planetRoute?
        group(studies,m=>m.city.slice(0,11),(t,a)=>jump(countryPath(t),locationOf(t).country,numberOf(a)+' · '+locationOf(t).level)):
-       studies.map(t=>jump(path(t),locationOf(t).city+' · '+title(t),'Observatory → Workshop → Field office · '+label(t,db.page(t)))).join('')}</div>
-     ${p.id==='U01-P01'?jump(planetRoute?'#statistics':'#country/03',planetRoute?'All 15 countries':'Variability and the capital','Continue your Statistics progress'):''}
-     <div class="fl-links">${crumb('#field','All field studies')}${crumb('#field-notes','Field notes')}</div></div>`;
+       studies.map(t=>jump(path(t),locationOf(t).city+' · '+title(t),label(t,db.page(t)))).join('')}</div>
+     ${p.id==='U01-P01'?jump(planetRoute?'#statistics':'#country/03',planetRoute?'All 15 chapters':'Variability and its chapter test','Continue your Statistics progress'):''}
+     <div class="fl-links">${crumb('#field','All short lessons')}${crumb('#field-notes','Notes')}</div></div>`;
  }
  // Historical notes and earned stars survive changes to the playable set.
  const discoveries=(db,lessons)=>lessons.filter(m=>db.page(m).mastered).length;
@@ -57,14 +57,14 @@
  const timecode=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const banner=(db)=>{
    const last=db.last(),m=available(last)?last:F.M19,s=db.page(m);
-   return `<a class="fl-banner" href="${path(m)}"><span><small>${s.prediction?'Continue field study':'New field study'} · ${E(m.subject)}</small><strong>${E(title(m))}</strong></span><b>↗</b></a>`;
+   return `<a class="fl-banner" href="${path(m)}"><span><small>${s.prediction?'Continue short lesson':'New short lesson'} · ${E(m.subject)}</small><strong>${E(title(m))}</strong></span><b>↗</b></a>`;
  };
  function collection(root,db,notify){
-   root.innerHTML=`<div class="fl-directory"><div class="crumbs"><a href="#map">‹ Universes</a></div>
-     <div class="eyebrow">Observatory · Workshop · Field office</div><h1>Field studies</h1>
+   root.innerHTML=`<div class="fl-directory"><div class="crumbs"><a href="#menu">‹ Curriculum</a></div>
+     <h1>Short lessons</h1>
      <p>Watch a short film, predict what happens and test your explanation. Earn one discovery for a worked application and a fresh, independent investigation.</p>
      ${banner(db)}
-     <div class="fl-links"><strong>${discoveries(db,active())} / ${active().length} discoveries</strong><a href="#field-notes">Open field notes ›</a></div>
+     <div class="fl-links"><strong>${discoveries(db,active())} / ${active().length} discoveries</strong><a href="#field-notes">Open notes ›</a></div>
      <div class="fl-library">${active().map((m,i)=>{
        const s=db.page(m),u=universe(m);
        return `<a href="${path(m)}" class="fl-card" data-study="${m.id}"><small>${String(i+1).padStart(2,'0')} &nbsp; / &nbsp; ${E(m.subject)}</small><strong>${E(title(m))}</strong><span>${E(m.goal)}</span><span class="fl-more">${E(label(m,s))} &nbsp; ↗</span></a>`;
@@ -74,10 +74,10 @@
  function backup(root,db,notify,course=null){
    const filename=course?'Mira-'+course.p.id+'.json':'Mira-field-notes.json';
    const s=(course?.lessons||archive()).filter(m=>db.page(m).prediction);
-   root.innerHTML=`<div class="fl-directory"><div class="crumbs">${course?`<a href="#world/${course.p.id}">‹ ${E(course.p.name)}</a>`:'<a href="#field">‹ Field studies</a>'}<a href="#notebook">Notebook</a></div>
-    <div class="eyebrow">Notebook · Independent evidence</div><h1>${course?E(course.p.name)+' · ':''}Field notes</h1>
-    <p>Predictions are unscored. A hint or correction opens a new transfer case. Your earlier stars stay with their original missions.</p>
-    <section class="paper"><div class="tools"><button id="field-backup">Export field notes</button><button id="field-open">Import field notes</button>
+   root.innerHTML=`<div class="fl-directory"><div class="crumbs">${course?`<a href="#world/${course.p.id}">‹ ${E(course.p.name)}</a>`:'<a href="#field">‹ Short lessons</a>'}<a href="#notebook">Notebook</a></div>
+    <div class="eyebrow">Notebook · Independent evidence</div><h1>${course?E(course.p.name)+' · ':''}Notes</h1>
+    <p>Predictions are unscored. A hint or correction opens a new case. Your earlier stars stay with their original missions.</p>
+    <section class="paper"><div class="tools"><button id="field-backup">Export notes</button><button id="field-open">Import notes</button>
       <input id="field-file" type="file" accept=".json,application/json" hidden></div>
       <p>Imports add compatible evidence and keep newer work. Save a copy before switching devices.</p><p id="field-msg" role="status" tabindex="-1"></p></section>
     ${s.length?s.map(m=>{
@@ -124,7 +124,7 @@
      }catch{if(live())feedback('Could not read this field notebook. Your current notes are unchanged.')}
    };
  }
- function question(q,id,v,verdict,clue){
+ function question(m,q,id,v,verdict,clue){
    const hasFeedback=verdict!==undefined||clue;
    const help='fl-help-'+id,unit='fl-unit-'+id;
    const description=(q.options?[]:[unit]).concat(hasFeedback?[help]:[]).join(' ');
@@ -132,11 +132,11 @@
    const items=q.options?q.options.map((op,i)=>`<label class="fl-option"><input name="${id}" type="radio" required value="${i}"${checked(v,i)}${ref}><span>${E(op)}</span></label>`).join(''):
      `<div class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="decimal" required value="${E(v??'')}" aria-label="${E(q.ask)}"${ref}><button type="button" data-sign aria-label="Change sign" title="Change sign">±</button><span id="${unit}">${E(q.unit||'')}</span></div>`;
    return `<fieldset><legend>${E(q.ask)}</legend>${items}
-     ${hasFeedback?'<p id="'+help+'" class="'+(verdict?'fl-good':'fl-clue')+'">'+(verdict?'✓ '+E(q.why):(verdict===false?'Recheck · ':'Clue · ')+E(q.clue))+'</p>':''}</fieldset>`;
+     ${hasFeedback?'<p id="'+help+'" class="'+(verdict?'fl-good':'fl-clue')+'">'+(verdict?'✓ '+E(q.why):verdict===false?'<strong>'+E(w.FieldFeedback.explain(m,q,v))+'</strong> '+E(q.clue):'Clue · '+E(q.clue))+'</p>':''}</fieldset>`;
  }
  function prompt(m){
    return `<form class="fl-form" data-form="predict"><small class="fl-kicker">Unscored prediction</small>
-     ${question(m.prediction,'idea') }${question(m.reason,'reason')}
+     ${question(m,m.prediction,'idea')}${question(m,m.reason,'reason')}
      <label class="fl-select">How sure are you?<select name="confidence"><option value="0">Unsure</option><option value="1">Fairly sure</option><option value="2">Confident</option></select></label>
      <button class="primary">Test my prediction →</button></form>`;
  }
@@ -179,11 +179,12 @@ for reading in readings:
    }
  }
  function experiment(m,s,explore=false){
-   return `<div class="fl-kicker">${explore?'Open workshop · unscored':'Change the model'}</div>
+   return `<div class="fl-kicker">${explore?'Open experiment · unscored':'Change one setting at a time'}</div>
      ${explore?'<p>Try a new run. Your saved observations, answers and discovery stay as they were.</p>':''}<div class="fl-settings">${controls(m,s)}</div>
      ${m.id==='M06'?traceTape(m,s):''}
      <div class="fl-tools">${m.id==='M10'?'<button data-act="rerun">Run again</button>':''}<button data-act="pin">Pin run</button><button data-act="reset">Reset</button><button data-act="clear" ${s.pinned?'':'hidden'}>Clear pin</button></div>
      <div class="fl-response" role="status"></div>
+     ${!explore&&R.trials(m).length?'<button type="button" class="fl-suggest" data-act="suggest">Suggest a setting</button>':''}
      ${explore?'<button class="primary" data-act="return">Return to my study →</button>':'<button class="primary" data-act="guide">Apply what you saw →</button>'}
      <details class="fl-model"><summary>About the model</summary><p></p></details>`;
  }
@@ -194,24 +195,33 @@ for reading in readings:
    const grade=i=>!attempt.results[i]?0:attempt.assisted?1:attempt.phase==='advanced'?3:2;
    return `<details class="fl-place pc-rubric" open><summary>${attempt.phase==='advanced'?'Defense':'Report'} · latest attempt</summary>
      <dl>${m.rubric.map((name,i)=>`<div><dt>${E(name)}</dt><dd>${grade(i)} / 3</dd></div>`).join('')}</dl>
-     <p>0 missing or incorrect · 1 with support · 2 independent · 3 defended. Pass every part independently in one report, then answer the critique unaided. Your earned results stay in Field notes.</p></details>`;
+     <p>0 missing or incorrect · 1 with support · 2 independent · 3 defended. Pass every part independently in one report, then answer the critique unaided. Your earned results stay in Notes.</p></details>`;
+ }
+ // Close the loop straight after the experiment, while the guess is fresh.
+ function outcome(m,s){
+   const q=m.prediction,right=s.prediction.idea===q.answer;
+   const say=i=>'“'+E(q.options[i].replace(/\.$/,''))+'.”';
+   return `<div class="fl-outcome"><strong>${right?'Your prediction held up':'The evidence changed the answer'}</strong>
+     <p>You predicted ${say(s.prediction.idea)}${right?'':' The experiment supports '+say(q.answer)}</p><p>${E(q.why)}</p></div>`;
  }
  function assessment(m,s){
    const task=R.task(m,s),prior=s.checks.at(-1),guide=s.phase==='guide';
    const attempt=prior&&prior.phase===s.phase&&prior.round===s.round?prior:null;
+   const misses=s.checks.filter(c=>c.phase===s.phase&&c.round===s.round&&!c.passed).length;
    if(s.passed)return `<div class="fl-kicker">✓ ${guide?'First application complete':'Corrected with support'}</div>
     <h2>${guide?'Now try a different case':'Test it on fresh evidence'}</h2>
     <p>${guide?'Apply the idea on your own. You can still ask for a clue.':'Corrections build understanding. An independent case earns the discovery.'}</p>
     ${task.questions.map(q=>'<p>'+E(q.why)+'</p>').join('')}
-    ${scorecard(m,s)}<button class="primary" data-act="next">${guide?m.rubric?'Prepare independent report':'Enter the field office':'New case'} →</button>`;
-   return `<form class="fl-form" data-form="check"><div class="fl-kicker">${guide?'Worked application':(s.assisted?'Supported practice':'Independent case')+' / '+(s.round+1)}</div>
-     <p class="fl-case">${E(task.scene)}</p>
+    ${scorecard(m,s)}<button class="primary" data-act="next">${guide?m.rubric?'Prepare independent report':'Try a new case':'New case'} →</button>`;
+   return `<form class="fl-form" data-form="check"><div class="fl-kicker">${guide?'First application':(s.assisted?'Supported practice':'Independent case')+' / '+(s.round+1)}</div>
+     ${guide?outcome(m,s):''}<p class="fl-case">${E(guide?'Use what you saw in the experiment.':task.scene)}</p>
      ${m.rubric&&!guide?'<p>Each of six criteria needs a correct, unassisted answer. A new case follows supported work.</p>':''}
      ${attempt?scorecard(m,s):''}
      ${attempt?'<p class="fl-clue" role="status">Check the marked answers. '+(guide?'Try the model again if you need to.':'A fresh independent case follows this correction.')+'</p>':''}
-     ${task.questions.map((q,i)=>question(q,'q'+i,attempt?.answers[i],attempt?.results[i],s.hint)).join('')}
-     <button type="submit" class="primary">Check evidence</button>
-     <div class="fl-tools">${s.hint?'':'<button type="button" data-act="hint">Show a clue</button>'}${guide?'<button type="button" data-act="lab">Back to workshop</button>':''}</div>
+     ${misses>1?'<p class="fl-case"><b>Go back to the idea.</b> '+E(m.reason.why)+'</p>':''}
+     ${task.questions.map((q,i)=>question(m,q,'q'+i,attempt?.answers[i],attempt?.results[i],s.hint)).join('')}
+     <button type="submit" class="primary">Check my answer</button>
+     <div class="fl-tools">${s.hint?'':'<button type="button" data-act="hint">Show a clue</button>'}${guide?'<button type="button" data-act="lab">Back to the experiment</button>':''}</div>
      ${guide?'':'<small>A clue or a correction leads to a fresh independent problem.</small>'}
    </form>`;
  }
@@ -221,7 +231,7 @@ for reading in readings:
    const award=course?.preview?(s.recalls?'Practice defense complete':'Practice report accepted'):m.rubric?(s.recalls?'★ Scholar · Defense complete':'Report accepted · Defense due'):last.phase==='advanced'?'★ Challenge complete':'★ Discovery earned';
    return `<div class="fl-kicker">${award}</div>
      <h2>${E(title(m))}</h2>
-     <p class="fl-case"><b>${last.phase==='advanced'?'Challenge':'Field office'} evidence</b> · ${E(t.scene)}</p>
+     <p class="fl-case"><b>${last.phase==='advanced'?'Challenge':'Independent'} evidence</b> · ${E(t.scene)}</p>
      ${t.questions.map(q=>'<p class="fl-good">✓ '+E(q.why)+'</p>').join('')}
      <details class="fl-place"><summary>${both?'Your prediction held up':'Compare your prediction with the evidence'}</summary>
        <p>You predicted “${E(m.prediction.options[s.prediction.idea])}”</p>
@@ -229,7 +239,7 @@ for reading in readings:
      ${scorecard(m,s)}
      ${course?.preview?'<p>Practice only. This result stays in the preview until you leave.</p>':m.rubric&&!s.recalls?'<p>Defend the method on new evidence to earn your project star and Scholar rank.</p>':`<p>Review scheduled for ${E(timecode(s.due))}. Practicing keeps your discovery.</p>`}
      ${course?.preview?'<a class="primary" href="#reels">All projects →</a>':next&&next!==m?`<a class="primary" href="${path(next)}">${E(title(next))} →</a>`:course&&next!==m?`<a class="primary" href="#world/${course.p.id}">Return to ${E(course.p.name)} →</a>`:''}
-     <div class="fl-tools"><button data-act="practice">${course?.project===m.id&&!s.recalls?'Defend my project':'Try a challenge'}</button>${course?.preview?'':`<a class="option" href="${course?'#dossier/'+course.p.id:'#field-notes'}">Field notes</a>`}</div>
+     <div class="fl-tools"><button data-act="practice">${course?.project===m.id&&!s.recalls?'Defend my project':'Try a challenge'}</button>${course?.preview?'':`<a class="option" href="${course?'#dossier/'+course.p.id:'#field-notes'}">Notes</a>`}</div>
      ${m.id==='M21'?'<a class="option" href="#country/03">Visit Variability in Statistics</a>':''}`;
  }
  function mount(root,id,db,notify,course=null){
@@ -238,12 +248,12 @@ for reading in readings:
    const $=q=>root.querySelector(q);
    const u=universe(m);
    root.innerHTML=`<article class="fl" data-field="${m.id}">
-    ${course?.crumbs||'<div class="crumbs"><a href="#map">Universes</a><a href="#field">Field studies</a><a href="#field-notes">Field notes</a></div>'}
+    ${course?.crumbs||'<div class="crumbs"><a href="#menu">Curriculum</a><a href="#field">Short lessons</a><a href="#field-notes">Notes</a></div>'}
     <div class="fl-heading"><div><div class="eyebrow">${E(course?.label||fieldName(m))}</div>
       <h1>${E(title(m))}</h1></div><div class="fl-steps" aria-label="Study progress"></div></div>
     <div class="fl-grid">
-     <div class="fl-visual"><div class="fl-prior" hidden>Workshop snapshot · Use the new evidence in the question.</div>${w.FieldPlayer.html(m)}<div class="fl-facts"></div>
-       <div class="fl-tools fl-revisit" hidden><button data-act="film">Revisit film</button><a href="${course?.preview?'#reels':course?'#world/'+course.p.id:'#field'}">${course?.preview?'All projects':course?E(course.p.name):'All studies'}</a></div>
+     <div class="fl-visual"><div class="fl-prior" hidden>Your experiment · Use the new evidence in the question.</div>${w.FieldPlayer.html(m)}<div class="fl-facts"></div>
+       <div class="fl-tools fl-revisit" hidden><button data-act="film">Revisit film</button><a href="${course?.preview?'#reels':course?'#world/'+course.p.id:'#field'}">${course?.preview?'All projects':course?E(course.p.name):'All short lessons'}</a></div>
        <details class="fl-place"><summary>About this investigation</summary><p>${E(m.goal)}</p><p>${E(u.story)}</p>
           ${course?`<p>${E(course.site.topic)}</p><small>${m.id}</small>`:`<p><a href="${subjectPath(m)}">${E(u.name)}</a> / <a href="${planetPath(m)}">${E(planet(m).name)}</a> /
           <a href="${countryPath(m)}">${E(locationOf(m).country)}</a> / ${E(locationOf(m).city)}</p><small>${E(m.city)} / ${m.id}</small>`}</details>
@@ -253,7 +263,7 @@ for reading in readings:
      </section>
     </div></article>`;
    const area=$('.fl'),player=w.FieldPlayer.mount(area,m);
-   let film=true,exploring=null;
+   let film=true,exploring=null,suggested=-1;
    const ps=()=>exploring?.model||db.page(m);
    // Keep the live form out of the temporary workshop. Detached controls
    // retain their unsent choices and text, including incomplete numbers.
@@ -291,10 +301,12 @@ for reading in readings:
      else{
        // Reserve the tallest instruction at the player's text size. On mobile a
        // growing prompt or completion line used to move Apply out from under a tap.
-       const prompts=n?[...R.trials(m).map(t=>t.label),info.task]:[];
+       const prompts=n?[...R.trials(m).map(t=>'Try this: '+t.label),info.task]:[];
        const space=prompts.map(label=>`<span aria-hidden="true">${E(label)}</span>`).join('');
-       $('.fl-response').innerHTML=`<p class="fl-instruction"><span>${E(todo[0]?.label||info.task)}</span>${space}</p>${n?`<small>${s.visited.length} of ${n} observations recorded</small>`:''}<strong${ready?'':' aria-hidden="true"'}>✓ Ready to apply</strong>`;
+       $('.fl-response').innerHTML=`<p class="fl-instruction"><span>${E(todo.length&&suggested===s.visited.length?'Try this: '+todo[0].label:info.task)}</span>${space}</p>${n?`<small>${s.visited.length} of ${n} key comparisons found</small>`:''}<strong${ready?'':' aria-hidden="true"'}>✓ Ready to apply</strong>`;
      }
+     const help=$('.fl-suggest');
+     if(help)help.disabled=!todo.length||suggested===s.visited.length;
      $('.fl-model p').textContent=info.note;
      if(m.id==='M06')updateTrace(area,info.model);
      if(!exploring)$('[data-act="guide"]').disabled=!ready;
@@ -314,20 +326,20 @@ for reading in readings:
      $('.fl-stage').classList.toggle('fl-grab',!!m.drag&&!show&&s.phase==='experiment');
      const prior=$('.fl-prior');
      prior.hidden=show||!['transfer','advanced','done'].includes(s.phase);
-     prior.textContent=s.phase==='done'?'Workshop snapshot · Your saved experiment':'Workshop snapshot · Use the new evidence in the question.';
+     prior.textContent=s.phase==='done'?'Your saved experiment':'Your experiment · Use the new evidence in the question.';
      const btn=$('[data-act="film"]');btn.textContent=show?'Return to model':'Revisit film';
      $('.fl-revisit').hidden=s.phase==='film';
      if(show){player.film();$('.fl-facts').replaceChildren()}else observation(s);
    }
    function draw(focus=false){
      const s=ps(),p=s.phase;
-     $('.fl-stage-name').textContent=exploring?'Explore freely':m.rubric&&p==='advanced'?'Project defense':m.rubric&&p==='transfer'?'Research report':m.rubric&&p==='done'?'Research institute':stageLabel[p];
-     const steps=m.rubric?['Watch','Test','Apply','Report','Defend']:['Watch','Experiment','Apply','Transfer'];
+     $('.fl-stage-name').textContent=exploring?'Explore freely':m.rubric&&p==='advanced'?'Project defense':m.rubric&&p==='transfer'?'Research report':m.rubric&&p==='done'?'Final project':stageLabel[p];
+     const steps=m.rubric?['Watch','Test','Apply','Report','Defend']:['Watch','Experiment','Apply','On your own'];
      const step=p==='film'?0:p==='experiment'?1:p==='guide'?2:m.rubric&&(p==='advanced'||s.recalls)?4:3;
      $('.fl-steps').innerHTML=steps.map((name,i)=>`<span data-lit="${i<=step}">${name}</span>`).join('');
      $('.fl-panel').innerHTML=p==='film'?prompt(m):p==='experiment'?experiment(m,s,!!exploring):p==='done'?discovery(m,s,course):assessment(m,s);
      if(!exploring&&s.mastered){
-       $('.fl-panel').insertAdjacentHTML('beforeend','<div class="fl-tools"><button type="button" data-act="explore">Revisit workshop</button></div>');
+       $('.fl-panel').insertAdjacentHTML('beforeend','<div class="fl-tools"><button type="button" data-act="explore">Revisit the experiment</button></div>');
      }
      report('');
      if(p!=='film'||!film)changeView(p==='film',s);
@@ -412,6 +424,11 @@ for reading in readings:
      const type=btn.dataset.act;
      if(type==='explore'){enterWorkshop(btn);return}
      if(type==='return'){leaveWorkshop();return}
+     // Ask for the exact setting only when the open goal is not enough.
+     if(type==='suggest'){
+       suggested=ps().visited.length;observation(ps());
+       $('.fl-response').scrollIntoView({block:'nearest'});return
+     }
      if(type==='reset')area.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',false));
      if(type==='rerun'){if(film)changeView(false,ps());else player.replay();return}
      if(type==='film'){

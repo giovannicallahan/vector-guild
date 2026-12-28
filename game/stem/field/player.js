@@ -27,7 +27,7 @@
      </dialog>`;
  }
  function html(m){
-   return `<section class="fl-movie" aria-label="Observatory">
+   return `<section class="fl-movie" aria-label="Film and model">
      <div class="fl-stage" role="img" aria-label="${E(m.title)}">
        ${clip(m.id)?'<video class="fl-shot" muted playsinline preload="metadata" aria-hidden="true"></video>':''}
        <div class="fl-over" aria-hidden="true"></div>
@@ -182,7 +182,7 @@
        still.innerHTML=svg.outerHTML.replace(/\bid="([^"]+)"/g,'id="inspect-$1"')
           .replace(/url\(#/g,'url(#inspect-').replace(/href="#/g,'href="#inspect-');
        still.setAttribute('aria-label',stage.getAttribute('aria-label'));
-       viewer.querySelector('p').textContent=mode==='intro'?lines[V.cue(time)]:m.title+' · Workshop snapshot';
+       viewer.querySelector('p').textContent=mode==='intro'?lines[V.cue(time)]:m.title+' · Your experiment';
        viewer.showModal();
        scale(1,true);
        // The whole diagram may have a sidebar. Open on the actual subject

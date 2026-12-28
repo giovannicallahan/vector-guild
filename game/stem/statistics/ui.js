@@ -11,9 +11,9 @@
  const table=(title,h,rows)=>'<table><caption>'+E(title)+'</caption><thead><tr>'+h.map(x=>'<th scope="col">'+E(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>i?'<td>'+E(x??'Undefined')+'</td>':'<th scope="row">'+E(x)+'</th>').join('')+'</tr>').join('')+'</tbody></table>';
  const title=id=>P.isCap(id)?P.country(id)?.capital:A.city(id)?.topic;
  const tag=(s,id)=>P.earned(s,id)?'★ Restored':!C[id]?'In development':!P.open(s,id)?'Locked':s.pages[id]?'Resume':'Open';
- const badge=id=>P.isCap(id)?'Capital assessment':A.city(id)?.building;
+ const badge=id=>P.isCap(id)?'Chapter test':'Lesson';
  const stars=s=>Object.values(s.pages).filter(x=>x.earned).length;
- const crumb=(c,id)=>'<div class="crumbs">'+link('#subject/mathematics','‹ Mathematics')+' / '+link('#statistics','Statistics')+(c?' / '+link(region(c.id),c.name):'')+(id?' / '+E(P.isCap(id)?'Capital':A.city(id).name):'')+'</div>';
+ const crumb=(c,id)=>'<div class="crumbs">'+link('#subject/mathematics','‹ Mathematics')+' / '+link('#statistics','Statistics')+(c?' / '+link(region(c.id),c.name):'')+(id?' / '+E(P.isCap(id)?'Chapter test':A.city(id).name):'')+'</div>';
  function plot(g){
    if(!g)return '';
    if(w.StatPlots)return w.StatPlots.render(g);
@@ -142,26 +142,26 @@
    return A.countries.map(c=>{
      const n=c.cities.filter(x=>P.earned(s,x.id)).length;
      const blocked=c.prerequisites.filter(x=>!P.done(s,x));
-     return row(region(c.id),c.id+' · '+c.name,blocked.length?'Requires '+blocked.join(', '):n+' / '+c.cities.length+' cities restored',P.done(s,c.id)?'★':blocked.length?'Locked':'›');
+     return row(region(c.id),c.id+' · '+c.name,blocked.length?'Requires '+blocked.join(', '):n+' / '+c.cities.length+' lessons restored',P.done(s,c.id)?'★':blocked.length?'Locked':'›');
    }).join('');
  }
  function map(s){
    const id=s.current&&C[s.current]?s.current:'cases';
    return crumb()+'<div class="map-head"><div><div class="eyebrow">Planetary research network</div><h1>Statistics</h1></div>'+link(addr(id),s.current?'Continue · '+title(id):'Begin Foundations','primary')+'</div>'+
-     '<p>Help Mira rebuild the public atlas. Restore each research station by testing a claim, then defend the evidence at the capital.</p>'+guide(s)+
-     '<div class="geo"><section id="stat-globe" aria-label="Statistics globe"></section><section class="directory"><h2>Countries and cities</h2><input type="search" placeholder="Find a country or skill" aria-label="Search the Statistics atlas"><div id="stat-found" role="status" aria-live="polite"></div><div id="locations">'+list(s)+'</div></section></div>'+
+     '<p>Help Mira rebuild the public atlas. Restore each research station by testing a claim, then defend the evidence in each chapter test.</p>'+guide(s)+
+     '<div class="geo"><section id="stat-globe" aria-label="Statistics globe"></section><section class="directory"><h2>Chapters and lessons</h2><input type="search" placeholder="Find a chapter or skill" aria-label="Search the Statistics atlas"><div id="stat-found" role="status" aria-live="polite"></div><div id="locations">'+list(s)+'</div></section></div>'+
      '<div class="tools">'+link('#statistics-films','Statistics films','option')+link('#diagnostic/01','Take a Foundations diagnostic','option')+link('#bridges','Math and coding bridges','option')+'</div>';
  }
  function countryPage(s,c,diag){
    const locked=c.prerequisites.filter(k=>!P.done(s,k));
    const dest=id=>diag?'#test/'+id:addr(id);
-   return crumb(c)+'<div class="eyebrow">Country '+c.id+'</div><h1>'+E(c.name)+'</h1>'+guide(s)+
+   return crumb(c)+'<div class="eyebrow">Chapter '+Number(c.id)+'</div><h1>'+E(c.name)+'</h1>'+guide(s)+
      (locked.length?'<p class="callout">Complete '+locked.map(k=>link(region(k),A.country(k).name)).join(', ')+' first.</p>':'')+
-     (diag?'<p>Show the same two examples per skill and pass the capital. The diagnostic skips instruction. Hints and retries are recorded.</p>':link('#diagnostic/'+c.id,'Try a diagnostic','option'))+
+     (diag?'<p>Show the same two examples per skill and pass the chapter test. The diagnostic skips instruction. Hints and retries are recorded.</p>':link('#diagnostic/'+c.id,'Try a diagnostic','option'))+
      (diag?'':'<div class="country-scene"><div class="country-list">')+
-     '<div class="catalog">'+c.cities.map(x=>row(dest(x.id),x.topic,x.name+' · '+x.building,tag(s,x.id))).join('')+'</div><h2>Capital</h2>'+
-     row(dest(P.cap(c.id)),c.capital,C[P.cap(c.id)]?.objective||'Complete every city in this country first.',tag(s,P.cap(c.id)))+
-     (!diag&&c.id==='03'&&w.FieldLessons?.M21?'<h2>Across the atlas</h2>'+row('#field/M21','Same average, different dawn','Compare two pond records · separate field discovery','↗'):'')+
+     '<div class="catalog">'+c.cities.map(x=>row(dest(x.id),x.topic,x.name,tag(s,x.id))).join('')+'</div><h2>Chapter test</h2>'+
+     row(dest(P.cap(c.id)),c.capital,C[P.cap(c.id)]?.objective||'Complete every lesson in this chapter first.',tag(s,P.cap(c.id)))+
+     (!diag&&c.id==='03'&&w.FieldLessons?.M21?'<h2>Across the atlas</h2>'+row('#field/M21','Same average, different dawn','Compare two pond records · a separate short lesson','↗'):'')+
      (diag?'':'</div><section id="stat-globe" aria-label="'+E(c.name)+' on the Statistics globe"></section></div>');
  }
  function mount(root,where,id,notify){
@@ -202,12 +202,12 @@
      else{
        const p=P.page(s,id),r=p.run,q=P.question(id,r),reel=w.StatisticsFilms?.[id];
        const stage=P.isCap(id)?'Challenge':r.i?'Apply':'Learn';
-       html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+' · '+E(badge(id))+'</span></div>';
+       html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+(P.isCap(id)?' · Chapter test':'')+'</span></div>';
        if(diag&&!P.isCap(id)){
          html+='<div class="tools exam"><span>Diagnostic in progress</span>'+link(addr(id)+'/film','View guided lesson','option')+'</div>';
        }else if(!P.isCap(id)){
          const base='#city/'+id+'/';
-         html+='<nav class="buildings" aria-label="City buildings">'+['Observatory','Workshop','Field office'].map((name,i)=>link(base+['film','lab','office'][i],['◉ ','⚙ ','✧ '][i]+name,i===(film||r.phase==='predict'?0:r.i?2:1)?'active':'')).join('')+'</nav>';
+         html+='<nav class="buildings" aria-label="Lesson steps">'+['Watch','Experiment','Apply'].map((name,i)=>link(base+['film','lab','office'][i],name,i===(film||r.phase==='predict'?0:r.i?2:1)?'active':'')).join('')+'</nav>';
        }
        if(r.phase==='portfolio')html+=w.StatProjectView.html(s.project,table,plot);
        else if((r.phase==='predict'||film)){
@@ -250,7 +250,7 @@
        if(node&&step==='film'&&(r.phase!=='predict'||r.i>0)&&!film&&w.StatisticsFilms?.[id]&&!diag){film=true;draw('h1');return}
        if(node&&(step==='lab'||step==='office')){
          const msg=document.createElement('p');msg.className='callout';
-         msg.textContent=r.phase==='predict'?'Record a prediction to enter the workshop.':step==='office'&&!r.i?'Finish the guided investigation to open the independent case.':step==='lab'?'Compare a reading with a pinned result.':'Defend the claim without hints to earn independent evidence.';
+         msg.textContent=r.phase==='predict'?'Record a prediction to open the experiment.':step==='office'&&!r.i?'Finish the guided investigation to open the independent case.':step==='lab'?'Compare a reading with a pinned result.':'Defend the claim without hints to earn independent evidence.';
          node.after(msg);
        }
      }
@@ -259,8 +259,8 @@
        input.oninput=()=>{
          const v=input.value.trim().toLowerCase(),found=[];
          for(const c of A.countries){
-           if([c.id,c.name,c.catalogId].join(' ').toLowerCase().includes(v))found.push(row(region(c.id),c.name,'Country '+c.id));
-           if(['capital',c.capital,c.name].join(' ').toLowerCase().includes(v))found.push(row(addr(P.cap(c.id)),c.capital,c.name+' · Capital',tag(s,P.cap(c.id))));
+           if([c.id,c.name,c.catalogId].join(' ').toLowerCase().includes(v))found.push(row(region(c.id),c.name,'Chapter '+Number(c.id)));
+           if(['capital','chapter test',c.capital,c.name].join(' ').toLowerCase().includes(v))found.push(row(addr(P.cap(c.id)),c.capital,c.name+' · Chapter test',tag(s,P.cap(c.id))));
            for(const x of c.cities)if([x.name,x.topic,x.building,x.id,x.catalogId,c.name].join(' ').toLowerCase().includes(v))found.push(row(addr(x.id),x.topic,x.name,tag(s,x.id)));
          }
          root.querySelector('#stat-found').textContent=v?(found.length?found.length+' matching location'+(found.length===1?'':'s'):'No matching locations'):'';

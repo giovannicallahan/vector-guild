@@ -1,0 +1,108 @@
+/* The Curriculum star chart, its first-visit opening, and the Progress tabs.
+   Planets sit directly on the sky. Only the one next step gets a surface. */
+.cu h1{text-wrap:balance}
+.cu h2{font-size:1.6rem}
+.cu-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:2rem;padding-bottom:clamp(1.5rem,4vw,3rem)}
+.cu-hero h1{font-size:clamp(2.1rem,4.7vw,3.6rem);letter-spacing:-.04em}
+.cu-hero p{margin:1.1rem 0 1.6rem;font-size:1.08rem;max-width:46ch}
+.cu-hero img{width:100%;height:auto;max-width:370px;justify-self:end}
+.cu-hero .primary{min-height:56px;padding-inline:1.7rem;font-size:1.05rem;gap:.35em}
+.cu-steps{list-style:none;counter-reset:step;display:flex;flex-wrap:wrap;gap:.4rem 1.7rem;margin:1.5rem 0 0;padding:0;color:var(--pale)}
+.cu-steps li{counter-increment:step}
+.cu-steps li:before{content:counter(step);color:var(--cyan);font:700 1rem var(--heading);margin-right:.5rem}
+body:has(.cu-hero) [data-cosmos-depth] .cd-orbit{opacity:0}
+
+.cu-continue{display:flex;align-items:center;gap:1.1rem;margin-top:1.2rem;padding:.85rem 1.3rem .85rem 1rem;color:var(--ink);background:linear-gradient(100deg,#15385a,#101f3c 75%);border:1px solid #41698c;border-radius:20px;transition:border-color .16s}
+.cu-continue:not(.next){margin-top:.6rem;background:#101d37e6;border-color:var(--line)}
+.cu-continue:hover{border-color:var(--cyan)}
+.cu-continue img{width:72px;height:72px;object-fit:contain;border-radius:50%;flex:none}
+.cu-continue:not(.next) img{width:52px;height:52px}
+.cu-continue span{flex:1}
+.cu-continue small,.cu-continue strong{display:block}
+.cu-continue strong{font-size:1.35rem;line-height:1.2;letter-spacing:-.02em;margin-top:.2rem}
+.cu-continue:not(.next) strong{font-size:1.08rem}
+.cu-continue svg{color:var(--cyan);flex:none}
+
+.cu-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem 2rem;margin:2.2rem 0 1rem}
+.cu-hero+.cu-bar{margin-top:0}
+.cu-find{display:flex;gap:.5rem;flex:0 1 29rem}
+.cu-find input{flex:1;background:#0d1a31;border-color:#4b688f}
+.cu-find input::placeholder{color:#b3c5df;opacity:1}
+.cu-find button{flex:none}
+#cu-count:empty{display:none}
+#cu-count{margin-bottom:1rem}
+
+.cu-universe{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1rem 2rem;padding:1.7rem 0;border-top:1px solid #8dbaf32e}
+.cu-universe h3{font-size:1.28rem;line-height:1.25}
+.cu .world{display:inline-flex;align-items:center;min-height:44px;padding:0;color:var(--ink);text-align:left;font-family:var(--heading);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:.28em;border-radius:6px}
+.cu .world:hover{text-decoration-color:var(--cyan)}
+.cu-universe h3+small{display:block}
+.cu-planets{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:1.3rem .4rem}
+.cu-planet{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);font:600 .95rem/1.25 var(--heading);border-radius:14px;overflow-wrap:normal;hyphens:auto}
+.cu-planet img{width:84px;height:84px;object-fit:contain;margin-bottom:.5rem;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.cu-planet:hover img{transform:scale(1.09)}
+.cu-planet:hover span{color:var(--cyan)}
+.cu-planet small{color:var(--gold);font:600 .82rem/1.3 "Instrument Sans",sans-serif;margin-top:.2rem}
+
+.cu-later,.cu-more{border-top:1px solid #8dbaf32e;padding:1.9rem 0}
+.cu-later p{margin-top:.4rem}
+.cu-names{display:flex;flex-wrap:wrap;gap:0 1.7rem}
+.cu .cu-names .world{color:var(--pale);font-weight:600}
+.cu-more ul{list-style:none;margin:.7rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.3rem 2rem}
+.cu-more li{display:flex;flex-direction:column;align-items:flex-start;padding:.35rem 0}
+.cu-more :is(a,button){display:inline-flex;align-items:center;justify-content:flex-start;min-height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--cyan);font:650 1.06rem var(--heading)}
+.cu-more :is(a,button):hover{background:none;text-decoration:underline;text-underline-offset:.28em}
+.cu-more span{color:var(--pale);font-size:.94rem}
+
+.cu-tabs{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:1.3rem}
+.cu-tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border-radius:22px;color:var(--pale);font-weight:600}
+.cu-tabs a:hover{color:var(--cyan)}
+.cu-tabs a[aria-current]{background:#1c3f58;color:#d5fff7}
+
+.syllabus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,27rem),1fr));gap:0 3rem;max-width:none;margin-top:1rem}
+.syllabus section{border-top:1px solid #8dbaf32e;padding:1.4rem 0 1.7rem}
+.syllabus h2{margin:0 0 .4rem}
+.syllabus ol{margin:.8rem 0 0;padding-left:1.4rem;color:var(--cyan)}
+.syllabus li{padding-left:.3rem;color:var(--pale)}
+.syllabus li a{display:inline-flex;align-items:center;min-height:36px;font-weight:600}
+.syllabus li small{margin-left:.4rem;color:var(--gold)}
+
+/* One doorway on the galaxy map for a first visit. The map gives up the same
+   height, so no galaxy or label sits underneath it. */
+.mc-first{position:absolute;z-index:3;left:50%;bottom:calc(var(--nav-height) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:.9rem;width:min(34rem,94vw);min-height:72px;padding:.55rem .75rem .55rem .9rem;color:var(--ink);background:#10294af2;border:1px solid #4a7599;border-radius:20px}
+.mc-first:hover{border-color:var(--cyan)}
+.mc-first img{width:52px;height:52px;flex:none}
+.mc-first span{flex:1}
+.mc-first small,.mc-first strong{display:block;line-height:1.25}
+.mc-first strong{font-size:1.06rem;letter-spacing:-.015em}
+.mc-first b{display:grid;place-items:center;min-height:46px;padding:0 1.25rem;border-radius:13px;background:var(--cyan);color:#082535;font:700 1rem var(--heading)}
+body:has(.mc-first) .mc-sky-map .mc-system.mcs-atlas{padding-bottom:calc(var(--nav-height) + 92px)}
+.mc-sky-map:has([data-adjusted],[data-flying]) .mc-first{visibility:hidden}
+@media(max-height:490px) and (orientation:landscape){.mc-first{display:none}body:has(.mc-first) .mc-sky-map .mc-system.mcs-atlas{padding-bottom:var(--nav-height)}}
+
+@media(max-width:760px){
+ .cu-hero{grid-template-columns:minmax(0,1fr);gap:.6rem}
+ .cu-hero img{order:-1;width:min(46vw,190px);justify-self:start}
+ .cu-hero p{margin:.8rem 0 1.2rem}
+ .cu-find{flex:1 0 100%}
+ .cu-universe{grid-template-columns:minmax(0,1fr);gap:.7rem;padding:1.2rem 0}
+ .cu-planets{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem .3rem}
+ .cu-planet{font-size:.88rem}
+ .cu-planet img{width:76px;height:76px}
+ .cu-continue{padding:.75rem .9rem;gap:.8rem}
+ .cu-continue img{width:56px;height:56px}
+ .cu-continue strong{font-size:1.18rem}
+}
+@media(max-width:370px){.mc-first{min-height:60px;padding-block:.35rem}.mc-first img{display:none}.mc-first strong{font-size:.95rem}.mc-first b{padding-inline:1rem}}
+@media(max-width:350px){.cu-planet{font-size:.74rem}.cu-find button{padding-inline:.7rem}}
+@media(forced-colors:active){.mc-first,.cu-continue{border:2px solid LinkText}}
+
+/* The guess and its result, read together. */
+.fl-outcome{padding:0 0 1rem;margin-bottom:1rem;border-bottom:1px solid var(--line)}
+.fl-outcome strong{display:block;font:650 1.15rem/1.3 var(--heading);color:var(--ink)}
+.fl .fl-outcome p{margin-top:.45rem}
+.fl .fl-suggest{min-height:44px;margin:.2rem 0 .8rem;padding:0;border:0;background:none;color:var(--cyan);font-weight:600;text-decoration:underline;text-underline-offset:.25em}
+.fl .fl-suggest:hover{background:none;color:var(--ink)}
+.fl .fl-suggest:disabled{opacity:1;color:var(--pale);text-decoration:none}
+.fl-kicker+.fl-outcome{margin-top:.7rem}
+@media(max-width:760px){.fl .pc-crumbs~.fl-heading .eyebrow{display:none}}

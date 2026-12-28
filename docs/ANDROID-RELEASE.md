@@ -4,7 +4,7 @@ Use [Mira’s Cosmos Android release](https://github.com/giovannicallahan/vector
 
 ## Run a release
 
-1. Check the tag, the version name and the increasing Android version code. Review the source changes and wait for the repository checks to pass.
+1. Check the tag, the version name and the increasing Android version code. Review the source changes and wait for the full **Checks** run to pass on that exact commit. The workflow stops if it has not. Confirm it before publishing the website too: `node tools/release-ready.js <full commit>`.
 2. Select **Run workflow**, choose **main**, enter the exact tag and choose a mode.
 
 | Mode | Result |

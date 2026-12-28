@@ -6,7 +6,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.ref }}
+  # Every commit on main finishes its own run, because a release needs one. Branches keep only the newest.
+  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 jobs:
   # The realm packs, read from the game's own data (qa/pack-list.js), so a new pack gets its own job with no change here.

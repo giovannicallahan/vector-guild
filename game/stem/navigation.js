@@ -28,12 +28,13 @@
      dialogs.disconnect();d.removeEventListener('visibilitychange',visibility);clear();
    };
  }
- function map(main){
+ function map(main,first=null){
    main.innerHTML='<section class="mc-sky-map" aria-label="Learning universes">'+
      '<header class="mc-picker"><h1>Choose a universe</h1>'+
      '<div class="mc-sectors" role="group" aria-label="Galaxy sectors">'+
      w.MCSectors.pages.map((name,i)=>'<button type="button" data-sector="'+i+'">'+name+'</button>').join('')+
-     '</div></header><div class="mc-chart"></div></section>';
+     '</div></header><div class="mc-chart"></div>'+
+     (first?'<a class="mc-first" href="'+first.href+'"><img src="'+first.art+'" alt="" width="52" height="52"><span><small>New here?</small><strong>Start with one short lesson</strong></span><b>Start</b></a>':'')+'</section>';
    const host=main.querySelector('.mc-chart'),tabs=main.querySelectorAll('[data-sector]');
    function show(n){
      sector=n;

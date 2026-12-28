@@ -77,47 +77,74 @@
  function update(fn){if(!fn)return;root.innerHTML=fn;w.CosmosDepth.replaceWorlds(root)}
  function newRows(items){return items.map(d=>row(path(d),d.title,getTitle(d),isEarned(d)?'★':'›')).join('')}
  const oldRows=items=>items.map(p=>row(p.href,p.title,subject(p.subject)?.name+' / '+p.name,p.solved?'✓':'›')).join('');
+ // One short lesson is the front door for a first visit. Reading this never
+ // writes a journal, and any earlier record switches the page to Continue.
+ const firstLesson='U01-P02-C01-T01';
+ let wanted='';
+ const arrow='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>';
+ const started=()=>!!(S.current()||book.current()||notes.last()||courses.recent()||legacyXP()||R.resume(legacy));
+ function continuing(){
+   const current=defs.find(d=>d.id===book.current()),now=S.current(),old=R.resume(legacy);
+   const list=[];
+   if(now)list.push({href:'#city/'+now,title:S.title(now),note:'Statistics',art:'orbit/surveyor.webp'});
+   else if(current&&!isEarned(current))list.push({href:path(current),title:current.title,note:getTitle(current),art:'mira.jpg'});
+   else if(old)list.push({href:old.href,title:old.title,note:old.name,art:'mira.jpg'});
+   const recent=courses.recent();
+   if(recent)list.push(recent);
+   if(!list.length)list.push({...courses.lesson(firstLesson),fresh:true});
+   return list;
+ }
+ function planetLink(p){
+   const {portrait}=w.CourseGlobe.look(p.id),course=courses.get(p.id),stats=p.id===w.STEMSyllabus.firstPlanet;
+   const total=stats?w.StatisticsAtlas.cities.length+w.StatisticsAtlas.countries.length:course?.locations.length;
+   const stars=stats?S.stars():course?.stars();
+   return `<a class="cu-planet" data-planet="${p.id}" href="${stats?'#statistics':'#world/'+p.id}"><img alt="" loading="lazy" decoding="async" width="84" height="84" src="${stats?'orbit/'+portrait+'.webp':'stem/worlds/portraits/'+p.id+'.webp'}"><span>${esc(p.name)}</span>${stars?`<small>★ ${stars} of ${total}</small>`:''}</a>`;
+ }
  function menu(){
-   const current=defs.find(d=>d.id===book.current()),resume=R.resume(legacy);
-   const currentNew=current&&!isEarned(current)?current:null;
-   const d=currentNew||(!resume&&(defs.find(l=>!isEarned(l))||defs[0]));
-   const now=S.current(),isStats=!!now||(!resume&&!currentNew);
-   const title=isStats?(now?S.title(now):'Statistics'):d?d.title:resume.title, href=isStats?(now?'#city/'+now:'#statistics'):d?path(d):resume.href;
-   const worlds=roster.map(s=>{
-     const offered=courses.offered(s.id),extra=offered?' · '+offered+' planet course'+(offered===1?'':'s'):'';
-     const u=w.STEMSyllabus.universes.find(x=>field.subjectId(x)===s.id);
-     if(u.planets.every(p=>courses.pending(p.id))){
-       return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${u.planets.length} planets · Coming soon</small></a>`;
-     }
-     if(s.id.startsWith('U')){
-       const a=field.active().filter(m=>field.universe(m).id===s.id),count=new Set(a.map(m=>field.planet(m).id)).size;
-       return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${count} planet${count===1?'':'s'} · ${a.length} stud${a.length===1?'y':'ies'}${extra}</small></a>`;
-     }
-     const studies=field.active().filter(m=>field.universe(m).legacy===s.id).length;
-     const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+Number(s.id==='mathematics')+new Set(ranks.map(d=>d.planet)).size;
-     return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} core planet${planetCount===1?'':'s'} · ${studies} stud${studies===1?'y':'ies'}${extra}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
-   }).join('');
-   update(`<div class="map-head"><div>${heading('Curriculum','Learning library')}</div>
-     <div class="tools map-tools"><button id="mc-intro" type="button">Replay intro</button><a class="option" href="#field">Field studies</a><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
-     <a class="observatories${href==='#statistics'?' next':''}" href="#statistics"><div><small>Mathematics · Statistics</small><h2><strong>Reopen Mira’s observatories</strong></h2>
-     <p>Follow a missing telescope request all the way to your first research project.</p></div><span>Explore Statistics&nbsp; ›</span></a>
-     ${courses.trail()}
-     <section class="map" aria-label="Learning universes">${worlds}
-       ${href==='#statistics'?'':`<a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${now||current||resume?'Continue learning':'Start with Mira'}</small>
-       <strong>${esc(title)}</strong><span>${esc(isStats?'Mathematics / Statistics':d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a>`}</section>${field.banner(notes)}`);
+   const groups=w.STEMSyllabus.universes,playable=groups.filter(u=>u.planets.some(p=>!courses.pending(p.id)));
+   const later=groups.filter(u=>!playable.includes(u)),fresh=!started();
+   const open=playable.flatMap(u=>u.planets).filter(p=>!courses.pending(p.id));
+   const first=courses.lesson(firstLesson);
+   const intro=fresh?`<section class="cu-hero"><div><h1>Learn by running the experiment</h1>
+       <p>Pick a planet, make a guess, then test it. Your first lesson is one short experiment about what zero really means.</p>
+       <a class="primary next" href="${first.href}">Start with <strong>${esc(first.title)}</strong></a>
+       <ol class="cu-steps"><li>Watch</li><li>Experiment</li><li>Apply</li></ol></div>
+       <img src="${first.art}" alt="" width="512" height="512"></section>`:
+     '<h1>Curriculum</h1>'+continuing().map((x,i)=>`<a class="cu-continue${i?'':' next'}" href="${esc(x.href)}"><img src="${x.art}" alt="" width="72" height="72"><span><small>${x.fresh?'Try this next':i?'Also in progress':'Continue'} · ${esc(x.note)}</small><strong>${esc(x.title)}</strong></span>${arrow}</a>`).join('');
+   update(`<div class="cu">${intro}
+     <div class="cu-bar">${fresh?'<h2>Choose a planet</h2>':'<h2>All planets</h2>'}<form class="cu-find" role="search"><input type="search" name="q" autocomplete="off" maxlength="100" aria-label="Find a planet or lesson" placeholder="Find a planet or lesson"><button>Search lessons</button></form></div>
+     <p id="cu-count" role="status"></p>
+     ${playable.map((u,i)=>`<section class="cu-universe" data-universe="${u.id}"><div><h3><a class="world" href="#subject/${field.subjectId(u)}">${esc(u.name)}</a></h3><small>${u.planets.length} planets</small></div><div class="cu-planets">${u.planets.map(planetLink).join('')}</div></section>`).join('')}
+     <section class="cu-later"><h2>Still being charted</h2><p>${later.reduce((n,u)=>n+u.planets.length,0)} more planets are on the way in these universes.</p>
+       <p class="cu-names">${later.map(u=>`<a class="world" href="#subject/${field.subjectId(u)}">${esc(u.name)}</a>`).join('')}</p></section>
+     <section class="cu-more"><h2>More ways to learn</h2><ul>
+       <li><a href="#field">Short lessons</a><span>Single investigations from across the subjects.</span></li>
+       <li><a href="#curriculum">Learning paths</a><span>Routes that link planets toward one project.</span></li>
+       <li><a href="#statistics-films">Statistics films</a><span>A short film for each Statistics lesson.</span></li>
+       <li><button type="button" id="cinema">Classic films</button><span>Mira’s original film collection.</span></li>
+       <li><button type="button" id="mc-intro">Replay the introduction</button><span>Return to the bridge with Mira.</span></li></ul></section></div>`);
+   const form=root.querySelector('.cu-find'),input=form.querySelector('input'),status=root.querySelector('#cu-count');
+   const text=new Map(open.map(p=>[p.id,p.id===w.STEMSyllabus.firstPlanet?
+     ['mathematics',p.name,p.goal,...w.StatisticsAtlas.cities.map(x=>x.topic+' '+x.name)].join(' ').toLowerCase():courses.terms(p.id)]));
+   input.oninput=()=>{
+     const words=input.value.toLowerCase().trim().split(/\s+/);
+     let shown=0;
+     for(const a of root.querySelectorAll('.cu-planet')){a.hidden=!words.every(t=>text.get(a.dataset.planet).includes(t));if(!a.hidden)shown++}
+     for(const s of root.querySelectorAll('.cu-universe'))s.hidden=!s.querySelector('.cu-planet:not([hidden])');
+     status.textContent=!words[0]?'':shown?shown+' planet'+(shown===1?'':'s')+' match':'No planet matches. Search every lesson instead.';
+   };
+   form.onsubmit=e=>{e.preventDefault();wanted=input.value.trim();location.hash='list'};
    root.querySelector('#cinema').onclick=()=>w.MCObservatory.open();
    root.querySelector('#mc-intro').onclick=w.MCArrival.play;
  }
  function curriculum(){
-   const catalog=w.STEMSyllabus,names=new Map(catalog.universes.flatMap(u=>u.planets.map(p=>[p.id,p.name])));
-   const places=catalog.universes.map(u=>`<details class="paper"><summary>${esc(u.id)} · ${esc(u.name)} · ${u.planets.length} fields</summary><p>${esc(u.story)}</p>${field.rows(notes,m=>m.city.startsWith(u.id+'-'))}
-     ${u.legacy?row('#subject/'+u.legacy,'Open existing lessons',subject(u.legacy).name):''}
-     ${u.planets.map(p=>p.id===catalog.firstPlanet?row('#statistics','Statistics · Play',p.goal):courses.get(p.id)?row('#world/'+p.id,p.name+' · Play',p.goal):
-       courses.locked(p,true)).join('')}</details>`).join('');
-   const routes=catalog.pathways.map(t=>`<details class="paper"><summary>${esc(t.name)}</summary><p>${esc(t.steps.map(k=>names.get(k)).join(' → '))}</p><p>${esc(t.project)}</p></details>`).join('');
-   update(back('#map','Universes')+heading('STEM guide','Curriculum '+esc(catalog.version))+
-     '<p>Explore <a href="#worlds">planet courses</a> and Statistics. Existing lessons remain available. Visit <a href="#field">field studies</a> to explore individual concepts from other subjects. Each has its own discovery.</p>'+
-     '<div class="syllabus"><h2>15 universes</h2>'+places+'<h2>Optional paths across subjects</h2><p>These nine planned routes are optional. None is required for Statistics.</p>'+routes+'</div>');
+   const catalog=w.STEMSyllabus,places=new Map(catalog.universes.flatMap(u=>u.planets.map(p=>[p.id,p])));
+   const stop=id=>{
+     const p=places.get(id),name=esc(p.name);
+     return '<li>'+(courses.pending(id)?name+' <small>Coming soon</small>':`<a href="${id===catalog.firstPlanet?'#statistics':'#world/'+id}">${name}</a>`)+'</li>';
+   };
+   update(back('#menu','Curriculum')+'<h1>Learning paths</h1><p>Each path links planets from different universes toward one project. They are optional, and you can join at any planet.</p><div class="syllabus">'+
+     catalog.pathways.map(t=>`<section><h2>${esc(t.name)}</h2><p>${esc(t.project)}</p><ol>${t.steps.map(stop).join('')}</ol></section>`).join('')+'</div>');
  }
  function universe(s){
    const u=w.STEMSyllabus.universes.find(v=>field.subjectId(v)===s.id);
@@ -129,11 +156,11 @@
    const groups=[...new Set(journeys.map(d=>d.planet))];
    update(`<section class="mc-star-system">
      <header class="mc-system-title"><div><div class="eyebrow">${u.planets.length} planets</div><h1>${esc(u.name)}</h1></div>
-       <a href="#map">‹ Universes</a></header>
+       <a href="#map">‹ All universes</a></header>
      <div class="mc-chart"></div></section>
      <section class="wrap mc-directory" aria-label="Course directory"><p>${esc(u.story)}</p>
      ${groups.map(planet=>'<h2>'+esc(planet)+'</h2><div class="catalog featured">'+newRows(journeys.filter(d=>d.planet===planet))+'</div>').join('')}
-     ${s.id==='mathematics'?'<div class="catalog featured">'+row('#statistics','Statistics','Research network · 15 countries')+'</div>':''}
+     ${s.id==='mathematics'?'<div class="catalog featured">'+row('#statistics','Statistics','15 chapters')+'</div>':''}
      ${courses.shortcut(u)}
      ${field.routes(u,notes)}
      ${topics?'<h2>Classic lessons</h2><div class="catalog">'+topics+'</div>':''}</section>`);
@@ -163,7 +190,7 @@
    });
  }
  function list(){
-   update(heading('Find a lesson','Search all universes')+`<div class="search">
+   update(back('#menu','Curriculum')+'<h1>Find a lesson</h1>'+`<div class="search">
      <input aria-label="Search lessons and planets" type="search" placeholder="Try solutions, gravity or chemistry" maxlength="100" autocomplete="off">
      <select aria-label="Subject"><option value="">All subjects</option>${roster.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')}</select></div>
      <p role="status" id="count"></p><div id="pending-matches" class="catalog"></div><div class="catalog" id="matches"></div><button class="more">More results</button>`);
@@ -192,27 +219,29 @@
      more.onclick=()=>{if(limit<end){const from=limit;limit+=32;addPage(from)}};
      addPage(0);
    }
-   input.oninput=sel.onchange=()=>{limit=32;search()};search();
+   input.value=wanted;wanted='';input.oninput=sel.onchange=()=>{limit=32;search()};search();
    rememberResults('list',root.querySelector('#matches'),input,()=>({limit,subject:sel.value}),saved=>{
      sel.value=subject(saved.subject)?.id||'';
      if(Number.isSafeInteger(saved.limit)&&saved.limit>=32)limit=saved.limit;
      search();
    });
  }
+ const tabs=here=>'<nav class="cu-tabs" aria-label="Progress">'+[['notebook','Notebook'],['review','Review'],['history','Stars and backup']].map(([id,name])=>
+   '<a href="#'+id+'"'+(id===here?' aria-current="page"':'')+'>'+name+'</a>').join('')+'</nav>';
  function review(){
    const pending=defs.filter(d=>pages[d.id]), rows=R.review(legacy),cross=field.rows(notes,m=>notes.page(m).prediction)+courses.review();
-   update(heading('Review','Practice without extra rewards')+(pending.length||rows.length||cross||S.review()?
-     '<p>Return to your experiments or revisit past missions.</p><div class="catalog">'+S.review()+cross+newRows(pending)+oldRows(rows)+'</div>':
+   update(tabs('review')+'<h1>Review</h1>'+(pending.length||rows.length||cross||S.review()?
+     '<p>Return to your experiments or revisit past missions. Practice never costs a star.</p><div class="catalog">'+S.review()+cross+newRows(pending)+oldRows(rows)+'</div>':
      '<p>Complete a mission or make a prediction to start a review.</p>'+newRows([defs[0]])));
  }
  function history(){
    const totals=Object.values(legacy.realms).reduce((n,r)=>n+solved(r),0),meta=legacy.meta||{};
    const archived=Object.entries(legacy.realms).filter(([id])=>R.retired(id));
    const ach=Array.isArray(meta.ach)?meta.ach.filter(v=>typeof v==='string'):[];
-   update(heading('Your progress','Collection')+`<p>Discoveries earn stars. The classic campaign keeps its own XP, stars and collection on this device.</p>
+   update(tabs('history')+'<h1>Your progress</h1>'+`<p>Discoveries earn stars. The classic campaign keeps its own XP, stars and collection on this device.</p>
      <section class="paper"><h2>Discovery stars</h2>
      <p>${defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars()} new discovery stars</p>
-     <p>Planet courses · ${courses.stars()} &nbsp; / &nbsp; Statistics · ${S.stars()} &nbsp; / &nbsp; Field studies · ${field.stars(notes)} &nbsp; / &nbsp; Other lessons · ${defs.filter(isEarned).length}</p>
+     <p>Planets · ${courses.stars()} &nbsp; / &nbsp; Statistics · ${S.stars()} &nbsp; / &nbsp; Short lessons · ${field.stars(notes)} &nbsp; / &nbsp; Other lessons · ${defs.filter(isEarned).length}</p>
      <a class="option" href="#notebook">Open notebook</a></section>
      <section class="paper"><h2>Classic campaign</h2><p>${legacyXP().toLocaleString('en-US')} XP · ${totals} mission${totals===1?'':'s'} solved</p>
      <p>${count(meta.dust??meta.stardust)} Stardust · ${ach.length} achievements · ${Object.keys(meta.owned||{}).length} figures</p>
@@ -241,7 +270,7 @@
        <p>${s.assistance.length?'Hints or retries on '+s.assistance.map(esc).join(', '):'No hints or retries'}</p><ul>${grading}</ul></details>
        <a class="option" href="${path(d)}">${s.discovery?'Review discovery':'Continue learning'}</a></section>`;
    }).join('');
-   update(heading('Notebook','Discoveries and evidence')+S.notebook()+courses.backups()+row('#field-notes','Field notes','Predictions, observations, discoveries and backup',field.stars(notes)+' ★')+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
+   update(tabs('notebook')+'<h1>Notebook</h1>'+S.notebook()+courses.backups()+row('#field-notes','Short lesson notes','Predictions, observations, discoveries and backup',field.stars(notes)+' ★')+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
      '<section class="paper"><h2>Keep a copy</h2><p>This file holds the experiment notebook only. Your original game save stays separate.</p><div class="tools"><button id="export">Export notebook</button><button id="restore">Restore notebook</button><input hidden type="file" accept=".json,application/json" id="upload"></div><p id="importResult" role="status"></p></section>');
    root.querySelector('#export').onclick=download;
    const statFile=root.querySelector('#stat-file');
@@ -308,6 +337,8 @@
    }
    w.MCNarration?.stop();
    const key=++version;
+   // The old course directory is now part of the Curriculum page.
+   if(location.hash==='#worlds')try{w.history.replaceState(w.history.state,'','#menu')}catch{}
    mount?.();mount=null;w.MCObservatory.close();manual='';
    // A bookmarked skip link needs a real first screen. Normal skip clicks
    // below keep the active lesson mounted. Also guard direct learn.html URLs.
@@ -327,7 +358,9 @@
    if(key!==version)return;
    pages=next;
    for(const a of document.querySelectorAll('.mast nav a')){
-     const current=a.hash==='#'+(['subject','planet','lesson','city','statistics','country','diagnostic','test','bridges','field','field-planet','field-country','worlds','world','district','study','dossier'].includes(where)?'map':where);
+     const tab=['notebook','review','history','field-notes','dossier'].includes(where)?'notebook':
+       ['menu','list','curriculum','statistics-films','field','world','district','study'].includes(where)?'menu':'map';
+     const current=a.hash==='#'+tab;
      if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    }
    const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
@@ -335,15 +368,15 @@
      ['country','diagnostic'].includes(where)&&!w.StatisticsAtlas.country(id);
    const blocked=courses.pending(where==='field'&&Object.hasOwn(w.FieldLessons,id)?w.FieldLessons[id].city:id);
    if(blocked)update(courses.unavailable(blocked));
-   else if(missing)update(back('#statistics','Statistics')+heading('Location unavailable')+'<p>Find a country or city on the Statistics map.</p>');
+   else if(missing)update(back('#statistics','Statistics')+heading('Location unavailable')+'<p>Find a chapter or lesson on the Statistics map.</p>');
    else if(['statistics','country','city','diagnostic','test','bridges'].includes(where)){
      mount=S.mount(root,where,id,notify);
      if(where==='statistics')rememberResults(where,root.querySelector('#locations'),root.querySelector('.directory input'));
    }
    else if(where==='subject'&&subject(id))mount=universe(subject(id));
    else if(where==='menu')menu();
-   else if(['worlds','world','district','study','dossier'].includes(where))mount=courses.mount(root,where,id,notify);
-   else if(where==='field-planet'||where==='field-country')update(field.atlas(where,id,notes)||back('#field','Field studies')+heading('Location unavailable'));
+   else if(['world','district','study','dossier'].includes(where))mount=courses.mount(root,where,id,notify);
+   else if(where==='field-planet'||where==='field-country')update(field.atlas(where,id,notes)||back('#field','Short lessons')+heading('Location unavailable'));
    else if(where==='field')mount=field.mount(root,id,notes,notify);
    else if(where==='field-notes')field.backup(root,notes,notify);
    else if(where==='curriculum')curriculum();
@@ -354,8 +387,8 @@
    else if(where==='notebook')notebook();
    else if(where==='history')history();
    else if(where==='lesson'&&d){root.textContent='Opening experiment…';mount=L.mount(root,d,book,notify)}
-   else {document.body.dataset.location='map';mount=w.STEMNavigation.map(root)}
-   document.title=(where==='lesson'&&d?d.title:root.querySelector('h1')?.textContent||'Universes')+' · Mira’s Cosmos';
+   else {document.body.dataset.location='map';mount=w.STEMNavigation.map(root,started()?null:courses.lesson(firstLesson))}
+   document.title=(where==='lesson'&&d?d.title:root.querySelector('h1')?.textContent||'Explore')+' · Mira’s Cosmos';
    notify();root.focus({preventScroll:true});w.scrollTo(0,0);
  }
  document.querySelector('.skip').onclick=e=>{e.preventDefault();root.focus()};

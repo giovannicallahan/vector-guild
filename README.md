@@ -22,6 +22,8 @@ The release history below describes earlier builds.
 
 ## 5.2.0 · The First Expedition
 
+The expedition has since been retired. These notes describe the 5.2.0 build.
+
 Choose **Expedition** on the map and open **Mission** aboard the Kestrel. Close the breaker, bring the radio and drone bay online, and guide Kite to a moving astronaut. Compare two telescope records to find the way to Pelara.
 
 Walk around a spherical world, fly through the atmosphere and return to orbit. You choose the landing site. The ship checks the slope, water, obstacles and space for the ramp before it can set down. Scout the ridge or the basin, build an observatory or a greenhouse, and return to your outpost after docking. Use **Explore freely** to try the flight controls before finishing the investigation.
@@ -50,7 +52,7 @@ Your [original game](https://giovannicallahan.github.io/vector-guild/) still wor
 
 The copy leaves the original in place and refuses to replace existing progress. For Android, blocked pop-ups or a different device, download a backup from the original game and restore that file on the destination. Export both saves first if you have played in both places. File restoration replaces progress. Keep your original files until you have verified the destination.
 
-**[Download Mira’s Cosmos 5.1.0 for Android](https://github.com/giovannicallahan/vector-guild/releases/download/v5.1.0/MirasCosmos-5.1.0.apk)** · [Release notes and SHA-256 checksum](https://github.com/giovannicallahan/vector-guild/releases/tag/v5.1.0)
+**[Download the current Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)** · The release page has the notes and SHA-256 checksum.
 
 Already playing MathCosmos on Android? Back up your save in **Flight log**, open the APK and choose **Update**. Keep the existing app installed and leave its storage intact. If Android won’t update it, keep your original installation and backup. The app works offline and saves separately from the browser.
 

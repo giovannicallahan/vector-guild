@@ -29,8 +29,8 @@ main:focus,h1:focus{outline:0}
 .skip:focus{top:10px}
 .wrap{width:min(1180px,92vw);margin-inline:auto}
 .mast{background:#081021de;border-bottom:1px solid #8dbaf326}
-.mast .wrap,.brand,.mast nav,.score,.map-head,.split,.universe-head,.mentor,.lesson-title,.crumbs,.steps,.steps li,.bench-top,.key,.switch,.tools,.bottom-actions,.turn,.search{display:flex;align-items:center}
-.mast .wrap,.lesson-title,.map-head,.universe-head,.bench-top,.split,.key{justify-content:space-between;gap:1rem}
+.mast .wrap,.brand,.mast nav,.score,.map-head,.split,.mentor,.lesson-title,.crumbs,.steps,.steps li,.bench-top,.key,.switch,.tools,.bottom-actions,.turn,.search{display:flex;align-items:center}
+.mast .wrap,.lesson-title,.map-head,.bench-top,.split,.key{justify-content:space-between;gap:1rem}
 .mast .wrap{min-height:76px}
 .brand{gap:10px;font:700 1.22rem var(--heading);color:var(--ink);letter-spacing:-.045em}
 .brand img{object-fit:contain}
@@ -52,23 +52,8 @@ main>h1,main>p,main>h2,.map-head{margin-bottom:1.14rem}
 .crumbs{gap:.55rem;flex-wrap:wrap;margin-bottom:.75rem;color:var(--pale)}
 .crumbs a{min-height:40px;display:inline-flex;align-items:center}
 .crumbs span{color:var(--gold);border-left:1px solid var(--line);padding-left:.62rem}
-.map{display:grid;position:relative;grid-template-columns:repeat(6,1fr);gap:1rem .35rem;background:radial-gradient(ellipse,#2a7ab12b,transparent 73%);margin-top:1.65rem}
-.map:before,.map:after{content:"";border:1px solid #b4cefa27;pointer-events:none;position:absolute;inset:12% 1%;border-radius:50%;transform:rotate(-7deg);z-index:-1}
-.map:after{inset:24% 16%;transform:rotate(11deg)}
-.world{text-align:center;color:var(--ink);padding-bottom:.65rem;border-radius:1rem;display:flex;flex-direction:column;align-items:center}
-.world canvas{width:100%;display:block;transition:transform .32s ease}
-.world:hover canvas,.world:focus-visible canvas{transform:translateY(-4px) scale(1.08)}
-.world strong{font-size:clamp(.96rem,1.55vw,1.2rem);letter-spacing:-.03em}
-small,.world small,.next span,.footnote,.assume,.saveflag{font-size:.86rem;color:var(--pale)}
-.next{grid-row:1;grid-column:1/-1;display:flex;align-items:center;gap:1rem;justify-content:start;color:var(--ink);padding:.85rem 1.3rem;border-radius:20px;border:1px solid #547fa1;background:linear-gradient(105deg,#122d4aee 0%,#122747ee 43%,#1b204482),radial-gradient(circle at 85% 165%,#356ad9,#20376300 50%);margin-bottom:.1rem}
-.next:hover{border-color:var(--cyan)}
-.next img,.mentor img{border-radius:50%;object-fit:cover;border:1px solid #a2dcff77}
-.next img{width:62px;height:62px}
-.next strong{display:block;font-size:1.21rem;letter-spacing:-.02em}
-.next small{color:var(--cyan)}
-.next b{margin-left:auto;font-size:1.6rem;color:var(--cyan)}
-.universe-head{margin-bottom:1rem}
-.universe-head canvas{width:min(20vw,210px);flex-shrink:0}
+small,.footnote,.assume,.saveflag{font-size:.86rem;color:var(--pale)}
+.mentor img{border-radius:50%;object-fit:cover;border:1px solid #a2dcff77}
 .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:.8rem;margin-bottom:1.45rem}
 .course,.paper{padding:1.1rem 1.28rem;color:var(--ink);background:#101d37ee;border:1px solid var(--line);border-radius:16px}
 .course{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
@@ -157,9 +142,9 @@ thead th{font-size:.83rem;color:#b9cfe8}
 @media(max-width:1070px){
  .lesson-title{align-items:start;flex-direction:column}
  .steps{flex-wrap:wrap}
- .map{grid-template-columns:repeat(4,1fr)}
 }
 @media(max-width:830px){
+ .map-head{align-items:flex-start;flex-wrap:wrap;gap:.8rem}
  .workspace{grid-template-columns:1fr;gap:.9rem}
  .wrap{width:min(93vw,710px)}
  .mast .wrap{flex-wrap:wrap;gap:0;padding-top:9px}
@@ -167,14 +152,12 @@ thead th{font-size:.83rem;color:#b9cfe8}
  .mast nav a{font-size:.93rem}
  .mast .brand{font-size:1.13rem}
  .mast .score{min-height:38px}
- .map{grid-template-columns:repeat(3,1fr)}
  main{padding-top:1.1rem}
  .guide{padding:1.1rem}
  .mentor{margin-bottom:.8rem}
  .steps{justify-content:space-between;width:100%;gap:.25rem}
  .lesson-title{margin-bottom:1rem;gap:.8rem}
  .lesson-title h1{font-size:clamp(1.75rem,5.7vw,2.35rem)}
- .map-head{align-items:flex-start;flex-wrap:wrap;gap:.8rem}
 }
 @media(max-width:550px){
  :root{font-size:16px}
@@ -182,16 +165,6 @@ thead th{font-size:.83rem;color:#b9cfe8}
  .brand img{width:30px;height:30px}
  .mast .wrap{padding-top:.42rem}
  .mast nav a{font-size:.88rem}
- .map{grid-template-columns:repeat(2,1fr);margin-top:.95rem;gap:.52rem}
- .map:before,.map:after{display:none}
- .world strong{font-size:1.13rem}
- .world canvas{width:94%}
- .world small{font-size:.83rem}
- .next{padding:.75rem .82rem;gap:.7rem}
- .next img{width:43px;height:43px}
- .next strong{font-size:1.09rem;line-height:1.25;margin:.18rem 0}
- .next b{display:none}
- .map-head h1{font-size:1.86rem}
  .steps li{font-size:.72rem;flex-direction:column;gap:.18rem}
  .steps li i{width:20px;height:20px}
  .crumbs{margin-bottom:.35rem}
@@ -222,19 +195,4 @@ thead th{font-size:.83rem;color:#b9cfe8}
 .mast .wrap,.mast nav,.mast .brand,.mast .score{flex-wrap:wrap;min-width:0}
 .mast nav a{flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
 .story img{aspect-ratio:16/9;object-fit:contain}
-.observatories{display:flex;gap:1.1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative;overflow:hidden;padding:clamp(1.15rem,3vw,2.3rem);border:1px solid #4b879c;border-radius:24px;background:linear-gradient(102deg,#0b263e 2%,#12364bda 54%,#142a5488),radial-gradient(circle at 82% 165%,#5552b1 0 30%,#68dcdb90 30.5%,transparent 32%)}
-.observatories h2{font-size:clamp(1.38rem,2.8vw,2.2rem);margin:.25rem 0 .4rem;letter-spacing:-.035em}
-.observatories p{color:#c7e1ed;max-width:55ch}
-.observatories small{font-weight:700;color:#8bf7e0}
-.observatories span{display:inline-block;padding:.82rem 1.2rem;background:#91f7e0;color:#102336;font-weight:700;border-radius:30px}
-.observatories:hover{border-color:#8bf7e0}
-.syllabus{max-width:860px;margin-inline:auto}
-.syllabus .paper{padding:1.1rem 1.35rem;margin-block:.8rem}
-.syllabus summary{cursor:pointer;font-weight:700;font-size:1.05rem}
-.syllabus .paper p{margin-block:1.15rem .5rem}
-.syllabus h2{margin-block:1.8rem .95rem}
-.syllabus .paper strong{color:#8bf7e0}
-.observatories.next h2 strong,.observatories.next span{font-size:inherit;line-height:inherit}
-.observatories.next small{font-size:.86rem}
-.observatories.next span{color:#102336}
 @media (max-width:1040px){.map-head{flex-wrap:wrap}}
