@@ -16,7 +16,7 @@
  const crumb=(c,id)=>'<div class="crumbs">'+link('#subject/mathematics','‹ Mathematics')+' / '+link('#statistics','Statistics')+(c?' / '+link(region(c.id),c.name):'')+(id?' / '+E(P.isCap(id)?'Capital':A.city(id).name):'')+'</div>';
  function plot(g){
    if(!g)return '';
-   if(g.kind!=='bar'&&w.StatPlots)return w.StatPlots.render(g);
+   if(w.StatPlots)return w.StatPlots.render(g);
    const max=Math.max(1,...g.values),min=Math.min(0,...g.values),span=max-min;
    return '<figure class="stat-bars"><figcaption>'+E(g.unit)+' · scale '+E(min)+' to '+E(max)+'</figcaption>'+g.labels.map((v,i)=>{
      const value=g.values[i];
@@ -32,7 +32,7 @@
      button('count','−','data-index="'+i+'" data-value="'+(b.counts[i]-1)+'" aria-label="Decrease '+label+'"'+(b.counts[i]?'':' disabled'))+
      '<output aria-live="polite">'+b.counts[i]+'</output>'+
      button('count','+','data-index="'+i+'" data-value="'+(b.counts[i]+1)+'" aria-label="Increase '+label+'"'+(b.counts[i]===q.records.length?' disabled':''))+'</div>').join('');
-   const cards=[...q.records].map((x,i)=>'<span><small>R'+(i+1)+'</small>'+E(x==='?'?'—':x)+'</span>').join('');
+   const cards=[...q.records].map((x,i)=>'<span data-scope="'+E(x)+'"><small>R'+(i+1)+'</small>'+E(x==='?'?'—':x)+'</span>').join('');
    const labels=q.labels,values=b.counts.map((v,i)=>draft&&i===0?v-1:v);
    let html='<h3>Original requests</h3><div class="request-cards">'+cards+'</div>';
    if(!b.bars)return html+'<p>Count each labeled card once. A dash means the label is missing.</p><div class="tally">'+controls+'</div>'+button('build','Build bars',b.edited?'':'disabled','primary');
@@ -78,15 +78,21 @@
    return '<div role="status" tabindex="-1" class="callout"><strong>'+E(msg)+'</strong> '+E(detail)+
      (k?'<p>'+link(addr(k)+'/film','Review '+title(k))+' · Your attempt is saved.</p>':'')+'</div>';
  }
+ function precision(n){
+   if(!n.tolerance)return ' · exact';
+   const places=Math.max(0,Math.ceil(-Math.log10(2*n.tolerance)-1e-10));
+   if(!places||Number.isInteger(n.answer))return '';
+   return ' · use at least '+places+' decimal place'+(places===1?'':'s')+' if rounding';
+ }
  function query(id,spec,r,q){
    const ready=P.labReady(id,r),numeric=q.numeric;
-   return (ready?w.StatConstruction.render(id,r):'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
+   return (ready?w.StatConstruction.render(id,r):'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+(id==='quartiles'&&!r.i?' Use Type 7 quartiles.':'')+'</p>'+
      (!ready?'<p class="callout">'+(spec.lab==='frequency'?'Complete the chart investigation first.':'Change a control and inspect the evidence first.')+'</p>':
-       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(+(numeric.tolerance||0).toPrecision(5))+' '+E(numeric.unit)+'</small></div>':'')+
+       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')'+precision(numeric)+'<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(+(numeric.tolerance||0).toPrecision(5))+' '+E(numeric.unit)+'</small></div>':'')+
        options(id,r,'claim',q.claimPrompt||'Your conclusion',q.choices)+options(id,r,'evidence',q.reasonPrompt||'What supports it?',q.reasons)+
        button('check','Check evidence',P.check(q,r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial'||r.wrong?'disabled':'','primary'))+
      feedback(id,r,q,spec)+
-     (r.hint?'<p class="callout right">'+E(r.hint===1?spec.teach:spec.worked)+'</p>':'')+
+     (r.hint?'<p class="callout right" data-guidance tabindex="-1">'+E(r.hint===1?spec.teach:spec.worked)+'</p>':'')+
      (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
  }
  function outcome(id,p,s){
@@ -152,13 +158,36 @@
    return crumb(c)+'<div class="eyebrow">Country '+c.id+'</div><h1>'+E(c.name)+'</h1>'+guide(s)+
      (locked.length?'<p class="callout">Complete '+locked.map(k=>link(region(k),A.country(k).name)).join(', ')+' first.</p>':'')+
      (diag?'<p>Show the same two examples per skill and pass the capital. The diagnostic skips instruction. Hints and retries are recorded.</p>':link('#diagnostic/'+c.id,'Try a diagnostic','option'))+
+     (diag?'':'<div class="country-scene"><div class="country-list">')+
      '<div class="catalog">'+c.cities.map(x=>row(dest(x.id),x.topic,x.name+' · '+x.building,tag(s,x.id))).join('')+'</div><h2>Capital</h2>'+
-     row(dest(P.cap(c.id)),c.capital,C[P.cap(c.id)]?.objective||'Complete every city in this country first.',tag(s,P.cap(c.id)));
+     row(dest(P.cap(c.id)),c.capital,C[P.cap(c.id)]?.objective||'Complete every city in this country first.',tag(s,P.cap(c.id)))+
+     (diag?'':'</div><section id="stat-globe" aria-label="'+E(c.name)+' on the Statistics globe"></section></div>');
  }
  function mount(root,where,id,notify){
-   let dead=false,dispose=null,film=false,still=-1;
+   let dead=false,dispose=null,film=false,still=-1,scope=null;
+   function closeScope(){
+     if(!scope)return;
+     const viewer=scope;scope=null;
+     viewer.release?.();viewer.panel.close();viewer.panel.remove();
+     if(!dead&&viewer.trigger.isConnected)viewer.trigger.focus({preventScroll:true});
+   }
+   function inspectScope(trigger){
+     if(scope||!w.GenesisTelescope)return;
+     w.MCNarration.stop();w.MCField.stop();
+     const panel=document.createElement('dialog');
+     panel.className='mc-telescope';
+     panel.setAttribute('aria-labelledby','observatory-title');
+     panel.innerHTML='<div class="split"><div><small class="eyebrow">Request City · Observatory</small><h2 id="observatory-title">Research telescope</h2></div><button type="button">Close</button></div>'+
+       '<div class="instrument"></div><p>Turn the fork to change azimuth. Tilt the tube to change elevation. In the request log, count each request ID once, however many times the telescope moves.</p>';
+     panel.querySelector('button').onclick=closeScope;
+     panel.oncancel=e=>{e.preventDefault();closeScope()};
+     const viewer=scope={panel,trigger};root.append(panel);panel.showModal();
+     const stage=panel.querySelector('.instrument');
+     try{viewer.release=w.GenesisTelescope.mount(stage)}
+     catch{stage.innerHTML='<img src="films/statistics/observatory.webp" alt="A telescope tube supported by a rotating fork in an open observatory.">'}
+   }
    const diag=where==='test'||where==='diagnostic'||(where==='city'&&!!db.state().pages[id]?.run.diagnostic&&location.hash.split('/')[2]!=='film');
-   function clean(){if(typeof dispose==='function')dispose();dispose=null}
+   function clean(){closeScope();if(typeof dispose==='function')dispose();dispose=null}
    function dispatch(a){const ok=db.act(a);notify(db.issue());return ok}
    function draw(focus){
      clean();const s=db.state(),def=C[id],c=P.country(id);
@@ -173,8 +202,10 @@
        const p=P.page(s,id),r=p.run,q=P.config(id,r.i,r.wording),reel=w.StatisticsFilms?.[id];
        const stage=P.isCap(id)?'Challenge':r.i?'Apply':'Learn';
        html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+' · '+E(badge(id))+'</span></div>';
-       if(!P.isCap(id)){
-         const base=(diag?'#test/':'#city/')+id+'/';
+       if(diag&&!P.isCap(id)){
+         html+='<div class="tools exam"><span>Diagnostic in progress</span>'+link(addr(id)+'/film','View guided lesson','option')+'</div>';
+       }else if(!P.isCap(id)){
+         const base='#city/'+id+'/';
          html+='<nav class="buildings" aria-label="City buildings">'+['Observatory','Workshop','Field office'].map((name,i)=>link(base+['film','lab','office'][i],['◉ ','⚙ ','✧ '][i]+name,i===(film||r.phase==='predict'?0:r.i?2:1)?'active':'')).join('')+'</nav>';
        }
        if(r.phase==='portfolio')html+=w.StatProjectView.html(s.project,table,plot);
@@ -192,15 +223,25 @@
            '<details><summary>Record your reasoning</summary><label>Confidence <select data-confidence><option value="">Unspecified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>What makes you think so?<textarea data-rationale maxlength="220"></textarea></label></details>'+
            '<div class="predict">'+['Yes','No','Not sure'].map((t,i)=>button('predict',t,'data-value="'+['agree','disagree','unsure'][i]+'"','option')).join('')+'</div><p class="footnote">Your prediction is unscored. You can skip the film.</p>')+'</section></div>';
        }else if(r.phase==='lab'){
-         html+='<div class="workspace"><section class="bench"><div class="bench-top"><h2>Investigation</h2><div class="tools">'+(reel?button('rewatch','Film'):'')+button('reset','Reset')+'</div>'+
+         html+='<div class="workspace"><section class="bench"><div class="bench-top"><h2>Investigation</h2><div class="tools">'+(reel&&!diag?button('rewatch','Film'):'')+button('reset','Reset')+'</div>'+
            '</div>'+(!r.i&&!diag&&!P.isCap(id)?'<details open class="worked"><summary>Work an example with Mira</summary><p>'+E(def.worked)+'</p></details>':'')+
-           lab(def,r,q)+'<details><summary>Model and sources</summary><p>'+E(def.limit)+'</p><div class="tools">'+def.refs.map(k=>link(w.StatLessonSources[k],k)).join('')+'</div><small>Readings require a connection.</small></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
+           lab(def,r,q)+(id==='frequency'&&!diag&&!r.i?(r.lab.restored?w.MCField.cue('success'):!r.lab.bars&&(r.wrong==='total'||r.wrong==='tally'||r.hint)?w.MCField.cue('hint'):''):'')+'<details><summary>Model and sources</summary><p>'+E(def.limit)+'</p><div class="tools">'+def.refs.map(k=>link(w.StatLessonSources[k],k)).join('')+'</div><small>Readings require a connection.</small></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
        }else{
          html+=outcome(id,p,s);
          if(id==='capital15'&&s.project?.status==='defended')html+=guide(s)+w.StatProjectView.html(s.project,table,plot);
        }
      }
      root.innerHTML='<article class="statistics">'+html+'</article>';
+     if(id==='frequency'&&!diag&&w.GenesisTelescope){
+       const bench=root.querySelector('.bench');
+       if(bench){
+         const inspect=document.createElement('button');
+         inspect.type='button';inspect.className='scope-open';inspect.textContent='Explore telescope in 3D';
+         inspect.setAttribute('aria-haspopup','dialog');inspect.onclick=()=>inspectScope(inspect);
+         const anchor=bench.querySelector('.player,.story,.request-cards');
+         if(anchor)anchor.after(inspect);
+       }
+     }
      if(showFilm)dispose=w.MCObservatory.mountFilm(w.StatisticsFilms[id],root.querySelector('.player'),false);
      if(['city','test'].includes(where)&&!focus&&P.open(s,id)){
        const step=location.hash.split('/')[2],r=P.page(s,id).run;
@@ -224,13 +265,22 @@
          root.querySelector('#stat-found').textContent=v?(found.length?found.length+' matching location'+(found.length===1?'':'s'):'No matching locations'):'';
          const pane=root.querySelector('#locations');pane.innerHTML=v?found.join(''):list(s);pane.scrollTop=0;
        };
-       const node=root.querySelector('#stat-globe');
-       if(w.StatisticsGlobe)dispose=w.StatisticsGlobe.mount(node,{selected:s.region,camera:s.camera,countries:A.countries.map(c=>({...c,open:c.prerequisites.every(k=>P.done(s,k)),completed:P.done(s,c.id),capitalOpen:P.open(s,P.cap(c.id)),cities:c.cities.map(x=>({...x,open:P.open(s,x.id),completed:P.earned(s,x.id)}))})),
-         onCamera:value=>{if(!dead)dispatch({type:'camera',value})},onSelect:(k,x)=>{if(!dead)location.hash=x?addr(x==='capital'?P.cap(k):x):region(k)}});
+     }
+     const node=root.querySelector('#stat-globe');
+     if(node){
+       if(w.StatisticsGlobe)dispose=w.StatisticsGlobe.mount(node,{selected:s.region,camera:where==='country'?undefined:s.camera,countries:A.countries.map(c=>({...c,open:c.prerequisites.every(k=>P.done(s,k)),completed:P.done(s,c.id),capitalOpen:P.open(s,P.cap(c.id)),cities:c.cities.map(x=>({...x,open:P.open(s,x.id),completed:P.earned(s,x.id)}))})),
+         onCamera:value=>{if(!dead&&where==='statistics')dispatch({type:'camera',value})},onSelect:(k,x)=>{if(!dead)location.hash=x?addr(x==='capital'?P.cap(k):x):region(k)}});
        else node.innerHTML='<p>Choose a destination from the directory.</p>';
      }
      if(focus){
-       const el=root.querySelector(focus);
+       let el=root.querySelector(focus);
+       if(el?.disabled&&el.dataset.s==='count')el=el.closest('.count')?.querySelector('button:enabled');
+       if(!el||el.disabled){
+         if(focus.startsWith('[data-s="hint"'))el=root.querySelector('[data-guidance]');
+         else if(focus.startsWith('[data-s="pin"'))el=root.querySelector('[data-s=recover],[data-s=set]:enabled');
+         else if(focus.startsWith('[data-s="craft"'))el=root.querySelector('[data-s=craft]:enabled');
+         if(!el||el.disabled)el=root.querySelector('.lesson-title h1');
+       }
        if(el&&!el.disabled){el.focus({preventScroll:true});const b=el.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight)el.scrollIntoView({block:'nearest'})}
      }
      notify(db.issue());
@@ -283,7 +333,10 @@
      }
      if(type==='sign'){
        const n=root.querySelector(el.dataset.field===undefined?'[data-numeric]':'[data-cell="'+el.dataset.field+'"]');
-       n.value=n.value.startsWith('-')?n.value.slice(1):'-'+n.value.replace(/^\+/,'');
+       const raw=n.value.trim();
+       const value=/^[−-]/.test(raw)?raw.slice(1):'-'+raw.replace(/^\+/,'');
+       if(value.length>32){n.setCustomValidity('Shorten the number before changing its sign.');n.reportValidity();n.focus();return}
+       n.value=value;
        n.dispatchEvent(new Event('input',{bubbles:true}));n.focus();return;
      }
      if(!dispatch(a))return;
@@ -296,6 +349,10 @@
          (type==='count'?'[aria-label="'+el.getAttribute('aria-label')+'"]':value!==undefined?'[data-value="'+value+'"]':'');
        draw(target);
      }else draw(P.page(db.state(),id).run.wrong?'[role=status]':'h1');
+     if(id==='frequency'&&!diag&&['recover','build','hint'].includes(type)){
+       const kind=root.querySelector('[data-cue]')?.dataset.cue;
+       if(kind==='success'&&type==='recover'||kind==='hint'&&(type==='hint'||type==='build'&&P.page(db.state(),id).run.wrong))w.MCField.feedback(kind,true);
+     }
    }
    const input=e=>{
      if(e.target.matches('[data-pfield]')){
@@ -304,16 +361,20 @@
        return;
      }
      if(e.target.matches('[data-numeric],[data-cell]')){
-       dispatch(e.target.matches('[data-cell]')?{id,type:'craft',index:+e.target.dataset.cell,value:e.target.value}:{id,type:'answer',key:'number',value:e.target.value});
+       e.target.setCustomValidity('');
+       const field=e.target.matches('[data-cell]'),i=+e.target.dataset.cell;
+       const ok=dispatch(field?{id,type:'craft',index:i,value:e.target.value}:{id,type:'answer',key:'number',value:e.target.value});
        const r=P.page(db.state(),id).run;
+       if(!ok){e.target.value=(field?r.work?.[i]:r.pick.number)??'';return}
        root.querySelector('.guide [role=status]')?.remove();
        root.querySelector('[data-s=check]').disabled=P.check(P.config(id,r.i),r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial';
      }
    };
    if((where==='city'||where==='test')&&P.open(db.state(),id))dispatch({type:'visit',id});
    if(A.country(id)&&['country','diagnostic'].includes(where)&&id!==db.state().region)dispatch({type:'region',value:id});
+   w.addEventListener('pagehide',closeScope);
    root.addEventListener('click',handle);root.addEventListener('input',input);root.addEventListener('change',onReview);draw();
-   return ()=>{dead=true;clean();root.removeEventListener('click',handle);root.removeEventListener('input',input);root.removeEventListener('change',onReview)};
+   return ()=>{dead=true;clean();w.removeEventListener('pagehide',closeScope);root.removeEventListener('click',handle);root.removeEventListener('input',input);root.removeEventListener('change',onReview)};
  }
  function bridges(){
    return [['Fractions','Five of ten requests means 5 ÷ 10 = 0.5, or 50%. The denominator names the group.'],['Algebra','If y = 3 + 2x, substituting x = 4 gives 11. Reversing the steps, (11 − 3) / 2 recovers x.'],['Functions','A function maps an input to an output. The square function maps both −2 and 2 to 4.'],['Calculus','Density is a height. Probability is area under the curve. A uniform height of 0.5 across a width of 2 gives total area 1.'],['Matrix operations','Multiply a row by a column by summing matching products. [1, 2] times [3, 4]ᵀ gives 11.'],['Coding','A reproducible script names its inputs, fixes random seeds and saves outputs. Python sum([2, 4]) / 2 yields 3.']].map(([k,v])=>'<section class="paper"><h2>'+k+'</h2><p>'+v+'</p></section>').join('');

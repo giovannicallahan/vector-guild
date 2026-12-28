@@ -2,6 +2,55 @@
    replaces the campaign or its partially entered answer. */
 (function(w){
   'use strict';
+  // A single narration channel across the welcome, a lesson, an explicitly
+  // requested device reader and films. Late callbacks cannot release a newer cue.
+  if(!w.MCMiraVoice){
+    const key='mathcosmos-mira-voice';
+    let value=true;
+    try{value=w.localStorage?.getItem(key)!=='false'}catch{}
+    const notify=next=>{
+      if(value===next)return;
+      value=next;
+      if(w.CustomEvent)w.dispatchEvent(new w.CustomEvent('mc-mira-voice',{detail:next}));
+    };
+    w.MCMiraVoice={get:()=>value,set(next){
+      if(typeof next!=='boolean')return;
+      try{w.localStorage?.setItem(key,String(next))}catch{}
+      notify(next);
+    }};
+    w.addEventListener?.('storage',e=>{if(e.key===key)notify(e.newValue!=='false')});
+  }
+  let owner=null;
+  function stopNarration(){
+    const end=owner;owner=null;end?.();
+  }
+  const approved=r=>w.MCReels?.includes(r)===true||/^[a-f0-9]{64}$/.test(w.MCMiraVerified?.[r?.src]||'');
+  // During an update a newer page can be served by an earlier worker. That
+  // worker supplies its own embedded voice even when the URL is identical.
+  // Verify the actual response once per controller before enabling its sound.
+  const heard=new WeakMap();
+  async function currentMovie(r,controller,signal){
+    const expected=w.MCMiraVerified[r.src];
+    if(!heard.has(controller))heard.set(controller,new Set());
+    const known=heard.get(controller);
+    if(known.has(expected))return true;
+    try{
+      const reply=await w.fetch(r.src,{signal});
+      if(!reply.ok)return false;
+      const digest=await w.crypto.subtle.digest('SHA-256',await reply.arrayBuffer());
+      const actual=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+      if(actual!==expected||controller!==w.navigator.serviceWorker.controller)return false;
+      known.add(expected);
+      return true;
+    }catch{return false}
+  }
+  w.MCNarration={
+    stop:stopNarration,
+    claim(end){if(end!==owner){stopNarration();owner=end}},
+    release(end){if(end===owner)owner=null},
+    approved
+  };
+  w.addEventListener?.('pagehide',stopNarration);
   const reels=w.MiraSTEMEnabled&&w.STEMRoutes?w.MCReels?.filter(r=>!w.STEMRoutes.retired(r.realm)):w.MCReels;
   if(!reels?.length)return;
   const themes={
@@ -198,9 +247,20 @@
   function player(r,stage,playNow){
     const video=$('video','mco-video'),screen=$('div','mco-screen'),sub=$('p','mco-sub');
     const time=$('span','mco-time','0:00 / '+clock(r.seconds)),seek=$('input','mco-seek'),bar=$('div','mco-controls');
-    let dead=false,cc=true,unavailable=false,index=-1,ducked=false;
+    let dead=false,cc=true,unavailable=false,index=-1,ducked=false,denied=false,timer,attempt=0;
+    const controller=()=>w.navigator?.serviceWorker?.controller;
+    const needsCheck=()=>!!controller()&&!!w.MCMiraVerified?.[r.src];
+    let matched=w.MCNarration.approved(r)&&!needsCheck(),checking=false,verification;
+    let muted=false;
+    const quiet=()=>!matched||muted||w.MCMiraVoice.get()===false;
     const play=btn('▶ Play','mco-play',toggle);
-    const mute=btn('','mco-voice',()=>{video.muted=!video.muted;update()});
+    const mute=btn('','mco-voice',()=>{
+      if(!matched){verify();return}
+      if(!w.MCMiraVoice.get()){
+        message.hidden=false;message.textContent='Mira is muted. Enable Hear Mira in sound settings to listen.';return;
+      }
+      muted=!muted;video.muted=quiet();update();
+    });
     const rate=btn('1×','mco-speed',()=>{
       const speed=video.playbackRate===1?.75:video.playbackRate===.75?.5:1;
       video.playbackRate=speed;rate.textContent=speed+'×';
@@ -214,26 +274,39 @@
     const transcript=$('details','mco-words'),lines=$('div','mco-lines');
     transcript.append($('summary','','Transcript'),lines);
     r.cues.forEach(([start,text])=>{
-      const b=btn('','mco-cue',()=>{if(!unavailable){video.currentTime=start;update();startPlaying()}});
+      const b=btn('','mco-cue',()=>{if(!unavailable&&jump(start))startPlaying()});
       b.append($('strong','',clock(start)),$('span','',text));lines.append(b);
     });
     seek.type='range';seek.min=0;seek.max=r.seconds;seek.step=.05;seek.value=0;
     seek.setAttribute('aria-label','Film position in seconds');
-    seek.oninput=()=>{video.currentTime=+seek.value;update()};
+    seek.oninput=()=>jump(+seek.value);
     const timeline=$('div','mco-line');
     timeline.append(seek,time);bar.append(play,mute,rate,captions);
     video.playsInline=true;video.preload='metadata';video.poster=r.poster;
-    video.setAttribute('aria-label',r.title);video.muted=w.MCMiraVoice?.get()===false;
+    video.setAttribute('aria-label',r.title);
+    video.defaultMuted=video.muted=quiet();
     screen.append(video);stage.append(screen,sub,timeline,bar,message,transcript);
+    function jump(to){
+      if(dead||!Number.isFinite(to))return false;
+      try{video.currentTime=Math.max(0,Math.min(r.seconds,to));update();return true}
+      catch{fail();return false}
+    }
+    function stop(){
+      ++attempt;clearTimeout(timer);
+      video.pause();w.MCNarration.release(stop);
+      if(ducked){ducked=false;w.VGRadio?.duck(false)}
+    }
     function update(){
       if(dead)return;
-      const t=Math.min(r.seconds,video.currentTime||0);
+      if(!matched&&!video.muted)video.muted=true;
+      const t=Number.isFinite(video.currentTime)?Math.max(0,Math.min(r.seconds,video.currentTime)):0;
       const running=!video.paused&&!video.ended;
+      if(!running)w.MCNarration.release(stop);
       const duck=running&&!video.muted;
       if(ducked!==duck){ducked=duck;w.VGRadio?.duck(duck)}
-      play.textContent=video.ended?'↻ Replay':running?'Ⅱ Pause':'▶ Play';
-      mute.textContent=video.muted?'Unmute':'Mute';
-      mute.setAttribute('aria-label',video.muted?'Unmute narration':'Mute narration');
+      play.textContent=unavailable?'Retry film':denied&&!video.muted?'Hear Mira':video.ended?'↻ Replay':running?'Ⅱ Pause':'▶ Play';
+      mute.textContent=checking?'Checking…':!matched?'Retry voice':video.muted?'Unmute':'Mute';
+      mute.setAttribute('aria-label',checking?'Checking recording':!matched?'Retry Mira recording':video.muted?'Unmute narration':'Mute narration');
       time.textContent=clock(t)+' / '+clock(r.seconds);
       seek.value=t;
       let next=0;
@@ -243,39 +316,93 @@
       sub.textContent=r.cues[index][1];
       [...lines.children].forEach((b,i)=>{if(i===index)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
     }
-    function fail(){
+    async function verify(){
+      if(checking||dead)return;
+      if(!w.MCNarration.approved(r)){unfinished();return}
+      checking=mute.disabled=true;update();
+      verification=new AbortController();
+      const limit=setTimeout(()=>verification?.abort(),10000);
+      const ok=!needsCheck()||await currentMovie(r,controller(),verification.signal);
+      clearTimeout(limit);verification=null;
       if(dead)return;
-      unavailable=true;video.pause();update();
-      message.textContent='This film could not play here. Read Mira’s transcript or open the lesson.';
+      checking=mute.disabled=false;
+      matched=ok;
+      if(!ok)unfinished(true);
+      else{
+        if(!denied&&!unavailable)message.hidden=true;
+        video.defaultMuted=video.muted=quiet();
+      }
+      update();
+    }
+    function unfinished(stale=false){
+      video.muted=true;
+      message.hidden=false;
+      message.textContent=stale?'This copy of Mira’s recording could not be verified. Close other game tabs and reopen, or watch with captions.':
+        'Mira’s recording is unfinished. Watch with captions or read the transcript.';
+      transcript.open=true;
+    }
+    function fail(){
+      if(dead||unavailable)return;
+      unavailable=true;stop();update();
+      message.textContent='This film is unavailable. Retry the film or read the transcript below.';
       message.hidden=false;transcript.open=true;
-      for(const el of [play,rate,captions,seek,mute,...lines.children])el.disabled=true;
-      sub.hidden=true;
+      for(const el of [rate,seek,...lines.children])el.disabled=true;
+    }
+    function waiting(){
+      clearTimeout(timer);
+      if(!dead&&!video.paused&&!unavailable)timer=setTimeout(fail,12000);
     }
     function startPlaying(){
-      if(dead||unavailable)return;
-      if(video.ended)video.currentTime=0;
-      message.hidden=true;
-      video.play()?.catch(e=>{
-        if(dead||unavailable||e.name==='AbortError')return;
-        if(e.name==='NotAllowedError'){message.textContent='Tap Play to begin.';message.hidden=false}
-        else fail();
-      });
+      if(dead||unavailable||document.hidden)return;
+      if(video.ended&&!jump(0))return;
+      denied=false;
+      if(matched)message.hidden=true;
+      const serial=++attempt;
+      w.MCNarration.claim(stop);
+      function refused(e){
+        if(dead||unavailable||serial!==attempt)return;
+        if(e.name==='AbortError'&&video.paused){stop();return}
+        if(e.name==='NotAllowedError'||e.name==='SecurityError'){
+          stop();denied=true;update();
+          message.textContent=video.muted?'Tap Play to begin.':'Tap Hear Mira to begin.';message.hidden=false;
+        }else fail();
+      }
+      try{video.play()?.catch(refused);waiting()}catch(e){refused(e)}
     }
     function toggle(){
+      if(dead)return;
+      if(unavailable){
+        unavailable=false;
+        for(const el of [rate,seek,...lines.children])el.disabled=false;
+        video.src=r.src;video.load();update();
+      }
       if(video.paused||video.ended)startPlaying();
-      else video.pause();
+      else{stop();update()}
     }
-    function visibility(){if(document.hidden)video.pause()}
+    function visibility(){if(document.hidden)stop()}
+    function preference(){
+      video.muted=quiet();
+      if(!video.muted&&matched&&!unavailable&&!denied)message.hidden=true;
+      update();
+    }
+    function started(){clearTimeout(timer);if(!dead&&!video.paused){w.MCNarration.claim(stop);update()}}
     video.onclick=toggle;
     for(const name of ['play','pause','ended','timeupdate','seeking','seeked','volumechange'])video.addEventListener(name,update);
+    video.addEventListener('playing',started);video.addEventListener('waiting',waiting);
     video.onerror=fail;
     document.addEventListener('visibilitychange',visibility);
+    w.addEventListener('mc-mira-voice',preference);
     video.src=r.src;update();
+    if(!matched)verify();
     if(playNow)startPlaying();
     return ()=>{
-      dead=true;document.removeEventListener('visibilitychange',visibility);video.onerror=null;
-      video.pause();video.removeAttribute('src');video.load();
-      if(ducked)w.VGRadio?.duck(false);
+      dead=true;verification?.abort();stop();
+      document.removeEventListener('visibilitychange',visibility);
+      w.removeEventListener('mc-mira-voice',preference);
+      video.onerror=video.onclick=null;
+      video.removeEventListener('playing',started);video.removeEventListener('waiting',waiting);
+      for(const name of ['play','pause','ended','timeupdate','seeking','seeked','volumechange'])video.removeEventListener(name,update);
+      video.removeAttribute('src');video.load();
     };
   }
   // Inline lessons share the same captions, transcript, replay, pause and

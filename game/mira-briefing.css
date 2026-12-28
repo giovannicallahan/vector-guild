@@ -306,6 +306,30 @@
   border-color: #9af6e3;
   background: #77ebd8;
 }
+.mission-mentor .mb-reader {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  color: #d9ecfc;
+  font: 500 15px/1.55 "Instrument Sans",sans-serif;
+}
+.mission-mentor .mb-reader summary {
+  min-height: 44px;
+  padding-block: 10px;
+  color: #9ce9dd;
+  cursor: pointer;
+}
+.mission-mentor .mb-reader p { margin: 0 0 12px; overflow-wrap: anywhere }
+.mission-mentor .mb-reader button {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: #19314b;
+  color: #edfaff;
+  border: 1px solid #6c90ad;
+  border-radius: 10px;
+  font: inherit;
+}
+.mission-mentor .mb-reader :focus-visible { outline: 2px solid #9ce9dd; outline-offset: 2px }
 @media (max-width:425px) {
   .mentor-card.mission-mentor:not(.mb-playing) {
     display: grid;

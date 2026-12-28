@@ -25,7 +25,7 @@
    proposal:['source','seed','question','plan','rule','method'],report:['audit','estimate','scope','figure','analysis','limits','recipe'],defense:['response']
  };
  const valid=(v,n=800)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
- const num=v=>typeof v==='string'&&/^[+−-]?(?:\d+\.?\d*|\.\d+)$/.test(v.trim())?Number(v.replace('−','-')):NaN;
+ const num=v=>typeof v==='string'&&/^[+−-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v.trim())?Number(v.replace('−','-')):NaN;
  function study(i){
    const raw=S.generate(i===3?719:321,S.datasets[i]||'balanced'),data=S.audit(raw);
    return {raw,data,summary:S.analyze(data),sensitivity:S.analyze(data,false),accuracy:S.binary(data)};

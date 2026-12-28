@@ -20,7 +20,7 @@
   if(path.endsWith('/index.html')||path.endsWith('/')){
     const topic=/^planet\/([a-zA-Z0-9-]+)$/.exec(hash);
     const dest=topic&&w.STEMRoutes?.active(topic[1])?'planet/'+topic[1]:
-      /^(lesson\/|subject\/|notebook$|review$|history$|list$|statistics$|statistics-films(?:$|\/)|curriculum$|city\/|country\/|test\/|diagnostic\/)/.test(hash)?hash:'map';
-    loc.replace('learn.html#'+dest);
+      /^(lesson\/|subject\/|notebook$|review$|history$|list$|statistics$|statistics-films(?:$|\/)|curriculum$|bridges$|city\/|country\/|test\/|diagnostic\/)/.test(hash)?hash:'map';
+    loc.replace('learn.html'+(!hash?'?arrive=1':'')+'#'+dest);
   }
 })(window);

@@ -32,7 +32,7 @@
    if(d&&w[d.modelName])pages[id]=book.page(id,w[d.modelName]);
    score();
  }
- function update(fn){if(!fn)return;root.innerHTML=fn;w.MiraAtlas.paint(root)}
+ function update(fn){if(!fn)return;root.innerHTML=fn;w.CosmosDepth.replaceWorlds(root)}
  function newRows(items){return items.map(d=>row(path(d),d.title,getTitle(d),isEarned(d)?'★':'›')).join('')}
  const oldRows=items=>items.map(p=>row(p.href,p.title,subject(p.subject)?.name+' / '+p.name,p.solved?'✓':'›')).join('');
  function home(){
@@ -46,13 +46,14 @@
      return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} planet${planetCount===1?'':'s'}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
    }).join('');
    update(`<div class="map-head"><div>${heading('Choose your universe','The subject map')}</div>
-     <div class="tools"><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
+     <div class="tools map-tools"><button id="mc-intro" type="button">Replay intro</button><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
      <a class="observatories${href==='#statistics'?' next':''}" href="#statistics"><div><small>Mathematics · Statistics</small><h2><strong>Reopen Mira’s observatories</strong></h2>
      <p>Follow a missing telescope request all the way to your first research project.</p></div><span>Explore Statistics&nbsp; ›</span></a>
      <section class="map" aria-label="Learning universes">${worlds}
        ${href==='#statistics'?'':`<a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${now||current||resume?'Continue learning':'Start with Mira'}</small>
        <strong>${esc(title)}</strong><span>${esc(isStats?'Mathematics / Statistics':d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a>`}</section>`);
    root.querySelector('#cinema').onclick=()=>w.MCObservatory.open();
+   root.querySelector('#mc-intro').onclick=w.MCArrival.play;
  }
  function curriculum(){
    const catalog=w.STEMSyllabus,names=new Map(catalog.universes.flatMap(u=>u.planets.map(p=>[p.id,p.name])));
@@ -81,6 +82,25 @@
    update(back('#subject/'+p.subject,subject(p.subject).name)+heading(p.name,'Planet')+'<div class="catalog">'+
      p.lessons.map((l,i)=>row(l.href,l.title,'Mission '+(i+1),legacy.realms[p.realm]?.solved?.includes?.(l.mission)?'✓':'›')).join('')+'</div>');
  }
+ // Keep search state on the originating history entry. Never put it in the
+ // URL or a notebook, and leave a new Search visit at its default filters.
+ function rememberResults(where,pane,input,filters,restore){
+   pane.addEventListener('click',e=>{
+     const a=e.target.closest('a[href]');
+     if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+     const miraSearch={where,query:input.value,href:a.getAttribute('href'),...filters?.()};
+     try{w.history.replaceState({...w.history.state,miraSearch},'')}catch{}
+   });
+   const saved=w.history.state?.miraSearch;
+   if(saved?.where!==where||typeof saved.query!=='string')return;
+   input.value=saved.query;
+   if(restore)restore(saved);else input.dispatchEvent(new Event('input'));
+   requestAnimationFrame(()=>{
+     if(!pane.isConnected)return;
+     const result=[...pane.querySelectorAll('a')].find(a=>a.getAttribute('href')===saved.href);
+     (result||input).focus();
+   });
+ }
  function list(){
    update(heading('Find a lesson','Search all universes')+`<div class="search">
      <input aria-label="Search lessons and planets" type="search" placeholder="Try solutions, gravity or chemistry" maxlength="100" autocomplete="off">
@@ -97,6 +117,11 @@
      more.hidden=old.length+stat.length<=limit;
    }
    input.oninput=sel.onchange=()=>{limit=32;search()};more.onclick=()=>{limit+=32;search()};search();
+   rememberResults('list',root.querySelector('#matches'),input,()=>({limit,subject:sel.value}),saved=>{
+     sel.value=subject(saved.subject)?.id||'';
+     if(Number.isSafeInteger(saved.limit)&&saved.limit>=32)limit=saved.limit;
+     search();
+   });
  }
  function review(){
    const pending=defs.filter(d=>pages[d.id]), rows=R.review(legacy);
@@ -140,40 +165,71 @@
      '<section class="paper"><h2>Keep a copy</h2><p>This file holds the experiment notebook only. Your original game save stays separate.</p><div class="tools"><button id="export">Export notebook</button><button id="restore">Restore notebook</button><input hidden type="file" accept=".json,application/json" id="upload"></div><p id="importResult" role="status"></p></section>');
    root.querySelector('#export').onclick=download;
    const statFile=root.querySelector('#stat-file');
+   function report(input,message){
+     const feedback=root.querySelector('#importResult');
+     input.parentElement.after(feedback);
+     feedback.textContent=message;
+     notify();
+     feedback.scrollIntoView({block:'center'});
+   }
    root.querySelector('[data-s=export-stat]').onclick=()=>{
      const data=S.db.export(),name='statistics-atlas.json';
      if(w.AndroidSave?.exportFile){let bytes='';for(const x of new TextEncoder().encode(data))bytes+=String.fromCharCode(x);w.AndroidSave.exportFile(name,btoa(bytes));return}
      const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    };
    root.querySelector('[data-s=import-stat]').onclick=()=>statFile.click();
+   let reading=0;
    statFile.onchange=async()=>{
+     const attempt=++reading,here=location.hash,key=version;
      const f=statFile.files[0];if(!f)return;
-     try{if(f.size>3500000)throw Error();
+     statFile.value=''; // The same file must be selectable again after Cancel or an error.
+     const feedback=root.querySelector('#importResult');
+     const active=()=>attempt===reading&&key===version&&statFile.isConnected&&location.hash===here;
+     const invalid='Incompatible Statistics notebook. Existing records are unchanged.';
+     feedback.textContent='';
+     try{
+       if(f.size>3500000)throw Error();
        if(!confirm('Restore the Statistics notebook? This replaces only the Statistics records.'))return;
-       if(!S.db.restore(await f.text()))throw Error();
-       await route();root.querySelector('#importResult').textContent='Statistics restored.';
-     }catch{root.querySelector('#importResult').textContent='Incompatible Statistics notebook. Existing records are unchanged.'}
+       const data=await f.text();
+       if(!active())return;
+       if(!S.db.restore(data)){report(statFile,S.db.issue()||invalid);return}
+     }catch{if(active())report(statFile,invalid);return}
+     const message=S.db.issue()||'Statistics restored.';
+     await route();
+     const restored=root.querySelector('#stat-file');
+     if(restored&&key+1===version)report(restored,message);
    };
    const upload=root.querySelector('#upload');root.querySelector('#restore').onclick=()=>upload.click();
    upload.onchange=async()=>{
      const file=upload.files[0];if(!file)return;
      const feedback=root.querySelector('#importResult');
+     upload.parentElement.after(feedback);
      try{
        if(file.size>2000000)throw Error();
        const raw=await file.text(),map={};
        for(const d of defs)map[d.id]=await L.model(d);
        if(!upload.isConnected||!confirm('Replace this experiment notebook with the selected copy? Earlier campaign scores stay unchanged.'))return;
-       if(!book.restore(raw,map))throw Error();
-       await route();root.querySelector('#importResult').textContent='Notebook restored.';
+       if(!book.restore(raw,map)){report(upload,book.issue()||'Cannot restore this notebook. Your current copy is unchanged.');return}
+       const message=book.issue()||'Notebook restored.';
+       await route();
+       const next=root.querySelector('#upload');
+       if(next)report(next,message);
      }catch{feedback.textContent='Cannot restore this notebook. Your current copy is unchanged.'}
      finally{upload.value=''}
    };
  }
  async function route(){
+   w.MCNarration?.stop();
    const key=++version;
    mount?.();mount=null;w.MCObservatory.close();manual='';
-   const [where='map',id]=(location.hash.slice(1)||'map').split('/');
-   if(where==='content'){root.focus();return}
+   // A bookmarked skip link needs a real first screen. Normal skip clicks
+   // below keep the active lesson mounted. Also guard direct learn.html URLs.
+   const target=R.guard(location)==='learn.html#history'?'learn.html#history':location.hash==='#content'?'#map':null;
+   if(target)try{w.history.replaceState(w.history.state,'',target)}catch{}
+   const [where='map',id]=((target||location.hash).split('#')[1]||'map').split('/');
+   w.CosmosDepth.setRoute(where,id);
+   document.body.dataset.location=where;
+   document.body.toggleAttribute('data-observatory',where==='city'&&id==='frequency'&&w.StatProgress.open(S.db.state(),id));
    legacy=getLegacy();
    const next={};
    for(const d of defs.filter(d=>book.ids().includes(d.id))){
@@ -186,7 +242,13 @@
      if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    }
    const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
-   if(['statistics','country','city','diagnostic','test','bridges'].includes(where))mount=S.mount(root,where,id,notify);
+   const missing=['city','test'].includes(where)&&!w.StatProgress.country(id)||
+     ['country','diagnostic'].includes(where)&&!w.StatisticsAtlas.country(id);
+   if(missing)update(back('#statistics','Statistics')+heading('Location unavailable')+'<p>Find a country or city on the Statistics map.</p>');
+   else if(['statistics','country','city','diagnostic','test','bridges'].includes(where)){
+     mount=S.mount(root,where,id,notify);
+     if(where==='statistics')rememberResults(where,root.querySelector('#locations'),root.querySelector('.directory input'));
+   }
    else if(where==='subject'&&subject(id))universe(subject(id));
    else if(where==='curriculum')curriculum();
    else if(where==='statistics-films')mount=w.StatisticsCinema.mount(root,id);
@@ -201,7 +263,7 @@
    notify();root.focus({preventScroll:true});w.scrollTo(0,0);
  }
  document.querySelector('.skip').onclick=e=>{e.preventDefault();root.focus()};
- w.MiraAtlas.sky();w.addEventListener('hashchange',route);w.addEventListener('pagehide',()=>{mount?.();mount=null;w.MCObservatory.close()});
+ w.addEventListener('hashchange',route);w.addEventListener('pagehide',()=>{mount?.();mount=null;w.MCObservatory.close()});
  w.addEventListener('pageshow',e=>{if(e.persisted){location.reload()}});
- route();
+ route().then(w.MCArrival.enter);
 })(window);

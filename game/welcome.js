@@ -4,7 +4,6 @@
   'use strict';
   const hello='Welcome to Mira’s Cosmos, traveller.';
   const line='I’m Mira, your navigator. Pick a universe and let’s fly.';
-  const message=hello+' '+line;
   // Keep the original performance. Start in the pause after the old title,
   // just before “I’m Mira”, on first playback and every replay.
   const clipStart=2.8;
@@ -15,7 +14,7 @@
     const display=()=>w.VGRadio?.display?.()||{};
     const reduced=()=>reduce.matches||!!display().reduced;
     const effects=()=>w.VGFeel?.get?.().sound!==false;
-    dialog.classList.add('mc-cinema');
+    dialog.classList.add('mc-welcome','mc-cinema');
     dialog.removeAttribute('aria-labelledby');
     dialog.setAttribute('aria-label','Welcome to Mira’s Cosmos');
     dialog.innerHTML=`
@@ -40,7 +39,7 @@
       ${bridgeOnly?'':`<section class="mcw-contact" hidden>
         <div class="mcw-feed"><img src="mira.jpg" alt="Mira, your navigator"></div>
         <div class="mcw-script">
-          <div class="mc-label"><i aria-hidden="true"></i> Incoming transmission</div>
+          <div class="mc-label"><i aria-hidden="true"></i> <span class="mcw-status" role="status">Incoming transmission</span></div>
           <div class="mcw-copy" aria-live="polite"><h2 id="mc-greeting">${hello}</h2><p>${line}</p></div>
           <button type="button" class="mc-land" data-quiet>Explore the universes <span aria-hidden="true">→</span></button>
         </div>
@@ -53,9 +52,10 @@
     const soundLabel=sound.querySelector('span');
     let takeoff=null,effect=null,audible=false;
     let alive=true,open=false,raf=0,scene=null,start=0,last=0,cut=0;
-    let speaking=false,video=null,source='',serial=0,timer=0,utterance=null;
+    let speaking=false,video=null,source='',serial=0,timer=0;
     const valid=()=>alive && open && dialog.open;
-    const voiceAvailable=()=>!!(w.AndroidSpeech?.speak || (w.speechSynthesis && w.SpeechSynthesisUtterance));
+    const voiceEnabled=()=>w.MCMiraVoice?.get()!==false;
+    const status=find('.mcw-status');
     function finishNow() {
       if (!valid()) return;
       stop();
@@ -76,36 +76,11 @@
         video.onerror=video.onended=video.onplaying=null;
         video.pause();video.removeAttribute('src');video.load();video.remove();video=null;
       }
-      if (speaking) {
-        if (utterance) {
-          utterance.onend=utterance.onerror=null;
-          w.speechSynthesis?.cancel();utterance=null;
-        } else w.AndroidSpeech?.stop?.();
-        w.VGRadio?.duck(false);
-      }
+      if(speaking)w.VGRadio?.duck(false);
+      w.MCNarration?.release(quiet);
       speaking=false;
       sound.classList.remove('mcw-playing');
       soundLabel.textContent=done?'Hear again':'Hear Mira';
-    }
-    function speak(id) {
-      if (id!==serial || !valid()) return;
-      const end=()=>{if (serial===id) quiet(true)};
-      try {
-        if (w.AndroidSpeech?.speak) {
-          w.AndroidSpeech.speak(message);
-        } else if (voiceAvailable()) {
-          const synth=w.speechSynthesis;
-          const say=utterance=new w.SpeechSynthesisUtterance(message);
-          const voices=synth.getVoices().filter(v=>/^en\b/i.test(v.lang));
-          const favorite=voices.find(v=>/samantha|jenny|serena|female|zoe|libby|ava|karen|moira/i.test(v.name));
-          const voice=favorite||voices.find(v=>v.default)||voices[0];
-          if (voice) say.voice=voice;
-          say.lang=voice?.lang||'en-US';say.rate=.97;
-          say.onend=say.onerror=end;
-          synth.speak(say);
-        } else { end();sound.hidden=true;return; }
-        timer=setTimeout(end,11500);
-      } catch (error) { end(); }
     }
     function play(silent=false) {
       if (!valid()) return;
@@ -114,12 +89,13 @@
       transmit(false);
       speaking=!silent;
       const id=++serial;
+      status.textContent='Incoming transmission';
       if (!silent) {
+        w.MCNarration?.claim(quiet);
         w.VGRadio?.duck(true);
         sound.classList.add('mcw-playing');
         soundLabel.textContent='Mute';
       }
-      if (!source) {if(!silent)speak(id);return}
       const clip=video=document.createElement('video');
       clip.playsInline=true;clip.defaultMuted=silent;clip.muted=silent;
       clip.poster='mira.jpg';
@@ -131,12 +107,15 @@
         clearTimeout(timer);
         clip.style.opacity='1';
       };
-      const fallback=()=>{
+      const fallback=error=>{
         if (video!==clip || serial!==id || !valid()) return;
-        clearTimeout(timer);
-        clip.onerror=clip.onended=clip.onplaying=null;
-        clip.pause();clip.removeAttribute('src');clip.load();clip.remove();video=null;
-        if (!silent) speak(id);
+        quiet();
+        if(error?.name==='NotAllowedError'||error?.name==='SecurityError'){
+          status.textContent='Tap Hear Mira to listen';
+        }else{
+          status.textContent='Recording unavailable · Read below';
+          soundLabel.textContent='Retry Mira';
+        }
       };
       clip.style.opacity='0';
       clip.onerror=fallback;
@@ -182,11 +161,11 @@
       clearTimeout(cut);
       cancelAnimationFrame(raf);
       if (bridgeOnly) {finishNow();return;}
-      const voiced=audible&&!document.hidden;
+      const voiced=audible&&voiceEnabled()&&!document.hidden;
       silenceDrive();
       sound.classList.remove('mcw-playing','mcw-silent');
       soundLabel.textContent='Hear Mira';
-      sound.hidden=!source&&!voiceAvailable();
+      sound.hidden=false;
       contact.hidden=false;
       dialog.classList.add('mcw-linked');
       dialog.setAttribute('aria-describedby','mc-greeting');
@@ -211,7 +190,7 @@
     function show() {
       if (!alive || open) return;
       open=true;
-      source=typeof w.MCMiraClip==='string'?w.MCMiraClip:'';
+      source=w.MCMiraClip||'orbit/mira-welcome.mp4';
       takeoff=null;
       const canPlay=effects()&&!!(w.AudioContext||w.webkitAudioContext);
       sound.classList.toggle('mcw-silent',!canPlay);
@@ -260,11 +239,16 @@
         transmit();
       }
     }
+    function mute(){if(!voiceEnabled()&&speaking)quiet()}
+    w.addEventListener('mc-mira-voice',mute);
+    w.addEventListener('pagehide',stop);
     document.addEventListener('visibilitychange',hide);
     reduce.addEventListener?.('change',preference);
     w.addEventListener('mc-display',preference);
     return {show,stop,destroy(){
       alive=false;stop();
+      w.removeEventListener('mc-mira-voice',mute);
+      w.removeEventListener('pagehide',stop);
       document.removeEventListener('visibilitychange',hide);
       reduce.removeEventListener?.('change',preference);
       w.removeEventListener('mc-display',preference);

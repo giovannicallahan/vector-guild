@@ -100,15 +100,16 @@
       try{data=parse(previous);locked=false;issue=''}catch{locked=true;issue='Your existing notebook is protected. Export it before restoring a valid copy.'}
     }
     read();
-    function persist(next){
+    function persist(next,restoring=false){
       if(locked)return false;
       if(!valid(next)){issue='This notebook is full. Export a copy to keep your evidence.';return false}
       const text=JSON.stringify(next);
       if(text.length>2000000){issue='Notebook storage is full. Export your discoveries.';return false}
-      if(!memory)try{
+      if(!memory||restoring)try{
         if(store.getItem(KEY)!==previous){issue='This notebook changed in another tab. Reload to continue.';return false}
-        store.setItem(KEY,text);previous=text;issue='';
+        store.setItem(KEY,text);previous=text;memory=false;issue='';
       }catch{issue='Storage is full or unavailable. Your changes are in memory. Export a copy.';memory=true}
+      if(restoring&&memory)issue='Notebook restored in memory only. Export a copy before closing. Reloading will lose this restore.';
       data=next;return true;
     }
     function events(id){return data.concepts[id]?.events||[]}
@@ -134,9 +135,9 @@
           if(!models[id])return false;
           replay(models[id],chapter.events);
         }
-        if(JSON.stringify(candidate.concepts)===JSON.stringify(data.concepts)&&candidate.current===data.current&&!locked)return true;
+        if(JSON.stringify(candidate.concepts)===JSON.stringify(data.concepts)&&candidate.current===data.current&&!locked&&!memory){issue='';return true;}
         const old=locked;locked=false;
-        if(persist({...candidate,revision:data.revision+1}))return true;
+        if(persist({...candidate,revision:data.revision+1},true))return true;
         locked=old;
       }catch{}
       return false;

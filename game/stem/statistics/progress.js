@@ -217,11 +217,12 @@
      const d={v:1,revision:doc.revision===Number.MAX_SAFE_INTEGER?1:doc.revision+1,events},txt=JSON.stringify(d);
      if(txt.length>3500000||events.length>100000){warning='Notebook capacity reached. Export your evidence.';return false}
      try{
-       if(!memory){
+       if(storage&&(!memory||restoring)){
          if(storage.getItem(KEY)!==raw){warning='Another tab updated Statistics. Reload this page to continue.';return false}
-         storage.setItem(KEY,txt);raw=txt;warning='';
+         storage.setItem(KEY,txt);raw=txt;memory=false;warning='';
        }
      }catch{memory=true;warning='Changes are in memory. Export a copy before closing.'}
+     if(memory)warning=restoring?'Restored in memory only. Export a copy before closing. Reloading will lose this restore.':'Changes are in memory. Export a copy before closing.';
      state=next;doc=d;locked=false;return true;
    }
    return {state:()=>state,issue:()=>warning,export:()=>locked?raw:JSON.stringify(doc),

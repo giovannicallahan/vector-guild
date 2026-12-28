@@ -22,37 +22,45 @@
     lon, lat, tint:[r,g,b], extent, axis:unit(lon,lat), id:pad(i+1)
   }));
 
-  // Periodic octave noise is sampled in longitude so the atlas has no cut at 180°.
-  function noiseField() {
-    let seed = 39118;
-    const values = Float32Array.from({length:256*256}, () => {
-      seed = Math.imul(1664525, seed) + 1013904223 | 0;
-      return seed / 2147483648;
-    });
-    return function noise(x, y, cells) {
-      x *= cells; y *= cells;
-      const a = floor(x), b = floor(y), mask = cells-1;
-      const x0 = a & mask & 255, x1 = (a+1) & mask & 255;
-      const y0 = (b & mask & 255) << 8, y1 = ((b+1) & mask & 255) << 8;
-      x -= a; y -= b;
-      x *= x * (3 - 2*x); y *= y * (3 - 2*y);
-      return (1-y) * (values[y0+x0]*(1-x) + values[y0+x1]*x)
-           + y * (values[y1+x0]*(1-x) + values[y1+x1]*x);
-    };
-  }
-
-  // One immutable shared relief field, with a per-mount coat of light for restored sites.
-  const W = 1024, H = W / 2;
+  // The geometry and base textures depend only on the geography above. Build
+  // them once off the UI thread. Only the progress tint varies between visits.
+  const W=1024, H=W/2;
   let terrain, terrainJob;
-  // Return control to touch, navigation and painting during the initial
-  // texture build. Each row is deterministic, regardless of scheduling.
-  const yieldUI=()=>w.scheduler?.yield?w.scheduler.yield():new Promise(r=>w.setTimeout(r,0));
-  async function buildTerrain() {
-    let start=w.performance.now();
+
+  // Keep this kernel self-contained. The local Android asset page cannot
+  // import another file as a worker, so it also runs this function as a Blob.
+  async function buildTerrain(places, W, H, pause) {
+    const {sin, cos, sqrt, abs, min, max, floor} = Math;
+    const rad=Math.PI/180, tau=2*Math.PI, clamp=(x,a,b)=>min(b,max(a,x));
+    let tick=performance.now();
+    const due=()=>{
+      if (performance.now()-tick<6) return false;
+      tick=performance.now(); return true;
+    };
+    // Periodic octave noise is sampled in longitude so the atlas has no cut at 180°.
+    function noiseField() {
+      let seed = 39118;
+      const values = new Float32Array(256*256);
+      for (let i=0; i<values.length; i++) {
+        seed = Math.imul(1664525, seed) + 1013904223 | 0;
+        values[i] = seed / 2147483648;
+      }
+      return function noise(x, y, cells) {
+        x *= cells; y *= cells;
+        const a = floor(x), b = floor(y), mask = cells-1;
+        const x0 = a & mask & 255, x1 = (a+1) & mask & 255;
+        const y0 = (b & mask & 255) << 8, y1 = ((b+1) & mask & 255) << 8;
+        x -= a; y -= b;
+        x *= x * (3 - 2*x); y *= y * (3 - 2*y);
+        return (1-y) * (values[y0+x0]*(1-x) + values[y0+x1]*x)
+             + y * (values[y1+x0]*(1-x) + values[y1+x1]*x);
+      };
+    }
+
     const noise = noiseField(), height = new Float32Array(W*H);
     const paint = new Uint8ClampedArray(W*H*4), country = new Uint8Array(W*H);
     for (let j=0; j<H; ++j) {
-      if(j%4===0&&w.performance.now()-start>7){await yieldUI();start=w.performance.now()}
+      if (pause && j%4===0 && due() && !await pause()) return null;
       const v = (j+.5)/W, lat = (.25-v)*tau, y = sin(lat), k = cos(lat);
       for (let i=0; i<W; ++i) {
         const p = i + W*j, u = (i+.5)/W, lon = (u-.5)*tau;
@@ -108,7 +116,7 @@
     }
     // Hillshade at texture resolution preserves the smaller drainage features.
     for (let j=1; j<H-1; ++j) {
-      if(j%16===0&&w.performance.now()-start>7){await yieldUI();start=w.performance.now()}
+      if (pause && j%16===0 && due() && !await pause()) return null;
       for (let i=0, p=j*W; i<W; ++i, ++p) {
         if (!country[p]) continue;
         const left = i ? p-1 : p+W-1, right = i===W-1 ? p-W+1 : p+1;
@@ -121,60 +129,155 @@
         }
       }
     }
-    return {height,paint,country};
+
+    // Fine ground texture repeated below the coarser height map's resolution.
+    // Periodic noise avoids a visible longitude seam at the back of the world.
+    const details=new Uint8Array(256*256*4);
+    for (let j=0; j<256; ++j) {
+      if (pause && j%16===0 && due() && !await pause()) return null;
+      for (let i=0; i<256; ++i) {
+        const x=i/256,y=j/256,k=4*(i+256*j);
+        details[k] = 128+noise(x,y,16)*126;
+        details[k+1] = 128+noise(x,y,64)*126;
+        details[k+2] = 128+noise(x,y,256)*126;
+        details[k+3] = 255;
+      }
+    }
+
+    // Indexed angular mesh with one triangle per longitude at the poles.
+    // Store only the sampled relief, never the full height field, on return.
+    const nx=256, ny=128, stride=nx+1, vertices=stride*(ny+1);
+    const position=new Float32Array(3*vertices), normal=new Float32Array(3*vertices);
+    const uv=new Float32Array(2*vertices), index=new Uint16Array(nx*(ny-1)*6);
+    let cursor=0;
+    for (let j=0; j<=ny; ++j) {
+      if (pause && j%8===0 && due() && !await pause()) return null;
+      const ty=clamp(j*4,1,H-1), lat=(90-j/ny*180)*rad;
+      for (let i=0; i<=nx; ++i) {
+        const tx=i*4%W, p=tx+ty*W, left=tx ? p-1 : p+W-1;
+        const radius=1+(height[p]+height[left]+height[p-W]+height[left-W])*.25;
+        const lon=(i/nx*360-180)*rad, k=j*stride+i;
+        position[k*3]=sin(lon)*cos(lat)*radius;
+        position[k*3+1]=sin(lat)*radius;
+        position[k*3+2]=cos(lon)*cos(lat)*radius;
+        uv[k*2]=i/nx; uv[k*2+1]=j/ny;
+        if (i===nx || j===ny) continue;
+        if (j>0) { index[cursor++]=k; index[cursor++]=k+stride; index[cursor++]=k+1; }
+        if (j<ny-1) { index[cursor++]=k+1; index[cursor++]=k+stride; index[cursor++]=k+stride+1; }
+      }
+    }
+    // Area-weighted face normals. Float32 accumulation and face ordering
+    // match the previous Three.js geometry, including the duplicated seam.
+    for (let i=0; i<index.length; i+=3) {
+      if (pause && i%12288===0 && due() && !await pause()) return null;
+      const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3;
+      const x=position[c]-position[b], y=position[c+1]-position[b+1], z=position[c+2]-position[b+2];
+      const u=position[a]-position[b], v=position[a+1]-position[b+1], t=position[a+2]-position[b+2];
+      const dx=y*t-z*v, dy=z*u-x*t, dz=x*v-y*u;
+      normal[a]+=dx; normal[a+1]+=dy; normal[a+2]+=dz;
+      normal[b]+=dx; normal[b+1]+=dy; normal[b+2]+=dz;
+      normal[c]+=dx; normal[c+1]+=dy; normal[c+2]+=dz;
+    }
+    for (let j=0; j<=ny; ++j) {
+      if (pause && j%16===0 && due() && !await pause()) return null;
+      const first=j*stride*3, last=first+nx*3;
+      for (let p=first; p<=last; p+=3) {
+        if (j===0 || j===ny) {
+          normal[p]=normal[p+2]=0; normal[p+1]=j===0?1:-1;
+        } else {
+          const x=normal[p],y=normal[p+1],z=normal[p+2], scale=1/(sqrt(x*x+y*y+z*z)||1);
+          normal[p]=x*scale; normal[p+1]=y*scale; normal[p+2]=z*scale;
+        }
+      }
+      if (j===0 || j===ny) continue;
+      const x=normal[first]+normal[last], y=normal[first+1]+normal[last+1], z=normal[first+2]+normal[last+2];
+      const scale=1/(sqrt(x*x+y*y+z*z)||1);
+      normal[first]=normal[last]=x*scale;
+      normal[first+1]=normal[last+1]=y*scale;
+      normal[first+2]=normal[last+2]=z*scale;
+    }
+    return {paint,country,details,position,normal,uv,index};
   }
 
-  function mapColors(countries) {
-    const base = terrain.paint, data = new Uint8Array(base);
-    const completed = new Set(countries.filter(c => c.completed).map(c => +c.id));
-    if (completed.size) {
-      for (let p=0; p<W*H; ++p) {
-        if (!completed.has(terrain.country[p])) continue;
-        const i=p*4;
-        data[i] = min(255,base[i]*1.1+24);
-        data[i+1] = min(255,base[i+1]*1.13+23);
-        data[i+2] = min(255,base[i+2]+10);
+  function workerMain(scope,build) {
+    scope.onmessage=async ({data})=>{
+      const assets=await build(...data);
+      scope.postMessage(assets,Object.values(assets).map(v=>v.buffer));
+    };
+  }
+  if (typeof WorkerGlobalScope!=='undefined' && w instanceof WorkerGlobalScope) {
+    workerMain(w,buildTerrain); return;
+  }
+  const script=w.document?.currentScript?.src;
+  const yieldUI=()=>w.scheduler?.yield?w.scheduler.yield():new Promise(r=>w.setTimeout(r,0));
+  function generate(job) {
+    return new Promise(resolve=>{
+      let worker, url, timer;
+      function finish(assets) {
+        if (!job.cancel) return;
+        job.cancel=null;
+        if (worker) {
+          worker.onmessage=worker.onerror=worker.onmessageerror=null;
+          worker.terminate();
+        }
+        if (url) w.URL.revokeObjectURL(url);
+        w.clearTimeout(timer);
+        resolve(assets);
       }
+      job.cancel=()=>finish(null);
+      try {
+        if (!w.Worker || !script) { finish(null); return; }
+        // Use the already cached same-origin script on the web. On file:
+        // only our own two functions are included, without user data or URLs.
+        if (w.location.protocol==='file:') {
+          const blob=new w.Blob(['('+workerMain+')(self,'+buildTerrain+');'],{type:'text/javascript'});
+          url=w.URL.createObjectURL(blob);
+        }
+        worker=new w.Worker(url||script);
+        worker.onmessage=event=>finish(event.data);
+        worker.onerror=event=>{event.preventDefault();finish(null)};
+        worker.onmessageerror=()=>finish(null);
+        timer=w.setTimeout(()=>finish(null),5000);
+        worker.postMessage([places,W,H]);
+      } catch { finish(null); }
+    }).then(assets=>{
+      if (assets || job.cancelled) return assets;
+      // Worker unavailable or disallowed. Keep input responsive and abort
+      // cooperatively on the first available slice after leaving the atlas.
+      return buildTerrain(places,W,H,async()=>{await yieldUI();return !job.cancelled});
+    });
+  }
+  function acquireTerrain() {
+    if (!terrainJob) {
+      const job=terrainJob={users:0};
+      job.promise=generate(job).then(result=>{
+        if (terrainJob===job) { terrain=result; terrainJob=null; }
+      });
+    }
+    terrainJob.users++;
+    return terrainJob;
+  }
+  function mapColors(countries) {
+    const base=terrain.paint;
+    const completed=new Uint8Array(places.length+1);
+    for (const c of countries) if (c.completed) completed[+c.id]=1;
+    if (!completed.includes(1)) return new Uint8Array(base.buffer);
+    const data=new Uint8Array(base);
+    for (let p=0; p<W*H; ++p) {
+      if (!completed[terrain.country[p]]) continue;
+      const i=p*4;
+      data[i]=min(255,base[i]*1.1+24);
+      data[i+1]=min(255,base[i+1]*1.13+23);
+      data[i+2]=min(255,base[i+2]+10);
     }
     return data;
   }
-
-  // Angular grid with only one triangle per longitude at each cap. The UV seam
-  // duplicates texture coordinates, while both sides share positions and normals.
   function relief(T) {
-    const nx=256, ny=128, stride=nx+1;
-    const positions = [], uv = [], index = [];
-    for (let j=0; j<=ny; ++j) {
-      const ty = clamp(j*4, 1, H-1);
-      for (let i=0; i<=nx; ++i) {
-        const tx = i*4%W, p = tx+ty*W, left = tx ? p-1 : p+W-1;
-        const h = terrain.height;
-        const radius = 1 + (h[p]+h[left]+h[p-W]+h[left-W])*.25;
-        const n = unit(i/nx*360-180,90-j/ny*180);
-        positions.push(n[0]*radius, n[1]*radius, n[2]*radius);
-        uv.push(i/nx,j/ny);
-        const k=j*stride+i;
-        if (i<nx && j<ny) {
-          if (j>0) index.push(k,k+stride,k+1);
-          if (j<ny-1) index.push(k+1,k+stride,k+stride+1);
-        }
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    g.setIndex(index); g.computeVertexNormals();
-    const normals=g.attributes.normal, v=new T.Vector3();
-    for (let j=0; j<=ny; ++j) {
-      const i = j*stride;
-      if (j===0 || j===ny) {
-        for (let k=i; k<=i+nx; k++) normals.setXYZ(k,0,j===0?1:-1,0);
-      } else {
-        v.set(normals.getX(i)+normals.getX(i+nx), normals.getY(i)+normals.getY(i+nx),
-              normals.getZ(i)+normals.getZ(i+nx)).normalize();
-        normals.setXYZ(i,v.x,v.y,v.z); normals.setXYZ(i+nx,v.x,v.y,v.z);
-      }
-    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.BufferAttribute(terrain.position,3));
+    g.setAttribute('normal',new T.BufferAttribute(terrain.normal,3));
+    g.setAttribute('uv',new T.BufferAttribute(terrain.uv,2));
+    g.setIndex(new T.BufferAttribute(terrain.index,1));
     return g;
   }
 
@@ -186,17 +289,7 @@
     map.magFilter = T.LinearFilter;
     map.minFilter = T.LinearMipmapLinearFilter;
     map.generateMipmaps = true; map.needsUpdate = true;
-    // Fine ground texture repeated below the coarser height map's resolution.
-    // Periodic noise avoids a visible longitude seam at the back of the world.
-    const noise=noiseField(), details=new Uint8Array(256*256*4);
-    for (let j=0; j<256; ++j) for (let i=0; i<256; ++i) {
-      const x=i/256,y=j/256,k=4*(i+256*j);
-      details[k] = 128+noise(x,y,16)*126;
-      details[k+1] = 128+noise(x,y,64)*126;
-      details[k+2] = 128+noise(x,y,256)*126;
-      details[k+3] = 255;
-    }
-    const grain = new T.DataTexture(details,256,256);
+    const grain = new T.DataTexture(terrain.details,256,256);
     grain.wrapS=grain.wrapT=T.RepeatWrapping;
     grain.magFilter=T.LinearFilter; grain.minFilter=T.LinearMipmapLinearFilter;
     grain.generateMipmaps=true; grain.needsUpdate=true;
@@ -687,13 +780,15 @@
 
     const resize = w.ResizeObserver && new ResizeObserver(paint);
     if (resize) resize.observe(stage); else listen(w,'resize',paint);
+    let loading;
     const dataReady = async () => {
       if (ended) return;
       const three=w.THREE ? Promise.resolve(w.THREE) : w.MCModels?.needThree?.();
       three?.catch(()=>{});
       if(!terrain){
-        terrainJob ||= buildTerrain();
-        terrain=await terrainJob;
+        loading=acquireTerrain();
+        await loading.promise;
+        loading=null;
         if(ended)return;
       }
       const data=mapColors(entries);
@@ -722,6 +817,9 @@
       if (ended) return;
       ended=true; w.cancelAnimationFrame(start); stopFlight();
       if (painting) w.cancelAnimationFrame(painting);
+      if (loading && --loading.users===0 && terrainJob===loading) {
+        terrainJob=null; loading.cancelled=true; loading.cancel?.();
+      }
       resize?.disconnect(); pointers.clear();
       disposeHooks.forEach(fn=>fn());
       engine?.dispose(); engine=null;
@@ -729,5 +827,5 @@
     };
   }
   w.StatisticsGlobe={mount};
-})(window);
+})(typeof window==='undefined'?self:window);
 

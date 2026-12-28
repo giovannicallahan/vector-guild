@@ -1,0 +1,45 @@
+/* One fixed camera, outside the scrolling panels and all pointer hit tests. */
+[data-cosmos-depth] {
+ position:fixed;inset:0;z-index:0;isolation:isolate;overflow:hidden;pointer-events:none;
+ user-select:none;contain:strict;background:radial-gradient(ellipse at 64% 25%,#102845,transparent 62%),#040815;
+}
+[data-cosmos-depth] > * { position:absolute;pointer-events:none }
+/* A fixed scene paints over static siblings even without pointer events.
+   Keep all headings, navigation and lesson content in front of the camera. */
+:where([data-cosmos-depth] ~ .mast,[data-cosmos-depth] ~ main) {position:relative;z-index:1}
+:where([data-cosmos-depth] ~ .issue,[data-cosmos-depth] ~ noscript) {position:relative;z-index:2}
+.cd-distance { inset:-20px }
+.cd-plate { position:absolute;inset:0;overflow:hidden }
+.cd-plate img { position:absolute;top:50%;left:50%;max-width:none;object-fit:cover }
+.cd-stars { inset:-36px;width:calc(100% + 72px);height:calc(100% + 72px) }
+.cd-planet { display:block;height:auto;aspect-ratio:1;max-width:none }
+.cd-orbit { width:clamp(170px,21vmax,410px);right:-3.6vmax;top:6%;opacity:.88 }
+.cd-limb { width:clamp(520px,77vmax,1250px);left:55%;top:71% }
+.cd-shade {
+ inset:0;
+ background:radial-gradient(ellipse at 45% 42%,#03112236,transparent 76%),
+            linear-gradient(103deg,#03091a61,transparent 61%),
+            linear-gradient(0deg,#03081d5c,transparent 43%);
+}
+[data-cosmos-depth][data-view=map] .cd-orbit { opacity:.54 }
+[data-cosmos-depth][data-view=map] .cd-limb { opacity:.65 }
+[data-cosmos-depth][data-view=work] .cd-orbit {opacity:.58}
+[data-cosmos-depth][data-view=work] .cd-limb {opacity:.74}
+[data-cosmos-depth][data-view=work] .cd-shade {
+ background:radial-gradient(ellipse at 50% 48%,#020717bf,transparent 79%),
+            linear-gradient(90deg,#04091650,transparent 70%),linear-gradient(0deg,#02081b87,transparent 47%);
+}
+[data-cosmos-depth][data-motion=move] > :is(.cd-distance,.cd-stars,.cd-planet) {
+ transition:transform .84s cubic-bezier(.22,.72,.12,1),opacity .56s ease;
+}
+[data-cosmos-depth][data-motion=move] .cd-plate {transition:opacity .52s ease}
+[data-cosmos-depth][data-motion=still] * {transition:none}
+@media (max-width:760px) {
+ .cd-orbit {right:-7vw;top:70px;width:clamp(140px,42vw,188px)}
+ .cd-limb {left:35%;top:73%;width:clamp(490px,86vh,840px)}
+ .cd-shade {background:linear-gradient(100deg,#02081d9e,transparent 90%),linear-gradient(0deg,#03081d6b,transparent 42%)}
+}
+@media (prefers-reduced-motion:reduce) {
+ [data-cosmos-depth] * {transition:none!important}
+}
+@media print { [data-cosmos-depth] {display:none} }

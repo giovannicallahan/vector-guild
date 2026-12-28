@@ -458,7 +458,7 @@ function bindMira(q,blindLine,autoplay){
  const recorded=!blindLine&&!q.parent&&window.VG_VOICE?.[REALM.id]?.[q.id];
  const revision=/^https?:$/.test(window.location?.protocol)?'?mira=2':'';
  miraPlayer=window.MCMiraBriefing.bind({button,status,voice,realm:REALM.id,id:q.id,title:q.title,
-  transcript:blindLine||Outpost.narration(q),autoplay,
+  transcript:blindLine||Outpost.narration(q),autoplay,textOnly:!!blindLine||!!q.parent,
   src:recorded?'voice/'+REALM.id+'/'+q.id+'.m4a'+revision:null});
 }
 const rivet=REALM.id==='found'?window.VGRivet:null;

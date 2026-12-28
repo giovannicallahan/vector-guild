@@ -5,7 +5,7 @@
  const get=(id,r)=>r.edition===2?w.StatPractical?.[id]?.[r.i?1:0]:null;
  const index=(x,n)=>Number.isSafeInteger(x)&&x>=0&&x<n;
  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
- const number=x=>typeof x==='string'&&/^[+−-]?(?:\d+\.?\d*|\.\d+)$/.test(x.trim())?Number(x.replace('−','-')):NaN;
+ const number=x=>typeof x==='string'&&/^[+−-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(x.trim())?Number(x.replace('−','-')):NaN;
  function update(id,r,a){
    const t=get(id,r);
    if(!t||a.type!=='craft')return r;

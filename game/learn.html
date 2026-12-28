@@ -14,11 +14,13 @@
   <link rel="stylesheet" href="stem/cosmos.css">
   <link rel="stylesheet" href="stem/statistics/globe.css">
   <link rel="stylesheet" href="stem/statistics/planet.css">
+  <link rel="stylesheet" href="stem/cosmos-depth.css">
+  <link rel="stylesheet" href="welcome.css">
+  <link rel="stylesheet" href="stem/rosenbridge.css">
   <script src="stem/entry.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to the lesson</a>
-  <canvas id="sky" aria-hidden="true"></canvas>
   <header class="mast"><div class="wrap">
     <a class="brand" href="#map"><img src="icons/logo.svg" alt="" height="36" width="36">Mira’s Cosmos</a>
     <nav aria-label="Main">
@@ -27,6 +29,7 @@
       <a href="#review">Review</a>
       <a href="#notebook">Notebook</a>
     </nav>
+    <button id="mc-sound" type="button" aria-haspopup="dialog" aria-label="Sound and introduction" title="Sound and introduction"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg></button>
     <a class="score" href="#history" aria-label="View achievements and progress"></a>
   </div></header>
   <main id="content" class="wrap" tabindex="-1"></main>
@@ -43,6 +46,7 @@
   <script src="models/nature.js"></script>
   <script src="models/puzzles.js"></script>
   <script src="models/engineering.js"></script>
+  <script src="films/mira-verified.js"></script>
   <script src="observatory.js"></script>
   <script src="stem/atlas.js"></script>
   <script src="stem/chemistry.js"></script>
@@ -73,12 +77,18 @@
   <script src="stem/statistics/project.js"></script>
   <script src="stem/statistics/project-view.js"></script>
   <script src="genesis/experiments/statistics-globe.js"></script>
+  <script src="genesis/experiments/observatory-telescope.js"></script>
   <script src="stem/statistics/progress.js"></script>
   <script src="stem/statistics/ui.js"></script>
   <script src="stem/statistics/cinema.js"></script>
   <script src="genesis/host/checkpoint.js"></script>
   <script src="save-store.js"></script>
   <script src="stem/legacy-backup.js"></script>
+  <script src="skyfield.js"></script>
+  <script src="stem/cosmos-depth.js"></script>
+  <script src="stem/field/credits.js"></script>
+  <script src="stem/observatory-sound.js"></script>
+  <script src="stem/arrival.js"></script>
   <script src="stem/cosmos.js"></script>
   <script src="install.js"></script>
 </body>

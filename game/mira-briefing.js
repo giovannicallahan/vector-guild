@@ -161,188 +161,193 @@
     return { destroy };
   }
 
-  function miraVoice() {
-    try {
-      const vs = root.speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
-      if (!vs.length) return null;
-      const woman = /samantha|ava|allison|susan|zoe|joelle|nicky|noelle|karen|moira|serena|tessa|fiona|victoria|kate|stephanie|martha|aria|jenny|michelle|sonia|libby|natasha|emma|zira|hazel|female|woman/i;
-      const man = /\b(alex|daniel|fred|tom|aaron|arthur|oliver|rishi|gordon|evan|nathan|reed|rocko|eddy|grandpa|ralph|albert|junior|guy|ryan|david|mark|george|james|male)\b/i;
-      const score = v => (woman.test(v.name)?100:0) +
-        (man.test(v.name)&&!/female/i.test(v.name)?-100:0) +
-        (/natural|neural|premium|enhanced|siri/i.test(v.name)?40:0) +
-        (/google us english/i.test(v.name)?60:0) +
-        (/en[-_]us/i.test(v.lang)?10:0) +
-        (v.localService?5:0) -
-        (/compact|novelty|eloquence/i.test(v.name)?50:0);
-      const best = vs.slice().sort((a,b) => score(b)-score(a))[0];
-      return score(best) >= 60 ? best : null;
-    } catch (_) { return null; }
+  // The device reader is an explicit accessibility action, separate from
+  // Mira's player. Only local voices are eligible, never a remote service.
+  function transcriptPanel(doc,status,transcript,read){
+    if(!doc?.createElement||!status?.parentElement?.insertBefore)return {};
+    const make=(tag,text)=>{
+      const node=doc.createElement(tag);
+      node.textContent=text;
+      return node;
+    };
+    const panel=make('details',''),text=make('p',transcript);
+    panel.className='mb-reader';
+    panel.appendChild(make('summary','Read transcript'));
+    panel.appendChild(text);
+    let reader;
+    if(typeof root.AndroidSpeech?.speak==='function'||(root.speechSynthesis&&root.SpeechSynthesisUtterance)){
+      reader=make('button','Read with device voice');
+      reader.type='button';
+      reader.onclick=read;
+      panel.appendChild(reader);
+    }
+    status.parentElement.insertBefore(panel,status);
+    return {panel,reader};
   }
 
-  // Playback belongs to one lesson. Keep the small replay button mounted
-  // after stopping, and discard late callbacks when the player moves on.
+  // Playback belongs to one lesson. Keep the retry and transcript available
+  // after an interrupted or failed load. Ignore callbacks from earlier tries.
   const introduced = new Set();
-  function bind({button, status, voice, realm, id, title, transcript, src, autoplay, onListen}) {
-    const doc = button.ownerDocument;
-    const native = typeof root.AndroidSpeech?.speak === 'function';
-    const browser = root.speechSynthesis && typeof root.SpeechSynthesisUtterance === 'function';
-    const recorded = src && typeof root.Audio === 'function';
-    const enabled = () => root.MCMiraVoice?.get() !== false;
-    const key = realm + '/' + id;
-    let active = null, destroyed = false, played = false;
-    if (!recorded && !native && !browser) {
-      button.hidden = true;
-      if (voice) voice.hidden = true;
-      status.textContent = 'Voice unavailable on this device. Read Mira’s method below.';
-      return null;
+  function bind({button, status, voice, realm, id, title, transcript, src, autoplay, onListen, textOnly=false}) {
+    const doc=button.ownerDocument;
+    const enabled=()=>root.MCMiraVoice?.get()!==false;
+    const channel=()=>root.MCNarration;
+    const key=realm+'/'+id;
+    let active=null,destroyed=false,played=false,readerStop=null,missing=false;
+    const {panel,reader}=transcriptPanel(doc,status,transcript,readDevice);
+    function stop(){active?.();readerStop?.()}
+    function resting(){
+      button.hidden=textOnly;
+      button.innerHTML=missing?'<span aria-hidden="true">↻</span> Retry Mira':
+        played?'<span aria-hidden="true">↻</span> Replay Mira':'<span aria-hidden="true">▶</span> Hear Mira';
     }
-    function stop() { active?.(); }
-    function resting() {
-      button.innerHTML = played ? '<span aria-hidden="true">↻</span> Replay Mira' :
-        '<span aria-hidden="true">▶</span> Hear Mira';
-    }
-    function preference() {
-      if (!enabled()) {
+    function preference(){
+      if(!enabled()){
         stop();
-        status.textContent = '';
-        button.classList.toggle('mb-needs-tap', false);
+        if(!missing)status.textContent='';
+        button.classList.toggle('mb-needs-tap',false);
       }
-      if (!voice) return;
-      voice.textContent = enabled() ? 'Voice on' : 'Voice off';
-      voice.setAttribute('aria-pressed', String(enabled()));
-      voice.title = 'Play Mira automatically on new lessons';
+      if(!voice)return;
+      voice.hidden=textOnly||!root.MCMiraVoice;
+      voice.textContent=enabled()?'Voice on':'Voice off';
+      voice.setAttribute('aria-pressed',String(enabled()));
+      voice.title='Play Mira automatically on new lessons';
     }
-    function speak() {
-      if (destroyed || active || doc?.hidden || button.isConnected === false) return;
-      let audio, view, utterance, token, onDevice = false;
-      const current = () => active === finish && !destroyed;
-      function release() {
-        if (!audio) return;
-        const a = audio;
-        audio = null;
-        a.onended = a.onerror = a.onplaying = a.onpause = null;
-        try { view?.destroy(); } catch (_) {}
-        a.pause();
+    function readDevice(){
+      if(destroyed||doc?.hidden||!reader||!reader.isConnected)return;
+      if(readerStop){readerStop();return}
+      stop();
+      let utterance,token;
+      function done(failed=false){
+        if(readerStop!==cancel)return;
+        readerStop=null;
+        channel()?.release(cancel);
+        if(root.MCMiraSpeechDone===ended)root.MCMiraSpeechDone=null;
+        root.VGRadio?.duck(false);
+        reader.textContent='Read with device voice';
+        status.textContent=failed?'Local device reader unavailable. The transcript is still available.':'';
       }
-      function finish() {
-        active = null;
-        release();
-        status.textContent = '';
-        if (utterance) {
-          utterance.onend = utterance.onerror = null;
+      function ended(request,failed){if(request===token)done(failed)}
+      function cancel(){
+        done();
+        if(utterance){
+          utterance.onend=utterance.onerror=null;
           root.speechSynthesis.cancel();
+        }else if(token!=null)root.AndroidSpeech?.stop?.();
+      }
+      readerStop=cancel;channel()?.claim(cancel);
+      reader.textContent='Stop device reader';
+      status.textContent='Reading with the device voice.';
+      try{
+        if(typeof root.AndroidSpeech?.speak==='function'){
+          token=root.AndroidSpeech.speak(transcript);
+          root.MCMiraSpeechDone=ended;
+        }else{
+          const available=root.speechSynthesis.getVoices().filter(v=>v.localService&&/^en([-_]|$)/i.test(v.lang));
+          const local=available.find(v=>v.default)||available[0];
+          if(!local){done(true);return}
+          utterance=new root.SpeechSynthesisUtterance(transcript);
+          utterance.voice=local;utterance.lang=local.lang;
+          utterance.onend=()=>done();
+          utterance.onerror=()=>done(true);
+          root.speechSynthesis.speak(utterance);
         }
-        if (onDevice) {
-          root.MCMiraSpeechDone = null;
-          try { root.AndroidSpeech?.stop?.(); } catch (_) {}
+        if(readerStop===cancel){root.VGRadio?.duck(true);onListen?.()}
+      }catch{done(true)}
+    }
+    function unavailable(){
+      missing=true;resting();
+      if(panel){panel.hidden=false;panel.open=true}
+      status.textContent='Recording unavailable. Read the transcript or retry Mira.'+(panel?'':' '+transcript);
+    }
+    function play(){
+      if(destroyed||textOnly||active||doc?.hidden||button.isConnected===false)return;
+      readerStop?.();
+      if(!src||typeof root.Audio!=='function'){unavailable();return}
+      let audio,view,timer;
+      const current=()=>active===finish&&!destroyed;
+      function finish(){
+        if(!current())return;
+        active=null;
+        root.clearTimeout?.(timer);
+        channel()?.release(finish);
+        if(audio){
+          audio.onended=audio.onerror=audio.onplaying=audio.onpause=audio.onwaiting=null;
+          try{view?.destroy()}catch{}
+          audio.pause();
+          audio.removeAttribute?.('src');audio.load?.();
         }
         root.VGRadio?.duck(false);
-        resting();
+        if(panel)panel.hidden=false;
+        status.textContent='';resting();
       }
-      function ended() { if (current()) finish(); }
-      function unavailable() {
-        if (!current()) return;
-        finish();
-        status.textContent = 'Narration unavailable on this device. Read Mira’s briefing instead.';
-      }
-      function started() {
-        if (!current()) return;
+      function started(){
+        if(!current())return;
+        root.clearTimeout?.(timer);
         root.VGRadio?.duck(true);
-        if (!played) onListen?.();
-        played = true;
+        if(!played)onListen?.();
+        played=true;
       }
-      function device() {
-        if (!current()) return;
-        if (native) try {
-          token = root.AndroidSpeech.speak(transcript);
-          onDevice = true;
-          root.MCMiraSpeechDone = (request, failed) => {
-            if (request !== token || !current()) return;
-            root.MCMiraSpeechDone = null;
-            onDevice = false;
-            if (failed) unavailable(); else ended();
-          };
-          status.textContent = 'Using the device voice.';
-          started();
-          return;
-        } catch (_) {}
-        if (browser) try {
-          const u = utterance = new root.SpeechSynthesisUtterance(transcript);
-          const v = miraVoice();
-          u.rate = .93;
-          u.pitch = 1.06;
-          if (v) { u.voice = v; u.lang = v.lang; }
-          u.onend = ended;
-          u.onerror = unavailable;
-          root.speechSynthesis.speak(u);
-          status.textContent = 'Using the device voice.';
-          started();
-          return;
-        } catch (_) {}
-        unavailable();
+      function failed(error){
+        if(!current())return;
+        if(error?.name==='AbortError'&&audio?.paused)return;
+        finish();
+        if(error?.name==='NotAllowedError'||error?.name==='SecurityError'){
+          button.classList.toggle('mb-needs-tap',true);
+          status.textContent=played?'Tap Replay Mira to listen again.':'Tap Hear Mira to start the lesson.';
+        }else unavailable();
       }
-      function failed(error) {
-        if (!current() || !audio) return;
-        // Pressing Pause while play() is pending can reject its promise.
-        if (error?.name === 'AbortError' && audio.paused) return;
-        if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
-          // A browser may require a tap on this page, especially after an
-          // inter-page launch. Do not substitute a different voice for Mira.
-          finish();
-          button.classList.toggle('mb-needs-tap', true);
-          status.textContent = played ? 'Tap Replay Mira to listen again.' : 'Tap Hear Mira to start the lesson.';
-          return;
-        }
-        release();
-        device();
+      function waiting(){
+        root.clearTimeout?.(timer);
+        timer=root.setTimeout?.(failed,12000);
       }
-      button.classList.toggle('mb-needs-tap', false);
-      active = finish;
-      button.innerHTML = '<span aria-hidden="true">■</span> Stop narration';
-      status.textContent = 'Mira is explaining your mission.';
-      if (!recorded) { device(); return; }
-      try { audio = new root.Audio(src); } catch (_) { device(); return; }
-      audio.onended = ended;
-      audio.onerror = failed;
-      audio.onplaying = started;
-      audio.onpause = () => { if (current()) root.VGRadio?.duck(false); };
-      try {
-        view = root.MCMiraBriefing.mount({audio, button, voice, realm, id, title, transcript,
-          onStop:ended, onError:failed});
-      } catch (_) { /* Narration can continue without a visual layer. */ }
-      try { audio.play()?.catch(failed); } catch (e) { failed(e); }
+      missing=false;
+      button.classList.toggle('mb-needs-tap',false);
+      active=finish;channel()?.claim(finish);
+      button.innerHTML='<span aria-hidden="true">■</span> Stop narration';
+      status.textContent='Mira is explaining your mission.';
+      try{audio=new root.Audio(src)}catch{failed();return}
+      audio.onended=finish;
+      audio.onerror=failed;
+      audio.onplaying=started;
+      audio.onwaiting=waiting;
+      audio.onpause=()=>{if(current()){root.clearTimeout?.(timer);root.VGRadio?.duck(false)}};
+      try{
+        view=root.MCMiraBriefing.mount({audio,button,voice,realm,id,title,transcript,onStop:finish,onError:failed});
+        if(panel)panel.hidden=true;
+      }catch{} // A still portrait and the transcript are sufficient.
+      waiting();
+      try{audio.play()?.catch(failed)}catch(e){failed(e)}
     }
-    function hide() { if (doc?.hidden) stop(); }
-    function destroy() {
-      if (destroyed) return;
-      stop();
-      destroyed = true;
-      root.removeEventListener?.('mc-mira-voice', preference);
-      root.removeEventListener?.('pagehide', stop);
-      doc?.removeEventListener?.('visibilitychange', hide);
-      button.onclick = null;
-      if (voice) voice.onclick = null;
+    function hide(){if(doc?.hidden)stop()}
+    function destroy(){
+      if(destroyed)return;
+      stop();destroyed=true;
+      root.removeEventListener?.('mc-mira-voice',preference);
+      root.removeEventListener?.('pagehide',stop);
+      doc?.removeEventListener?.('visibilitychange',hide);
+      button.onclick=null;
+      if(reader)reader.onclick=null;
+      panel?.remove();
+      if(voice)voice.onclick=null;
     }
     resting();
-    button.onclick = () => active ? stop() : speak();
-    if (voice) {
-      voice.hidden = !root.MCMiraVoice;
-      voice.onclick = () => {
-        const enable = !enabled();
-        root.MCMiraVoice?.set(enable);
-        preference();
-        if (enable) speak();
-      };
-    }
-    root.addEventListener?.('mc-mira-voice', preference);
-    root.addEventListener?.('pagehide', stop);
-    doc?.addEventListener?.('visibilitychange', hide);
+    button.onclick=()=>active?stop():play();
+    if(voice)voice.onclick=()=>{
+      const enable=!enabled();
+      root.MCMiraVoice?.set(enable);preference();if(enable)play();
+    };
+    root.addEventListener?.('mc-mira-voice',preference);
+    root.addEventListener?.('pagehide',stop);
+    doc?.addEventListener?.('visibilitychange',hide);
     preference();
-    if (autoplay && enabled() && !introduced.has(key) && !doc?.hidden) {
-      introduced.add(key);
-      speak();
+    if(textOnly){
+      if(!panel)status.textContent=transcript;
+    }else if(!src||typeof root.Audio!=='function')unavailable();
+    else if(autoplay&&enabled()&&!introduced.has(key)&&!doc?.hidden){
+      introduced.add(key);play();
     }
-    return {stop, destroy};
+    return {stop,destroy};
   }
 
   // Voyage lessons share one recorded concept over Learn, Apply and Challenge.

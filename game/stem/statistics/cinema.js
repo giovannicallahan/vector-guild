@@ -24,9 +24,9 @@
        shelf.innerHTML=hits.map(x=>'<a href="#statistics-films/'+x.id+'" data-reel="'+x.id+'"><img loading="lazy" width="640" height="360" alt="" src="'+E(films[x.id].poster)+'"><span><small>'+x.country+' · '+E(A.country(x.country).name)+'</small><strong>'+E(x.topic)+'</strong></span></a>').join('');
      };
      text.oninput=select.onchange=update;update();
-     if(last)requestAnimationFrame(()=>{if(!dead)(root.querySelector('[data-reel="'+last+'"]')||root.querySelector('[data-reel]')||text).focus()});
+     const returning=last;last='';
+     if(returning)requestAnimationFrame(()=>{if(!dead)(root.querySelector('[data-reel="'+returning+'"]')||root.querySelector('[data-reel]')||text).focus()});
    }else{
-     last=id;
      const i=A.cities.indexOf(x),p=A.cities[i-1],n=A.cities[i+1];
      const open=w.StatProgress.open(w.StatisticsPlanet.db.state(),id);
      root.innerHTML='<article class="statistics">'+top()+'<div class="map-head"><h1>'+E(x.topic)+'</h1>'+link('statistics-films','All Statistics films')+'</div>'+
@@ -38,7 +38,11 @@
          '<figcaption>'+film.cues[i][0]+' s · '+E(film.cues[i][1])+'</figcaption></figure>').join('')+'</details></section></div></article>';
      dispose=w.MCObservatory.mountFilm(film,root.querySelector('.player'),false);
    }
-   return ()=>{dead=true;dispose?.()};
+   return ()=>{
+     dead=true;dispose?.();
+     // Return to a film only when leaving its player for the shelf.
+     last=film&&location.hash==='#statistics-films'?id:'';
+   };
  }
  w.StatisticsCinema={mount};
 })(window);
