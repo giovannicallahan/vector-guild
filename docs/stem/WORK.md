@@ -83,3 +83,16 @@ The most recent local commit on `stem/statistics-atlas` with worker version `456
 - [ ] Review external reports and retest any corrections. Leave remaining planets in design, with publication disabled.
 
 Resume from this worktree with `node qa/stem/coverage.cjs`, `node qa/stem/statistics-progress.test.js` and `node tools/build-sw.js --check`. If interrupted during packaging, inspect the stage folders and SHA receipt. Preserve any partial archive and create a separately named attempt. Keep profiles, APKs and signed material out of the reviewer archive.
+
+## Review and repair · 27 December 2026
+
+Verified candidate `76e835367e4f224e353e918265f49e2ba91d1afd` and preserved its local read-only archive under `CosmosSTEM/reviews/full-statistics-76e835367`. Its SHA-256 is `d3d7c5e53f8ab9c4b8921750180d1e2d52761f8f3490baf26b1e21b2db8ed330`. The fresh extraction passed the 20 STEM test files, legacy backup and installer suites and the Chrome tour through nine stars. The [gallery](http://127.0.0.1:45354/learn.html#statistics) is also accessible from `CosmosSTEM/Statistics-preview.html` on this Mac.
+
+- [x] Start two separately authorized, read-only model reviews with selected Statistics excerpts and synthetic evidence from the same revision. Both are text reviews. No repository transfer, personal saves, external publication or changes to reviewer accounts. Check the actual model identities before attributing results.
+- [ ] Lead to verify independent findings, test save integrity, fix grading or recovery defects, regenerate offline files and integrate verified changes.
+- [ ] solution_model to profile Android terrain generation and compare the optimized path with the previous globe.
+- [ ] subject_routes to stress-test WebKit navigation, stale controls, film playback, back navigation and notebook imports.
+- [ ] dilution_film to improve small-screen chart labels, zero counts, signed scales and accessible graphics.
+- [ ] Verify the final revision from disposable synthetic profiles. Record both passing and failed cases, limitations and local vault pointers. Keep deployment disabled.
+
+The two reviewer sessions are the sole approved exception to local processing. The old expedition queue remains retired. Preserve the owner’s working trees and avoid any remote synchronization of commits, vault notes or assets.
