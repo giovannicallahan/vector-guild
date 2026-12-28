@@ -61,7 +61,10 @@ const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.floor((values.le
    await visit('#menu','.cu-continue.next');
    assert.equal(await page('h1').innerText(),'Curriculum');
    assert.equal(await page('.cu-hero').count(),0);
-   assert.deepEqual(await page('.cu-continue').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#city/cases']);
+   // The short lesson begun above is offered second until a planet course takes its place.
+   assert.deepEqual(await page('.cu-continue').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#city/cases','#field/M19']);
+   assert.equal(await page('.cu-continue.next').getAttribute('href'),'#city/cases');
+   assert.equal(await page('.next').count(),1);
    for(const pid of planets){
      const ids=await p.evaluate(k=>CourseProgress.build().open(k).lessons.map(m=>m.id),pid);
      assert.equal(ids.length,25);

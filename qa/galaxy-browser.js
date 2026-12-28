@@ -26,10 +26,12 @@ const {sectors}=require('../game/galaxies.js');
       localStorage.setItem('mathcosmos-display',JSON.stringify({detail:'high'}));
     });
     await p.goto(pathToFileURL(path.resolve(__dirname,'../game/index.html')).href);
-    const maps=p.locator('.mc-sector');
+    const maps=p.locator('.mc-sectors button[data-sector]');
+    await maps.first().waitFor();
+    assert.equal(await maps.count(),3);
     for(const i of [0,2,1,2,0]){
       if(await maps.nth(i).getAttribute('aria-pressed')!=='true')await maps.nth(i).tap();
-      await p.waitForFunction(index=>document.querySelectorAll('.mc-sector')[index]?.getAttribute('aria-pressed')==='true',i);
+      await p.waitForFunction(index=>document.querySelectorAll('.mc-sectors button[data-sector]')[index]?.getAttribute('aria-pressed')==='true',i);
       await p.locator('.mcs-atlas canvas[data-renderer="three"]').waitFor();
       await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const counts=await p.evaluate(names=>names.filter(n=>window.MCDiscs['galaxy-'+n]?.startsWith('data:image/webp;base64,')).length,
