@@ -185,7 +185,22 @@
        viewer.querySelector('p').textContent=mode==='intro'?lines[V.cue(time)]:m.title+' · Workshop snapshot';
        viewer.showModal();
        scale(1,true);
-       scale(Math.ceil(720/base*2)/2,true);
+       // The whole diagram may have a sidebar. Open on the actual subject
+       // and its scale, then let subsequent zoom or pan follow the reader.
+       const primary=still.querySelector('[data-inspect="primary"]');
+       let startZoom=Math.ceil(720/base*2)/2;
+       if(primary){
+         const bounds=primary.getBoundingClientRect();
+         if(bounds.width&&bounds.height)startZoom=Math.min(startZoom,
+           Math.floor(10*(pane.clientWidth-16)/bounds.width)/10,
+           Math.floor(10*(pane.clientHeight-16)/bounds.height)/10);
+       }
+       scale(startZoom,true);
+       if(primary){
+         const part=primary.getBoundingClientRect(),full=pane.getBoundingClientRect();
+         pane.scrollLeft+=(part.left+part.right-full.left-full.right)/2;
+         pane.scrollTop+=(part.top+part.bottom-full.top-full.bottom)/2;
+       }
      };
      smaller.onclick=()=>scale(factor-.5);bigger.onclick=()=>scale(factor+.5);
      $('.fl-fit').onclick=()=>scale(1,true);

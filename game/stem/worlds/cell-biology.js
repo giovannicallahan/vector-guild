@@ -122,7 +122,7 @@
   (a,b,p)=>{
     const real=8+4*a,k=8+4*b,span=k*real,bar=k*4;
     const g=soma(182,169,span,p)+beam(182-span/2,80,span,p,A)+beam(182-bar/2,258,bar,p)+label(182,292,'4 µm',T,23);
-    return device('Atlas cell   '+'ABC'[a],g+info(477,[['Drawing span',span],['Bar span',bar]]),
+    return device('Atlas cell   '+'ABC'[a],'<g data-inspect="primary">'+g+'</g>'+info(477,[['Drawing span',span],['Bar span',bar]]),
       'Estimated length   '+real+' µm',rows([['Drawing','ABC'[a]],['Cell span',span],['Bar span',bar],['Bar length (µm)',4],['Cell length (µm)',real]]));
   },
   [lengthQ('A 5 µm bar spans 20 drawing units. The cell spans 60. Cell length?',15,'The cell spans three bars.','First compare both spans.'),

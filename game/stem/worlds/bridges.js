@@ -60,6 +60,18 @@
    'U04-P02':[
     [1,'Two fictional shells both show one stripe. Which conclusion follows from the drawing alone?','They share an observed trait.','They carry identical inherited variants.','Their parents were identical.','An observed pattern alone need not identify an underlying variant.'],
     [1,'A survey records the band color of each shell. What kind of record is this?','An observation of a trait','A complete record of ancestry','A rule for inheritance','A trait can be described before its cause is understood.']
+   ],
+   'U04-P06':[
+    [3,'Surveyors watched the south meadow twice as long. What can help compare records?','Sightings per hour under similar conditions','Sightings alone','Number of pages in the notebook','Matching conditions and adjusting for observation time reduces a source of bias.'],
+    [3,'A report lists no survey time for a slope in spring. How should we record its spring sighting rate?','Unknown','Zero','The same as in winter','A missing visit provides no evidence of absence.']
+   ],
+   'U05-P01':[
+    [3,'Which part of a broadleaf plant carries a network of veins across a thin blade?','Leaf','Root','Stem','Water reaches the blade along veins that branch from larger bundles.'],
+    [3,'Which feature helps match a blade section with a whole leaf?','The position of a vein in the blade','The length of the main root','The number of nodes on the stem','Veins can be traced across views of the same leaf.']
+   ],
+   'U05-P02':[
+    [1,'A leaf loses more water than it takes in over an hour. What happens to its water reserve?','It decreases.','It increases.','It must remain constant.','The reserve supplies the difference between outflow and inflow.'],
+    [1,'A leaf receives and loses the same amount of water during an interval. What changed in its water reserve?','No net change','It emptied.','It doubled.','Equal flows balance even though water is moving.']
    ]
  };
  function tasks(p,sites){

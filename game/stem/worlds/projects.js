@@ -1591,4 +1591,282 @@
        ask(i+4,'Which proposal matches the two-season rule?',advice[passed],advice[(passed+1)%3],advice[(passed+2)%3],`Spring and autumn lower endpoints are ${delta-err} and ${second}. Compare each strictly with ${limit}.`,'Equality does not qualify.'));
    }
  });
+
+ // The three plates are reference drawings of a fictional broadleaf plant.
+ const organs=['Root','Stem','Leaf'];
+ const traits=[
+   ['fine hairs along the absorbing surface','central star of xylem','endodermal ring around the core'],
+   ['leaf-bearing node on the parent axis','ring of separate bundles','broad central pith'],
+   ['two faces of a thin blade','palisade layer beneath the upper face','spongy region with connected air spaces']
+ ];
+ function organFigure(k,x,y,s=1){
+   const group=a=>`<g transform="translate(${x} ${y}) scale(${s})">${a}</g>`;
+   const around=(n,r,f)=>grid(n,i=>{const a=i*2*Math.PI/n;return f(r*Math.cos(a),r*Math.sin(a),i)});
+   if(k===2)return group(box(-170,-78,340,156,'#113d35',ice)+
+     grid(13,i=>box(-166+i*25.6,-74,24,14,ice)+box(-166+i*25.6,-58,22,48,teal)+box(-166+i*25.6,58,24,15,ice))+
+     grid(22,i=>dot(-149+29.8*(i%11)+(i>=11?7:0),6+32*Math.floor(i/11),12,i%3?teal:ice))+
+     dot(0,21,29,'#1a4143')+dot(0,11,15,amber)+dot(0,34,9,ice));
+   return group((k?'':around(18,103,(x,y)=>line(x,y,x*1.17,y*1.17,teal,4)))+dot(0,0,106,'#18604d')+dot(0,0,89,'#12323e')+
+     (k?around(10,70,(x,y)=>dot(x,y,14,amber))+dot(0,0,42,'#669589'):
+       dot(0,0,61,teal)+dot(0,0,54,'#132a3c')+line(0,-45,0,45,amber,19)+line(-45,0,45,0,amber,19)));
+ }
+ record('U05-P01','Plant Anatomy',{
+   title:'The three unmarked plates',clip:'veins',
+   goal:'Reconstruct a specimen atlas by linking each unfamiliar section to a whole-plant landmark, an internal pattern and a tissue boundary.',
+   lines:['Sunlight reveals a branching network.','A slice changes the view.','Look at the center and edge.','Do three separate landmarks agree?'],
+   prediction:ask(0,'A tiny section contains water-conducting tissue. Which organ is it?','The evidence is insufficient.','Definitely the stem','Definitely the root','A continuous water pathway includes roots, stems and leaf veins.','Follow water through the whole plant.'),
+   reason:ask(0,'What would make an atlas match stronger?','Three distinct structures that agree','Three copies of one image','The darkest shade of green','Several different observations can test the same interpretation.','Look beyond repeated views of one trait.'),
+   controls:[ctrl('plate','Unmarked plate',['A','B','C']),ctrl('compare','Compare with',organs),ctrl('window','Records visible',['Parent view','Add internal pattern','All three'],'range')],
+   trials:[trial('Inspect A against the root plate with the parent view.',{plate:0,compare:0,window:0}),
+     trial('Open all three records on A.',{plate:0,compare:0,window:2}),
+     trial('Compare A with the leaf.',{plate:0,compare:2,window:2}),
+     trial('Compare B with the root.',{plate:1,compare:0,window:2}),
+     trial('Compare C with the stem.',{plate:2,compare:1,window:2})],
+   experiment({plate,compare,window}){
+     const k=[2,0,1][plate],hits=k===compare?window+1:0;
+     return {model:{k,plate,compare,window,hits},rows:[...traits[k].map((v,i)=>[['Parent view','Inner pattern','Third feature'][i],i<=window?v:'Not revealed']),['Agreements',hits+' of '+(window+1)]],
+       note:'These drawings represent three regions of one fictional plant. Here the root has a central xylem star, the young stem has discrete bundles around pith and the blade has two faces with different tissue layers. These cues can vary in other plants. Match all three records before filing.',
+       task:'Compare the unknown shape on the left with each reference. Use the descriptions to defend your choice.',ready:true};
+   },
+   story:(j,t)=>({plate:[0,0,1,2][j],compare:[0,2,0,1][j],window:Math.round(2*t)}),
+   art({k,plate,compare,window,hits}){
+     return text(201,100,'Plate '+'ABC'[plate],white,25)+text(596,100,organs[compare]+' reference',ice,24)+
+       organFigure(k,201,238,.91)+organFigure(compare,596,238,.91)+line(400,72,400,362,ice)+
+       text(400,409,hits+' of '+(window+1)+' records match',hits?teal:amber,23);
+   },
+   guide:[ask(1,'A plate shows fine surface hairs, a central star of xylem and an endodermal ring. Where does it belong?','Root','Leaf','Stem','The three features agree with the illustrated root.','Find the inner boundary enclosing the xylem.'),
+     ask(2,'Which finding would challenge a stem label in this atlas?','A palisade layer over a spongy region','A leaf-bearing node','Bundles around central pith','The two-sided layered structure is in the blade drawing.','Compare with the other plates.')],
+   brief(i,defend){
+     const k=(i+Number(defend))%3,other=(k+1+Math.floor(i/3)%2)%3;
+     const permutations=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+     const order=permutations[Math.floor(i/6)%6],order2=permutations[Math.floor(i/36)%6];
+     const missing=(Math.floor(i/216)+Math.floor(i/7))%3;
+     const clues=order.map(j=>traits[k][j]),alt=order2.map(j=>traits[other][j]);
+     const requested=(Math.floor(i/6)+Number(defend))%3,check=(Math.floor(i/18)+Number(defend))%3;
+     const match=(j,msg,choices,key)=>ask(i+j,msg,choices[key],choices[(key+1)%3],choices[(key+2)%3],
+       'In this reference, an absorbing root has the xylem star, a young stem has a ring of bundles and a leaf has the two contrasting internal layers.','Match the entire combination in the reference plant.');
+     return report(`Two records from a fictional broadleaf atlas. Plate A shows ${clues.join(', ')}. Plate B shows ${alt.join(', ')}. A draft copy of A accidentally replaces “${clues[missing]}” with “${alt[missing]}”. Use the original records for identification and flag the changed feature. ${defend?'Audit the draft against the other plate.':'Prepare the collection labels.'}`,
+       match(0,'Which organ belongs on the original plate A?',organs,k),
+       match(1,['Which parent landmark identifies A?','Which xylem, bundle or palisade pattern belongs to A?','Which tissue region belongs to A?'][requested],traits.map(t=>t[requested]),k),
+       match(2,defend?'Which organ supplied the replacement?':'Which organ belongs on the original plate B?',organs,other),
+       ask(i+2,'Which feature on the draft of A warrants a flag?',alt[missing],clues[(missing+1)%3],clues[(missing+2)%3],'This feature came from a different record. Keep the discrepancy visible.','Find the imported feature.'),
+       ask(i+3,`Which feature must be in position ${check+1} to reproduce the original order of A?`,clues[check],clues[(check+1)%3],clues[(check+2)%3],'Restore the sequence from the original record. Keep the source view, orientation and three separate features with the annotated plate.','Count the features as printed, starting with one.'),
+       ask(i+4,'What can the reference establish?','The original records fit this particular atlas.','Every plant has exactly these structures.','A mixed draft proves the existence of a new organ.','The reference is limited to this plant and these views.','Think about what was actually compared.'));
+   }
+ });
+
+ function virtualHouse(a,t,shade,light=13,air=9){
+   const cap=a===0?8:a===1?5:10;
+   const supply=cap,shift=t>=1?shade:0;
+   const incoming=light-shift,demand=Math.max(0,air-shift),deficit=Math.max(0,demand-supply);
+   const balance=3+Math.max(0,t-1)*deficit;
+   return {cap,supply,demand,deficit,incoming,balance};
+ }
+ record('U05-P02','Plant Physiology',{
+   title:'A change under glass',clip:'canopy',
+   goal:'Compare two greenhouse records at equal moisture. Use a reversible shade model to predict a delayed water deficit while keeping a light target.',
+   lines:['Two bays share the same sunlight.','Water enters and leaves a plant.','A shade changes two conditions.','Watch for a delayed response.'],
+   prediction:ask(0,'Two virtual bays have equal moisture readings. Do they have equal uptake?','That reading alone cannot decide.','Yes, soil moisture equals uptake.','No, two bays must always differ.','Moisture is a state. Uptake is movement over time and depends on other factors.','Compare the units of supply and stock.'),
+   reason:ask(1,'What tradeoff could a shade create?','Lower demand for water but less light','Unlimited light with no water cost','Identical conditions after every change','Reduced radiant energy can lower evaporative demand while limiting available light.','Track both quantities before judging the change.'),
+   controls:[ctrl('bay','Bay record',['Amber','Cobalt','Fern']),ctrl('shade','Reversible screen',['Open','Light shade','Deep shade']),ctrl('tick','Report time',['Before','Now','One interval later','Two intervals later'],'range')],
+   trials:[trial('Read Amber before the change with an open screen.',{bay:0,shade:0,tick:0}),
+     trial('Read Cobalt at the same moment.',{bay:1,shade:0,tick:0}),
+     trial('Keep Cobalt open for two intervals.',{bay:1,shade:0,tick:3}),
+     trial('Replay with light shade for two intervals.',{bay:1,shade:1,tick:3}),
+     trial('Compare deep shade at that endpoint.',{bay:1,shade:2,tick:3})],
+   experiment({bay,shade,tick}){
+     const m=virtualHouse(bay,tick,[0,2,5][shade]);
+     return {model:{...m,tick},rows:[['Moisture reading','7 in all bays'],['Supply ceiling',String(m.cap)],['Demand',String(m.demand)],['Light score',String(m.incoming)],['Deficit per interval',String(m.deficit)],['Cumulative shortage',String(m.balance)]],
+       note:'This fictional replay starts with three shortage units. Supply ceilings are 8, 5 and 10. Demand starts at 9 and light at 13. Light shade subtracts two from each, deep shade five. Each completed interval adds any positive excess of demand over supply. Past shortage remains on the ledger. Require light of at least 10.',
+       task:'Which setting gives Cobalt the smallest additional shortage while meeting the light target? Compare the immediate reading and the later ledger.',ready:true};
+   },
+   story:(j,t)=>({bay:j===0?0:1,shade:j>=2?1:0,tick:j<2?0:Math.round(3*t)}),
+   art({cap,demand,incoming,balance,tick},step,t,run){
+     const rows=[['Supply limit',cap,ice],['Demand',demand,amber],['Light',incoming,teal],['Shortage',balance,white]];
+     return grid(rows.length,j=>{
+       const [title,n,hue]=rows[j],y=124+j*69;
+       return text(46,y,title,white,23,'start')+box(237,y-23,399,25,'#0a1624')+box(237,y-23,n*30,25,hue)+text(687,y,n,hue,23);
+     })+text(400,406,['Before change','Screen set · no time elapsed','One interval elapsed','Two intervals elapsed'][tick],ice,23);
+   },
+   guide:[num('Cobalt has a ceiling of 5. With light shade, demand is 7. What shortage is recorded after two intervals starting from 3?',7,'units','Start with three and add two twice.','Subtract the ceiling before accumulating.'),
+     ask(0,'Does deep shade meet the light target?','No, only eight light units remain.','Yes, because the shortage is small.','Yes, because moisture stayed fixed.','Subtract five from thirteen before checking the threshold.','Satisfying one condition need not satisfy both.')],
+   brief(i,defend){
+     const first=(i+Number(defend))%2===0,a=6+(i*2)%9,b=a+(first?1:-1)*(1+i%4),rate=a+3+i%7,light=18+i%5,drop=1+i%5,minimum=light-[drop+1,drop,drop-1][(i+Number(defend))%3],time=1+i%6,start=i%11;
+     const excess=Math.max(0,rate-drop-a),net=excess*time,after=start+net;
+     const closed=light-drop,slack=closed-minimum;
+     const status=['Above the minimum','Exactly at the minimum','Below the minimum'];
+     const choice=slack===0?1:slack>0?0:2;
+     const alt=(Math.floor(i/2)+Number(defend))%2===0;
+     return report(`Fictional glasshouse archive. Both bays have equal moisture. Amber can supply ${a} units per interval and Cobalt ${b}. Demand is ${rate}, light is ${light} and Amber already owes ${start} shortage units. A reversible screen subtracts ${drop} from both demand and light immediately. Require at least ${minimum} light units. After each complete interval add any positive excess of demand over the supply ceiling. Review Amber after ${time} completed interval${time===1?'':'s'}. ${defend?'Separate additional shortage from the balance already owed.':'Predict the final shortage.'}`,
+       ask(i,'Which bay has more potential supply despite equal moisture?',b>a?'Cobalt':'Amber',b>a?'Amber':'Cobalt','They are tied.',`Cobalt can supply ${b} per interval and Amber ${a}. Equal moisture does not fix the uptake ceiling.`,'Compare the rates separately from the moisture readings.'),
+       ask(i+1,'Which quantity changes right when the screen moves?','Demand','The shortage from past intervals','The identity of the comparison bay','This model changes demand and light at once. The deficit accumulates over time.','Separate an immediate change from a later effect.'),
+       num(defend?'How much additional shortage accumulates in Amber?':'What is the final shortage in Amber?',defend?net:after,'units',`The unmet demand is ${excess} per interval. Added shortage is ${net}. Final shortage is ${after}.`,'Do not let surplus erase old debt in this ledger.'),
+       ask(i+2,'How much light remains relative to the minimum?',status[choice],status[(choice+1)%3],status[(choice+2)%3],`The screen leaves ${closed} light units and the threshold is ${minimum}.`,'An exact match is acceptable.'),
+       ask(i+3,'Which replay isolates the effect of the screen on Amber?','The same starting record and time with the screen open','A new bay with different starting conditions','A later record with no starting balance','A paired replay changes one factor.','Keep supply and time fixed.'),
+       ask(i+4,alt?'Does the screened record satisfy the light rule?':'Should the screen be ruled out on light alone?',(slack>=0)===alt?'Yes':'No',(slack>=0)===alt?'No':'Yes','The minimum is unspecified.',`Light after shading is ${closed}. A value below ${minimum} fails even if water demand falls.`,'Compare both conditions before a recommendation.'));
+   }
+ });
+
+ const floraNames=['Luma','Oris','Faro','Elvi','Nilu','Birra','Daro','Sola'];
+ const floraCols=['Nodes','Edge','Veins'];
+ const floraStates=[['Paired','Alternate'],['Smooth','Toothed'],['Parallel','Netted']];
+ const feature=(j,b)=>floraStates[b][(j>>b)&1];
+ const permutations3=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+ record('U05-P03','Plant Taxonomy',{
+   title:'A flora with a disputed label',clip:'flora',
+   goal:'Make a two-way key for eight imaginary drawings. Test a disputed label against a character matrix without guessing a hidden trait.',
+   lines:['Three leaves share a page.','Start with one visible difference.','Try a second split.','What if one feature is missing?'],
+   prediction:ask(2,'A drawing has a torn edge. Which entry belongs in the margin column?','Unknown','Smooth','Toothed','Damage can hide either condition.','Separate missing evidence from absence.'),
+   reason:ask(1,'What makes a useful pair of branches for this key?','Two contrasting states of one observed character','Two names for the same state','A name and a color unrelated to it','Both branches must address the same feature and separate records.','Imagine sorting one drawing at a time.'),
+   controls:[ctrl('sample','Drawing',['Faro','Birra','Nilu','Sola']),ctrl('key','First two forks',['Nodes then edge','Edge then veins','Veins then nodes']),ctrl('step','Records available',['None','First','Two','All three'],'range')],
+   trials:[trial('Start Faro with no records. Put nodes first.',{sample:0,key:0,step:0}),
+     trial('Read its nodes.',{sample:0,key:0,step:1}),
+     trial('Read its edge as well.',{sample:0,key:0,step:2}),
+     trial('Use veins to break the tie.',{sample:0,key:0,step:3}),
+     trial('Keep all three records and try the edge first.',{sample:0,key:1,step:3})],
+   experiment({sample,key,step}){
+     const s=[2,5,4,7][sample],order=[key,(key+1)%3,(key+2)%3];
+     const keep=seq(8,i=>i).filter(i=>order.slice(0,step).every(b=>feature(i,b)===feature(s,b)));
+     return {model:{order,step,keep},rows:[...order.map((b,j)=>[floraCols[b],j<step?feature(s,b):'Unknown']),['Possible labels',keep.map(i=>floraNames[i]).join(', ')]],
+       note:'The table lists every drawing in an invented collection. Nodes means how the leaves attach. Paired leaves sit opposite one another. Alternate leaves occur singly at successive nodes. Follow one branch at a time. A missing entry leaves both paths open.',
+       task:'Change the order of your key. Which two labels remain at the second fork? Does the full result change?',ready:true};
+   },
+   story:(j,t)=>({sample:0,key:0,step:[0,1,2,t>.72?2:3][j]}),
+   art({order,step,keep}){
+     return text(112,94,'Plate',ice,23)+grid(3,j=>text(303+186*j,94,floraCols[order[j]],j<step?teal:ice,22))+
+       grid(8,i=>{const y=129+34*i,k=keep.includes(i);return box(39,y-24,722,32,k?'#174c50':'#0e2131')+
+         text(112,y,(k?'• ':'')+floraNames[i],k?teal:ice,21)+grid(3,j=>text(303+186*j,y,feature(i,order[j]),k?white:ice,21))})+
+       text(400,418,keep.length+(keep.length===1?' possible label':' possible labels'),amber,24);
+   },
+   guide:[ask(0,'Faro and Daro both have paired leaves and toothed edges. Which column separates them?','Veins','Nodes','Edge','Faro has parallel veins and Daro has netted veins in this fictional matrix.','Look for a trait that differs.'),
+     ask(1,'A note claims Faro, but the veins are hidden. Can paired leaves and toothed edges confirm Faro here?','No. Daro also fits.','Yes, those are unique.','No. Faro is impossible.','Two labels remain consistent with the observations.','Keep both alternatives when a record is missing.')],
+   brief(i,defend){
+     const [a,b,c]=permutations3[(Math.floor(i/8)+Number(defend))%6],j=(i+Number(defend))%8;
+     const rival=j^(1<<c),fake=j^(1<<a);
+     const claim=j^((Math.floor(i/48)+Number(defend))%8);
+     const possible=j===claim||rival===claim;
+     const codes=k=>[0,1,2].map(n=>feature(k,n).charAt(0)).join('');
+     const observed=[0,1,2].map(n=>n===c?'?':codes(j)[n]).join('');
+     return report(`Imaginary flora. Read codes left to right. Nodes are paired P or alternate A. Edges are smooth S or toothed T. Veins are parallel P or netted N. ${floraNames.map((n,k)=>n+' '+codes(k)).join(', ')}. A label claims ${floraNames[claim]} for ${observed}. The question mark hides one state. Start with ${floraCols[a].toLowerCase()}, then read ${floraCols[b].toLowerCase()}. Later a clear drawing shows the hidden state is ${feature(j,c).toLowerCase()}. ${defend?'Review the claim at both times.':'Publish the path through your key.'}`,
+       ask(i,'Which character is missing at first?',floraCols[c],floraCols[a],floraCols[b],'The question mark belongs to the '+floraCols[c].toLowerCase()+' column.','Read columns in their printed order.'),
+       ask(i+1,'Which branch opens the requested key?',feature(j,a),feature(fake,a),feature(j,b)+' in the second fork','The first split uses '+floraCols[a].toLowerCase()+'. Follow the matching state.','Match the first requested fork, even if it is not the first column.'),
+       ask(i+2,'Which two labels survive before the clear drawing?',floraNames[j]+' and '+floraNames[rival],floraNames[fake]+' and '+floraNames[rival],floraNames[j]+' and '+floraNames[fake],'Only the missing column may differ.','Cross out every row that disagrees with a visible state.'),
+       ask(i+3,'How should the initial claim be marked?',possible?'Possible but unresolved':'Contradicted by a visible state',possible?'Contradicted by a visible state':'Possible but unresolved','Uniquely confirmed','Two rows fit the first drawing. The proposed label must be among them to remain possible.','Set aside the later drawing for now.'),
+       ask(i+4,'Which complete code should be archived?',codes(j),codes(rival),codes(fake),'The drawing supplies '+feature(j,c).toLowerCase()+' in the missing position.','Replace only the question mark.'),
+       ask(i+5,'Which final label should the flora print?',floraNames[j],floraNames[rival],floraNames[fake],'Only '+floraNames[j]+' fits all three entries. The result applies only to this imaginary flora.','Locate the full row after the new evidence.'));
+   }
+ });
+
+
+ const gardenWindows=[[2,7],[5,9],[8,11]],flightDays=[4,9];
+ const windowOverlap=(u,v)=>Math.max(0,Math.min(u[1],v[1])-Math.max(u[0],v[0])+1);
+ const gardenLogs=[[[4,16],[1,2]],[[2,10],[4,4]],[[0,0],[2,2]]];
+ record('U05-P04','Plant Reproduction',{
+   title:'What came to the meadow?',clip:'visits',
+   goal:'Compare an imaginary flowering calendar and insect flight record. Separate overlap from observed visit rates and from evidence of pollination.',
+   lines:['A visitor lands on a flower.','Two calendars meet in the meadow.','How long did observers watch?','A visit leaves a question open.'],
+   prediction:ask(0,'A camera records an insect landing. What does this establish by itself?','A visit took place.','Seeds will develop.','Pollen reached a compatible stigma.','A landing does not establish pollen transfer or fertilization.','Stay with what the camera saw.'),
+   reason:ask(1,'Two sites have equal numbers of visits. Which detail might change a comparison of observed rates?','Observation hours','The color of the notebook','The names of the sites','A site watched twice as long has more opportunity to record a visit.','Compare equal amounts of observation time.'),
+   controls:[ctrl('plot','Meadow',['West','East','Ridge']),ctrl('weather','Match weather',['Clear','Rain','Both']),ctrl('metric','Record',['Visits','Visits per hour'])],
+   trials:[trial('Inspect clear visits in West.',{plot:0,weather:0,metric:0}),
+     trial('Calculate West’s clear rate.',{plot:0,weather:0,metric:1}),
+     trial('Compare East in clear weather.',{plot:1,weather:0,metric:1}),
+     trial('Check what happens at Ridge.',{plot:2,weather:0,metric:1}),
+     trial('Read Ridge in rain.',{plot:2,weather:1,metric:1})],
+   experiment({plot,weather,metric}){
+     const bloom=gardenWindows[plot],days=windowOverlap(bloom,flightDays);
+     const [h,v]=weather<2?gardenLogs[plot][weather]:gardenLogs[plot].reduce(([a,b],[c,d])=>[a+c,b+d]);
+     const rate=h?fmt(v/h):'Unknown';
+     return {model:{bloom,days,h,v,rate,metric},rows:[['Flowers open','Days '+bloom.join('–')],['Insects active','Days 4–9'],['Overlap',days+' days'],['Watch time',h+' hours'],['Visits',h?String(v):'Unobserved'],['Observed per hour',rate]],
+       note:'Both endpoints count. Hours cover only days in the intersection. With zero hours there is no rate. Combining weather types weights them by watch time and can change the comparison. These fictional visits do not establish pollen deposition, fertilization or fruit.',
+       task:'West has more clear visits than East. Which has more per hour in the same weather? Can you compare with Ridge?',ready:true};
+   },
+   story:(j,t)=>({plot:[0,0,1,2][j],weather:0,metric:j<2?0:1}),
+   art({bloom,days,h,v,rate,metric}){
+     const stripe=(y,r,name,c)=>text(42,y+27,name,white,22,'start')+grid(11,i=>{
+       const on=i+1>=r[0]&&i+1<=r[1],x=177+53*i;
+       return box(x,y,48,43,on?c:'#123347')+text(x+24,y+29,i+1,on?'#11213b':ice,20);
+     });
+     return stripe(104,bloom,'Flowers',amber)+stripe(164,flightDays,'Visitors',ice)+
+       stripe(224,[Math.max(4,bloom[0]),Math.min(9,bloom[1])],'Overlap',teal)+
+       text(400,326,days+' shared days · '+h+' hours watched',white,26)+
+       text(400,390,h?(metric?rate+' visits per hour':v+' visits'):'No watch · rate unknown',teal,29);
+   },
+   guide:[num('West has flowers on days 2–7. The flight record spans days 4–9. How many shared days?',4,'days','The shared days are 4, 5, 6 and 7.','Include both endpoints.'),
+     ask(1,'East had ten clear visits in two hours. West had sixteen in four hours. Which clear rate was higher?','East','West','They were equal.','Five per hour in East exceeds four in West.','Compare rates in the same weather.')],
+   brief(i,defend){
+     const from=1+i%7,last=from+3+Math.floor(i/7)%5,open=1+Math.floor(i/35)%8,end=open+6;
+     const shared=windowOverlap([from,last],[open,end]);
+     const h=2+i%4,g=3+(i+2)%4,west=2+i%8,east=west+(i+Number(defend))%3-1;
+     const wetter=defend?'rainy':'clear',other=defend?'clear':'rainy';
+     const choice=west>east?'West':west<east?'East':'Tie';
+     return report(`A ridge calendar shows flowers open on days ${from} through ${last}. Insects fly on days ${open} through ${end}. Count both endpoints. Two separate lowland meadows recorded visits in ${wetter} weather. West saw ${west*h} in ${h} hours. East saw ${east*g} in ${g} hours. Only East also has a ${other} record, with ${7+i%9} visits in two more hours. Compare the lowland rates in matched weather. ${defend?'Audit a pollination claim.':'Summarize the observation logs.'}`,
+       num('How many days of possible contact were there on the ridge?',shared,'days',`The intersection contains ${shared} days. Count from the later start through the earlier end or record zero for no overlap.`,'Check for an empty intersection.'),
+       ask(i,'Which weather records belong in a like-for-like comparison?',wetter==='clear'?'Clear only':'Rainy only',wetter==='clear'?'Rainy only':'Clear only','All hours together','Use the weather category represented in both meadows.','One condition occurs only at East.'),
+       num(defend?'What was the matched rate for East?':'What was the matched rate for West?',defend?east:west,'visits per hour',`West recorded ${west} and East ${east} visits per hour in ${wetter} weather.`,'Divide visits by hours for the requested site and condition.'),
+       ask(i+1,'Which meadow has the higher matched rate, or is it a tie?',choice,...['West','East','Tie'].filter(s=>s!==choice),'The comparison applies only to matched watch hours.','Use the rates after allowing for effort.'),
+       ask(i+2,'How should the other weather record be stored?','Keep the extra hours separate and mark West unobserved.','Write zero visits at West.','Add the time to both sites.','West was never observed in that weather. A blank is not a measured zero.','Keep the weather and hours with the observations.'),
+       ask(i+3,defend?'Did the landings establish successful pollination?':'What should a public caption say?',defend?'No. The record documents visits only.':'The records show visits under the observed conditions.','All landings produced fruit.','Every day of overlap produced seeds.','Neither overlap nor a landing confirms that compatible pollen reached the stigma.','Distinguish a visit from the later events.'));
+   }
+ });
+
+
+ const riverSites=['A · Bend','B · Ford','C · Bank','D · Reach'];
+ const riverPlans=['A + B','B + C','C + D'];
+ const mapped=[[6,1],[3,5],[4,5],[2,6]];
+ const bestSeason=([a,b])=>Math.min(a,b);
+ const linkSeason=(v,k)=>v[k].map((n,j)=>n+v[k+1][j]);
+ record('U05-P05','Plant Ecology',{
+   title:'A bend in the river',clip:'reserve',
+   goal:'Mark a contiguous two-site reserve from two seasonal maps. Choose a plan that protects detections in the weaker season, then test what would reverse your decision.',
+   lines:['Autumn runs along the river.','Two neighboring sites can be protected.','The pattern changes with the season.','Could visibility change the choice?'],
+   prediction:ask(1,'Why compare the same map cells in two seasons?','Location stays fixed as the season changes.','Each visit observes every plant.','Either map proves the cause of change.','The comparison controls location. Seasonal visibility can still change.','Separate where from when.'),
+   reason:ask(0,'A river plant is missing from a survey photo. What rival explanation deserves attention?','Leaves may be harder to spot that season.','The plant is certainly extinct.','The site must have moved.','Seasonal appearance affects how likely a survey is to find a plant.','A nondetection need not mean absence.'),
+   controls:[ctrl('plan','Adjacent sites',riverPlans),ctrl('season','Map',['Spring','Fall']),ctrl('extra','Possible missed cells at D in spring',['None','One','Two','Three'],'range')],
+   trials:[trial('Map A and B in spring with no adjustment.',{plan:0,season:0,extra:0}),
+     trial('Read the same pair in fall.',{plan:0,season:1,extra:0}),
+     trial('Compare B and C in fall.',{plan:1,season:1,extra:0}),
+     trial('Check C and D in spring.',{plan:2,season:0,extra:0}),
+     trial('Test three possible misses at D in spring.',{plan:2,season:0,extra:3})],
+   experiment({plan,season,extra}){
+     const gridMap=mapped.map(([a,b],j)=>[a+(j===3?extra:0),b]);
+     const pair=linkSeason(gridMap,plan);
+     return {model:{gridMap,plan,season,extra,pair},rows:[...gridMap.map((a,i)=>[riverSites[i],a[season]+' of 6']),['Spring · pair',String(pair[0])],['Fall · pair',String(pair[1])],['Weaker season',String(bestSeason(pair))]],
+       task:'Mark two neighboring reaches. Which plan has the highest lower count? Does it stay ahead if D was harder to observe?',
+       note:'Each spot represents a different survey cell. Six fixed cells per site were checked in each season. Filled spots show detections. A plus sign adds a hypothetical missed cell. The lower of two seasonal counts is a planning score, not a population estimate. Break ties in favor of the upstream pair closer to A.',ready:true};
+   },
+   story:(j,t)=>({plan:[0,1,2,2][j],season:j===2?1:0,extra:j===3?Math.round(3*t):0}),
+   art({gridMap,plan,season,extra,pair}){
+     return text(400,96,(season?'Fall':'Spring')+' · upstream to downstream',white,25)+
+       line(106,296,691,296,ice,12)+grid(4,i=>{
+         const x=125+i*183,sel=i===plan||i===plan+1;
+         return box(x-79,122,158,219,sel?'#104348':'#0b1c32',sel?teal:ice)+text(x,161,riverSites[i],sel?teal:white,24)+
+           grid(6,n=>{const u=x-43+43*(n%3),v=203+43*Math.floor(n/3),hit=n<gridMap[i][season];
+             return dot(u,v,15,hit?(n>=mapped[i][season]?amber:teal):'#42516a')+(hit?text(u,v+7,n>=mapped[i][season]?'+':'•','#061627',23):'')})+
+           text(x,309,gridMap[i][season]+' / 6',white,26);
+       })+text(400,403,riverPlans[plan]+' · spring '+pair[0]+' · fall '+pair[1]+' · lower '+bestSeason(pair),teal,25);
+   },
+   guide:[ask(0,'Without adjustments, which pair has the highest weaker-season count?','B + C','A + B','C + D','The three lower counts are 6, 7 and 6.','Compare the smaller value within each pair.'),
+     num('A possible three extra detections raise D in spring from two to five. C has four in spring. The pair has eleven in fall. What is the adjusted lower count?',9,'cells','The two seasons now have nine and eleven.','Count the possible misses only once.')],
+   brief(i,defend){
+     const r=(i+Number(defend))%4,cols=seq(4,k=>[1+(i*(2*k+1)+k+Math.floor(i/(3+k)))%6,1+(Math.floor(i/6**k)+2*k)%6]);
+     cols[r][0]=1+(i+Math.floor(i/5))%3;
+     const bonus=1+Math.floor(i/4)%3;
+     const tested=cols.map(([a,b],j)=>[a+(j===r?bonus:0),b]);
+     const scores=data=>riverPlans.map((n,k)=>bestSeason(linkSeason(data,k)));
+     const before=scores(cols),after=scores(tested);
+     const winner=v=>v.indexOf(Math.max(...v));
+     const initial=winner(before),next=winner(after),review=(Math.floor(i/3)+Number(defend))%3;
+     const pick=(q,k,id)=>ask(i+id,q,riverPlans[k],riverPlans[(k+1)%3],riverPlans[(k+2)%3],
+       'The weaker-season scores in upstream order are '+(id===2?before:after).join(', ')+'. Resolve a tie toward A.','Add adjacent sites within each season first.');
+     return report(`River map in upstream to downstream order. Each reach has six fixed survey cells. Detections in spring then fall are ${cols.map((v,k)=>'ABCD'[k]+' '+v.join('/')).join(', ')}. Fund two adjacent reaches. Add counts within each season, then maximize the smaller total. Break ties toward A. A rival suggests that spring detections were missed in ${bonus} more cell${bonus===1?'':'s'} at ${'ABCD'[r]}. ${defend?'Assess the robustness of a public decision.':'Recommend a plan and test the rival.'}`,
+       ask(i,'Which proposed pair violates adjacency?',i%2?'A + C':'B + D','A + B','C + D','Adjacent reaches share a boundary.','Read the map in order.'),
+       num(`What is the weaker count for ${riverPlans[review]} before the adjustment?`,before[review],'cells',`That pair has seasonal totals of ${linkSeason(cols,review).join(' and ')}. Use the smaller count.`,'First compute a separate total for each season.'),
+       pick('Which reserve wins on the recorded map?',initial,2),
+       pick('Which reserve wins if all the suggested misses are added?',next,3),
+       ask(i+4,'How could a later team assess the rival explanation?','Keep the fixed cells and repeat comparable visits with visibility notes.','Replace all empty cells with assumed detections.','Survey only a different river.','Consistent records and repeated observations can reveal variation in detection.','Keep location and effort comparable.'),
+       ask(i+5,'What can you defend?',initial===next?'The original choice holds in this scenario.':'The proposed misses change the choice.',initial!==next?'The original choice holds in this scenario.':'The proposed misses change the choice.','The map proves the actual population size.','The result concerns recorded cells under two scenarios. Visibility can affect those records.','Compare the two winning labels, including the tie rule.'));
+   }
+ });
+
 })(typeof window==='undefined'?globalThis:window);

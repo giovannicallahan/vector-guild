@@ -14,7 +14,8 @@ from mathutils import Vector as V, Matrix
 
 parser = argparse.ArgumentParser()
 parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent', 'twins', 'crystal', 'colorimeter', 'equilibrium', 'bilayer',
-    'cell', 'shells', 'planes', 'islands', 'marine', 'corridor'])
+    'cell', 'shells', 'planes', 'islands', 'marine', 'corridor',
+    'veins', 'canopy', 'flora', 'visits', 'reserve'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -1312,4 +1313,366 @@ def passage():
 
 if args.shot=='corridor':
     passage()
+    finish()
+
+def foliage():
+    colors=[(.048,.146,.009),(.134,.299,.021),(.028,.113,.025),(.091,.182,.002)]
+    leaves=[]
+    for c in colors:
+        m=metal('Pane',c,.04,.44,71,.015,glow=.24)
+        tex=node(m,'TexNoise')
+        tex.inputs['Scale'].default_value=9
+        tex.inputs['Detail'].default_value=5
+        ramp=node(m,'ValToRGB')
+        a,b=ramp.color_ramp.elements
+        a.color=(*(v*.29 for v in c),1);a.position=.19
+        b.color=(*(v*1.63 for v in c),1);b.position=.79
+        link(m,tex.outputs['Fac'],ramp.inputs[0])
+        link(m,ramp.outputs['Color'],surface(m).inputs['Base Color'])
+        surface(m).inputs['Subsurface Weight'].default_value=.18
+        leaves.append(m)
+    return leaves,metal('Midrib',(.29,.427,.054),.03,.37,37,.014,.24)
+
+def blade(p,spine,width,normal,mat,rib,style=0,detail=0):
+    p,spine=V(p),V(spine)
+    v=V(normal).cross(spine).normalized()
+    u=spine.normalized().cross(v)
+    length=spine.length
+    def point(t,z,extra=0):
+        breadth=width*max(.0001,M.sin(pi*t))**(.68 if style!=2 else .96)
+        if style==1:breadth*=.86+.14*M.sin(9*pi*t+.17*z)
+        if style==2:breadth*=.97+.03*(t*33%1)
+        h=M.sin(1.34*pi*t)*length*.065+.09*width*M.sin(2*pi*t)*z*z
+        h+=.21*breadth*abs(z)+.024*breadth*M.sin(t*41+2*z)*z*z+.105*breadth*z*(t-.5)
+        return p+spine*t+v*(breadth*z)+u*(h+extra)
+    verts=[];faces=[]
+    n=[12,44,112][detail]
+    m=[4,10,30][detail]
+    for j in range(n+1):
+        for i in range(m+1):
+            verts.append(point(j/n,2*i/m-1))
+            if i<m and j<n:
+                a=j*(m+1)+i;faces.append((a,a+m+1,a+m+2,a+1))
+    sculpt('Blade',verts,faces,[mat])
+    if detail:
+        cv=bpy.data.curves.new('Leaf network','CURVE')
+        cv.dimensions='3D';cv.bevel_depth=.009*length;cv.bevel_resolution=2;cv.resolution_u=3
+        def sprig(pts,radius):
+            c=cv.splines.new('POLY');c.points.add(len(pts)-1)
+            for i,(k,pt) in enumerate(zip(c.points,pts)):
+                k.co=(*pt,1);k.radius=radius*(1-.94*i/(len(pts)-1))
+        sprig([point(j/51,0,.0006*length) for j in range(52)],1.1)
+        for sign in (-1,1):
+            for k in range(9):
+                t0=.05+.094*k+(0 if sign<0 else .019)
+                def location(b,d=0):
+                    t=t0+(1-t0)**.5*(.138*b+.106*b*b)+d
+                    return point(t,sign*b,.0005*length)
+                sprig([location(j/29) for j in range(30)],.35)
+                if detail==2:
+                    for z in range(6):
+                        b=.17+.119*z
+                        sprig([location(b+i*.012,i*.004) for i in range(14)],.088)
+        obj=bpy.data.objects.new('Venation',cv)
+        S.collection.objects.link(obj);obj.data.materials.append(rib)
+    return point
+
+def venation():
+    leaves,vein=foliage()
+    mat=metal('Dew',(.74,.93,.66),.025,.052)
+    surface(mat).inputs['Transmission Weight'].default_value=.996
+    surface(mat).inputs['IOR'].default_value=1.333
+    leaf=blade((-3.2,-.63,0),(6.2,1.34,.59),1.72,Z,leaves[1],vein,2,2)
+    for t,b,r in [(.48,.14,.186),(.55,.25,.083),(.62,-.53,.139),(.32,-.49,.1)]+[
+        (R.uniform(.06,.94),R.uniform(-.92,.89),R.uniform(.014,.049)) for i in range(41)]:
+        a=sphere(leaf(t,b,r*.38),r,mat,32);a.scale.z=.81
+    for j in range(23):
+        p=(R.uniform(-9,7),R.uniform(-4,8),R.uniform(-5,-1.7))
+        blade(p,(R.uniform(-4,4),R.uniform(-3,4),R.uniform(-1,.8)),R.uniform(.7,2),Z,R.choice(leaves),vein,0,0)
+    for j in range(26):
+        sphere((R.uniform(-6,6),R.uniform(-3,8),R.uniform(-7,-5)),R.uniform(.013,.073),vein,12)
+    light((2.2,4.3,4.8),O,750,(1,.88,.54),1.85)
+    light((-4,1,3),O,252,(.57,.78,.93),3)
+    light((1,-1,-2),O,128,(.84,1,.44),2)
+    cam_data.lens=65;cam_data.dof.aperture_fstop=.245
+    frame(1,(-2.54,-5.2,5.35),(-.55,0,.46),leaf(.48,.14,.16))
+    frame(96,(.81,-4.26,4.28),(.46,.12,.56),leaf(.62,-.53,.1))
+
+if args.shot=='veins':
+    venation()
+    finish()
+
+def greenhouse():
+    from math import sin,cos
+    leaves,rib=foliage()
+    frame_m=metal('Enamel',(.036,.081,.095),.58,.32)
+    copper=metal('Copper',(.348,.154,.072),.76,.3)
+    tile=metal('Wet walkway',(.083,.076,.061),.17,.29,13,.027)
+    tin=metal('Trough',(.189,.236,.157),.48,.42,29,.01)
+    dark=metal('Bed',(.052,.019,.006),.04,.9,48,.039)
+    sky_panel([(.32,(.108,.29,.265)),(.504,(1.9,1.68,1.1)),(.65,(.62,1.14,1.84))],26,38,24)
+    box((0,4,-.27),(128,125,.48),dark)
+    for j in range(22):
+        box((0,j*.98-6,-.038),(2.1,.972,.072),tile,.006)
+    for s in (-1,1):
+        x=2.48*s
+        box((x,4,.55),(2.92,24,1.16),tin,.049)
+        box((x,4,1.15),(2.78,23.84,.12),dark,.027)
+        box((1.04*s,4,1.21),(.12,24,.081),copper,.021)
+        box((4.09*s,4,4.54),(.12,24,.17),frame_m,.015)
+        rod((2.51*s,-7,4.36),(2.51*s,16,4.36),.056,copper)
+        for i in range(-2,7):
+            y=2.5*i
+            box((s*4.09,y,2.27),(.12,.14,4.54),frame_m,.015)
+            rod((s*4.09,y,4.55),(0,y,6.44),.073,frame_m)
+            rod((s*4.09,y,2.93),(s*2.53,y,5.25),.042,frame_m)
+        for h in [1.58,3.02]:box((s*4.09,4,h),(.07,24,.061),frame_m)
+        for j in range(34):
+            for row in range(3):
+                y=-5.8+j*.656+R.uniform(-.09,.09)
+                x=s*(1.49+row*.928+R.uniform(-.17,.17))
+                h=R.uniform(.67,1.73)
+                rod((x,y,1.16),(x,y,1.2+h),.021,rib,8)
+                for i in range(8):
+                    a=i*2.4+j
+                    L=R.uniform(.49,.98)*(.79 if i>5 else 1)
+                    pos=V((x,y,1.2+h*(.17+i*.114)))
+                    branch=V((cos(a),sin(a),R.uniform(-.19,.57)))*L
+                    blade(pos,branch,L*.2,Z,R.choice(leaves),rib,(i//3)%3,0)
+    for x in [-3,-1.8,-.7,.7,1.8,3]:
+        box((x,16,2.6),(.14,.14,5.2),frame_m)
+    box((0,16,3.1),(8.2,.15,.11),frame_m)
+    rod((0,-8,6.43),(0,17,6.43),.08,frame_m)
+    for j in range(65):
+        y=R.uniform(17,25)
+        obj=sphere((R.uniform(-14,14),y,R.uniform(-.74,1)),R.uniform(.51,1.74),R.choice(leaves),14)
+        obj.scale.z=R.uniform(1.21,2.07)
+    light((14,6,9),O,5.95,(1,.82,.56),.043,'SUN')
+    light((2,0,7),O,790,(.7,.8,1),9)
+    light((0,10,6),O,830,(.9,.81,.64),8)
+    S.world.color=(.072,.097,.145)
+    cam_data.lens=24;cam_data.dof.aperture_fstop=.36
+    frame(1,(-.42,-4.7,2.04),(.38,5,2.71),(1,-1.5,2))
+    frame(96,(.29,-2.06,2.47),(-.18,6,2.24),(-.3,5,2))
+    bloom(1.3)
+if args.shot=='canopy':
+    greenhouse()
+    finish()
+
+def folio():
+    leaves,rib=foliage()
+    paper=metal('Cotton paper',(.734,.604,.398),.016,.78,283,.012)
+    margin=metal('Pale edge',(.875,.771,.568),.014,.74,192,.008)
+    board=metal('Walnut',(.101,.039,.016),.18,.45,47,.021)
+    brass=metal('Pin',(.621,.341,.126),.89,.24,29,.006)
+    ink=metal('Engraving',(.093,.062,.031),.05,.69)
+    binding=metal('Bookcloth',(.012,.078,.068),.17,.51,84,.04)
+    box((0,0,-.42),(22,22,.38),board,.02)
+    for j in range(-2,3):
+        x=3.69*j
+        box((x,0,-.144),(3.56,6.32,.153),binding,.047)
+        box((x,0,-.048),(3.38,6.15,.079),margin,.019)
+        box((x,0,0),(3.36,6.12,.022),paper,.005)
+        for s in [-1,1]:
+            box((x+s*1.498,0,.013),(.008,5.75,.002),ink)
+            box((x,s*2.873,.013),(3,.008,.002),ink)
+        for i in range(25):
+            h=.135 if i%5==0 else .075 if i%2==0 else .039
+            box((x+i*.1-1.2,-2.63+h*.5,.016),(.013,h,.005),ink)
+        # An illustrative museum mount with a paper strap over the petiole.
+        i=(j+1)%3
+        p=V((x-.31,-1.46,.105))
+        blade(p,(.57,3.92,.16),[1.07,1.19,.78][i],Z,leaves[[2,1,3][i]],rib,i,2)
+        rod((x-.44,-2.27,.049),p,.033,rib)
+        box((x-.386,-1.91,.129),(.57,.22,.034),margin,.006,.07)
+        for s in [-1,1]:
+            sphere((x-.386+s*.22,-1.91+.015*s,.15),.051,brass)
+            rod((x-.386+s*.22,-1.91+.015*s,.02),(x-.386+s*.22,-1.91+.015*s,.15),.012,brass)
+    light((-5,4,5),O,1180,(1,.868,.68),2.35)
+    light((5,-1,6),O,545,(.72,.86,1),5.5)
+    S.world.color=(.126,.103,.091)
+    cam_data.lens=52;cam_data.dof.aperture_fstop=.43
+    frame(1,(-3.33,-6.08,13.21),(-1.02,.16,.19),(-1.72,.04,.47))
+    frame(96,(2.62,-2.56,13.07),(.99,.22,.28),(.84,.11,.53))
+
+if args.shot=='flora':
+    folio()
+    finish()
+
+def meadow():
+    from math import sin,cos,sqrt
+    leaves,rib=foliage()
+    honey=metal('Florets',(.922,.386,.019),.06,.53,47,.007,.075)
+    brown=metal('Core',(.341,.09,.004),.072,.47,58,.018)
+    mauve=metal('Ray',(.541,.099,.221),.08,.43,56,.012,.16)
+    rose=metal('Petal',(.769,.263,.384),.048,.42,43,.01,.27)
+    yellow=metal('Bumblebee band',(.925,.389,.011),.09,.51,83,.013)
+    jet=metal('Velvet',(.018,.011,.006),.118,.53,83,.011)
+    eye=metal('Eye',(.007,.012,.017),.41,.19,94,.0007)
+    wing=metal('Chitin',(.387,.35,.302),.06,.245,126,.002)
+    surface(wing).inputs['Transmission Weight'].default_value=.82
+    surface(wing).inputs['IOR'].default_value=1.38
+    for m in [mauve,rose,honey]:surface(m).inputs['Subsurface Weight'].default_value=.27
+    def oval(p,size,m,axis=Z,n=24):
+        o=sphere(p,1,m,n)
+        o.scale=size
+        o.rotation_euler=V(axis).to_track_quat('Z','Y').to_euler()
+        return o
+    def blossom(pos,r,hero=False):
+        p=V(pos);rod(p-Z*6,p,.057*r,leaves[1],14)
+        for k in range(17):
+            a=2*pi*k/17;d=V((cos(a),sin(a),0))
+            blade(p+d*.47*r-Z*.09*r,(d*R.uniform(1.55,1.83)-Z*R.uniform(.25,.89))*r,
+                r*.376,Z,rose if k%3 else mauve,rib,0,0)
+        oval(p,(.818*r,.818*r,.437*r),brown if hero else honey)
+        if hero:
+            for j in range(430):
+                t=j/430;d=V((cos(j*2.4)*sqrt(t),sin(j*2.4)*sqrt(t),sqrt(1-t)))
+                at=V((.819*d.x,.819*d.y,.44*d.z))
+                oval(at,(.041,.041,R.uniform(.062,.101)),honey if j%6 else brown,d,10)
+    for i in range(45):
+        sphere((R.uniform(-11,11),R.uniform(-6,12),R.uniform(-5,-3.96)),R.uniform(1,2.11),R.choice(leaves),12)
+    for p in [(-3.43,1.82,-1.05),(3.83,3.48,-.64),(.71,6.93,.59),(-5.68,6.32,1.12),(3.66,-2.49,-1.11)]:
+        blossom(p,R.uniform(.78,1.14))
+    blossom(O,1,True)
+    # The legs emerge from the thorax. Two smaller hindwings under the forewings.
+    oval((-.112,0,.851),(.301,.284,.344),yellow,X,48)
+    oval((-.132,0,.859),(.307,.289,.187),jet,X,48)
+    oval((.269,0,.717),(.199,.227,.221),jet,Z,40)
+    # Individual short filaments follow the thorax rather than the camera.
+    hairs=bpy.data.curves.new('Thorax coat','CURVE')
+    hairs.dimensions='3D';hairs.bevel_depth=.0027;hairs.bevel_resolution=0
+    hairs.materials.append(yellow);hairs.materials.append(jet)
+    for i in range(12300):
+        u=R.uniform(-1,1);a=R.uniform(0,2*pi);r=sqrt(1-u*u)
+        d=V((u,r*cos(a),r*sin(a)))
+        at=V((-.112+.343*d.x,.303*d.y,.851+.288*d.z))
+        if at.z<.711:continue
+        c=hairs.splines.new('POLY');c.points.add(1)
+        c.material_index=int(-.273<at.x<.004)
+        c.points[0].co=(*at,1)
+        c.points[1].co=(*(at+(d-X*.49+Y*R.uniform(-.25,.25))*R.uniform(.017,.049)),1)
+        c.points[1].radius=.13
+    S.collection.objects.link(bpy.data.objects.new('Coat',hairs))
+    for j in range(6):
+        u=j/5
+        oval((-.416-u*.655,0,.906+u*.198),(.29-.176*u*u,.29-.176*u*u,.204 if j<5 else .121),
+             yellow if j in (1,2) else jet,(-1,0,.27),38)
+    for s in (-1,1):
+        oval((.365,s*.155,.763),(.074,.102,.136),eye,(.26,0,1),32)
+        shoulder=V((-.14,s*.138,1.026))
+        for m in [0,1]:
+            axis=V((-.71-.355*m,s*(.57-.12*m),.274+.202*m))
+            # Thin wings with a central vein and a pair of forks.
+            wing_obj=oval(shoulder+axis*.5,(.176+m*.042,.005,axis.length*.5),wing,axis,38)
+            wing_obj.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
+            rod(shoulder,shoulder+axis*.91,.008,brown,8)
+            lateral=Z.cross(axis).normalized()
+            for k in (-1,1):
+                rod(shoulder+axis*.31,shoulder+axis*.756+k*lateral*.125,.005,brown,8)
+        elbow=V((.509,s*.095,.906))
+        rod((.399,s*.079,.852),elbow,.017,jet,14)
+        rod(elbow,(.736,s*.204,.8),.013,jet,14)
+        for j in range(3):
+            leg=[(.018-j*.12,s*.127,.712),(.209-j*.268,s*.317,.673),(.277-j*.343,s*.416,.385),(.479-j*.501,s*.469,.302)]
+            for k in range(3):rod(leg[k],leg[k+1],[.041,.034,.019][k],jet,12)
+            if j==2:oval((V(leg[1])+V(leg[2]))*.5,(.078,.074,.151),honey,V(leg[1])-V(leg[2]))
+    light((-1.1,3,4),O,775,(1,.836,.531),1.52)
+    light((2.35,-3.21,3.4),O,352,(.857,.876,1),3.2)
+    light((6,5,3),O,3.41,(1,.913,.741),.18,'SUN')
+    S.world.color=(.123,.145,.113)
+    cam_data.lens=56;cam_data.dof.aperture_fstop=.24
+    frame(1,(3.94,-5.71,4.47),(-.16,0,.491),(.18,-.14,.72))
+    frame(96,(1.18,-4.65,2.79),(-.23,0,.749),(.298,-.118,.67))
+    bloom(1.7)
+
+if args.shot=='visits':
+    meadow()
+    finish()
+
+def river_country():
+    from math import sin,cos,sqrt
+    # A continuous corrugated surface falls below water along a winding channel.
+    river=metal('Snowmelt',(.011,.082,.092),.12,.166,379,.018,.014)
+    bed=metal('Gravel',(.216,.163,.098),.037,.87,236,.061)
+    moss=metal('Shrub',(.119,.159,.036),.028,.82,94,.056)
+    bark=metal('Bark',(.092,.043,.021),.029,.75)
+    shades=[metal('Crown',c,.04,.78,168,.068) for c in [
+        (.306,.051,.006),(.617,.191,.001),(.66,.329,.009),(.33,.296,.022),(.157,.251,.019),
+        (.037,.093,.032),(.019,.063,.021),(.052,.136,.024)]]
+    def mid(y):return sin(.195*y+.49)*7.48+1.16*sin(.36*y)
+    def h(x,y):
+        bank=abs(x-mid(y))-(2.97+sin(.437*y+.17)*.61)
+        rough=.09*sin(1.13*x+3.9*y)+.055*cos(x*5.22-3*y)+.13*sin(2*x-1.24*y)
+        return .236*min(1+max(0,bank)**.82,bank)+rough+.072*max(bank,0)*sin(y*.18+x*.41)
+    # Low ripples break up the sky reflection.
+    verts=[];faces=[]
+    for i in range(381):
+        for j in range(181):
+            x=.166*j-15;y=.166*i-32
+            z=.013*sin(6.3*x+1.28*y+1.47*sin(1.26*y))+.011*sin(4.27*x-1.93*y+sin(.49*x+y))+R.uniform(-.024,.024)
+            a=len(verts);verts.append((x,y,z))
+            if i<380 and j<180:faces.append((a,a+1,a+182,a+181))
+    sculpt('Current',verts,faces,[river])
+    # Break up broad crowns with patches of light and shadow.
+    for m in shades:
+        base=surface(m).inputs['Base Color']
+        c=base.default_value[:3]
+        noise=node(m,'TexNoise');noise.inputs['Scale'].default_value=255
+        noise.inputs['Detail'].default_value=6
+        noise.inputs['Roughness'].default_value=.72
+        gate=node(m,'ValToRGB')
+        lo,hi=gate.color_ramp.elements
+        lo.position=.385;lo.color=(*(v*.21 for v in c),1)
+        hi.position=.634;hi.color=(*(v*1.29 for v in c),1)
+        link(m,noise.outputs[0],gate.inputs[0])
+        link(m,gate.outputs[0],base)
+    verts=[];faces=[];col=[]
+    for i in range(361):
+        y=.228*i-40
+        for j in range(301):
+            x=.219*j-32
+            z=h(x,y)
+            a=len(verts);verts.append((x,y,z))
+            if j<300 and i<360:
+                faces.append((a,a+1,a+302,a+301));col.append(int(z>.242+R.random()*.29))
+    sculpt('Reserve',verts,faces,[bed,moss],col)
+    verts=[];faces=[];col=[]
+    def crown(x,y,z,r,H,k):
+        a=len(verts);n=9;tw=R.uniform(0,pi)
+        for j in range(6):
+            for t in range(n):
+                u=2*pi*t/n+tw+j*.15
+                w=r*sin(pi*(j+.11)/5.22)**.64*R.uniform(.77,1.22)
+                verts.append((x+w*cos(u),y+w*sin(u),z+H*(.4+j*.112+R.uniform(-.051,.049))))
+                if j and t<n:
+                    b=a+(j-1)*n+t;c=a+(j-1)*n+(t+1)%n
+                    faces.append((b,c,c+n,b+n));col.append(k)
+        faces.append(tuple(range(a+5*n,a+6*n)));col.append(k)
+    for j in range(4220):
+        x=R.uniform(-30,30);y=R.uniform(-32,40)
+        z=h(x,y)
+        if z<.37:continue
+        size=R.uniform(.49,1.09)
+        k=int(4+2.4*sin(.35*x-.19*y)+R.uniform(-2,2))%8
+        H=R.uniform(3.3,5.41)*size
+        crown(x,y,z,size,H,k)
+        for l in range(3):
+            u=l*2.094+j
+            crown(x+size*.679*cos(u),y+size*.679*sin(u),z,.57*size,H*R.uniform(.73,1.03),k)
+        a=len(verts)
+        for t in range(5):verts.append((x+.086*cos(2*pi*t/5),y+.086*sin(2*pi*t/5),z-.12))
+        verts.append((x,y,z+H*.71))
+        for t in range(5):
+            faces.append((a+t,a+(t+1)%5,a+5));col.append(8)
+    sculpt('Autumn canopy',verts,faces,shades+[bark],col)
+    light((11,5,12),O,5.92,(1,.831,.61),.069,'SUN')
+    light((-16,-8,21),O,9261,(.68,.819,1),17)
+    S.world.color=(.356,.427,.52)
+    cam_data.lens=39
+    frame(1,(-11.7,-14,45),(-2,-2,1))
+    frame(96,(3.8,-4.9,37),(1.15,4.77,.74))
+
+if args.shot=='reserve':
+    river_country()
     finish()

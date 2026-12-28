@@ -33,11 +33,19 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-enlarge
      assert.ok(!state.clash&&state.reachable&&state.content>50&&state.hidden<2,JSON.stringify(state));
      return state;
    };
+   async function primary(id){
+     if(id!=='U04-P01')return;
+     const edges=await q('.fl-window [data-inspect="primary"]').evaluate(el=>{
+       const a=el.getBoundingClientRect(),b=el.closest('.fl-window').getBoundingClientRect();
+       return [a.left-b.left,b.right-a.right,a.top-b.top,b.bottom-a.bottom];
+     });
+     assert.ok(edges.every(n=>n>=1),'Cell or scale bar cropped on opening '+JSON.stringify(edges));
+   }
    const close=async()=>{
      await p.waitForFunction(()=>document.activeElement.matches('.fl-expand')&&!document.querySelector('.fl-window svg'));
      assert.equal(await q('dialog[open]').count(),0);
    };
-   for(const id of ['U01-P02','U02-P06','U03-P01','U03-P02']){
+   for(const id of ['U01-P02','U02-P06','U03-P01','U03-P02','U04-P01']){
      await p.goto(host.url+'learn.html#study/'+id+'-C01-T01');
      await q('[data-field="'+id+'-C01-T01"] .fl-over svg').waitFor();
      const before=await book();
@@ -46,7 +54,7 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-enlarge
      let a=await view();assert.ok(a.scroll>310);
      assert.match(await q('.fl-play').innerText(),/Resume/);
      const time=await q('.fl-controls input').inputValue();
-     await capture(id+'-detail');
+     await capture(id+'-detail');await primary(id);
      await tap('.fl-fit');assert.ok((await view()).scroll<=1);
      await tap('.fl-grow');assert.ok((await view()).scroll>=120);
      await tap('.fl-shrink');await tap('.fl-grow');
@@ -63,7 +71,7 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-enlarge
      await tap('[data-form=predict] button');await q('.fl-movie.is-lab').waitFor();
      const snap=await book();assert.notEqual(snap,before);
      const drawing=await q('.fl-over svg').evaluate(el=>el.outerHTML);
-     await tap('.fl-expand');assert.ok((await view()).scroll>310);await capture(id+'-workbench');
+     await tap('.fl-expand');assert.ok((await view()).scroll>310);await capture(id+'-workbench');await primary(id);
      await tap('.fl-exit');await close();
      assert.equal(await q('.fl-over svg').evaluate(el=>el.outerHTML),drawing);
      assert.equal(await book(),snap);assert.deepEqual(fail,[]);
