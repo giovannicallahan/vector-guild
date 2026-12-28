@@ -51,7 +51,8 @@ def frame(bg,i):
  seq=i//96
  # Thin instrument bezel. No axis values or answer totals are shown.
  fade=ease((t-.5)/.55)
- top=blend(428,174,ease(t-3.65))
+ # Finish lifting the header and progress marks before revealing the three bins.
+ top=blend(428,174,ease((t-3.12)/.84))
  layer(bg,fade)
  rectangle(48,top+8,1184,665-top,26,(1,4,12,156))
  rectangle(47,top,1186,662-top,25,(4,16,30,228),(125,188,215,138),2)
@@ -62,13 +63,16 @@ def frame(bg,i):
  apply(bg,fade)
  layer(bg,1)
  b=ease((t-4.05)/.87)
- c=ease((t-8.04)/.92)
+ # Separate the stacks vertically first. Only then deal cards along their own row.
+ vertical=ease((t-8.0)/.50)
+ c=ease((t-8.5)/.68)
  if seq==1:
   for j,label in enumerate(labels):
    x=260+380*j
    rectangle(x-165,288,330,326,23,(26,51,76,156),(68,105,135),2)
    text(x,336,'Scope '+label,37,colors[j])
- if seq==2:
+ if seq==2 and c==1:
+  # Labels and answer cells appear only once the cards clear their columns.
   for x,heading in [(180,'Scope'),(614,'Requests'),(1065,'Count')]:text(x,300,heading,34,sub)
   for j,label in enumerate(labels):
    y=382+97*j
@@ -82,15 +86,15 @@ def frame(bg,i):
    x=blend(154+108*q,205+380*j+k*27,b)
    y=blend(578,463+k*15,b)
    x=blend(x,368+k*121,c)
-   y=blend(y,382+97*j,c)
+   y=blend(y,382+97*j,vertical)
    if t<.77+.218*q:continue
    y+=round(27*(1-ease((t-.77-.218*q)/.30)))
-   h=blend(112,80,c)
+   h=blend(112,80,vertical)
    accent=colors[j]
    rectangle(x-48,y-h//2+5,96,h,13,(0,6,14,186))
    rectangle(x-48,y-h//2,96,h,12,(20,43,64),accent,2)
    text(x,y-h*.235,'R'+str(q+1),23,sub)
-   text(x,y+h*.155,labels[j],round(47-8*c),accent)
+   text(x,y+h*.155,labels[j],round(47-8*vertical),accent)
  else:
   text(90,302,'Requests',32,sub,'lm')
   for y in range(354,546,48):

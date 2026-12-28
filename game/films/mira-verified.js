@@ -1,7 +1,7 @@
 /* Verified embedded Mira recordings. Regenerate from the local conversion ledger with qa/stem/voice-routing-inventory.js --sync. */
 window.MCMiraVerified=Object.freeze({
   "films/dilution.mp4": "5ed5e18ab8d42139c9e09b058377013759beb920575773740d715076d9a03fd4",
-  "films/statistics/frequency.mp4": "8b8a711dd502d6d649ce6cda03f3495fb8d151b288255d508737083a7ac20ac4",
+  "films/statistics/frequency.mp4": "b3b3c2becda4c0a4855838013b1a0dfcfec24a76738d2cbac2af1ddd585bcec3",
   "films/statistics/cases.mp4": "d3719b261485ba9100a58569f37acf3cd068ebd5c06269c790271a797ddec2bd",
   "films/statistics/variables.mp4": "d56bea61cd5762da3678d499b594fbbd310e762115960cbc03becdbe1cc1a504",
   "films/statistics/scales.mp4": "19892300b22a1fc2fc967a052e4fff82ec46cf372d31d6a0eed404f7170ccae6",
