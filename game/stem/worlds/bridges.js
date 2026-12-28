@@ -72,6 +72,18 @@
    'U05-P02':[
     [1,'A leaf loses more water than it takes in over an hour. What happens to its water reserve?','It decreases.','It increases.','It must remain constant.','The reserve supplies the difference between outflow and inflow.'],
     [1,'A leaf receives and loses the same amount of water during an interval. What changed in its water reserve?','No net change','It emptied.','It doubled.','Equal flows balance even though water is moving.']
+   ],
+   'U06-P01':[
+    [1,'Which state must be read to step a rover forward on a grid?','Current position and direction','Color of the route marker','Total lines in the program','A step changes the current position along the current heading.'],
+    [1,'Turn right and then move. What happens if you swap those commands?','The final position can change.','The end state must be identical.','Turning always moves one cell.','The move reads the heading in effect when it runs.']
+   ],
+   'U06-P06':[
+    [1,'Which column could identify exactly one observatory record?','A unique non-null record ID','A shared station name','An optional note','A row key must distinguish each record.'],
+    [1,'One station submits three observations. Which ID can repeat across those observation rows?','Station ID','Unique observation ID','A required unique row key','Many observations can refer to one station.']
+   ],
+   'U06-P08':[
+    [1,'Which indices address a dense array containing four items with zero-based indexing?','0 through 3','1 through 4','0 through 4','Start at zero and stop before the length.'],
+    [1,'An array has room at the end. Insert at the first position and preserve order. What must move?','Every existing item','Only the last item','No item','All existing items move one position toward the end.']
    ]
  };
  function tasks(p,sites){

@@ -1869,4 +1869,555 @@
    }
  });
 
+
+ // Computer Science uses finite, replayable machines. All program fragments
+ // are printed as data. No player or lesson text is executed.
+ const state=(controls,...values)=>Object.fromEntries(controls.map(({id},i)=>[id,values[i]]));
+ function machine(id,subject,meta){
+   const {controls,steps,script,run,diagram,task,note,...rest}=meta;
+   const normalize=a=>state(controls,...a);
+   record('U06-P'+String(id).padStart(2,'0'),subject,{...rest,controls,
+     trials:steps.map(([caption,...v])=>trial(caption,normalize(v))),
+     experiment(params){
+       const [model,rows]=run(params);
+       return {model:{...model,params},rows:rows.map(([key,v])=>[key,String(v)]),note,task,ready:true};
+     },
+     story:(j,t)=>normalize(typeof script==='function'?script(j,t):script[j]),
+     art:diagram
+   });
+ }
+ function choice(i,prompt,items,key,why,clue){
+   if(items.length!==3||key<0||key>2)throw Error('Missing option for '+prompt);
+   return ask(i,prompt,items[key],items[(key+1)%3],items[(key+2)%3],why,clue);
+ }
+ const lane=(x,y,w,h,t,c=teal,lit=true,z=23)=>box(x,y,w,h,lit?'#103d4b':'#0c2035',lit?c:'#365276',11)+text(x+w/2,y+h/2+z*.34,t,lit?c:ice,z);
+ const pins=(n,x,y,w,g,fn)=>grid(n,i=>fn(i,x+(w+g)*i,y,w));
+ const aimNames=['North','East','South','West'],walkBy=[[0,1],[1,0],[0,-1],[-1,0]];
+ function executePath(tokens,direction,stop){
+   let x=0,y=0,outcome='End of program',calls=0;
+   const trace=[[x,y,direction]];
+   for(const op of tokens.slice(0,stop)){
+     if(op==='·'){outcome='No instruction';break}
+     calls++;
+     if(op==='?'){outcome='Unknown command';break}
+     if(op==='F'){const [dx,dy]=walkBy[direction];x+=dx;y+=dy}
+     else direction=(direction+(op==='R'?1:3))%4;
+     trace.push([x,y,direction]);
+   }
+   if(outcome==='End of program'&&stop<tokens.length)outcome='Paused';
+   return {x,y,direction,calls,trace,outcome};
+ }
+ machine(1,'Python',{
+   title:'A rover with a short memory',clip:'rover',
+   goal:'Build a small route, replay the interpreter and prove it stops even if the route contains an unknown command.',
+   lines:['A rover waits for instructions.','Each command changes its state.','An unexpected token can interrupt the route.','Can you replay every step?'],
+   prediction:ask(0,'Turn right, then step forward. Is this always the same as stepping first and turning second?','No. The heading at the step matters.','Yes. Only the final heading matters.','Yes. A turn moves the rover.','The forward step reads the current direction.','Try both orders from the same spot.'),
+   reason:ask(1,'Why should a replay save the initial heading?','The same steps may lead to different places.','A loop cannot store directions.','Forward steps always point east.','Replaying a program also requires its starting state.','Keep inputs as well as the code.'),
+   controls:[...['first','second','third'].map((id,k)=>ctrl(id,'Slot '+(k+1),['Blank','Forward','Right','Left','Unknown'])),ctrl('stop','Step limit',['Start','1','2','3'],'range')],
+   steps:[['Leave all slots blank and set the limit to Start.',0,0,0,0],['Enter Forward, Right, Forward and run one step.',1,2,1,1],
+     ['Run to the end of this route.',1,2,1,3],['Replace Right with Unknown.',1,4,1,3],['Repair it with Left and replay.',1,3,1,3]],
+   script:(j,t)=>[[0,0,0,0],[1,2,1,Math.round(3*t)],[1,4,1,3],[1,3,1,Math.round(3*t)]][j],
+   note:'Start at (0, 0) facing north. F moves one square. L and R turn 90 degrees in place. A blank ends the route. A question mark is read once and halts before movement. A replay starts over. A Python for loop over these three slots can read at most three commands.',
+   task:'Build a route ending one square north and one east. Check what happens if the second instruction is unknown. Which later command is skipped?',
+   run({first,second,third,stop}){
+     const tokens=[first,second,third].map(k=>'·FRL?'[k]);
+     const path=executePath(tokens,0,stop);
+     return [{tokens,...path},[['Program',tokens.join(' ')],['Commands read',path.calls],['Position',`(${path.x}, ${path.y})`],['Facing',aimNames[path.direction]],['Result',path.outcome]]];
+   },
+   diagram({tokens,trace,x,y,direction,outcome,calls,params}){
+     const X=u=>210+48*u,Y=v=>250-48*v;
+     return grid(7,i=>line(X(-3),Y(i-3),X(3),Y(i-3),'#376077')+line(X(i-3),Y(-3),X(i-3),Y(3),'#376077'))+
+       dot(X(0),Y(0),11,amber)+grid(trace.length-1,k=>line(X(trace[k][0]),Y(trace[k][1]),X(trace[k+1][0]),Y(trace[k+1][1]),teal,5))+
+       `<path d="M0 -21L17 17L0 10L-17 17Z" fill="${white}" transform="translate(${X(x)} ${Y(y)}) rotate(${direction*90})"/>`+
+       text(576,116,'Slot limit · '+params.stop,ice,24)+pins(3,429,143,90,12,(i,x,y,w)=>lane(x,y,w,62,tokens[i],tokens[i]==='?'?amber:teal,i<calls,29))+
+       text(576,267,`(${x}, ${y}) · ${aimNames[direction]}`,white,26)+text(576,324,outcome,amber,24)+text(576,384,calls+' read',ice,22);
+   },
+   guide:[ask(0,'Run F, R, F from north at the origin. Where do you finish?','(1, 1)','(0, 2)','(1, 0)','North then east puts you one square along both axes.','A turn uses one instruction without leaving a square.'),
+     num('With F, ?, F and a limit of three, how many commands are read?',2,'commands','The second command stops the loop.','Count the unknown token once.')],
+   brief(i,defend){
+     const d=(i+Number(defend))%4,turn=Math.floor(i/4)%2?'L':'R',a=1+Math.floor(i/8)%4,b=1+Math.floor(i/32)%4;
+     const seq='F'.repeat(a)+turn+'F'.repeat(b)+(Math.floor(i/128)%2?'L':'R')+(defend?'?FF':'F?F');
+     const run=executePath([...seq],d,seq.length);
+     return report(`A Python for loop starts at the origin facing ${aimNames[d]}. Each letter is one command. F moves one unit, R turns right and L turns left by a quarter turn without moving. East adds one to x and north adds one to y. On ? the loop counts the read and immediately breaks. Program ${seq}. ${defend?'Defend the stopping point and diagnose a proposed continue.':'Trace the last valid state and replay the stop.'}`,
+       num('How many commands does the loop read?',run.calls,'reads',`The first unknown is at position ${run.calls}, counting from one.`,'Include the first question mark.'),
+       ask(i,'What belongs in the replay log?', 'Initial heading, origin, program and break rule','Just the final position','Only the number of commands','The starting state and the transition rules determine the route.','A second run must reproduce intermediate states too.'),
+       num('Final x coordinate?',run.x,'units',`The rover ends at (${run.x}, ${run.y}).`,'East adds one. West subtracts one.'),
+       num('Final y coordinate?',run.y,'units',`The rover ends at (${run.x}, ${run.y}).`,'Only north and south steps change y.'),
+       ask(i+1,'Which fact guarantees termination here?','A finite sequence is traversed once with no additions.','The path never revisits a point.','There is a turn in every program.','With a fixed sequence the loop has a finite number of reads even without a break.','Count remaining instructions, not remaining squares.'),
+       ask(i+2,defend?'If break were replaced by continue, which direction would the extra moves take?':'What is the final heading?',aimNames[run.direction],aimNames[(run.direction+1)%4],aimNames[(run.direction+3)%4],'The unknown token never turns the rover. Any suffix here contains only forward moves.','Replay just the two turns.'));
+   }
+ });
+
+
+ const jobs=['Atlas','Beacon','Comet'];
+ const compareJob=(weights,late=false)=>[0,1,2].filter(k=>weights[k]>=1&&weights[k]<=9)
+   .sort((a,b)=>weights[b]-weights[a]+(weights[b]===weights[a]?(a-b)*(late?-1:1):0));
+ machine(2,'Java',{
+   title:'The midnight scheduler',clip:'dispatch',
+   goal:'Specify validation, priority and tie order. Compare two overlapping requests under a separate peek and removal versus one protected claim.',
+   lines:['Three requests enter a queue.','A rule decides which goes first.','Two workers reach for one request.','Which test exposes a duplicate?'],
+   prediction:ask(0,'Two jobs have the same priority. Does a priority number alone ensure the older job wins?','No. An explicit tie rule is needed.','Yes. Priority means oldest first.','The jobs must be discarded.','Priority equality gives no order. Use a secondary arrival key.','Compare two records with equal priority.'),
+   reason:ask(1,'A worker peeks and later removes a job. Where could a duplicate assignment start?','Another worker peeks before removal.','The priority is an integer.','Every request has a unique ID.','A read and a later update can be interleaved.','Draw each operation as a separate event.'),
+   controls:[ctrl('priority','Comet priority',['7','9','0','10']),ctrl('order','Tie rule',['Oldest first','Newest first']),ctrl('policy','Claim',['Peek, then remove','Protected poll']),ctrl('timing','Worker schedule',['Overlap','Sequential'])],
+   steps:[['Open the overlapping case with priority 7 and oldest first.',0,0,0,0],['Change tied jobs to newest first.',0,1,0,0],
+     ['Keep the tie rule and use a protected poll.',0,1,1,0],['Reject priority 10 under the same schedule.',3,1,1,0],
+     ['Keep 10 and compare sequential peeks.',3,1,0,1]],
+   script:[[0,0,0,1],[0,1,0,1],[0,1,0,0],[0,1,1,0]],
+   note:'Arrivals are Atlas, Beacon, Comet. Keep only priorities 1 to 9 and serve the largest first. A tie uses the chosen arrival order. In an overlapping peek both workers read the same head and log it even if a later removal fails. A protected poll claims and removes one head before the next poll.',
+   task:'Choose a tie rule, try an invalid request and replay both ways to claim. Which invariant should an independent test check?',
+   run({priority,order,policy,timing}){
+     const weights=[7,4,[7,9,0,10][priority]],queue=compareJob(weights,order),clash=!policy&&!timing;
+     const claims=[queue[0],queue[+!clash]];
+     return [{weights,queue,claims,clash},[['Accepted order',queue.map(k=>jobs[k]).join(', ')],['Rejected',queue.length===3?'None':'Comet'],['First worker',jobs[claims[0]]],['Second worker',jobs[claims[1]]],['Distinct jobs',new Set(claims).size]]];
+   },
+   diagram({weights,queue,claims,clash,params}){
+     return grid(3,i=>{
+       const x=65+i*232;return lane(x,97,204,65,jobs[i]+' · '+weights[i],queue.includes(i)?ice:amber)+
+         text(x+102,202,queue.includes(i)?'Rank '+(queue.indexOf(i)+1):'Rejected',queue.includes(i)?teal:amber,22);
+     })+grid(2,i=>line(167+232*claims[i],218,245+i*310,273,clash?amber:teal,4)+
+       lane(112+i*310,280,266,56,'Worker '+(i+1)+' · '+jobs[claims[i]],clash?amber:teal))+
+       text(400,400,(params.timing?'Sequential':'Overlapping')+' · '+(params.policy?'protected poll':'separate operations')+' · '+(clash?'duplicate':'distinct'),white,22);
+   },
+   guide:[ask(0,'Atlas 7, Beacon 4 and Comet 7 arrive in that order. Highest first, oldest on ties. Who wins?','Atlas','Beacon','Comet','Atlas arrived before the other job of priority seven.','Rank first, then compare arrivals.'),
+     ask(1,'Why might a sequential test miss a duplicate claim?','The first removal finishes before the second peek.','There is no priority queue.','The jobs can never tie.','Overlap is what lets both read the same job.','Try scheduling the second read earlier.')],
+   brief(i,defend){
+     const x=1+(i*4)%9,y=1+Math.floor(i/9)%9,v=[x,y,[-1,0,x,10,y,9][Math.floor(i/81)%6]];
+     const late=(i+Number(defend))%2===1,unsafe=(Math.floor(i/2)+Number(defend))%2===1;
+     const list=compareJob(v,late),one=list[0],two=list[unsafe?0:1];
+     const threshold=x+Number(!late);
+     const audit=unsafe?'Both workers peek before either removes. Each logs its peek even when removal fails.':'Each worker polls in one protected operation. Worker one polls first.';
+     return report(`Jobs arrive in this order. Atlas ${x}, Beacon ${y}, Comet ${v[2]}. Accept priorities 1 through 9 inclusive, highest first and ${late?'newest':'oldest'} first on a tie. ${audit} ${defend?'Predict the effect of switching the claim protocol.':'Audit the first two assignments.'}`,
+       num('How many jobs pass validation?',list.length,'jobs','Only priorities in the allowed interval enter the queue.','Check both endpoints.'),
+       choice(i,'Which job is at the head initially?',jobs,one,'Highest valid priority wins, followed by the arrival rule.','Test priority and tie order separately.'),
+       choice(i+1,'Which job does worker two log?',jobs,two,unsafe?'Both reads observe the first job.':'The second poll sees the next job.','Draw the queue between the operations.'),
+       num(defend?'How many distinct jobs would be logged under the opposite claim protocol?':'How many distinct jobs are logged?',unsafe!==defend?1:2,'jobs','A pair of early peeks duplicates one job. Two protected polls return two distinct jobs here.','Count distinct IDs and check which protocol is requested.'),
+       num('In a new test containing only Atlas then Comet, what is the lowest valid Comet priority that makes it first under the same tie rule? Enter zero if impossible.',threshold>9?0:threshold,'priority',late?'The newest request wins at equal priority.':'Comet must strictly beat Atlas. No priority above nine is valid.','Keep Atlas unchanged. Decide whether equality wins.'),
+       ask(i+3,'Which requirement belongs in the scheduler contract?','An accepted job can be claimed at most once.','Priority order alone prevents duplicates.','A failed removal still grants ownership.','A single claim must both choose and consume the job.','Specify the property independently of the implementation.'));
+   }
+ });
+
+
+ machine(3,'JavaScript',{
+   title:'Signals out of order',clip:'dashboard',
+   goal:'Deliver a keyboard-friendly station display. Keep the latest selection through a delayed reply, a failed read and a trip away from the panel.',
+   lines:['Two stations send readings.','The later request can finish first.','One reply belongs to an older screen.','Which value should remain?'],
+   prediction:ask(1,'A player selects Ridge, then Bay. Ridge answers last. Which reading belongs under Bay?','Only a Bay reading','Whichever reply arrives last','An average of both readings','Current selection and current request determine the display.','Follow the identity of the request.'),
+   reason:ask(2,'A focused panel closes. Which action helps a keyboard user continue?','Return focus to the opener if it still exists.','Keep focus on the removed panel.','Move focus on every status change.','Focus should return to a useful location in the current interface.','Consider the next Tab press.'),
+   controls:[ctrl('timing','Reply order',['Ridge, Bay','Bay, Ridge']),ctrl('failure','Bay result',['Value','Error']),ctrl('guard','Update policy',['Every reply','Matching request']),ctrl('page','When replies arrive',['Still here','Left and returned'])],
+   steps:[['Start with two successful replies in order and no guard.',0,0,0,0],['Reverse the replies.',1,0,0,0],['Reject stale requests.',1,0,1,0],['Make the new reading fail.',1,1,1,0],['Leave and reopen before either reply.',1,1,1,1]],
+   script:[[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,1,0]],
+   note:'Both requests start on the first visit. Returning resets the panel to Idle with a new visit token. A matching reply needs the current visit and latest request IDs. The same check applies to errors. In this keyboard model the selection keeps focus on Bay. Reopening focuses the heading. Status updates never steal focus.',
+   task:'Compare the stale value with a newer error. Try leaving before either arrives. Use Tab and the arrow keys to change selections without a pointer.',
+   run({timing,failure,guard,page}){
+     const reply=['Ridge 18',failure?'Bay error':'Bay 42'],order=timing?[1,0]:[0,1];
+     const accept=order.map(k=>!guard||(!page&&k===1));
+     let shown=page?'Idle':'Loading';
+     const states=order.map((k,j)=>{if(accept[j])shown=reply[k];return shown});
+     return [{order,reply,accept,states},[['First reply',reply[order[0]]],['Second reply',reply[order[1]]],['After first',states[0]],['Display',shown],['Focus',page?'Heading':'Bay button'],['Ignored',accept.filter(v=>!v).length]]];
+   },
+   diagram({order,reply,accept,states,params}){
+     return text(119,104,'Response',ice,22)+text(400,104,'Decision',ice,22)+text(671,104,'Screen',ice,22)+
+       grid(2,i=>{const y=141+102*i,c=accept[i]?teal:amber;
+         return lane(26,y,188,62,reply[order[i]])+line(220,y+31,296,y+31,c,3)+lane(301,y,198,62,accept[i]?'Write':'Skip',c)+
+           line(505,y+31,572,y+31,c,3)+lane(578,y,188,62,states[i],white);
+       })+text(400,365,params.page?'Reopened · focus on heading':'Current visit · focus on Bay',white,25)+
+       text(400,408,params.guard?'Check visit and request':'Accept every response',ice,22);
+   },
+   guide:[ask(1,'An old Ridge success arrives after the current Bay failure. With the guard on, what stays visible?','Bay error','Ridge 18','Loading','The old value cannot replace the current error.','Apply the same guard to both replies.'),
+     ask(2,'Both replies belong to an earlier visit. A fresh visit has made no request. What state belongs here?','Idle','Bay 42','Ridge 18','The visit token no longer matches.','A new page has no pending work here.')],
+   brief(i,defend){
+     const base=1+(i*7)%31,value=31+(i*13)%47,err=!!(i%2),away=(Math.floor(i/2)+Number(defend))%3===0;
+     const count=2+i%5,latest=base+count-1,priority=(Math.floor(i/3)+Number(defend))%2===0;
+     const order=seq(count,j=>base+j);if(priority)order.reverse();
+     const state=away?'Idle':err?'Current error':'New value '+value;
+     const total=away?count:count-1;
+     return report(`Visits carry distinct tokens. During one visit, requests ${base} through ${latest} were issued in increasing order. Only the latest request on the same visit may write. Responses arrive in order ${order.join(', ')}. All older requests return 12. The newest request ${err?'fails':'returns '+value}. ${away?'Before any replies the panel closes and opens on a fresh idle visit with no request. Its heading receives focus.':'The panel stays on this visit with focus on the station button.'} Replies never move focus. ${defend?'Audit an unguarded fallback.':'Check the guarded panel.'}`,
+       num('Which ID was issued last on the original visit?',latest,'ID','The last issued ID is independent of response order.','Use increasing issue order.'),
+       ask(i,'Which condition must protect errors as well as values?','Both visit and request must match.','A larger number is always better.','The reply only needs to be last to arrive.','An old error can overwrite current information too.','Check the two identities.'),
+       choice(i+1,'What remains on the guarded screen?',['Idle','Current error','New value '+value],away?0:err?1:2,'The guarded result is '+state+'.','First check whether the page was reopened.'),
+       num('How many replies does the guard reject?',total,'replies',away?'Every response belongs to an old visit.':'Exactly one current reply passes the guard.','Count IDs inclusively.'),
+       num(defend?'If every reply wrote, which request ID would control the final display?':'Which request ID finishes first?',defend?order.at(-1):order[0],'ID','The arrival log begins with '+order[0]+' and ends with '+order.at(-1)+'.','Read the arrival order separately from issue order.'),
+       ask(i+2,'Where is keyboard focus after the responses?',away?'Heading':'Station button',away?'Station button':'Heading','Latest response','Status updates leave focus where the interface placed it.','Read the navigation history.'));
+   }
+ });
+
+
+ function telemetryStore(cap,n,replace,base=1){
+   const values=seq(cap,()=>null);
+   let writes=0;
+   for(let i=0;i<n;i++){
+     if(!replace&&i>=cap)continue;
+     values[writes%cap]=i+base;writes++;
+   }
+   const oldest=(writes>=cap?writes%cap:0),size=Math.min(writes,cap);
+   return {values,writes,oldest,size,read:seq(size,i=>values[(oldest+i)%cap])};
+ }
+ machine(4,'C++',{
+   title:'The last signal in memory',clip:'drum',
+   goal:'Build a bounded ring of telemetry samples. Test two overflow policies and trace unique ownership across a handoff.',
+   lines:['A recorder has limited space.','One more signal arrives.','Which reading will the recorder keep?','Pass the buffer to another owner.'],
+   prediction:ask(0,'A ring of three slots receives a fourth reading. What determines whether the first reading survives?','The overflow policy','The name of the container','The color of the write head','Rejecting and overwriting make different guarantees.','Specify the behavior at capacity.'),
+   reason:ask(2,'One buffer is owned through a unique pointer. What does transferring ownership change?','Which owner is responsible for the resource','The arrival times of stored readings','The number of recorded samples','Moving a unique pointer transfers access and responsibility without copying each sample.','Distinguish changing the owner from changing the data.'),
+   controls:[ctrl('cap','Capacity',[3,4,5]),ctrl('policy','When full',['Overwrite oldest','Reject new']),ctrl('n','Arrivals',seq(10,i=>i),'range'),ctrl('owner','Unique owner',['Recorder','Move to reader'])],
+   steps:[['Start with three empty slots at the recorder.',0,0,0,0],['Write three arrivals.',0,0,3,0],['Admit two more and inspect the wrap.',0,0,5,0],
+     ['Keep five arrivals but reject when full.',0,1,5,0],['Transfer the pointer to the reader.',0,1,5,1]],
+   script:(j,t)=>[[0,0,Math.round(t*3),0],[0,0,4,0],[0,1,4,0],[0,1,4,1]][j],
+   note:'Sample IDs begin at one. Write into slot zero first, then wrap at capacity. Reject leaves the contents unchanged when full. Overwrite replaces the oldest. Moving a std::unique_ptr to the reader leaves the source pointer empty. These are operations in a model, not timings.',
+   task:'Compare logical order with slot order. Move the unique pointer and check that the samples keep their order. Which test distinguishes the two policies?',
+   run({cap,policy,n,owner}){
+     const s=telemetryStore(cap+3,n,!policy);
+     return [s,[['Accepted',s.writes],['Oldest slot',s.size?s.oldest:'Empty'],['Oldest to newest',s.read.join(' → ')||'Empty'],['Recorder pointer',owner?'Empty':'Owns buffer'],['Reader pointer',owner?'Owns buffer':'Empty']]];
+   },
+   diagram({values,oldest,size,params,read}){
+     return grid(values.length,i=>{
+       const a=2*Math.PI*i/values.length,x=230+123*Math.sin(a),y=242-123*Math.cos(a);
+       return dot(x,y,41,i===oldest&&size?amber:teal)+text(x,y+9,values[i]??'–','#081723',29);
+     })+text(230,246,'Ring',white,26)+text(573,128,'Oldest to newest',ice,24)+
+       text(573,189,read.join(' → ')||'Empty',white,25)+lane(421,229,304,57,params.owner?'Reader owns':'Recorder owns')+
+       text(573,342,params.policy?'Reject new':'Replace oldest',ice,23)+text(573,389,params.n+' arrived',amber,24);
+   },
+   guide:[num('With capacity three, record IDs 1 through 5 and overwrite. Which sample is oldest?',3,'ID','Only 3, 4 and 5 survive.','Keep the last three accepted samples.'),
+     ask(1,'After moving a unique pointer into an empty reader pointer, who owns this buffer?','The reader','Both pointers','Neither','Ownership is transferred once.','The source pointer is empty after the move.')],
+   brief(i,defend){
+     const cap=3+i%6,over=1+Math.floor(i/6)%8,n=cap+over,base=10+(i*7)%29;
+     const replace=(i+Number(defend))%2===0,moved=Math.floor(i/2)%2===0;
+     const s=telemetryStore(cap,n,replace,base);
+     return report(`A C++ ring has ${cap} slots numbered from zero. Insert ${n} consecutive samples starting at ID ${base}. Start at slot zero and wrap. On full, ${replace?'overwrite the oldest':'reject each later arrival'}. The recorder owns the buffer via a unique pointer. ${moved?'After all writes move the pointer into an empty reader pointer.':'The reader only inspects a borrowed view before the recorder goes out of scope.'} ${defend?'Defend the final slot and sample order.':'Document a test of the overflow policy.'}`,
+       num('How many arrivals actually write a value?',s.writes,'writes','A rejected arrival performs no write.','Separate accepted writes from retained count.'),
+       num('Which slot holds the oldest retained reading?',s.oldest,'slot','Read from zero until the first replacement. Each replacement advances the oldest slot modulo capacity.','Apply wraparound for every complete lap.'),
+       num(defend?'Which sample ID is newest?':'Which sample ID is oldest?',defend?s.read.at(-1):s.read[0],'ID',`The retained sequence is ${s.read.join(', ')}.`,'Use consecutive sample IDs and keep either the prefix or suffix.'),
+       ask(i,'Which object owns the buffer just after the stated operations?',moved?'Reader':'Recorder',moved?'Recorder':'Reader','Both','A borrowed view leaves ownership unchanged. A moved unique pointer transfers ownership.','Check for an actual transfer.'),
+       num('Which sample ID should an independent test expect in physical slot zero?',s.values[0],'ID','Follow writes to the first slot at intervals of the capacity. Check whether those writes are accepted.','Distinguish slot zero from the oldest item.'),
+       ask(i+2,'What makes a fair comparison with another implementation?','Match policy and inputs, check all outputs, then repeat timings.','Benchmark only one successful call.','Compare unlike policies using only the last value.','A performance result is interpretable only for equivalent work.','Verify semantics before comparing cost.'));
+   }
+ });
+
+
+ // Ozone only, in the original day order. Public observations from
+ // datasets::airquality, 1 May through 30 September 1973. Null is R's NA.
+ const ozone=[41,36,12,18,null,28,23,19,8,null,7,16,11,14,18,14,34,6,30,11,1,11,4,32,null,null,null,23,45,115,37,null,null,null,null,null,null,29,null,71,39,null,null,23,null,null,21,37,20,12,13,null,null,null,null,null,null,null,null,null,null,135,49,32,null,64,40,77,97,97,85,null,10,27,null,7,48,35,61,79,63,16,null,null,80,108,20,52,82,50,64,59,39,9,16,78,35,66,122,89,110,null,null,44,28,65,null,22,59,23,31,44,21,9,null,45,168,73,null,76,118,84,85,96,78,73,91,47,32,20,23,21,24,44,21,28,9,13,46,18,13,24,16,13,23,36,7,14,30,null,14,18,20];
+ const months=['May','June','July','August','September'],offsets=[0,31,61,92,123,153];
+ const aggregate=values=>values.reduce((s,x)=>s+(x??0),0);
+ const observed=v=>v.filter(x=>x!==null);
+ const ozoneWindows=[];
+ for(let a=0;a<ozone.length;a++)for(let length=5;length<=10&&a+length<=ozone.length;length++){
+   const count=observed(ozone.slice(a,a+length)).length;
+   if(count&&count<length)ozoneWindows.push([a,length]);
+ }
+ machine(5,'R',{
+   title:'The days the sensor missed',clip:'airwatch',
+   goal:'Rebuild a report from actual 1973 New York ozone readings. Make missing days visible and compare the observed mean with an explicit sensitivity scenario.',
+   lines:['A station watches the city.','Some dates have no reading.','The chart keeps those gaps visible.','Does the conclusion depend on them?'],
+   prediction:ask(0,'Does an NA in the Ozone column mean the measured concentration was zero?','No. The measurement is missing.','Yes. It records zero.','It marks the highest reading.','An absence of data has no measured concentration.','Separate missing from measured.'),
+   reason:ask(1,'Why might the observed mean differ from a full-month mean?','Unmeasured days could differ systematically.','All missing readings must match the observed average.','Using R removes all selection effects.','Ignoring missing records can change which days are represented.','Think about which days enter the calculation.'),
+   controls:[ctrl('month','1973 record',months),ctrl('rule','Missing days',['Omit','Assume 20 ppb','Assume 80 ppb']),ctrl('audit','Report session',['Original','Fresh rebuild'])],
+   steps:[['Open May with omissions.',0,0,0],['Compare June using only observations.',1,0,0],
+     ['Set June gaps to a hypothetical 20.',1,1,0],['Test 80 instead.',1,2,0],['Rebuild June from a clean record.',1,2,1]],
+   script:[[0,0,0],[1,0,0],[1,1,0],[1,2,1]],
+   note:'The offline source is the Ozone column in the R dataset airquality. Each record summarizes a daily observation window on Roosevelt Island in parts per billion. Rebuild in R with x = subset(datasets::airquality, Month == 6)$Ozone for June. Use mean(x, na.rm = TRUE) or mean(replace(x, is.na(x), 80)). The two fills are hypothetical sensitivity tests. The model rebuilds from the original data each time.',
+   task:'Compare the visible gaps and denominator for May and June. How much does the June mean depend on a fill? Rebuild without carrying over a previous value.',
+   run({month,rule,audit}){
+     const full=audit?JSON.parse(JSON.stringify(ozone)):ozone;
+     const v=full.slice(offsets[month],offsets[month+1]),real=observed(v),assumed=[null,20,80][rule],filled=v.map(x=>x??assumed);
+     const rows=observed(filled),mean=aggregate(rows)/rows.length;
+     return [{v,filled,mean},[['Source','datasets::airquality'],['Recorded days',real.length],['Missing days',v.length-real.length],['Denominator',rows.length],['Mean',mean.toFixed(2)+' ppb'],['Source after run',audit?'Rebuilt from raw days':'Unchanged']]];
+   },
+   diagram({v,filled,mean,params}){
+     const X=i=>54+i*22.98,Y=n=>358-1.28*n;
+     return text(400,103,months[params.month]+' · '+(params.audit?'Fresh rebuild':'Original record'),ice,24)+
+       line(44,358,757,358,ice)+grid(v.length,i=>v[i]!==null?
+         line(X(i),357,X(i),Y(v[i]),teal,5)+dot(X(i),Y(v[i]),6,teal):
+         filled[i]!==null?box(X(i)-6,Y(filled[i])-6,12,12,amber,'none',1):line(X(i)-4,354,X(i)+4,362,amber,4)+line(X(i)+4,354,X(i)-4,362,amber,4))+
+       line(44,Y(mean),757,Y(mean),white,2)+text(400,406,'Daily ozone · mean '+mean.toFixed(2)+' ppb',white,26);
+   },
+   guide:[num('June has 30 rows with 21 missing ozone readings. How many enter mean(x, na.rm = TRUE)?',9,'days','Only the nine observed values enter.','Subtract missing rows.'),
+     ask(1,'The mean changes when the assumed value is raised. What did we learn?','The result depends on the missing-day assumption.','The missing days really measured 80 ppb.','The full population has been recovered.','A sensitivity test examines an assumption. It cannot recover unobserved facts.','Identify which entries were actually observed.')],
+   brief(i,defend){
+     const [start,length]=ozoneWindows[(i+(defend?101:0))%ozoneWindows.length],arr=ozone.slice(start,start+length);
+     const data=observed(arr),sum=aggregate(data),miss=length-data.length,assume=15+i%57;
+     const total=sum+miss*assume,status=assume*data.length-sum;
+     return report(`R datasets::airquality, Ozone in ppb. Use rows ${start+1} through ${start+length} inclusive. Values in order are ${arr.map(x=>x??'NA').join(', ')}. First compute the observed mean with na.rm = TRUE. Rebuild a separate sensitivity copy by replacing each NA with ${assume}. Preserve the source. ${defend?'Audit the assumed mean.':'Reconstruct the report.'}`,
+       num('How many days lack a reading?',miss,'days','Each NA represents one unobserved value.','Count NA entries.'),
+       num('Which denominator belongs in the observed mean?',data.length,'days','Use the number of actual readings.','Omit all NA entries.'),
+       num(defend?'What is the numerator for the sensitivity mean?':'What is the numerator for the observed mean?',defend?total:sum,'ppb',`The observations sum to ${sum}. Filling adds ${miss*assume} to the sum.`,'Separate measured values from replacements.'),
+       choice(i,'How does the sensitivity mean compare with the observed mean?',['Higher','Lower','Equal'],status>0?0:status<0?1:2,`Compare ${total}/${length} with ${sum}/${data.length}.`,'Compare the replacement value with the average of the observations.'),
+       num('In a fresh R session, what is the one-based source row of the first NA in this extract?',start+arr.indexOf(null)+1,'row','Start with the first printed row number, then count forward.','The first value is already at the starting row.'),
+       ask(i+1,'Which statement belongs under the chart?','Report observed coverage and label the filled series hypothetical.','All dates were measured.','The fills are recovered readings.','The source is fixed. The fill is a modeling choice.','Keep assumptions visible.'));
+   }
+ });
+
+
+ const countRules=['Rows','Observation IDs','Values','Distinct sites'];
+ function tallyJoins(sample,outer,metric){
+   const links=[];
+   sample.forEach((readings,s)=>{
+     if(!readings.length&&outer)links.push({s,n:0,v:null});
+     readings.forEach((v,n)=>links.push({s,n:n+1,v}));
+   });
+   let sum=0;
+   for(let j=0;j<links.length;j++){
+     const r=links[j];
+     r.counts=[true,r.n!==0,r.v!==null,!j||links[j-1].s!==r.s][metric];
+     sum+=Number(r.counts);
+   }
+   return {links,sum};
+ }
+ machine(6,'SQL',{
+   title:'Who made it into the report?',clip:'archives',
+   goal:'Build an observatory report by changing the join and count expression. Test the denominator on a silent station, a missing value and a measured zero.',
+   lines:['Three stations share a night sky.','One station sends no record.','A different record lacks a value.','Which rows does the report count?'],
+   prediction:ask(1,'What is special about a reading of zero?', 'A value was recorded.','No observation row exists.','A join supplied a placeholder.','Zero is a value and contributes to COUNT(value).','Separate zero from NULL.'),
+   reason:ask(2,'Why can a one-to-many join exaggerate station coverage?','One station appears on several rows.','Every station appears exactly once.','A join cannot keep an empty station.','A row count can count the same site repeatedly.','Track each station key after matching.'),
+   controls:[ctrl('join','Station join',['LEFT JOIN','INNER JOIN']),ctrl('count','Aggregate',['COUNT(*)','COUNT(o.id)','COUNT(o.value)','COUNT(DISTINCT s.id)']),ctrl('extra','Quiet station',['No rows','One NULL','One zero'])],
+   steps:[['Keep all stations and count rows with no quiet-site observations.',0,0,0],['Change to observation IDs.',0,1,0],
+     ['Count measured values only.',0,2,0],['Add a measured zero at the quiet station.',0,2,2],
+     ['Remove that reading and count distinct sites after an inner join.',1,3,0]],
+   script:[[0,0,0],[0,1,0],[0,2,0],[1,3,0]],
+   note:'For a baseline use SELECT COUNT(*) FROM stations s LEFT JOIN observations o ON o.site = s.id. Replace the join and count expression with the selected alternatives. A has values 0 and 4. B has one real observation with a NULL value. C is the quiet station. An empty slot has no observation ID. Filled markers contribute one to this count. A station contributes once to a distinct count.',
+   task:'Which query preserves a silent station, and which count reports actual measured values? Compare an absent row, NULL and zero.',
+   run({join,count,extra}){
+     const data=tallyJoins([[0,4],[null],[[],[null],[0]][extra]],!join,count);
+     return [data,[['Join',join?'INNER':'LEFT'],['Joined rows',data.links.length],['Counted unit',countRules[count]],['Result',data.sum]]];
+   },
+   diagram({links,sum,params}){
+     return grid(3,i=>lane(34,101+i*87,132,60,'Site '+'ABC'[i],teal,links.some(l=>l.s===i)))+
+       grid(links.length,j=>{
+         const r=links[j],y=92+j*65,c=r.counts?teal:ice;
+         return line(170,131+r.s*87,285,y+24,c,3)+lane(291,y,231,49,r.n?'ABC'[r.s]+r.n+' · '+(r.v??'NULL'):'No observation',c,r.counts,22)+
+           text(608,y+32,r.counts?'+ 1':'Skip',c,22);
+       })+text(400,410,(params.join?'Inner':'Left')+' · '+countRules[params.count]+' = '+sum,white,26);
+   },
+   guide:[num('There are two observations at A, one at B and none at C. What does COUNT(*) return after a station LEFT JOIN?',4,'rows','The left join adds one unmatched row for C.','Count every output row.'),
+     num('A records zero and four, B records NULL and C has no readings. What is COUNT(o.value)?',2,'values','Both observations at A have measured values.','COUNT(expression) ignores NULL.')],
+   brief(i,defend){
+     const sites=3+i%12,idle=1+Math.floor(i/12)%(sites-1),live=sites-idle,extra=1+Math.floor(i/4)%11;
+     const obs=live+extra,missing=1+Math.floor(i/5)%(obs-1),outer=(i+Number(defend))%2===0;
+     const metric=defend?'COUNT(o.id)':'COUNT(o.value)';
+     return report(`There are ${sites} stations including ${idle} with no observation. Every other station has one or more observations. One of those stations contributes ${extra} additional row${extra===1?'':'s'} above its first. All other reporting stations have exactly one. Observation IDs are never NULL. Exactly ${missing} observation${missing===1?' has':'s have'} a NULL value and one measured value is zero. Join stations s to observations o on station ID using a${outer?' LEFT JOIN':'n INNER JOIN'}. ${defend?'Audit activity coverage.':'Rebuild the measured-value report.'}`,
+       num('How many stations submitted observations?',live,'sites','Subtract silent stations once.','A NULL observation still has an ID.'),
+       num('How many rows does COUNT(*) count after this join?',obs+(outer?idle:0),'rows','Count one output per observation plus one per unmatched station only for LEFT JOIN.','The extra records expand their station.'),
+       num('What does '+metric+' return?',defend?obs:obs-missing,defend?'IDs':'values','Observation IDs exclude unmatched outer rows. Values also exclude missing measurements.','A zero is measured.'),
+       num('What does COUNT(DISTINCT s.id) return?',outer?sites:live,'sites','A left join represents every station. An inner join represents only reporting stations.','Count unique station keys, not observations.'),
+       num('What should COUNT(*) return if the other join is used?',obs+(outer?0:idle),'rows','Only the silent stations change row count.','Switch INNER to LEFT or LEFT to INNER.'),
+       ask(i,'Which ratio measures station participation?', 'Distinct reporting stations divided by all stations','All joined rows divided by all stations','Measured values divided by observation rows','Coverage counts stations rather than samples. Its denominator includes silent sites.','Use the same unit above and below the fraction.'));
+   }
+ });
+ const restoreFaults=['Clean copy','Missing parent','Changed site','Swapped readings','Reversed order'];
+ function restoreTest(keep,damage,repair){
+   const source=[['East',0],['East',7],['West',4]],names=['East','West','Hill'];
+   const sites=names.slice(0,keep?3:2),rows=source.map(([name,v],j)=>[j,names.indexOf(name),v]);
+   if(!repair){
+     if(damage===1)delete sites[0];
+     if(damage===2)rows[1][1]=1;
+     if(damage===3){rows[0][2]=7;rows[1][2]=0}
+     if(damage===4)rows.reverse();
+   }
+   const copied=rows.map(([id,k,v])=>({id,k,v,name:sites[k],ok:sites[k]===source[id][0]&&v===source[id][1]}));
+   const broken=copied.filter(r=>!r.name).length,exact=copied.filter(r=>r.ok).length;
+   return {sites:seq(3,i=>sites[i]),copied,broken,exact,complete:exact===3&&names.every((n,j)=>n===sites[j])};
+ }
+ machine(7,'Databases',{
+   title:'Bring back the night log',clip:'transfer',
+   goal:'Split an archive into sites and observations. Rebuild a snapshot and decide whether it is safe to switch over.',
+   lines:['Three stations share an archive.','One site has no observations.','A valid link can still be wrong.','Rebuild the archive and compare every field.'],
+   prediction:ask(0,'Which site will be lost if we import only names in the observation log?','The site with no observations','A site that recorded zero','The one with two observations','An empty site leaves no observation row to import.','Which names are absent from that table?'),
+   reason:ask(1,'Why rejoin a trial restore before using it?','A valid key can point to the wrong site.','A valid key proves the reading is correct.','A join always repairs a broken reference.','A link can resolve to an existing but unintended parent.','Compare with the original label for each ID.'),
+   controls:[ctrl('keep','Build sites from',['Observation log','Site register']),ctrl('damage','First restore',restoreFaults),ctrl('repair','Current snapshot',['First restore','Retry from clean source'])],
+   steps:[['Import only observed sites with a clean copy.',0,0,0],['Keep all sites from the register.',1,0,0],['Drop a parent from the restore.',1,1,0],['Instead, link one row to another valid site.',1,2,0],['Retry that migration from the clean source.',1,2,1]],
+   script:[[1,0,0],[0,0,0],[1,2,0],[1,2,1]],
+   note:'The site register pairs keys A, B, C with East, West, Hill. The source log has #1 East 0, #2 East 7 and #3 West 4. Store names once, then store observation ID, site key and reading. Check all three site records and reconstruct each log entry by ID. A retry copies the clean source again with the selected import rule. Order is immaterial.',
+   task:'Find a restore that passes all reference checks and still changes a reading. Demonstrate a complete restore that also preserves the empty site.',
+   run({keep,damage,repair}){
+     const m=restoreTest(keep,damage,repair);
+     return [m,[['Sites restored',m.sites.filter(Boolean).length],['Dangling links',m.broken],['Exact log rows',m.exact],['Full match',m.complete?'Yes':'No']]];
+   },
+   diagram({sites,copied,complete}){
+     return grid(3,j=>lane(46,87+93*j,198,59,'ABC'[j]+' · '+(sites[j]||'Absent'),teal,!!sites[j]))+
+       grid(3,j=>{
+         const {id,k,v,name,ok}=copied[j],y=87+93*j,c=ok?teal:amber;
+         return line(245,116+k*93,355,y+29,c,3)+lane(360,y,387,59,'#'+(id+1)+' · '+(name||'Broken link')+' · '+v+' · '+(ok?'Match':'Check'),c);
+       })+text(400,407,complete?'Both tables match':'Hold the switch',complete?teal:amber,28);
+   },
+   guide:[num('East has two observations. If East is missing from the restored sites, how many observations have broken links?',2,'links','Both reference East.','Count child rows.'),
+     ask(0,'Which change alone is harmless in this catalog?','Reversing row order','Removing the quiet site','Changing the key for #2','The comparison uses primary keys.','No display order is stored.')],
+   brief(i,defend){
+     const n=5+i%16,silent=1+(i>>4)%3,active=n-silent,k=2+((i>>4)%5),tail=1+((i>>4)%7);
+     const m=active-2+k+tail,keep=!!(i%3),fault=(i+Math.floor(i/11)+(defend?2:0))%4;
+     const errors=[0,k,1,2][fault],lost=Number(fault===1)+(keep?0:silent),pass=!errors&&!lost;
+     return report(`The register lists ${n} sites including ${silent} quiet sites. Of the active sites, East sent ${k} readings, West sent ${tail} and each other active site sent one. IDs are unique. Build a site table from ${keep?'the complete register':'observed sites only'} and an observation table keyed by reading ID. ${defend?'Rehearse cutover after a second migration.':'Verify the test import.'} Keep every reading. ${['Reverse row order only.','Lose the East parent during restore.','Point one East record to West.','Exchange two different East values between their IDs.'][fault]} Compare against the full register and original log by key. A missing link fails its row.`,
+       num('How many observation rows must be preserved?',m,'rows','Count East and West separately, then one per other active site.','Exclude quiet sites.'),
+       num('How many sites are missing after restore?',lost,'sites','Check the import rule and any missing parent.','Include quiet sites when required.'),
+       num('How many observation rows have a missing parent?',fault===1?k:0,'rows','Changing a reference to another existing key is not a missing parent.','Check each child key against the restored table.'),
+       num('How many observations fail exact reconstruction?',errors,'rows','Count missing or different names and wrong values by observation ID.','Swapping two different values changes both rows.'),
+       num('How many observations pass exact reconstruction?',m-errors,'rows','Subtract failed rows from the log size.','Ordering has no effect.'),
+       choice(i,'What does this fixture justify?',['Accept this fixture only','Hold for a site register mismatch only','Hold for a log mismatch, even if other checks also fail'],pass?0:errors?2:1,'Both the register and the log must survive. One fixture cannot establish general correctness.','Check both tables independently.'));
+   }
+ });
+ const starList=[47,23,11,65,18,39,80],sortedStars=starList.slice().sort((a,b)=>a-b);
+ function starTrace(target){
+   const linear=[],binary=[];
+   for(const v of starList){linear.push(v);if(v===target)break}
+   let lo=0,hi=6;
+   while(lo<=hi){
+     const m=(lo+hi)>>1,v=sortedStars[m];binary.push(v);
+     if(v===target)break;
+     if(v<target)lo=m+1;else hi=m-1;
+   }
+   return {linear,binary};
+ }
+ const indexResult=(a,b)=>a===b?2:a<b?0:1;
+ const results=['Arrival order','Sorted index','Equal cost'];
+ const probeRow=(a,trace,y,c)=>pins(a.length,54,y,92,8,(j,x,v,w)=>lane(x,v,w,58,a[j],c,trace.includes(a[j]),27));
+ machine(8,'Data Structures',{
+   title:'Find the faint star',clip:'index',
+   goal:'Compare an arrival-order scan with a sorted index. Change the hot target and see when preparing a second index is worthwhile.',
+   lines:['Which star keeps getting requested?','Check each record in arrival order.','A sorted index can skip records.','Does that saving cover the setup?'],
+   prediction:ask(0,'If every request is for the first arrival, how many records will a successful scan inspect each time?', 'One','All seven','Zero','It can stop immediately after inspecting the matching key.','Include the match itself.'),
+   reason:ask(1,'Why include setup when comparing indexes for a short run?', 'The savings may be smaller than setup.','A sorted index cannot find a missing key.','A scan must sort keys first.','A preprocessing cost can outweigh savings on a short batch.','Compare the full batch.'),
+   controls:[ctrl('target','Requested key',['47','80','39','26 (absent)']),ctrl('batches','Identical requests',[1,2,4,8,16]),ctrl('setup','Sorted setup cost',[0,7,14])],
+   steps:[['Start with one lookup of 47 and both indexes ready.',0,0,0],['Look for the last arrival, 80.',1,0,0],['Charge seven units for setup.',1,0,1],['Repeat the lookup four times.',1,2,1],['Try the missing star with that budget.',3,2,1]],
+   script:[[0,0,0],[1,0,0],[1,0,1],[1,3,1]],
+   note:'A scan starts at the first arrival. Binary search starts in the middle of the sorted array and keeps only the possible half, excluding the inspected item. Stop at a match or an empty search range. Each inspected record costs one unit. The stated one-time setup charge is synthetic. Each request starts over without caching. Lit keys are inspected during one search.',
+   task:'Find a batch where setup reverses the winner. Then change only the target to favor a scan. Report total units, not elapsed time.',
+   run({target,batches,setup}){
+     const key=[47,80,39,26][target],n=1<<batches,data=starTrace(key);
+     const a=data.linear.length*n,b=data.binary.length*n+7*setup;
+     return [{...data,key,a,b},[['Found',starList.includes(key)?'Yes':'No'],['Scan units',a],['Sorted units',b],['Cheaper',results[indexResult(a,b)]]]];
+   },
+   diagram({linear,binary,key,a,b}){
+     return text(54,105,'Scan for '+key+'  ·  '+linear.length+' probes',teal,24,'start')+
+       probeRow(starList,linear,126,teal)+
+       text(54,247,'Binary search  ·  '+binary.join(' → '),amber,24,'start')+
+       probeRow(sortedStars,binary,268,amber)+
+       text(400,405,'Batch cost  ·  '+a+' vs '+b+' units',white,27);
+   },
+   guide:[num('In arrival order 47, 23, 11, 65, 18, 39, 80, how many records must a scan check to rule out 26?',7,'probes','An unsorted scan cannot rule out an unseen record.','Check the last record too.'),
+     num('The sorted array is 11, 18, 23, 39, 47, 65, 80. How many probes does binary search use to find 80?',3,'probes','Check 39 then 65 then 80.','Halve the remaining range after each miss.')],
+   brief(i,defend){
+     const j=i%8,key=[47,23,11,65,18,39,80,26][j],n=1+(Math.floor(i/8)%16),s=3+9*(i>>7)%18+i%3;
+     const {linear,binary}=starTrace(key),other=defend?(key===47?80:47):key,after=starTrace(other);
+     const a=n*linear.length,b=s+n*binary.length,newA=a+after.linear.length,newB=b+after.binary.length;
+     return report(`Arrival array [47, 23, 11, 65, 18, 39, 80]. Sorted array [11, 18, 23, 39, 47, 65, 80]. First batch includes ${n} fresh searches for ${key}. Each probe costs one unit, including a match. Scan from the start or halve the sorted range around its middle, removing the probe. Index setup costs ${s} units once for the sorted array only. No cache. Then add one request for ${other} without rebuilding.`,
+       num('How many probes does one first-batch scan use?',linear.length,'probes','Read in arrival order until a match or exhaustion.','A miss checks all records.'),
+       num('How many probes does one first-batch binary search use?',binary.length,'probes','The path is '+binary.join(' → ')+'.','Start at 39.'),
+       num('What is the first batch scan cost?',a,'units','Multiply probes by requests.','Scan setup is free.'),
+       num('What is the first batch sorted cost including setup?',b,'units','Pay setup once and repeat the probe cost.','Count the fixed charge once.'),
+       num('What is the sorted cost for both batches combined?',newB,'units','The extra lookup follows '+after.binary.join(' → ')+'.','Reuse the index.'),
+       choice(i,'Which option is cheaper over both batches?',results,indexResult(newA,newB),'Compare '+newA+' with '+newB+' units including the last lookup.','The final query may change the result.'));
+   }
+ });
+ const scopeSlots=[[0,5],[0,9],[5,11],[9,16],[11,16]];
+ function telescopePlan(scores,n=5){
+   const prefix=[{sum:0,path:''}],each=[];
+   let until=0,greedy=0;
+   for(let j=0;j<n;j++){
+     const [start,stop]=scopeSlots[j];
+     let pos=j;
+     while(pos>0&&scopeSlots[pos-1][1]>start)pos--;
+     const take={sum:prefix[pos].sum+scores[j],path:prefix[pos].path+'ABCDE'[j]};
+     prefix.push(take.sum>prefix[j].sum?take:prefix[j]);
+     if(until<=start){until=stop;greedy+=scores[j];each.push('ABCDE'[j])}
+   }
+   let best=0,valid=0;
+   for(let mask=0;mask<1<<n;mask++){
+     let stop=0,sum=0;
+     for(let j=0;j<n;j++)if(mask>>j&1){
+       if(scopeSlots[j][0]<stop){sum=-1;break}
+       stop=scopeSlots[j][1];sum+=scores[j];
+     }
+     if(sum>=0){valid++;best=Math.max(sum,best)}
+   }
+   return {scores,n,prefix,valid,best,greedy,first:each.join(''),...prefix[n]};
+ }
+ machine(9,'Algorithms',{
+   title:'A night in five windows',clip:'planner',
+   goal:'Maximize research points without booking two observations at once. Test a scheduling rule against every small schedule.',
+   lines:['Five windows compete for one telescope.','The first to finish looks tempting.','A longer view might earn more.','Check every possible schedule.'],
+   prediction:ask(1,'Which two windows can share the telescope?', 'One ends when the other starts.','One starts inside the other.','Both have the same start and positive length.','The first instant after a window is free.','No changeover time is required.'),
+   reason:ask(2,'Why can we reuse the best earlier compatible schedule when taking a window?', 'Replacing an inferior prefix improves the score without overlap.','The first window is always required.','Every window has the same reward.','An optimal schedule with that last window must have an optimal compatible prefix.','Hold the last observation fixed.'),
+   controls:[ctrl('long','Window B points',[2,5,9,13]),ctrl('late','Window D points',[1,5,10]),ctrl('stop','Consider through',['A','B','C','D','E'])],
+   steps:[['Use all windows with B worth two and D worth one.',0,0,4],['Increase B to nine.',2,0,4],['Now make D worth ten.',2,2,4],['Inspect the best prefix through C.',2,2,2],['Return to all five and verify the exhaustive score.',2,2,4]],
+   script:[[0,0,4],[0,0,2],[2,2,3],[2,2,4]],
+   note:'Scores add. Labels show points. Time runs from 0 to 16. Windows are ordered by end time with D before E. Endpoints may touch. The earliest-finish rule accepts every window that fits. For the best score, either skip the latest window or add its points to the best prefix ending by its start. On a tie skip it. Compare with all subsets, including the empty one.',
+   task:'Change rewards until earliest finish loses. Check the last step by comparing the best schedule without E to the best through C plus E.',
+   run({long,late,stop}){
+     const m=telescopePlan([3,[2,5,9,13][long],4,[1,5,10][late],3],stop+1);
+     return [m,[['Earliest finish',m.first+' · '+m.greedy],['Best prefix',m.path+' · '+m.sum],['Legal subsets',m.valid],['Best by enumeration',m.best]]];
+   },
+   diagram({scores,n,path,greedy,sum}){
+     return grid(5,j=>text(96+j*152,96,j*4,ice,21))+
+       grid(5,j=>{
+         const [a,b]=scopeSlots[j],x=96+38*a,c=path.includes('ABCDE'[j])?teal:ice;
+         return lane(x,111+j*49,(b-a)*38,43,'ABCDE'[j]+' · '+scores[j],c,j<n,22);
+       })+text(400,405,'Earliest '+greedy+'   /   Best '+path+' · '+sum,white,27);
+   },
+   guide:[num('A ends at 5. C runs from 5 to 11. E starts at 11. With points 3, 4 and 3, what does ACE earn?',10,'points','Touching endpoints are allowed, so all three fit.','Add the points.'),
+     num('If B from 0 to 9 earns 9 and D from 9 to 16 earns 10, by how much does BD exceed the 10 points from ACE?',9,'points','Nineteen points exceed ten by nine.','Compare both sums.')],
+   brief(i,defend){
+     const v=[1+i%4,2+((i>>2)%8),2+((i>>5)%8),1+(i*3)%10,1+Math.floor(i/5)%9],m=telescopePlan(v);
+     const swap=defend?3:4,price=2+(i%13),alt=v.slice();alt[swap]=price;
+     const other=telescopePlan(alt),z=m.prefix;
+     return report(`Telescope slots A 0–5, B 0–9, C 5–11, D 9–16, E 11–16. Points in that order are ${v.join(', ')}. Touching is allowed. Earliest finish scans A through E and accepts each fit. Prefix optimization chooses the larger of skipping the final slot and taking it with the best earlier compatible prefix. Skip on a tie. Then change only ${'ABCDE'[swap]} to ${price} points.`,
+       num('What does earliest finish earn before the change?',m.greedy,'points','A, C and E fit in that order.','Use the original scores.'),
+       num('Before the change, what is the best score through C?',z[3].sum,'points','Compare B alone with A plus C.','C overlaps B.'),
+       num('Before the change, what is the best score through D?',z[4].sum,'points','Taking D permits A or B before it. Skipping D leaves the best through C.','Compare the two branches.'),
+       num('Before the change, what does exhaustive optimization gain over earliest finish?',m.best-m.greedy,'points','The best through D competes with the best through C plus E.','Subtract the shortcut score.'),
+       num('What is the best total after changing the one reward?',other.sum,'points','The updated winning schedule is '+other.path+'.','Update every prefix affected by that reward.'),
+       ask(i,'What makes the two-branch argument exhaustive?', 'Every valid schedule either includes or omits the final window.','Every best schedule uses the first window.','Checking one example proves the rule for any size.','The two cases cover every schedule. An included final window leaves only a compatible earlier prefix.','Split on the last decision.'));
+   }
+ });
+ function ellipseRun(e,n){
+   // One normalized half period. Each kick reuses the last acceleration.
+   const h=Math.PI/n,track=[[1-e,0]];
+   let x=1-e,y=0,u=0,v=Math.sqrt((1+e)/(1-e)),acc=1/x**3;
+   for(let k=0;k<n;k++){
+     u-=.5*h*x*acc;v-=.5*h*y*acc;
+     x+=h*u;y+=h*v;
+     acc=Math.hypot(x,y)**-3;
+     u-=.5*h*x*acc;v-=.5*h*y*acc;
+     track.push([x,y]);
+   }
+   return {e,n,x,y,u,v,track,cost:n+1,error:Math.hypot(x+1+e,y)};
+ }
+ const ellipsePath=(points,x,y,z,col)=>`<polyline points="${points.map(([a,b])=>[fmt(x+a*z),fmt(y-b*z)].join(',')).join(' ')}" stroke="${col}" stroke-width="4" fill="none"/>`;
+ const runVerdict=['Use the coarse run','Use the fine run','Neither run qualifies'];
+ machine(10,'Scientific Computing',{
+   title:'A moon at closest approach',clip:'solver',
+   goal:'Simulate half an orbit. Check the final position against the analytic far point and find out what accuracy costs when the orbit stretches.',
+   lines:['A moon sweeps past its planet.','Gravity changes fastest near the planet.','Try more steps over the same arc.','Compare the miss and the cost.'],
+   prediction:ask(1,'Which is the fairer convergence check?', 'Halve the time step over the same duration.','Stop the refined run halfway through.','Change the starting speed between runs.','The two runs should solve the same initial value problem.','Change only resolution.'),
+   reason:ask(2,'Why test several eccentricities?', 'A setting that works on a circle can fail on a stretched orbit.','A circle always needs more steps.','Every orbit has the same speed at closest approach.','The force varies rapidly near a close approach.','Consider where acceleration is greatest.'),
+   controls:[ctrl('shape','Eccentricity',[0,0.2,0.4,0.5]),ctrl('level','Equal time steps',[8,16,32,64,128]),ctrl('limit','Allowed miss',[0.01,0.05,0.1])],
+   steps:[['Run eight steps on a circle with a 0.01 limit.',0,0,0],['Refine to sixty-four steps.',0,3,0],['Stretch to eccentricity 0.4.',2,3,0],['Check the same run against 0.05.',2,3,1],['Return to 0.01 and double the steps.',2,4,0]],
+   script:[[2,2,0],[3,0,0],[3,2,0],[3,4,0]],
+   note:'In units with GM and semimajor axis both one, a test moon starts at (1 − e, 0) with upward speed √((1 + e)/(1 − e)). At time π it should reach (−1 − e, 0). Velocity Verlet gives half a velocity kick, a full drift, then a half kick using the new gravity. Acceleration points inward with magnitude 1/r². Reuse it between steps. Miss is the endpoint distance. The planet and moon icons are enlarged.',
+   task:'Find a setting that meets a 0.01 limit for the circle and fails for a stretched orbit. Refine the same case and check the cost. Does a short test settle long-term stability?',
+   run({shape,level,limit}){
+     const m=ellipseRun([0,.2,.4,.5][shape],8<<level),tol=[.01,.05,.1][limit];
+     const prev=ellipseRun(m.e,m.n/2);
+     return [{...m,tol},[['End miss',m.error.toFixed(5)],['Prior miss',prev.error.toFixed(5)],['Gravity calls',m.cost],['Within limit',m.error<=tol?'Yes':'No']]];
+   },
+   diagram({e,x,y,track,n}){
+     const exact=seq(91,j=>[Math.cos(Math.PI*j/90)-e,Math.sqrt(1-e*e)*Math.sin(Math.PI*j/90)]);
+     const z=Math.min(222,252/Math.max(...track.map(([a,b])=>Math.abs(b)))),cx=400+e*z,cy=342;
+     return ellipsePath(exact,cx,cy,z,teal)+ellipsePath(track,cx,cy,z,amber)+
+       dot(cx,cy,17,ice)+dot(cx-(1+e)*z,cy,10,teal)+dot(cx+x*z,cy-y*z,7,amber)+
+       text(400,410,'Exact arc in mint  /  '+n+' steps in gold',white,24);
+   },
+   guide:[num('If each new step needs one new acceleration after a single initial call, how many calls do 32 steps cost?',33,'calls','Count the starting acceleration as well.','Add one to the step count.'),
+     ask(1,'What does the prior miss represent?', 'The endpoint error with half as many steps','The distance to the planet','A long-term error guarantee','Both runs end at the same time.','Compare two resolutions.')],
+   brief(i,defend){
+     const ec=3+(i%16)*3,n=12+2*((i>>4)%16),e=ec/100;
+     const a=Math.round(ellipseRun(e,n).error*1e5),b=Math.round(ellipseRun(e,2*n).error*1e5);
+     const tol=[a+1,Math.floor((a+b)/2),b-1][(i+Number(defend))%3],budget=(i%5<2?n:2*n)+1;
+     const ok=a<=tol?0:b<=tol&&2*n+1<=budget?1:2;
+     return report(`A half orbit starts at closest approach. Eccentricity is ${ec} hundredths. Semimajor axis and GM are one. The far point has x = −(1 + e), y = 0. Two velocity Verlet runs use ${n} and ${2*n} steps. Endpoint misses in units of 0.00001 are ${a} and ${b}, rounded for grading. Each separate run uses one initial gravity call plus one per step. Choose the cheapest single run meeting both limits, at most ${tol} miss units and ${budget} calls. ${defend?'Audit the cost of reproducing both runs.':'Check the cost of refinement.'}`,
+       num('What is the exact far distance from the planet in hundredths?',100+ec,'hundredths','Use the magnitude of the negative coordinate.','Add eccentricity to one.'),
+       num('How many gravity calls does the fine run require?',2*n+1,'calls','Pay for the first acceleration before stepping.','Count the fine steps plus one.'),
+       num('By how many printed units does refinement reduce the miss?',a-b,'units','Subtract the fine miss from the coarse miss.','Use the rounded figures.'),
+       choice(i,'Which run should be selected?',runVerdict,ok,'Check both bounds, starting with the cheaper run.','The limits include equality.'),
+       num(defend?'How many calls to repeat both runs separately?':'How many more calls does the fine run use than the coarse run?',defend?3*n+2:n,'calls','Count one initial call for each independent run, then add or subtract costs as requested.','Keep the two start costs distinct.'),
+       ask(i,'What can be concluded?', 'This comparison tests one half orbit and this starting state.','Long-term stability is proven.','The same error holds at any eccentricity.','A shorter step test on one trajectory cannot bound all future errors.','Keep the evidence within the tested interval.'));
+   }
+ });
 })(typeof window==='undefined'?globalThis:window);

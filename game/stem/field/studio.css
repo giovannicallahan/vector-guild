@@ -2,6 +2,7 @@
 .fl,.fl-directory{--edge:#57789e73;--water:#86f4df;--muted:#b8cce5;overflow-wrap:anywhere}
 .fl [hidden],.fl-directory [hidden]{display:none!important}
 .fl .crumbs a,.fl-directory .crumbs a,.fl-revisit a,.fl-links a{display:inline-flex;align-items:center;min-height:44px}
+.fl-directory .crumbs a{min-width:44px;justify-content:center}
 .fl .crumbs a+a:before{content:"/";margin-right:.55rem;color:#809bb9}
 .fl-heading,.fl-links,.fl-banner,.fl-steps,.fl-tools,.fl-controls,.fl-caption,.fl-key{display:flex;align-items:center}
 .fl-heading,.fl-links,.fl-banner{justify-content:space-between;gap:1rem}

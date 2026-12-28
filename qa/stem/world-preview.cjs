@@ -57,7 +57,8 @@ const result={engine,proof,views:[],errors:[]};
        const bad=links.filter(el=>{
          const target=el.closest('label.fl-option')||el;
          const b=target.getBoundingClientRect();
-         return b.left< -1||b.right>innerWidth+1||b.width<23||b.height<23;
+         const min=el.matches('.fl-directory .crumbs a')?44:23;
+         return b.left< -1||b.right>innerWidth+1||b.width<min||b.height<min;
        }).map(e=>e.outerHTML.slice(0,100));
        return {width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,bad,controls:links.length,
          globe:!!document.querySelector('.pc-globe[data-ready]'),heading:document.querySelector('h1')?.textContent};

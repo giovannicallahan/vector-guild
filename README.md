@@ -1,5 +1,15 @@
 # Mira’s Cosmos
 
+## Local STEM development
+
+This branch opens the learning atlas at `learn.html#worlds`. Statistics has its own 15-country progression. Other planet courses add short narrated demonstrations, experiments, city and capital assessments, and a research defense. Your existing history remains in the notebook. Planetary travel has been retired from the active learning path.
+
+Run `node qa/preview-site.js` from the repository root, then open [the local atlas](http://127.0.0.1:45151/learn.html#worlds). Use the same browser and address for subsequent sessions. For practice without writing progress, run `node qa/stem/world-reels.cjs 45367` and open [the separate gallery](http://127.0.0.1:45367/reels.html). If a preview is already running, use its existing address.
+
+See [the current development checkpoint](docs/stem/WORK.md), [research institutes](docs/stem/COURSES.md), [visual and voice restoration](docs/stem/RESTORATION.md) and [Android verification](docs/stem/botany-android.md). The release history below describes earlier public builds. The local STEM branch has no public release yet.
+
+## Prior releases
+
 [Play the public game](https://mirascosmos.space/) · [Get the current Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 
 ## 5.2.0 · The First Expedition
