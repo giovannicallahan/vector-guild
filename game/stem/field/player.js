@@ -222,6 +222,8 @@
    for(const el of movie.querySelectorAll('[data-seek]'))el.onclick=()=>seek(+el.dataset.seek);
    range.oninput=()=>seek(+range.value);
    listen(track,'ended',()=>{if(playing){time=16;render(true);pause()}});
+   // A phone call or another app can pause only the narration.
+   listen(track,'pause',()=>{if(playing&&!fail&&track.paused&&!track.ended)pause()});
    listen(track,'error',fallback);
    listen(track,'waiting',()=>{if(playing&&!fail){clearTimeout(timer);timer=setTimeout(fallback,3500)}});
    listen(track,'playing',()=>clearTimeout(timer));

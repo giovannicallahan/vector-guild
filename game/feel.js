@@ -92,7 +92,10 @@
     charge: function (r) { var k = r | 0, len = 1 + k * .15; tone(160, 0, len, .16, 'sawtooth', 640 + k * 320); tone(320, .1, len - .1, .08, 'triangle', 1280 + k * 640); hiss(0, len, .05 + k * .02, 1800 + k * 900); },
     reveal: function (r) { var k = r | 0, base = [523.25, 659.25, 783.99][k] || 523.25; hiss(0, .4, .2, 2400); [1, 1.25, 1.5, 2].slice(0, 2 + k).forEach(function (m, i) { tone(base * m, .03 + i * .07, .5 + k * .2, .16, 'triangle'); }); if (k === 2) tone(base * 4, .3, .9, .05); }
   };
-  api.play = function (name, n) { try { if (SOUNDS[name] && audio()) SOUNDS[name](n); } catch (e) { /* silence is fine */ } };
+  /* An open audio stream keeps a phone awake even when silent, also after the app is left. The longest sound is under 3 s. */
+  var idle = 0;
+  function rest() { W.clearTimeout(idle); idle = W.setTimeout(function () { try { if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); } catch (e) { /* it stays open */ } }, 4000); }
+  api.play = function (name, n) { try { if (SOUNDS[name] && audio()) { SOUNDS[name](n); rest(); } } catch (e) { /* silence is fine */ } };
 
   /* ---------- the combo badge and the floating reward ---------- */
   function host() { var all = D.querySelectorAll ? D.querySelectorAll('dialog[open]') : []; return all.length ? all[all.length - 1] : D.body; }

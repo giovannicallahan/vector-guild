@@ -58,6 +58,7 @@
 .statistics .result{max-width:760px;padding:clamp(1.2rem,4vw,2.6rem)}
 .statistics .result p{font-size:1.05rem;line-height:1.6}
 .statistics .tools a{min-height:44px;display:inline-flex;align-items:center}
+.statistics .tools>.option{flex:1 1 auto}
 .statistics .crumbs a{min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere}
 .statistics .callout a{display:inline-flex;align-items:center;min-height:44px;color:#abefed;text-decoration:underline}
 @media(max-width:840px){
@@ -142,8 +143,8 @@
  -webkit-appearance:none;appearance:none;min-height:46px;text-align:start;text-overflow:ellipsis;
  padding:.6rem 1.65rem .6rem .5rem;
  background-image:linear-gradient(45deg,transparent 50%,var(--cyan) 50%),linear-gradient(135deg,var(--cyan) 50%,transparent 50%);
- background-repeat:no-repeat;background-size:.34rem .34rem;
- background-position:right .99rem center,right .65rem center
+ background-repeat:no-repeat;background-size:6px 6px;
+ background-position:right 16px center,right 10px center
 }
 @media(forced-colors:active){.statistics select,.search select,.fl-select select{appearance:auto;background-image:none}}
 .statistics textarea{min-height:80px;resize:vertical}

@@ -81,3 +81,5 @@ body:has(.mc-telescope[open]){overflow:hidden}
 .mc-mix .mc-radio :is(.mcr-row,.mcr-level){justify-content:space-between}
 .mc-mix .mc-radio .mcr-row input{width:100%}
 .mc-mix .feel-switch{justify-content:start}
+/* Done stays in reach while the panel scrolls. */
+.mc-mix>.split:first-child{position:sticky;top:-1.3rem;z-index:2;background:#081427;margin:-1.3rem -1.3rem .6rem;padding:1rem 1.3rem .6rem}

@@ -144,6 +144,16 @@
     }
     active.clear();
   }
+  // Flight sounds last under 5 s. An open silent stream keeps a phone awake.
+  let resting = false, restTimer = 0;
+  function restFX() {
+    W.clearTimeout(restTimer);
+    restTimer = W.setTimeout(() => {
+      if (ctx?.state !== 'running') return;
+      resting = true;
+      ctx.suspend()?.catch(() => {resting = false;});
+    }, 6000);
+  }
   function prepareFX() {
     if (!EffectsContext || !unlocked || hidden()) return false;
     if (!ctx || ctx.state === 'closed') {
@@ -157,7 +167,8 @@
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = 2 * Math.random() - 1;
       ctx.onstatechange = () => {
-        if (ctx.state !== 'running' && unlocked) silence();
+        if (ctx.state === 'running') resting = false;
+        else if (unlocked && !resting) silence();
       };
     }
     if (ctx.state !== 'running') ctx.resume()?.catch(() => {});
@@ -438,7 +449,7 @@
       armed = true;
       if (problem === 'Tap play') problem = '';
     }
-    if (!start && unlocked && (!ctx || ctx.state === 'running')) return;
+    if (!start && unlocked && (!ctx || resting || ctx.state === 'running')) return;
     if (event.type === 'keydown' && (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         ['Escape','Shift','Tab','CapsLock'].includes(event.key))) return;
     unlocked = true;
@@ -460,6 +471,7 @@
     try {
       if (!prepareFX()) return;
       fadeFX(.62);
+      restFX();
       const now = ctx.currentTime, scale = Number.isFinite(seconds) ? clamp(seconds / lengths[name], .4, 3) : 1;
       const play = (offset, wave, start, end, duration, gain, attack = .006, pan = 0) =>
         voice(now + offset * scale, wave, start, duration * scale, gain, end, attack * scale, pan);

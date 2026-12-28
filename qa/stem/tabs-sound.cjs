@@ -12,6 +12,8 @@ const out=process.env.STEM_EVIDENCE;
   const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
    window.made=[];const A=window.Audio;window.Audio=function(...x){const a=new A(...x);made.push(a);return a};
+   window.audio=[];const X=window.AudioContext;window.AudioContext=class extends X{constructor(...x){super(...x);audio.push(this)}};
+   window.lastPlayed=null;const P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(/films\/.*m4a/.test(this.src))lastPlayed=this;return P.call(this)};
    window.contexts=0;const g=HTMLCanvasElement.prototype.getContext;
    HTMLCanvasElement.prototype.getContext=function(k,...x){const r=g.call(this,k,...x);if(r&&/^webgl/.test(k)&&!this.seen){this.seen=1;if(this.classList.contains('mcs-cosmos'))contexts++}return r};
   });
@@ -28,6 +30,15 @@ const out=process.env.STEM_EVIDENCE;
   assert.ok(await p.evaluate(()=>document.querySelector('.mcs-cosmos').kept),'the same galaxy canvas returns');
   assert.equal(await p.evaluate(()=>contexts),1,'one WebGL context for both visits');
   await p.waitForTimeout(500);await shot('map-return');
+  // Tap sounds let the audio device sleep again.
+  assert.ok(await p.evaluate(()=>audio.length>0),'taps make a sound');
+  await p.waitForFunction(()=>audio.every(c=>c.state!=='running'),null,{timeout:8000});
+  // So do flight sounds, and the music plays on.
+  await p.evaluate(()=>VGRadio.cue('warp'));await p.waitForFunction(()=>audio.some(c=>c.state==='running'));
+  await p.waitForFunction(()=>audio.every(c=>c.state!=='running'),null,{timeout:9000});
+  await p.waitForTimeout(300);assert.ok(await p.evaluate(()=>VGRadio.get().playing),'music outlives the flight sound');
+  await p.evaluate(()=>VGRadio.cue('warp'));await p.waitForFunction(()=>audio.some(c=>c.state==='running'));
+  assert.ok(await p.evaluate(()=>VGRadio.get().playing),'a second flight keeps the music');
   // Another sector replaces the kept scene, and coming back still draws.
   for(const i of [1,2,0]){
    await p.locator('[data-sector="'+i+'"]').tap();
@@ -48,6 +59,11 @@ const out=process.env.STEM_EVIDENCE;
   await p.locator('.fl-play').tap();
   await p.waitForFunction(v=>made.some(a=>/music\//.test(a.src)&&!a.paused&&a.volume<v*.4),loud);
   await p.locator('.fl-play').tap();
+  await p.waitForFunction(v=>made.some(a=>/music\//.test(a.src)&&!a.paused&&a.volume>v*.9),loud);
+  // A phone call can pause only the narration. The film stops and the music returns.
+  await p.locator('.fl-play').tap();
+  await p.waitForFunction(v=>lastPlayed&&!lastPlayed.paused&&made.some(a=>/music\//.test(a.src)&&!a.paused&&a.volume<v*.4),loud);
+  await p.evaluate(()=>lastPlayed.pause());
   await p.waitForFunction(v=>made.some(a=>/music\//.test(a.src)&&!a.paused&&a.volume>v*.9),loud);
   // The panel controls the soundtrack.
   await p.locator('#mc-sound').tap();await p.locator('.mc-mix .mcr-play').waitFor();await p.waitForTimeout(300);await shot('sound-panel');
