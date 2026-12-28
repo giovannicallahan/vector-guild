@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {serve}=require('./restoration-review.cjs'),engine=process.env.STEM_ENGINE||'chromium';
 const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 (async()=>{
- const folder=process.env.STEM_GALLERY||'../Mira-Field-Review',server=await serve(path.resolve(folder),0);
+ const folder=process.env.STEM_GALLERY||'../Mira-Field-Review-1803762f79d8',server=await serve(path.resolve(folder),0);
  const dest=fs.mkdtempSync(path.resolve('../evidence/field-gallery-'+engine+'-'));
  let ctx;const errors=[];
  try{
@@ -21,6 +21,12 @@ const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
      await document.fonts.ready;
      await Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()}));
    });
+   const voice=fs.readFileSync(path.resolve(__dirname,'../../game/stem/field/voice.js'),'utf8');
+   const lines=JSON.parse(voice.slice(voice.indexOf('{'),voice.lastIndexOf('}')+1));
+   const narration=await p.locator('#observations').textContent();
+   for(const caption of [...lines.M19,...lines.M21])assert.ok(narration.includes(caption),caption);
+   assert.equal(await p.locator('video:not([aria-label]),audio:not([aria-label])').count(),0);
+   assert.equal(await p.locator('details[open]').count(),0);
    const dims=await p.evaluate(async()=>{
      const clips=[...document.querySelectorAll('audio,video')];
      return Promise.all(clips.map(async m=>{
@@ -38,6 +44,10 @@ const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
      await p.setViewportSize({width,height:900});
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
      await p.screenshot({path:path.join(dest,width+'.png')});
+     await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
+     assert.equal(await p.locator('details[open]').count(),4);
+     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+     await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=false));
    }
    await p.evaluate(async()=>{
      const [a,b]=document.querySelectorAll('video');
@@ -47,6 +57,16 @@ const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
      if(!a.paused||Math.abs(a.currentTime-40)>1)throw Error('Playback overlap or seek');
      b.pause();
    });
+   assert.equal(await p.locator('[data-at]').count(),8);
+   for(const at of [21,39,69,87,0,10,57,63]){
+     await p.locator('[data-at="'+at+'"]').click();
+     await p.waitForFunction(t=>{
+       const a=document.querySelector('#voice');
+       return !a.paused&&!a.seeking&&Math.abs(a.currentTime-t)<1;
+     },at,{timeout:6000});
+     assert.equal(await p.locator('#message').textContent(),'');
+   }
+   await p.locator('#voice').evaluate(a=>a.pause());
    assert.deepEqual(errors,[]);console.log('PASS local gallery playback, seek, exclusion and layout');
  }finally{await ctx?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

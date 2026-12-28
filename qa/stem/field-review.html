@@ -6,7 +6,7 @@
 @font-face{font-family:Instrument;src:url(instrument-sans-var.woff2)}@font-face{font-family:Space;src:url(space-grotesk-var.woff2)}
 *{box-sizing:border-box}html{color-scheme:dark;background:#050e1b;color:#f4faff;font:17px/1.5 Instrument,sans-serif}body{margin:0;background:radial-gradient(100% 27% at 12% 0,#164051 0,transparent 78%)}main{width:min(1120px,92vw);margin:auto;padding:1.4rem 0 6rem}
 header,nav{display:flex;align-items:center;gap:1em;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:1.4rem;border-bottom:1px solid #88b2ce33}header span{display:flex;gap:.7em;align-items:center;font:660 1.2rem Space,sans-serif}
-a{color:#90f9ec;text-underline-offset:.2em}a:focus-visible{outline:3px solid #ffc56e;outline-offset:4px}
+a{color:#90f9ec;text-underline-offset:.2em}summary,button{cursor:pointer;color:#90f9ec;font:inherit}summary{padding:.9rem 0;font-weight:650}details{margin-top:1rem;border-top:1px solid #adcce02b}details p{line-height:1.6}button{min-height:44px;background:#112c40;border:1px solid #386177;border-radius:9px;padding:.55rem .7rem;text-align:left}button:hover{background:#194359}.chapters{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}.chapters+p{font-size:.93rem}a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #ffc56e;outline-offset:4px}
 section{padding:2.3rem 0 1.2rem}section+section{border-top:1px solid #adcce02b;margin-top:1.5rem}
 h1,h2{font:630 clamp(2rem,5vw,4.8rem)/1.06 Space,sans-serif;margin:.4em 0;letter-spacing:-.055em;text-wrap:balance}
 h2{font-size:clamp(1.8rem,4vw,2.9rem)}strong{color:#fff}p{color:#c9dcea;max-width:69ch;margin:.65em 0 1.15em}small{color:#ffca85;text-transform:uppercase;font:630 .82rem Space,sans-serif;letter-spacing:.12em}
@@ -17,25 +17,67 @@ figure{margin:0;min-width:0}figcaption{color:#c9dcea;padding:.7rem 0}video,figur
 .phone{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:1.4rem;align-items:center}.phone img{max-height:430px}
 @media(max-width:700px){html{font-size:16px}.grid,.phone{grid-template-columns:1fr}section{padding-top:1.6rem}.action{padding:.7rem 1rem}header{gap:.6rem}}
 </style></head><body><main>
-<header><span><img src="logo.svg" width="39" height="39" alt="">Mira’s Cosmos</span><nav><a href="#compare">Before &amp; after</a><a href="#sound">Mira’s voice</a><a href="http://127.0.0.1:45358/learn.html#field">All studies ↗</a></nav></header>
+<header><span><img src="logo.svg" width="39" height="39" alt="">Mira’s Cosmos</span><nav><a href="#compare">Before &amp; after</a><a href="#android">Android</a><a href="#sound">Mira’s voice</a><a href="http://127.0.0.1:45358/learn.html#field">All studies ↗</a></nav></header>
 <section><small>Genesis Engine &nbsp; / &nbsp; Biology × Statistics</small>
 <h1>Two ponds, one average</h1>
-<p>Watch oxygen fall as the sun sets. Change one condition, then compare two ponds that share a mean of 6 mg/L. Does the same average tell the same story?</p>
+<p>At sunset the probe reads 8 mg/L. What will it read at dawn? Make a prediction, test it, then compare two ponds with the same average.</p>
 <nav><a class="action" href="http://127.0.0.1:45358/learn.html#field/M19">Start at sunset →</a><a href="http://127.0.0.1:45358/learn.html#field/M21">Compare the ponds</a></nav>
-<figure class="lead"><video controls playsinline preload="metadata" src="Field.mp4" poster="pond.png" aria-label="Play both narrated investigations"></video>
+<figure class="lead"><video controls playsinline preload="metadata" src="Field.mp4" poster="pond.png" aria-label="Play the first discovery and the second workshop with narration"></video>
 <figcaption>Recorded in Chrome with game audio. Follow the first discovery through to measuring both ponds in the second workshop. <a href="Field.mp4">Open recording</a></figcaption></figure>
-<div class="grid"><figure><a href="dawn.png"><img src="dawn.png" loading="lazy" alt="Dawn in the Biology workshop"></a><figcaption>After twelve hours, the oxygen reading reaches 4 mg/L.</figcaption></figure><figure><a href="ranges.png"><img src="ranges.png" loading="lazy" alt="Paired oxygen traces and marked extremes"></a><figcaption>Move the four markers and compare the ranges.</figcaption></figure></div></section>
+<details id="observations"><summary>Read the narration and see the results</summary>
+<p><strong>Before sunrise</strong> · At sunset, the oxygen meter reads eight. Sunlight fades. Photosynthesis stops. Fish, plants, and microbes keep respiring. Will oxygen rise, fall, or stay steady?</p>
+<p>The first model falls from 8 to 4 mg/L overnight. Halving the loss leaves 6 mg/L at dawn. A separate question starts at 7 mg/L and ends at 5 mg/L after four losses of 0.5 mg/L.</p>
+<p><strong>Same average, different dawn</strong> · Two ponds report the same average. Here are the five readings for each pond. Find the highest and lowest readings. Which pond has the larger range?</p>
+<p>Both average 6 mg/L. Pond A spans 4 to 8 mg/L and pond B spans 5 to 7 mg/L. The larger range belongs to pond A.</p>
+<div class="grid"><figure><a href="dawn.png"><img src="dawn.png" loading="lazy" alt="Dawn in the Biology workshop"></a><figcaption>After twelve hours, the oxygen reading reaches 4 mg/L.</figcaption></figure><figure><a href="ranges.png"><img src="ranges.png" loading="lazy" alt="Paired oxygen traces and marked extremes"></a><figcaption>Choose each pond’s lowest and highest readings.</figcaption></figure></div></details></section>
 <section id="compare"><small>01 &nbsp; / &nbsp; Before and after</small><h2>A wider map</h2><p>Open a screenshot to inspect it at full resolution. The new map reaches field studies in all 15 disciplines. Statistics includes the full set of countries and capitals.</p>
-<div class="grid"><figure><a href="old-map.png"><img src="old-map.png" loading="lazy" alt="Earlier universe map"></a><figcaption>Before restoration</figcaption></figure><figure><a href="map.png"><img src="map.png" loading="lazy" alt="All fifteen universe portraits"></a><figcaption>Current local build · <a href="http://127.0.0.1:45358/learn.html#map">Open map</a></figcaption></figure></div>
-<div class="grid"><figure><video controls playsinline preload="none" poster="old.webp" src="old.mp4"></video><figcaption>Earlier Frequency Tables film</figcaption></figure><figure><video controls playsinline preload="none" poster="new.webp" src="new.mp4"></video><figcaption>Restored Frequency Tables film</figcaption></figure></div></section>
-<section id="sound"><small>02 &nbsp; / &nbsp; Voice and movement</small><h2>From the bridge to the telescope</h2>
-<p>Listen to Mira’s welcome and the lesson comparisons, then watch her take the first observations at the telescope.</p>
-<audio src="Mira.m4a" controls preload="none" aria-label="Mira voice comparison"></audio>
-<figure class="lead"><video controls playsinline preload="none" src="Arrival.mp4" poster="Bridge.png"></video><figcaption>Restoration recording · <a href="http://127.0.0.1:45358/learn.html#statistics">Explore Statistics</a></figcaption></figure></section>
-<section><small>03 &nbsp; / &nbsp; Inside the workshop</small><h2>Try another investigation</h2>
+<div class="grid"><figure><a href="old-map.png"><img src="old-map.png" loading="lazy" alt="Earlier universe map"></a><figcaption>Before restoration</figcaption></figure><figure><a href="map.png"><img src="map.png" loading="lazy" alt="All fifteen universe portraits"></a><figcaption>Linked studies · <a href="http://127.0.0.1:45358/learn.html#map">Open map</a></figcaption></figure></div>
+<div class="grid"><figure><video controls playsinline preload="none" poster="old.webp" src="old.mp4" aria-label="Earlier Frequency Tables film with Samantha"></video><figcaption>Earlier Frequency Tables film</figcaption></figure><figure><video controls playsinline preload="none" poster="new.webp" src="new.mp4" aria-label="Restored Frequency Tables film with Mira’s reference-matched narration"></video><figcaption>Restored Frequency Tables film</figcaption></figure></div>
+<details id="frequency"><summary>Read both films’ narration</summary><p>Each card records one telescope request. Group cards with the same telescope label. Each row needs a count called its frequency. Which telescope will have the tallest bar?</p></details></section>
+<section id="android"><small>02 &nbsp; / &nbsp; Android 16 emulator</small><h2>Turn the phone sideways</h2>
+<p>In the earlier workshop, both rows of labels ran off the screen. The new layout fits the whole scene at 755 × 308 CSS pixels and keeps control values when you rotate. Scroll to reach the lower controls.</p>
+<div class="grid">
+<figure><a href="android-early.png"><img src="android-early.png" loading="lazy" alt="Earlier simulated phone with the probe reading and respiration labels partly cut off"></a><figcaption>Earlier Android workshop</figcaption></figure>
+<figure><a href="android-rotated.png"><img src="android-rotated.png" loading="lazy" alt="Complete oxygen model and the workshop controls visible side by side"></a><figcaption>After the layout change</figcaption></figure>
+</div>
+<figure class="lead"><a href="android-film.png"><img src="android-film.png" loading="lazy" alt="Pond cutaway at the end of the film, with captions and Replay beside it"></a><figcaption>The film keeps Mira’s captions and playback controls beside the scene.</figcaption></figure>
+<p>Opening the saved experiment after restarting the app took about 52 seconds in the first Android test. With the mountain outline drawn once on the CPU, later restarts took 1.6–2.0 seconds. The opening dropped zero frames in one run and four of 96 in another. These measurements come from a software-rendered emulator.</p>
+<a href="android-reload.png">Inspect the saved discovery after restart ↗</a></section>
+<section id="sound"><small>03 &nbsp; / &nbsp; Voice and movement</small><h2>From the bridge to the telescope</h2>
+<p>Listen to the original welcome, then compare the earlier Samantha narration with the new lines synthesized locally using Mira’s welcome as a voice reference. These excerpts are for private review.</p>
+<audio id="voice" src="Mira.m4a" controls preload="metadata" aria-label="Mira voice comparison"></audio>
+<div class="chapters" role="group" aria-label="Jump to a voice sample">
+<button data-at="0">0:00 · Original welcome</button><button data-at="10">0:10 · Mirror lesson</button>
+<button data-at="21">0:21 · Tables · Samantha</button><button data-at="39">0:39 · Tables · Mira</button>
+<button data-at="57">0:57 · Counting hint</button><button data-at="63">1:03 · Feedback</button>
+<button data-at="69">1:09 · Intervals · Samantha</button><button data-at="87">1:27 · Intervals · Mira</button>
+</div><p role="status" id="message"></p>
+<details id="listening"><summary>Read the eight voice samples</summary>
+<p><strong>0:00 · Original welcome</strong> · Over a low cabin hum, Mira uses the earlier game title. “Welcome to Math Cosmos, traveller. I’m Mira, your navigator. Pick a universe and let’s fly.”</p>
+<p><strong>0:10 · Mirror lesson</strong> · “Look at those two mirrors, traveller. Double the width and the collecting area grows in two directions. Compare the diameters first, then square that ratio.”</p>
+<p><strong>0:21 and 0:39 · Frequency Tables</strong> · “Each card records one telescope request. Group cards with the same telescope label. Each row needs a count called its frequency. Which telescope will have the tallest bar?”</p>
+<p><strong>0:57 · Counting hint</strong> · “Check each card against its telescope label. Count every request once.”</p>
+<p><strong>1:03 · Feedback</strong> · “You found the missing request. Now the bars agree with all ten records.”</p>
+<p><strong>1:09 and 1:27 · Confidence intervals</strong> · “Assume independent normal readings with known spread. The mean has standard error two seconds. Multiply by one point nine six. Extend that margin equally in both directions.”</p></details>
+<figure class="lead"><video controls playsinline preload="none" src="Arrival.mp4" aria-label="Gameplay from the bridge to the telescope" poster="Bridge.png"></video><figcaption>Restoration recording · <a href="http://127.0.0.1:45358/learn.html#statistics">Explore Statistics</a></figcaption></figure>
+<details id="arrival"><summary>Read the bridge and telescope sequence</summary>
+<p><strong>0:06 · Welcome</strong> · After the flight through the bridge, Mira says, “I’m Mira, your navigator. Pick a universe and let’s fly.”</p>
+<p><strong>0:20 · Observatory</strong> · The dome opens and ten request cards appear. “Each card records one telescope request. Group cards with the same telescope label. Each row needs a count called its frequency. Which telescope will have the tallest bar?”</p>
+<p><strong>0:37 · Workshop</strong> · The player rotates the telescope, zooms, predicts A and groups five A cards, three B cards and two C cards.</p>
+<p><strong>0:51 · Recovery</strong> · The player restores request R6 to the nine-card draft. The bars return to 5, 3 and 2. “You found the missing request. Now the bars agree with all ten records.”</p></details></section>
+<section><small>04 &nbsp; / &nbsp; Inside the workshop</small><h2>Try another investigation</h2>
 <div class="grid"><figure><a href="gear.png"><img src="gear.png" loading="lazy" alt="Marked mechanical gear pair"></a><figcaption><a href="http://127.0.0.1:45358/learn.html#field/M18">Trace the repeating mark →</a></figcaption></figure>
-<figure><a href="rain.png"><img src="rain.png" loading="lazy" alt="Forecast receiver holding a packet"></a><figcaption><a href="http://127.0.0.1:45358/learn.html#field/M15">Reassemble the forecast →</a></figcaption></figure>
+<figure><a href="rain.png"><img src="rain.png" loading="lazy" alt="Forecast receiver displaying the message in order"></a><figcaption><a href="http://127.0.0.1:45358/learn.html#field/M15">Reassemble the forecast →</a></figcaption></figure>
 <figure><a href="optic.png"><img src="optic.png" loading="lazy" alt="Optics experiment"></a><figcaption><a href="http://127.0.0.1:45358/learn.html#field/M17">Find the missing image →</a></figcaption></figure>
 <figure><a href="count.png"><img src="count.png" loading="lazy" alt="Python loop over telescope measurements"></a><figcaption><a href="http://127.0.0.1:45358/learn.html#field/M06">Count the dips in the light →</a></figcaption></figure></div></section>
-<section class="phone"><a href="phone.png"><img loading="lazy" src="phone.png" alt="Before sunrise on a 320 pixel screen"></a><div><small>04 &nbsp; / &nbsp; Your field notes</small><h2>Pick up where you left off</h2><p>The studies use a separate field notebook. Return in the same browser on the same preview port to resume. Example results in the recordings come from test profiles.</p><a href="http://127.0.0.1:45358/learn.html#field-notes">Open field notes</a></div></section>
-</main><script>document.addEventListener('play',event=>{for(const media of document.querySelectorAll('audio,video'))if(media!==event.target)media.pause()},true)</script></body></html>
+<section><small>After a discovery</small><h2>Run the experiment again</h2>
+<p>Choose <strong>Revisit workshop</strong> after a discovery or during a challenge. Compare a different run and return to the answer you were writing. The temporary changes stay out of your field notes.</p>
+<figure><a href="revisit.png"><img src="revisit.png" loading="lazy" alt="Reopened pond workshop with independent controls and a return button"></a></figure></section>
+<section class="phone"><a href="phone.png"><img loading="lazy" src="phone.png" alt="Before sunrise on a 320 pixel screen"></a><div><small>05 &nbsp; / &nbsp; Your field notes</small><h2>Pick up where you left off</h2><p>The studies use a separate field notebook. Return in the same browser on the same preview port to resume. Example results in the recordings come from test profiles.</p><a href="http://127.0.0.1:45358/learn.html#field-notes">Open field notes</a></div></section>
+</main><script>
+const audio=document.querySelector('#voice'),message=document.querySelector('#message');
+for(const b of document.querySelectorAll('button[data-at]'))b.addEventListener('click',async()=>{
+ try{message.textContent='';audio.currentTime=Number(b.dataset.at);await audio.play()}
+ catch{message.textContent='Use the audio controls above to play this excerpt.'}
+});
+document.addEventListener('play',event=>{for(const media of document.querySelectorAll('audio,video'))if(media!==event.target)media.pause()},true)</script></body></html>

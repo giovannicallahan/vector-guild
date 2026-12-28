@@ -3,6 +3,7 @@
    STEM_ENGINE=chromium|webkit PLAYWRIGHT_PATH=… node qa/stem/field-atlas.cjs */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const http=require('node:http');
 const serve=require('../preview-site.js'),catalog=require('../../docs/stem/catalog/curriculum.json');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const width=Number(process.env.FIELD_ATLAS_WIDTH||320),height=width<=320?700:844;
@@ -32,13 +33,28 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
 (async()=>{
  console.log(out);
  const server=await serve();
- let ctx,p;
+ let ctx,p,deny;
  try{
+   report.worker=fs.readFileSync(path.resolve(__dirname,'../../game/sw.js'),'utf8').match(/var VERSION='([a-f0-9]+)'/)[1];
+   // Intercepting every WebKit request can strand a redirected document
+   // before it reaches the local server. Block outbound traffic at a
+   // rejecting loopback proxy instead. It never forwards any request.
+   const network={};
+   if(engine==='webkit'){
+     deny=http.createServer((req,res)=>{report.errors.push(['blocked','HTTP']);res.writeHead(403);res.end()});
+     deny.on('connect',(_,socket)=>{report.errors.push(['blocked','CONNECT']);socket.destroy()});
+     await new Promise((resolve,reject)=>deny.once('error',reject).listen(0,'127.0.0.1',resolve));
+     network.proxy={server:'http://127.0.0.1:'+deny.address().port,bypass:'127.0.0.1'};
+   }
    ctx=await driver.launchPersistentContext(profile,{
      headless:true,viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block',
+     ...network,
      ...(engine==='chromium'?{channel:'chrome',chromiumSandbox:true,args:['--mute-audio','--disable-background-networking']}:{}),
    });
-   await ctx.route('**/*',r=>{
+   if(deny)ctx.on('request',r=>{
+     if(!r.url().startsWith(server.url)&&!/^(blob|data):/.test(r.url()))report.errors.push(['unexpected',new URL(r.url()).origin]);
+   });
+   else await ctx.route('**/*',r=>{
      const value=r.request().url();
      if(value.startsWith(server.url)||/^(blob|data):/.test(value))return r.continue();
      report.errors.push(['external',new URL(value).origin]);return r.abort();
@@ -217,6 +233,6 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
    throw e;
  }finally{
    fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
-   await ctx?.close();await server.close();
+   await ctx?.close();deny?.close();await server.close();
  }
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

@@ -3,12 +3,14 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {serve}=require('./restoration-review.cjs');
 const root=path.resolve(__dirname,'../..'),home=path.dirname(root);
-function build(dest,map,film,journey){
+function build(dest,map,film,journey,firstAndroid,finalAndroid,revisit){
   const resource=(folder,name)=>path.join(home,folder,name);
   const shot=(folder,name)=>resource('evidence/'+folder,name);
   const source=JSON.parse(fs.readFileSync(shot(film,'take.json'),'utf8'));
   const worker=fs.readFileSync(path.join(root,'game/sw.js'),'utf8').match(/var VERSION='([^']+)'/)[1];
   if(source.errors.length||source.cues.length!==8||source.revision!==worker)throw Error('Verify a capture for the local revision first.');
+  const document=fs.readFileSync(path.join(__dirname,'field-review.html'),'utf8');
+  if(source.cues.some(cue=>!document.includes(cue.caption)))throw Error('Update the review transcript to match the recorded lessons.');
   const contents={
     'index.html':path.join(__dirname,'field-review.html'),
     'map.png':shot(map,'desktop-01-home.png'),'old-map.png':resource('Mira-Restoration','before-desktop-map.png'),
@@ -18,6 +20,11 @@ function build(dest,map,film,journey){
     'Arrival.mp4':resource('Genesis-Statistics-Review','Arrival.mp4'),
     'Bridge.png':resource('Genesis-Statistics-Review','arrival.png'),
     'Field.mp4':shot(film,'Field.mp4'),
+    'android-early.png':resource('android-check/evidence/'+firstAndroid,'07-landscape.png'),
+    'android-rotated.png':resource('android-check/evidence/'+finalAndroid,'08-landscape.png'),
+    'android-film.png':resource('android-check/evidence/'+finalAndroid,'06-landscape.png'),
+    'android-reload.png':resource('android-check/evidence/'+finalAndroid,'17-restored-discovery.png'),
+    'revisit.png':shot(revisit,'chromium-M19-discovery-workshop.png'),
     'pond.png':shot(film,'01-dusk.png'),'dawn.png':shot(film,'07-dawn.png'),
     'ranges.png':shot(film,'18-ranges.png'),'mechanism.png':shot(film,'03-life.png'),
     'phone.png':shot(journey,'M19-narrow.png'),
@@ -39,7 +46,7 @@ function build(dest,map,film,journey){
 }
 if(require.main===module){
  const [mode,folder,...args]=process.argv.slice(2);
- if(mode==='build'&&args.length===3)build(path.resolve(folder),...args);
- else if(mode==='serve'&&folder)serve(path.resolve(folder),45359).then(s=>console.log(s.url));
- else throw Error('Use build DEST MAP FILM JOURNEY or serve DEST');
+ if(mode==='build'&&args.length===6)build(path.resolve(folder),...args);
+ else if(mode==='serve'&&folder)serve(path.resolve(folder),45361).then(s=>console.log(s.url));
+ else throw Error('Use build DEST MAP FILM JOURNEY ANDROID-BEFORE ANDROID-AFTER REVISIT or serve DEST');
 }
