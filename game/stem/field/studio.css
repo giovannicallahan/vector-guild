@@ -61,7 +61,7 @@
 .fl-number span{max-width:40%}
 .fl-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.8rem;margin-block:1rem}
 .fl-select,.fl-slider{display:flex;flex-direction:column;justify-content:space-between;gap:.42rem;color:var(--muted);font-size:.86rem}
-.fl-select select{width:100%;padding:.6rem .42rem;text-overflow:ellipsis;text-align:left;background:#0b1a2c}
+.fl-select select{width:100%;min-width:0;background-color:#0b1a2c}
 .fl-slider{grid-column:1/-1}
 .fl-trace summary{padding:.65rem 0}
 .fl-tape{display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem}

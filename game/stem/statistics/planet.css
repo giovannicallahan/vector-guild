@@ -138,14 +138,14 @@
 .statistics textarea,.statistics select{display:block;background:#101f38;color:#e7f5ff;border:1px solid #5a7899;border-radius:10px;font:inherit;margin:.4rem 0 .9rem;width:100%;padding:.75rem;min-height:46px;max-width:100%}
 /* WebKit can render a 25px native picker even with a larger min-height.
    Keep the select element and its native menu, replacing only the closed face. */
-.statistics select,.search select{
+.statistics select,.search select,.fl-select select{
  -webkit-appearance:none;appearance:none;min-height:46px;text-align:start;text-overflow:ellipsis;
  padding:.6rem 1.65rem .6rem .5rem;
  background-image:linear-gradient(45deg,transparent 50%,var(--cyan) 50%),linear-gradient(135deg,var(--cyan) 50%,transparent 50%);
  background-repeat:no-repeat;background-size:.34rem .34rem;
  background-position:right .99rem center,right .65rem center
 }
-@media(forced-colors:active){.statistics select,.search select{appearance:auto;background-image:none}}
+@media(forced-colors:active){.statistics select,.search select,.fl-select select{appearance:auto;background-image:none}}
 .statistics textarea{min-height:80px;resize:vertical}
 .statistics .tools>a:not(.primary){text-decoration:underline;color:#91eddd}
 /* Keep words and decimals intact in the lab, its pin and notebook evidence.
