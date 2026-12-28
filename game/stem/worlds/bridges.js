@@ -5,6 +5,18 @@
  'use strict';
  const exercises={
    // The city number is within the opening country of each contributing field.
+   'U01-P01':[
+    [1,'One row records the color, source and date of one sample. What is the observational unit?','A sample','A color','A date','Each sample contributes a row. Color and date are variables.'],
+    [1,'A new table has one row per sensor, with each hour in a separate column. What does a row represent?','One sensor','One hour','One reading','Each row follows a single instrument through the hours.']
+   ],
+   'U03-P01':[
+    [2,'A diagram shows only identical pairs of bonded atoms. Each pair contains two different elements. What is in the box?','One pure compound','One pure element','Two separate elements in a mixture','There is one type of molecule, and each molecule contains two elements.'],
+    [2,'Identical red pairs share a box with separate blue atoms. Red and blue represent different elements. What is present?','A mixture of elements','One pure compound','Just one element','The red pairs and the free blue atoms are different species with no bonds between them.']
+   ],
+   'U03-P02':[
+    [1,'An ordinary neutral carbon has a double bond to oxygen and a single bond to another carbon. How many single bonds to hydrogen complete its valence?','One','Two','Three','Bond orders already sum to three. One additional single bond makes four.'],
+    [1,'A neutral carbon in an alkane has single bonds to two carbon neighbors. How many hydrogen atoms are attached?','Two','One','None','Two bonds to carbon leave two of the four bonds for hydrogen.']
+   ],
    'U01-P02':[
     [2,'Four trays each contain six intact lenses. Which expression counts them all?','4 × 6','4 + 6','6 − 4','The same six objects occur once for each of four trays.'],
     [2,'A sheet has five rows of three detectors. Which change doubles the total?','Double just the rows.','Double rows and columns.','Add one column.','Changing one factor by two changes the product by two.']
@@ -46,8 +58,9 @@
    const out=[];
    for(const source of p.bridges){
      const forms=exercises[source];if(!forms)continue;
-     const id=source+'-C01-T0'+forms[0][0],site=sites.get(id);
-     if(!site?.m)continue;
+     const id=source+'-C01-T0'+forms[0][0];
+     const site=source==='U01-P01'?{p:{name:'Statistics'},topic:'Cases and variables',route:'#city/cases'}:sites.get(id);
+     if(!site?.m&&!site?.route)continue;
      out.push({site,caseAt(index){
        const [,ask,right,left,other,why]=forms[index%forms.length];
        const answer=(index+Number(p.id.slice(-2))+Number(source.slice(-2)))%3;
@@ -75,7 +88,7 @@
        for(const item of body.querySelectorAll('button'))item.onclick=()=>{
          const yes=+item.dataset.pick===q.answer;
          body.innerHTML=`<p tabindex="-1"><strong>${yes?'Ready':'Look again'}</strong> · ${E(q.why)}</p>
-          ${yes?'':`<a href="#study/${skill.site.id}">Revisit ${E(skill.site.topic)} ›</a>`}
+          ${yes?'':`<a href="${skill.site.route||'#study/'+skill.site.id}">Revisit ${E(skill.site.topic)} ›</a>`}
           <button type="button" data-again>Try another</button>`;
          body.querySelector('button').onclick=()=>show(n+1);
          body.firstElementChild.focus();

@@ -59,6 +59,26 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-return-
      await q('[data-act=guide]').waitFor();
    }
    const state=await notes();
+   // A learner following a Chemistry skill link to Statistics must rejoin
+   // the original journal, including a pinned observation, without grading.
+   await go('city/cases','[data-s=predict][data-value=unsure]');
+   await q('[data-s=predict][data-value=unsure]').tap();
+   await q('[data-s=pin]').tap();await q('.pinned').waitFor();
+   const stats=()=>p.evaluate(()=>localStorage.getItem(StatProgress.KEY));
+   const first=await stats();assert.ok(first);
+   await go('world/U03-P04','.pc-skills summary');await q('.pc-skills summary').tap();
+   assert.equal(await q('[data-skill]').count(),2);
+   const card=q('[data-skill="1"]');
+   await card.getByText('A date',{exact:true}).tap();
+   assert.equal(await card.locator('a').getAttribute('href'),'#city/cases');
+   await shot('bridge');await card.locator('a').tap();await q('.pinned').waitFor();
+   assert.equal(await stats(),first);assert.equal(await notes(),state);
+   await go('world/U03-P02','.pc-skills summary');await q('.pc-skills summary').tap();
+   await q('[data-skill="0"]').getByText('One pure element',{exact:true}).tap();
+   assert.equal(await q('[data-skill="0"] a').getAttribute('href'),'#study/U03-P01-C01-T02');
+   await q('[data-skill="0"] a').tap();
+   await q('[data-field="U03-P01-C01-T02"] .fl-stage').waitFor();
+   assert.equal(await notes(),state);assert.equal(await stats(),first);
    assert.equal(Object.keys(JSON.parse(state)).length,2);
    await go('map','.pc-resume');
    await p.reload();await q('.pc-resume').waitFor();
@@ -67,7 +87,23 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-return-
    await q('.pc-resume').tap();await q('[data-act=guide]').waitFor();
    assert.equal(await q('article.fl').getAttribute('data-field'),'U02-P01-C01-T01');
    await go('worlds','#pc-active');
+   await q('#pc-universe').selectOption('U03');
+   const chemistry=await p.evaluate(()=>CourseCatalog.filter(c=>c.id.startsWith('U03-')).length);
+   assert.equal(await q('.pc-tile:visible').count(),chemistry);
+   assert.ok(await q('.pc-research').isHidden());
+   await q('#pc-query').fill('likelihood');
+   assert.ok(await q('#pc-none').isVisible());
+   await q('#pc-none button').tap();
+   assert.equal(await q('#pc-universe').inputValue(),'');
+   await q('#pc-query').fill('statistics likelihood');
+   assert.ok(await q('.pc-research').isVisible());
+   assert.equal(await q('.pc-research a[href="#city/likelihood"]').count(),1);
+   assert.match(await q('.pc-research a[href="#city/cases"]').innerText(),/Continue/);
+   await shot('statistics');
+   await q('#pc-query').fill('');
    await q('#pc-active').tap();
+   assert.equal(await q('#pc-count').innerText(),'3 planets');
+   assert.equal(await stats(),first);
    assert.equal(await q('.pc-tile:visible').count(),2);
    await q('#pc-query').fill('Mechanics');
    assert.equal(await q('.pc-tile:visible').count(),1);

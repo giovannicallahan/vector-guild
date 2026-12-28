@@ -23,7 +23,14 @@ body:is([data-location=world],[data-location=worlds],[data-location=study],[data
 .pc-tile img{width:100%;height:clamp(10rem,19vw,14rem);object-fit:contain;display:block}
 .pc-tile:hover,.pc-row:hover,.pc-stop:hover,.pc-final:hover{border-color:var(--accent);background-color:#1f395f}
 .pc-research{display:flex;gap:1rem;background:linear-gradient(110deg,#08142bf5,#102143c9),url(../../orbit/sky-math.webp) center/cover}
-.pc-research h2{margin-bottom:.6rem}
+.pc-research{margin:0 0 .85rem;gap:.45rem 1rem}
+.pc-research h3{font:675 1.5rem/1.16 var(--heading);margin:.32rem 0}
+.pc-research h3 a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink,#fff)}
+.pc-research p{margin:.2rem 0;max-width:50ch}
+.pc-research .pc-links{gap:.2rem 1rem}
+.pc-research .pc-links a{overflow-wrap:anywhere}
+.pc-find select{width:auto;min-width:0;max-width:100%;cursor:pointer}
+@media(max-width:560px){.pc-find select{flex:1 0 100%}.pc-find input{flex-grow:1}}
 .pc-links a{border-bottom:1px solid #80d6e199}
 .pc-layout{grid-template-columns:1fr 1.02fr;align-items:start;gap:clamp(1rem,5vw,4rem)}
 .pc-overview h1{font-size:clamp(2.15rem,5.3vw,4.3rem)}
@@ -99,9 +106,9 @@ body:is([data-location=study],[data-location=dossier]) .issue[data-visible]{posi
 .fl[data-field^="U"] .fl-settings{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .fl[data-field^="U"] .fl-select select{padding-inline:.65rem}
 
-.pc-group[hidden],.pc-tile[hidden],#pc-none[hidden]{display:none}
+.pc-research[hidden],.pc-group[hidden],.pc-tile[hidden],#pc-none[hidden]{display:none}
 .pc-find{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.5rem 0 1rem}
-.pc-find input,.pc-find button,#pc-none button{margin:0;font-size:1rem;color:var(--ink,#eef7ff);background:#0b2039eb;border:1px solid #3d6078;min-height:46px;border-radius:.8rem;padding:.57rem .85rem}
+.pc-find input,.pc-find select,.pc-find button,#pc-none button{margin:0;font-size:1rem;color:var(--ink,#eef7ff);background:#0b2039eb;border:1px solid #3d6078;min-height:46px;border-radius:.8rem;padding:.57rem .85rem}
 .pc-find input{width:min(24rem,100%);min-width:0;flex:0 1 24rem}
 .pc-find input::placeholder{color:#c5d9e6}
 .pc-find button[aria-pressed=true]{background:var(--cyan);color:#031e29}

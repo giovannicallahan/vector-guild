@@ -56,6 +56,16 @@
    function listing(root){
      const active=courses.filter(c=>c.db.last()&&c.resume());
      const groups=[...new Set(courses.map(c=>uOf(c.p)))];
+     const stats=w.StatisticsPlanet,whereNow=stats?.current(),started=!!whereNow&&!stats.db.state().pages.capital15?.earned;
+     const statTerms=['mathematics statistics probability likelihood data summit u01-p01',
+       ...(w.StatisticsAtlas?.cities||[]).map(q=>[q.topic,q.id,q.name,q.catalogId,q.building].join(' '))].join(' ').toLowerCase();
+     const research=stats?`<section class="pc-research" aria-label="Statistics">
+       <div><div class="eyebrow">15 countries   /   ${stats.stars()} discoveries</div>
+         <h3>${href('#statistics','Statistics')}</h3>
+         <p>Explore chance, test explanations and defend your evidence at Data Summit.</p></div>
+       <div class="pc-links">${whereNow?href('#city/'+whereNow,'Continue · '+stats.title(whereNow)):href('#city/cases','First observation')}
+         ${href('#country/05','Probability')+href('#city/likelihood','Likelihood')}</div>
+       </section>`:'';
      const searchText=courses.map(c=>[c.p.id,c.p.name,c.p.goal,uOf(c.p).name,...c.locations.flatMap(({m,topic})=>[topic,m?.title,m?.goal])].join(' ').toLowerCase());
      root.innerHTML=`<section class="pc">${crumbs(href('#map','Universes'),href('#curriculum','Curriculum'))}
       <div class="eyebrow">Mira’s Cosmos &nbsp; / &nbsp; Observatory network</div><h1>Planet courses</h1>
@@ -63,36 +73,40 @@
       ${lastCourse()}
       <div class="pc-find">
        <input id="pc-query" type="search" autocomplete="off" aria-label="Find a planet or topic" placeholder="Find a planet or topic">
-       <button aria-pressed="false" id="pc-active">In progress · ${active.length}</button>
+       <select id="pc-universe" aria-label="Filter by universe"><option value="">All universes</option>${groups.map(u=>`<option value="${u.id}">${E(u.name)}</option>`).join('')}</select>
+       <button aria-pressed="false" id="pc-active">In progress · ${active.length+Number(started)}</button>
        <span role="status" id="pc-count">${courses.length} planets</span>
       </div>
       <p id="pc-none" hidden>No matching planets. <button>Show all courses</button></p>
       ${groups.map(u=>`<section class="pc-group" data-universe="${u.id}">
         <div class="pc-title"><h2>${E(u.name)}</h2>${href('#subject/'+studio.subjectId(u),'Explore universe ›')}</div>
-        <p class="pc-story">${E(u.story)}</p>${tiles(u)}</section>`).join('')}
-      <section class="pc-research"><div><div class="eyebrow">Statistics &nbsp; / &nbsp; 15 countries</div><h2>How strong is the evidence?</h2>
-      <p>Explore possible outcomes in Probability. Later, compare how well different explanations predict the data at Data Summit.</p></div>
-      <div class="pc-links">${href('#statistics','Statistics')+href('#country/05','Probability')+href('#city/likelihood','Likelihood')}</div></section>
+        <p class="pc-story">${E(u.story)}</p>${u.id==='U01'?research:''}${tiles(u)}</section>`).join('')}
       <div class="pc-title"><h2>Field studies</h2>${href('#field','All field studies ›')}</div>
       <p>Try a standalone investigation in a new subject. Discoveries from earlier visits stay in your notebook.</p></section>`;
      const input=root.querySelector('#pc-query'),toggle=root.querySelector('#pc-active');
+     const universe=root.querySelector('#pc-universe'),notebook=root.querySelector('.pc-research');
      const none=root.querySelector('#pc-none'),cards=Array.from(root.querySelectorAll('.pc-tile'));
      const update=()=>{
        const only=toggle.getAttribute('aria-pressed')==='true';
        const tokens=input.value.toLowerCase().trim().split(/\s+/);
        let total=0;
+       const match=key=>!universe.value||universe.value===key;
+       if(notebook){
+         notebook.hidden=!match('U01')||(only&&!started)||!tokens.every(s=>statTerms.includes(s));
+         if(!notebook.hidden)total++;
+       }
        for(let j=0;j<cards.length;j++){
-         const show=(!only||active.includes(courses[j]))&&tokens.every(s=>searchText[j].includes(s));
+         const show=match(courses[j].p.id.slice(0,3))&&(!only||active.includes(courses[j]))&&tokens.every(s=>searchText[j].includes(s));
          cards[j].hidden=!show;
          if(show)total++;
        }
-       for(const section of root.querySelectorAll('.pc-group'))section.hidden=!section.querySelector('.pc-tile:not([hidden])');
+       for(const section of root.querySelectorAll('.pc-group'))section.hidden=!section.querySelector('.pc-tile:not([hidden]),.pc-research:not([hidden])');
        root.querySelector('#pc-count').textContent=total+' planet'+(total===1?'':'s');
        none.hidden=total!==0;
      };
-     input.oninput=update;
+     input.oninput=universe.onchange=update;update();
      toggle.onclick=()=>{toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));update()};
-     none.querySelector('button').onclick=()=>{input.value='';toggle.setAttribute('aria-pressed','false');update();input.focus()};
+     none.querySelector('button').onclick=()=>{input.value='';universe.value='';toggle.setAttribute('aria-pressed','false');update();input.focus()};
    }
    function progress(c){
      const n=c.capitals(),goal=n<6?'Earn all three city discoveries and pass the capital in '+c.p.countries[n].name+' to become '+w.CourseProgress.ranks[n+1]+'.':

@@ -7,6 +7,25 @@
  const clip=id=>id==='M19'?['pond',0,'field']:id==='M16'?['orchard',8,'field']:w.PlanetLessons?.[id]?.clip?[w.PlanetLessons[id].clip,0,'worlds']:null;
  const pct=t=>Math.min(100,Math.max(0,t*6.25));
  const stills=m=>(m.lines||w.FieldVoice[m.id]).map((v,i)=>`<li><button type="button" data-seek="${i*4}"><b>${fmt(i*4)}</b> ${E(v)}</button></li>`).join('');
+ // A still is a copy of the current diagram, never an input to grading.
+ // Scope SVG references to this copy so the original keeps its own gradients.
+ function inspectHTML(m){
+   if(!m.lines||typeof m.draw!=='function'||!w.HTMLDialogElement?.prototype.showModal)return '';
+   return `<button type="button" class="fl-expand" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+       <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5M8 5v6M5 8h6"/></g>
+     </svg>Enlarge diagram</button>
+     <dialog class="fl-viewer" aria-label="Enlarged diagram">
+       <div class="fl-sizing">
+         <button type="button" class="fl-shrink" aria-label="Zoom out">−</button>
+         <output aria-label="Magnification"></output>
+         <button type="button" class="fl-grow" aria-label="Zoom in">+</button>
+         <button type="button" class="fl-fit">Fit</button>
+         <button type="button" class="fl-exit" autofocus>Close</button>
+       </div>
+       <div class="fl-window" tabindex="0" role="region" aria-label="Scrollable diagram"><div role="img"></div></div>
+       <p></p>
+     </dialog>`;
+ }
  function html(m){
    return `<section class="fl-movie" aria-label="Observatory">
      <div class="fl-stage" role="img" aria-label="${E(m.title)}">
@@ -22,6 +41,7 @@
        <button type="button" class="fl-next" aria-label="Next still">›</button>
      </div>
      <p class="fl-warning" role="status" hidden></p>
+     ${inspectHTML(m)}
      <details class="fl-script"><summary>Transcript and stills</summary><ol>${stills(m)}</ol></details>
     </section>`;
  }
@@ -72,7 +92,7 @@
    },{threshold:[0,.55,1]}):null;
    observer?.observe(stage);
    listen(orientation,'change',()=>{
-     if(dead||Math.min(w.innerWidth,w.innerHeight)>520||Math.max(w.innerWidth,w.innerHeight)<520)return;
+     if(dead||viewer?.open||Math.min(w.innerWidth,w.innerHeight)>520||Math.max(w.innerWidth,w.innerHeight)<520)return;
      const focused=d.activeElement;
      const reading=host.contains(focused)&&focused.closest('.fl-form,.fl-stage-name,.fl-facts,.fl-script');
      const watching=viewing||performance.now()-lastView<300;
@@ -128,6 +148,51 @@
      timer=setTimeout(fallback,3500);
      try{await track.play();if(id===session)clearTimeout(timer)}
      catch(e){if(id===session)fallback()}
+   }
+   const viewer=$('.fl-viewer');
+   if(viewer){
+     const open=$('.fl-expand'),pane=$('.fl-window'),still=pane.firstElementChild;
+     const smaller=$('.fl-shrink'),bigger=$('.fl-grow');
+     let factor=1,base;
+     function scale(next,center=false){
+       const rect=pane.getBoundingClientRect();
+       if(!rect.width||!rect.height)return;
+       const x=center ? 0.5 : (pane.scrollLeft+pane.clientWidth/2)/pane.scrollWidth;
+       const y=center ? 0.5 : (pane.scrollTop+pane.clientHeight/2)/pane.scrollHeight;
+       base=Math.min(rect.width,rect.height*16/9);
+       factor=Math.min(6,Math.max(1,next));
+       const width=Math.round(base*factor),height=Math.round(width*9/16);
+       still.style.width=width+'px';still.style.height=height+'px';
+       still.style.margin=Math.max(0,(pane.clientHeight-height)/2)+'px auto';
+       pane.scrollLeft=width*x-pane.clientWidth/2;pane.scrollTop=height*y-pane.clientHeight/2;
+       viewer.querySelector('output').textContent=Math.round(factor*100)+'%';
+       smaller.disabled=factor<=1;bigger.disabled=factor>=6;
+     }
+     function clear(){
+       if(viewer.open)return;
+       still.replaceChildren();
+       if(!dead&&open.isConnected)open.focus({preventScroll:true});
+     }
+     open.onclick=()=>{
+       if(dead||viewer.open)return;
+       pause();
+       if(mode==='intro')render(true);
+       const svg=stage.querySelector('.fl-over svg');
+       if(!svg)return;
+       still.innerHTML=svg.outerHTML.replace(/\bid="([^"]+)"/g,'id="inspect-$1"')
+          .replace(/url\(#/g,'url(#inspect-').replace(/href="#/g,'href="#inspect-');
+       still.setAttribute('aria-label',stage.getAttribute('aria-label'));
+       viewer.querySelector('p').textContent=mode==='intro'?lines[V.cue(time)]:m.title+' · Workshop snapshot';
+       viewer.showModal();
+       scale(1,true);
+       scale(Math.ceil(720/base*2)/2,true);
+     };
+     smaller.onclick=()=>scale(factor-.5);bigger.onclick=()=>scale(factor+.5);
+     $('.fl-fit').onclick=()=>scale(1,true);
+     $('.fl-exit').onclick=()=>viewer.close();
+     listen(viewer,'close',clear);
+     listen(w,'resize',()=>{if(viewer.open)scale(factor)});
+     cleanup.push(()=>{if(viewer.open)viewer.close();still.replaceChildren()});
    }
    play.onclick=start;
    $('.fl-prev').onclick=()=>seek(Math.max(0,Math.ceil(time/4)-1)*4);

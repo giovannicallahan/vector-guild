@@ -927,4 +927,356 @@
    }
  });
 
+
+ // Each withdrawal takes the same fraction of dissolved tracer and liquid.
+ // The meter has a separate hard error bound in the inverse problem.
+ const stateOf=(volume,mass)=>({volume,mass,level:volume?mass*1000/volume:null});
+ function sequence(volume,mass,water,out,reverse){
+   const start=stateOf(volume,mass);
+   const add=s=>stateOf(s.volume+water,s.mass);
+   const draw=s=>stateOf(s.volume-out,s.mass*(s.volume-out)/s.volume);
+   const mid=(reverse?draw:add)(start),last=(reverse?add:draw)(mid);
+   return {start,mid,last,water,out,reverse,removed:mass-last.mass};
+ }
+ record('U03-P01','General Chemistry',{
+   title:'Which vial came first?',clip:'diluent',
+   goal:'Reconstruct two sample changes from a volume and a tracer record. Test whether the sensor can distinguish the order.',
+   lines:['Three samples tell one story.','Water changes the spacing between particles.','A mixed sample carries dye away.','Can the last vial reveal the order?'],
+   prediction:ask(1,'An equal volume of pure water enters a virtual tank through a port. What stays fixed?','Mass of dye','Concentration of dye','Liquid volume','The added liquid contains no dye.','Track the dye across the boundary.'),
+   reason:ask(0,'Why does withdrawing well-mixed liquid leave the concentration unchanged?','The same fraction of liquid and dye leaves.','All the dye stays behind.','Only solvent leaves.','Amount and volume fall in proportion.','Compare the removed portion with the mixture.'),
+   controls:[ctrl('order','Order',['A · Add then withdraw','B · Withdraw then add']),ctrl('add','Water added in mL',[0,50,100]),ctrl('draw','Mixed liquid removed in mL',[0,25,50,100])],
+   trials:[trial('Read the untouched 100 mL sample.',{order:0,add:0,draw:0}),
+     trial('In A, add 100 mL of pure water without a withdrawal.',{order:0,add:2,draw:0}),
+     trial('In A, remove half the 200 mL mixture.',{order:0,add:2,draw:3}),
+     trial('In A, withdraw just 50 mL instead.',{order:0,add:2,draw:2}),
+     trial('Keep those volumes but reverse the order to B.',{order:1,add:2,draw:2})],
+   experiment({order,add,draw}){
+     const s=sequence(100,10,50*add,[0,25,50,100][draw],!!order),a=s.last;
+     return {model:s,rows:[['Liquid left',a.volume+' mL'],['Dye left',fmt(a.mass)+' mg'],['Dye withdrawn',fmt(s.removed)+' mg'],['Concentration',a.volume?fmt(a.level)+' mg/L':'No liquid']],
+       note:'A virtual dye stays dissolved and does not react. Volumes add. After each change the liquid is uniform. Concentration in mg/L = dye in mg × 1,000 / volume in mL. An empty vessel has no defined concentration.',
+       task:'Compare orders with the same volumes. Account for every milligram of dye, including the portion withdrawn.',ready:true};
+   },
+   story:(j,t)=>({order:j===3?1:0,add:j?2:0,draw:j>=2?(j===2?3:2):0}),
+   art({start,mid,last,reverse,removed},step,t,run){
+     const vessels=[start,mid,last];
+     return grid(3,j=>{
+       const s=vessels[j],x=62+j*267,h=158*s.volume/200,y=287-h;
+       const count=Math.round(3*s.mass),w=(run||step!==j)?1:Math.min(1,.45+1.2*t);
+       return text(x+74,99,j===0?'Original':(j===1)!==reverse?'After water':'After draw',j===0?white:ice,24)+
+         line(x,117,x,287,ice)+line(x,287,x+148,287,ice)+line(x+148,287,x+148,117,ice)+
+         (h?box(x+3,y,142,h,s.level>75?'#1b57a5':'#166694','none',0):'')+
+         grid(count,i=>dot(x+14+24*(i%6),279-((Math.floor(i/6)+.4)*(h-6)/Math.ceil(count/6))*w,3.7,white))+
+         text(x+74,327,s.volume+' mL',white,24)+text(x+74,363,fmt(s.mass)+' mg',teal,24);
+     })+text(400,415,'Dye withdrawn   '+fmt(removed)+' mg     /     one dot ≈ ⅓ mg',amber,23);
+   },
+   guide:[num('Start with 10 mg in 100 mL. Add 100 mL water, mix, then draw 100 mL. How many mg remain?',5,'mg','The draw removes half the dye.','What fraction of the new volume is removed?'),
+     ask(2,'Both orders add 100 mL and withdraw 50 mL. Which ends with more dye?','A, because the withdrawn liquid was already dilute','B, because pure water supplies new dye','Both orders leave the same mass','A removes 2.5 mg. B removes 5 mg while the liquid is still concentrated.','Which liquid contained less dye per mL when sampled?')],
+   brief(i,defend){
+     const u=1+(17*i)%277,V=120*u,M=12*u,W=(i%2?60:120)*u,D=60*u;
+     const A=sequence(V,M,W,D,false).last,B=sequence(V,M,W,D,true).last;
+     const kind=(i+(defend?1:0))%4,reading=kind===0?A.mass:kind===1?B.mass:kind===2?(A.mass+B.mass)/2:A.mass+u;
+     const delta=kind===2?1.5*u:.5*u,fit=s=>Math.abs(s.mass-reading)<=delta;
+     const a=fit(A),b=fit(B);
+     return report(`Tracer archive · ${M} mg dissolved in ${V} mL. Add ${W} mL of pure water and withdraw ${D} mL of mixed liquid. A adds first. B withdraws first. Final record ${A.volume} mL with ${reading} ± ${delta} mg dye. Only the mass reading has error. Assume additive volumes, complete mixing and no reaction. ${defend?'Audit B and both endpoints of the bound.':'Reconstruct A and compare with B.'}`,
+       ask(i,'What observation could distinguish these orders?','The dye mass left after both steps','Only the final volume','Only the volume of water added','The same net liquid change occurs in both.','Look for what depends on the timing of the draw.'),
+       ask(i+1,'Which model predicts the dye removed?','Multiply dye present by the fraction of current volume drawn.','Subtract the water volume directly from the dye mass.','Conserve all the original dye during a withdrawal.','The uniform aliquot has the current concentration.','Use the volume immediately before the draw.'),
+       num(defend?'How much dye is withdrawn in B?':'How much dye remains in A?',defend?M-B.mass:A.mass,'mg',`A leaves ${A.mass} mg. B removes ${M-B.mass} mg, leaving ${B.mass} mg.`,'Multiply the initial mass by the relevant fraction of liquid.'),
+       ask(i+2,'What does the hard bound mean here?','Keep every prediction within or on the stated endpoints.','Keep only the prediction closest to the center.','Treat the bound as an exact correction.','The reading limits possible values without ranking them.','Compare absolute discrepancies to the bound.'),
+       ask(i+3,'Which record makes this check reproducible?','Both volume changes, mixing status, initial dye and raw final reading','The final shade alone','Only the identity of the suggested sequence','These values allow another observer to test both orders.','Include what happened to the liquid and the reading uncertainty.'),
+       ask(i+4,'Which orders match the final record?',a&&b?'Both orders.':a?'Only A.':b?'Only B.':'Neither order.',a?'A is excluded by the mass bound.':'A is compatible with the bound.',b?'B is excluded by the mass bound.':'B is compatible with the bound.',`Compare A at ${A.mass} mg and B at ${B.mass} mg with the inclusive interval [${reading-delta}, ${reading+delta}] mg.`,'Test both predictions independently.'));
+   }
+ });
+
+
+ const compounds=['Butan-1-ol','Butan-2-ol','Ethoxyethane'];
+ const shorthand=['CH₃CH₂CH₂CH₂OH','CH₃CH(OH)CH₂CH₃','CH₃CH₂OCH₂CH₃'];
+ const features=[
+   ['Broad O–H','2 H on C–O','One terminal triplet'],
+   ['Broad O–H','1 H on C–O','Doublet and triplet'],
+   ['No O–H','4 H on C–O','One shared triplet']
+ ];
+ record('U03-P02','Organic Chemistry',{
+   title:'The mirror in the spectrum',clip:'twins',
+   goal:'Assign connectivity using infrared and proton spectra. Decide which stereochemical inferences require a chiral reference.',
+   lines:['These molecules face a mirror.','Ordinary spectra can look identical.','A special column separates the pair.','Which peak belongs to which form?'],
+   prediction:ask(0,'Switch R-butan-2-ol for its mirror image in an achiral solvent. How do the ordinary proton NMR shifts change?','They stay the same.','They all double.','They all reverse sign.','The usual environment does not distinguish mirror images.','Does this environment distinguish left from right?'),
+   reason:ask(2,'What could identify the first peak from a resolving chiral column?','A known R standard under the same conditions','The molecular formula alone','The number of carbons','The reference links an elution order to a configuration.','An earlier peak is not automatically R.'),
+   controls:[ctrl('isomer','Reference with formula C₄H₁₀O',compounds),
+     ctrl('mix','R share of the butan-2-ol sample',['20%','50%','80%']),ctrl('method','Butan-2-ol trace',['Unresolved','Chiral · R first','Chiral · S first'])],
+   trials:[trial('Start with the primary alcohol, 20% R sample and unresolved trace.',{isomer:0,mix:0,method:0}),
+     trial('Change the reference to butan-2-ol, holding both other controls.',{isomer:1,mix:0,method:0}),
+     trial('Select the chiral reference with R first.',{isomer:1,mix:0,method:1}),
+     trial('Exchange the proportions by choosing 80% R.',{isomer:1,mix:2,method:1}),
+     trial('Keep 80% R but switch the reference to S first.',{isomer:1,mix:2,method:2})],
+   experiment({isomer,mix,method}){
+     const r=[20,50,80][mix],first=method===0?100:method===1?r:100-r;
+     return {model:{isomer,r,method,first},rows:[['Reference',shorthand[isomer]],['Infrared',features[isomer][0]],['Selected integral',features[isomer][1]],['Methyl region',features[isomer][2]],['Butan-2-ol areas',method?first+' and '+(100-first):'100 unresolved']],
+       note:'Compare the three pure reference structures above the separate butan-2-ol trace. H on C–O counts hydrogens attached to the carbon atoms directly bonded to oxygen. Ignore exchange coupling and approximate the terminal triplet with equal vicinal couplings. Peaks have equal widths and equal response per molecule.',
+       task:'Find which reference has one H on the oxygen-bearing carbon. Can you recover the R share from the trace without the elution order?',ready:true};
+   },
+   story:(j,t)=>({isomer:1,mix:j===0?1:2,method:j<2?0:j-1}),
+   art({isomer,r,method,first},step,t,run){
+     const bump=(x,c)=>Math.exp(-((x-c)**2)/1150);
+     const a=method?266:390,b=524;
+     const peak=x=>329-1.16*(first*bump(x,a)+(100-first)*bump(x,b));
+     return text(400,97,compounds[isomer]+'     '+shorthand[isomer],ice,29)+
+       text(400,134,features[isomer].join('    /    '),white,21)+
+       line(57,156,744,156,'#435971',2)+text(400,191,'Butan-2-ol     ·     '+r+'% R',teal,23)+
+       line(90,329,714,329,ice,2)+grid(123,i=>{
+         const x=97+i*5;return line(x,peak(x),x+5,peak(x+5),run||x<98+615*t?teal:ice,3);
+       })+(method?text(a,366,(method===1?'R':'S')+'   '+first,amber,26)+text(b,366,(method===2?'R':'S')+'   '+(100-first),amber,26):text(390,366,'One unresolved peak',amber,24))+
+       text(400,414,'Peak areas by elution order   →',white,21);
+   },
+   guide:[ask(1,'A broad alcohol absorption accompanies one hydrogen on the carbon bonded to oxygen. Which reference fits?',compounds[1],compounds[0],compounds[2],'The secondary alcohol has CH joined to OH.','Find the carbon adjacent to oxygen.'),
+     num('A calibrated column gives S first. The two integrated areas are 20 and 80 with equal response. What percentage is R?',80,'%','The R peak is second, with 80 of 100 area units.','Use the elution order before reading areas.')],
+   brief(i,defend){
+     const u=2+(23*i)%313,k=[1,0,1,2,1][(i+Number(defend))%5],h=[2,1,4][k];
+     const chiral=k===1,ref=(Math.floor(i/2)+Number(defend))%3;
+     const share=[20,35,50,65,80][Math.floor(i/3)%5],a=u*share,b=100*u-a;
+     const f=ref===0?share:100-share;
+     const record=chiral?defend?`A chiral column resolved two peaks, areas ${a} then ${b}, equal responses. ${ref===2?'No reference standard.':ref===0?'The R standard elutes first.':'The S standard elutes first.'}`:'Only achiral spectra are available.':'No other data are available.';
+     const claim=!chiral?'The assigned structure has no stereogenic carbon.':!defend?'The R fraction is unknown from these spectra.':ref===2&&share!==50?'Two ratios are possible without a reference.':f===50?'The two forms have equal shares.':f>50?'R accounts for the larger area.':'R accounts for the smaller area.';
+     return report(`Masked spectrum · C₄H₁₀O. Assume a single connectivity and choose among butan-1-ol, butan-2-ol and ethoxyethane. ${features[k][0]} absorption. The proton integral for hydrogens on oxygen-bearing carbons is ${h*u}, with ${u} units per proton. ${record}`,
+       ask(i,'What does this candidate list hold fixed?','The molecular formula','The atom connectivity','The number of hydrogens bonded to each carbon','These constitutional isomers share a formula.','Compare the element totals.'),
+       ask(i+1,'Which connectivity fits both observations?',compounds[k],compounds[(k+1)%3],compounds[(k+2)%3],`The oxygen-bearing carbons have ${h} directly attached H in ${shorthand[k]}.`,'Exclude an ether if an O–H band is present. Normalize the integral.'),
+       num(defend&&chiral?'What percent of the resolved area is in the first peak?':'How many H are attached to oxygen-bearing carbons?',defend&&chiral?share:h,defend&&chiral?'%':'H',defend&&chiral?`First peak over total is ${a} / ${a+b}.`:`Divide ${h*u} by ${u}.`,'Use the stated reference scale for the requested signal.'),
+       ask(i+2,'What would identical ordinary spectra in achiral surroundings fail to exclude?','Different proportions of two enantiomers','Different measured integrals in those same spectra','An absent signal at an observed peak','Enantiomers have identical conventional shifts in achiral surroundings.','Which difference needs a chiral probe?'),
+       ask(i+3,'Which record makes a stereochemical assignment auditable?','Raw areas, response assumptions and elution order from a matched standard','The molecular mass alone','Only a hand-drawn mirror plane','Areas quantify the assigned peaks. A reference identifies their order.','Explain how each peak gets its label.'),
+       ask(i+4,'Which conclusion is justified?',claim,chiral?'The first peak always belongs to R.':'Every molecule with oxygen has two mirror configurations.','The ordinary infrared spectrum alone proves a specific R fraction.',!chiral?'No tetrahedral carbon has four different substituents.':!defend?'Ordinary achiral data cannot assign an enantiomer ratio.':ref===2?'Without the labels, either peak could be R. At equal areas the proportions coincide.':`The assigned R area is ${f}% of the total.`,'Check for four different substituents, then inspect the reference information.'));
+   }
+ });
+
+
+ const spots=['100','110','111','200','220','310','311'];
+ const allows=(cell,spot)=>{
+   const parity=Array.from(spot,x=>Number(x)%2);
+   return cell?new Set(parity).size===1:parity.reduce((v,x)=>v+x,0)%2===0;
+ };
+ const cells=['I · body-centered','F · face-centered'];
+ const spinNames=['Low spin','High spin'];
+ const unpaired=(d,high)=>high?10-d:d-6;
+ record('U03-P03','Inorganic Chemistry',{
+   title:'The absent reflection',clip:'crystal',
+   goal:'Test a cubic centering rule against indexed peaks. Combine it with an independent spin-only constraint on a model material.',
+   lines:['A lattice repeats through space.','Some reflections cancel out.','Unpaired electrons leave another clue.','Test both clues against one model.'],
+   prediction:ask(0,'A cubic reflection at (2 0 0) passes both centering rules on the workbench. Does it distinguish them?','No. A different index is needed.','Yes. Every even index proves F.','Yes. It proves body centering.','The sum is even and the three entries are all even.','Try each rule independently.'),
+   reason:ask(1,'Where does a centering absence come from?','Scattered waves cancel because of translation symmetry.','The detector counts unpaired electrons.','Equal phases always cancel.','The phase sum over a centered cell vanishes at certain indices.','Compare the relative phase from translated copies.'),
+   controls:[ctrl('cell','Cubic lattice',cells),ctrl('spot','Indexed reflection',spots.map(s=>'('+s.split('').join(' ')+')')),
+     ctrl('spin','Local octahedral ion',['d⁶ low','d⁶ high','d⁷ low','d⁷ high'])],
+   trials:[trial('Start at I, reflection 100 and low-spin d⁶.',{cell:0,spot:0,spin:0}),
+     trial('Test 110 with the same lattice and ion.',{cell:0,spot:1,spin:0}),
+     trial('Switch to F, keeping 110 and low-spin d⁶.',{cell:1,spot:1,spin:0}),
+     trial('Test 111 instead.',{cell:1,spot:2,spin:0}),
+     trial('Hold F and 111. Switch d⁶ to high spin.',{cell:1,spot:2,spin:1})],
+   experiment({cell,spot,spin}){
+     const d=6+Math.floor(spin/2),high=spin%2,n=unpaired(d,high),ok=allows(cell,spots[spot]);
+     const sum=n*(n+2);
+     return {model:{cell,spot,d,high,n,ok,sum},rows:[['Reflection',spots[spot]],['Centering rule',ok?'Allowed':'Extinct'],['Unpaired electrons',String(n)],['Spin-only μ²',sum+' μB²']],
+       note:'I requires h + k + l even. F requires h, k, l all odd or all even. An allowed peak can still be weak or absent. Compare positive observations only. For an isolated octahedral ion, μ² / μB² = n(n + 2) with n unpaired electrons. We neglect orbital and coupling effects.',
+       task:'Try a peak allowed by both models, then find two that discriminate. Change spin without changing the centering.',ready:true};
+   },
+   story:(j,t)=>({cell:j?1:0,spot:[3,1,2,2][j],spin:j>=2?1:0}),
+   art({cell,spot,d,high,n,ok,sum},step,t,run){
+     const occ=high?(d===6?[2,1,1,1,1]:[2,2,1,1,1]):[2,2,2,d-6,0];
+     return text(200,102,cells[cell],ice,25)+text(584,102,'d'+(d===6?'⁶':'⁷')+'   '+spinNames[high],white,26)+
+       grid(7,j=>{
+         const x=62+j*45,up=allows(cell,spots[j]),h=up?(run?125:125*(.3+.7*t)):0;
+         return (j===spot?box(x-20,135,40,212,'#143c53',ice):'')+
+           (up?line(x,287,x,287-h,teal,7):line(x-8,287,x+8,287,amber,4))+text(x,326,spots[j],white,18);
+       })+line(39,296,360,296,ice,2)+line(395,120,395,365,'#416180',2)+
+       grid(5,j=>{
+         const x=j<3?489+j*91:535+(j-3)*91,y=j<3?307:209;
+         return line(x-35,y,x+35,y,ice)+text(x,y-17,['','↑','↑↓'][occ[j]],teal,34);
+       })+text(584,361,n+' unpaired    ·    μ² = '+sum+' μB²',teal,21)+
+       text(400,415,'('+spots[spot]+')   '+(ok?'allowed by centering':'extinct by centering')+'    /    bars show permission only',ok?teal:amber,22);
+   },
+   guide:[ask(0,'Which centering admits (1 1 0) and forbids (1 1 1)?',cells[0],cells[1],'Both centerings','The first sum is even. The second is odd.','Use parity of the entire sum for I.'),
+     num('An isolated high-spin d⁶ ion has four unpaired electrons. What is μ² in μB²?',24,'μB²','Multiply 4 by 6.','Apply n(n + 2).')],
+   brief(i,defend){
+     const d=6+i%2,high=(Math.floor(i/2)+Number(defend))%2,n=unpaired(d,high),mu=n*(n+2);
+     const ix=(Math.floor(i/3)+Number(defend))%5,peak=['110','111','200','310','311'][ix];
+     const cell=allows(0,peak)?allows(1,peak)?2:0:1;
+     const bg=1+((47*i)%257),read=mu+bg;
+     return report(`Cubic archive · only I and F considered. Reliable indexed peak (${peak.split('').join(' ')}). No other peaks were surveyed. I allows even index sum. F allows all indices of one parity. Octahedral d${d} sites have ${10-d} unpaired electrons if high spin and ${d-6} if low. An additive squared-moment readout gives ${read} μB², including exactly ${bg} μB² of background. Use μ² = n(n + 2) μB² with no orbital term. ${defend?'Predict a follow-up.':'Interpret the archive.'}`,
+       ask(i,'Which centering survives the observed peak?',cell===2?'Both I and F':cells[cell],cell===0?cells[1]:cells[0],cell===2?cells[1]:'Both I and F','A detected peak must satisfy its centering condition.','Test both parity rules.'),
+       ask(i+1,'Which ion model fits the corrected measurement?',spinNames[high],spinNames[1-high],'Both spin assignments fit equally',`After correction the squared moment is ${mu} μB², consistent with ${n} unpaired electrons.`,'Subtract the known offset, then test the proposed n values.'),
+       num(defend?'How many unpaired electrons does the opposite spin assignment predict?':'What squared moment remains after background correction?',defend?unpaired(d,1-high):mu,defend?'electrons':'μB²',`Corrected μ² is ${mu} μB². The alternative has ${unpaired(d,1-high)} unpaired electrons.`,'Apply the model to squared moments, then read the appropriate electron count.'),
+       ask(i+2,'What could bias a comparison with real ions?','Orbital contributions omitted by the spin-only model','Reordering the three indices without changing parity','Writing the same moment in a converted unit','The model attributes the entire corrected moment to spin.','Look for a physical term outside the model.'),
+       ask(i+3,'Which extra reflection would be permitted by F and forbidden by I?','(3 3 1)','(2 2 0)','(2 1 1)','All three indices in 331 are odd and sum to seven.','Try all odd entries.'),
+       ask(i+4,'How should the assignment be reported?',cell===2?'Spin is selected. Centering remains unresolved.':'One centering and one spin state survive under these assumptions.',cell===2?'The index establishes F uniquely.':'Both centerings are required by the index.','The results determine every atomic position.','The peak tests centering while the moment tests spin. Neither supplies all the coordinates.','Limit the conclusion to the candidate list.'));
+   }
+ });
+
+
+ function masks(offset,shape,k){
+   const target=[20,40,60,80,100];
+   const a=target.map(t=>t+offset),b=target.map(t=>shape===2?Math.min(74,t):shape===1?t*1.2:t+6);
+   const gap=a.map((x,i)=>b[i]-x);
+   return {a,b,gap,k,offset,target,shape,bias:gap.reduce((s,x)=>s+x,0)/5,u:Math.hypot(3,4)/Math.sqrt(k)};
+ }
+ record('U03-P04','Analytical Chemistry',{
+   title:'The color of agreement',clip:'colorimeter',
+   goal:'Compare masked color standards. Build an uncertainty budget for the difference and distinguish agreement from shared trends.',
+   lines:['Two readers scan the same blue standards.','One can drift above the other.','Plot their differences across the range.','Which errors survive another reading?'],
+   prediction:ask(2,'If reader B always reports six units more than A, can their readings still be perfectly correlated?','Yes, the ordering and linear trend can be exact.','No, a difference makes correlation zero.','Only when all standards have the same value.','An additive offset preserves perfect positive correlation for a nonconstant signal.','Distinguish association from agreement.'),
+   reason:ask(1,'Why take the difference within each matched pair?','It holds the identity of the standard fixed.','It guarantees the true value is zero.','It removes all instrument biases.','Subtracting unmatched readings confounds sample changes with instrument changes.','Which source of variation is shared?'),
+   controls:[ctrl('a','A offset in color units',[0,3,6]),ctrl('b','B response',['Offset +6','Scale ×1.2','Saturate at 74']),ctrl('runs','Independent repeats per standard',[1,4,16])],
+   trials:[trial('Start with A at zero offset, B offset +6, one repeat.',{a:0,b:0,runs:0}),
+     trial('Give A the same +6 offset.',{a:2,b:0,runs:0}),
+     trial('Keep A at +6 and scale B instead.',{a:2,b:1,runs:0}),
+     trial('Select saturation for B.',{a:2,b:2,runs:0}),
+     trial('Keep both responses. Average 16 repeats.',{a:2,b:2,runs:2})],
+   experiment({a,b,runs}){
+     const z=masks(a*3,b,[1,4,16][runs]);
+     return {model:z,rows:[['Assigned values',z.target.join(' · ')],['Reader A',z.a.join(' · ')],['Reader B',z.b.join(' · ')],['B − A',z.gap.join(' · ')],['Mean difference',fmt(z.bias)],['Standard uncertainty of one pair of means',fmt(z.u)]],
+       note:'Synthetic color units. Pairs show expected readings. Independent random components have standard uncertainties of 3 and 4 units per read. For k repeats per reader, u(B − A) = √((3² + 4²)/k). A shared additive calibration error cancels in the difference. The curves exclude random scatter.',
+       task:'Find the case where the readers agree but both miss the assigned values. Then check what averaging changes.',ready:true};
+   },
+   story:(j,t)=>({a:j===0?2:0,b:j<2?0:j===2?1:2,runs:j===3?2:0}),
+   art({a,b,gap,u},step,t,run){
+     const x=j=>89+5.55*(a[j]+b[j])/2,Y=y=>228-y*3.48;
+     return text(400,92,'Difference   B − A   /   color units',white,24)+
+       grid(3,i=>line(83,Y((i-1)*20),740,Y((i-1)*20),i===1?ice:'#496680',2)+text(49,Y((i-1)*20)+6,(i-1)*20,white,19))+
+       grid(5,i=>{
+         const l=x(i),k=run?1:Math.min(1,.15+1.35*t),y=Y(gap[i]*k),err=u*3.48;
+         return line(l,y-err,l,y+err,amber,3)+line(l-8,y-err,l+8,y-err,amber,2)+line(l-8,y+err,l+8,y+err,amber,2)+
+           dot(l,y,8,teal)+text(l,391,fmt((a[i]+b[i])/2),white,21);
+       })+text(400,425,'Pair mean     /     bars show ±1 standard uncertainty',ice,22);
+   },
+   guide:[num('One reading per instrument. Independent standard uncertainties are 3 and 4. Find the standard uncertainty of B minus A.',5,'color units','The variances add to 25.','Combine by the square root of the sum of squares.'),
+     ask(0,'All differences are zero while both readers are six units high. What follows?','They agree but both are biased.','Agreement proves both are accurate.','Averaging can remove their common offset.','Comparison with assigned values reveals the shared bias.','Use the assigned reference as well as the pair.')],
+   brief(i,defend){
+     const scale=1+i%4,k=[1,4,16][(i+Number(defend))%3],seed=15+(31*i)%293;
+     const ref=[seed,seed+12,seed+24],v=(Math.floor(i/2)+Number(defend))%5;
+     const A=ref.map(t=>t+(i%2?2:-2)),change=[[2,2,2],[0,3,6],[-2,0,2],[4,4,4],[-6,-3,0]][v];
+     const B=A.map((x,j)=>x+change[j]),ok=change.every(d=>Math.abs(d)<=3),constant=change[0]===change[2];
+     const u=5*scale/Math.sqrt(k);
+     return report(`Masked water color panel · in arbitrary units. Matched means for A [${A.join(', ')}], B [${B.join(', ')}]. Assigned values revealed afterward [${ref.join(', ')}]. Random standard uncertainties per reading are ${3*scale} and ${4*scale}. Average ${k} independent readings per reader per standard. Each pair shares exactly the same additive calibration error. The comparison screen requires every absolute observed pair difference ≤ 3. ${defend?'Forecast four times the repeats.':'Report the current budget.'}`,
+       ask(i,'Which comparison tests agreement?','Pair each standard and check B minus A.','Rely on the correlation coefficient alone.','Sort the outputs independently and remove the labels.','Correlation can stay high under systematic disagreement.','Keep each standard paired.'),
+       ask(i+1,'What should the uncertainty budget include for this difference?','Add independent variances after division by the repeat count.','Add both standard deviations, then multiply by repeat count.','Count the same shared offset as two independent errors.','The common additive error cancels exactly in each difference.','Use the variance of a mean for each independent term.'),
+       num(defend?'What is the standard uncertainty per difference with four times as many repeats?':'What is the standard uncertainty per reported difference?',defend?u/2:u,'color units',`The current budget gives ${u} units. Quadrupling the count halves that to ${u/2}.`,'Square each random component, add them, divide by total repeats per reader and take the square root.'),
+       ask(i+2,'Which pattern appears in the three signed differences?',constant?'A constant offset':'A change across standards',constant?'A growing offset':'A constant offset','The signs cannot be recovered from the records.',`The differences are [${change.join(', ')}].`,'Calculate B minus A in the listed order.'),
+       ask(i+3,'What should accompany the budget?','Masked identifiers, raw pairs, repeat counts and shared calibration assumptions','Only a correlation rounded to one decimal','Only the largest standard','Pair identity and assumptions allow the calculation to be checked.','Permit the differences to be reconstructed.'),
+       ask(i+4,'Which comparison statement meets the screen?',ok?'Pass on this panel. Accuracy is a separate question.':'Fail because at least one absolute difference exceeds three.',ok?'Fail because any nonzero difference is forbidden.':'Pass because both readers increase.','The two methods are interchangeable for every future sample.',`The largest observed gap is ${Math.max(...change.map(Math.abs))}. This screen makes no claim about the population.`,'Test all observed pairs against the inclusive rule.'));
+   }
+ });
+
+
+ // Symmetric one-parameter Margules liquid, ideal vapor, negligible Poynting correction.
+ function bubble(x,A,left=60,right=100){
+   const y=1-x,a=Math.exp(A*y*y),b=Math.exp(A*x*x);
+   const p=x*left*a,q=y*right*b;
+   return {x,A,a,b,p,q,P:p+q,vap:p/(p+q),ideal:x*left+y*right};
+ }
+ record('U03-P05','Physical Chemistry',{
+   title:'Where the vapor begins',clip:'equilibrium',
+   goal:'Compare an ideal mixture and a composition-dependent activity model against measured bubble pressures at a fixed temperature.',
+   lines:['Molecules cross the liquid surface.','Both components contribute vapor.','Changing the mixture bends the curve.','Which measurements challenge the model?'],
+   prediction:ask(0,'Both components are volatile. Where must the two models in this experiment agree?','At either pure endpoint','Only at an equal mixture','Everywhere on every mixture','At an endpoint the only component present has unit activity coefficient in these models.','Remove one of the two components.'),
+   reason:ask(2,'At fixed liquid composition, which change raises a component’s partial pressure in this model?','Increasing its activity coefficient while its positive mole fraction and pure pressure stay fixed','Lowering its pure vapor pressure','Eliminating the component','Partial pressure is the product of its activity coefficient, mole fraction and pure pressure.','Track the factors in the product.'),
+   controls:[ctrl('liquid','Liquid mole fraction of A',seq(11,i=>fmt(i/10)),'range'),
+     ctrl('interaction','Liquid parameter',['0 · ideal','+0.893 · positive','−0.893 · negative']),
+     ctrl('context','Pressure observation at equal fractions',['80 ± 3 kPa','100 ± 3 kPa','64 ± 3 kPa','90 ± 11 kPa'])],
+   trials:[trial('Read pure B with the ideal rule and the 80 kPa record.',{liquid:0,interaction:0,context:0}),
+     trial('Set the liquid to equal mole fractions.',{liquid:5,interaction:0,context:0}),
+     trial('Select the positive parameter. Keep the 80 kPa record.',{liquid:5,interaction:1,context:0}),
+     trial('Keep that model. Compare the 100 kPa record.',{liquid:5,interaction:1,context:1}),
+     trial('Try pure A with the same model and record.',{liquid:10,interaction:1,context:1})],
+   experiment({liquid,interaction,context}){
+     const x=liquid/10,A=[0,4*Math.log(1.25),-4*Math.log(1.25)][interaction];
+     const s=bubble(x,A),record=[80,100,64,90][context],err=context===3?11:3,mid=bubble(.5,A).P,pass=Math.abs(mid-record)<=err;
+     return {model:{...s,record,err,pass,mid},rows:[['Partial A / B',fmt(s.p)+' / '+fmt(s.q)+' kPa'],['Bubble pressure',fmt(s.P)+' kPa'],
+       ['Ideal pressure',fmt(s.ideal)+' kPa'],['A in vapor',fmt(s.vap)],['Model at 0.5',fmt(mid)+' kPa'],['Test at 0.5',pass?'Within bounds':'Outside bounds']],
+       note:'At fixed temperature the pure pressures are 60 and 100 kPa. In this low-pressure model P = 60 x γA + 100 (1 − x) γB. Use ln γA = L(1 − x)² and ln γB = Lx². L is zero or ±4 ln(1.25). Vapor is ideal. The record always measures liquid x = 0.5.',
+       task:'Change x and compare the two curves. The orange interval stays at one composition. Test both the endpoints and the measurement.',ready:true};
+   },
+   story:(j,t)=>({liquid:Math.round(10*t),interaction:j<2?0:1,context:j===3?3:0}),
+   art({A,x,P,record,err,pass},step,t,run){
+     const X=x=>109+x*595,Y=p=>347-(p-45)*3.34;
+     const curve=(a,c,width)=>grid(60,i=>line(X(i/60),Y(bubble(i/60,a).P),X((i+1)/60),Y(bubble((i+1)/60,a).P),c,width));
+     return text(190,88,'Bubble pressure · kPa',white,22)+text(532,88,'Ideal',ice,22)+text(672,88,'Selected',teal,22)+
+       line(109,118,109,347,white,2)+line(109,347,704,347,white,2)+
+       grid(3,j=>text(66,Y(60+20*j)+7,60+20*j,ice,20)+text(X(j/2),378,j/2,white,21))+
+       curve(0,ice,6)+curve(A,teal,3)+
+       line(X(.5),Y(record-err),X(.5),Y(record+err),amber,5)+grid(2,i=>line(X(.5)-12,Y(record+(i*2-1)*err),X(.5)+12,Y(record+(i*2-1)*err),amber,4))+
+       dot(X(x),Y(P),8,white)+text(400,421,'Liquid fraction A     /     '+(pass?'within bounds at 0.5':'outside bounds at 0.5'),pass?teal:amber,22);
+   },
+   guide:[num('For liquid x = 0.5 with both activity coefficients equal to one, find P.',80,'kPa','Half of 60 plus half of 100 gives 80.','Weight each pure pressure by its liquid fraction.'),
+     ask(1,'The record is 90 ± 11 kPa. The ideal prediction is 80 and the positive model gives 100. Which survive?','Both','Only the ideal prediction','Neither','The inclusive interval extends from 79 through 101.','Compare each pressure to both limits.')],
+   brief(i,defend){
+     const u=5+((5*i)%29),adjust=i%11-5,left=3*u+adjust,right=5*u-adjust,ideal=4*u,coef=(i+Number(defend))%2?1.25:.75;
+     const model=coef*ideal,kind=(Math.floor(i/2)+Number(defend))%4;
+     const reading=[model,ideal,(model+ideal)/2,ideal+2*(model-ideal)][kind],bound=(kind===2?.5:.25)*u;
+     const a=Math.abs(ideal-reading)<=bound,b=Math.abs(model-reading)<=bound;
+     return report(`Two virtual liquids · fixed temperature, ideal vapor. Pure pressures ${left} and ${right} kPa. Their measured pure endpoints fit both models. At equal liquid fractions the activity model assigns both components γ = ${coef}. Ideal liquid sets both to one. Each partial pressure equals liquid fraction × γ × pure pressure. The equal-fraction record is ${reading} ± ${bound} kPa, a hard bound. ${defend?'Test the signed residual.':'Evaluate the activity model.'}`,
+       ask(i,'Where can this record discriminate between these models?','At the interior composition','By relabeling component A','At the pure endpoints only','The pure endpoints coincide by construction.','Look for distinct predictions.'),
+       ask(i+1,'How should the activity correction enter?','Weight each liquid mole fraction by its own coefficient.','Square the total ideal pressure.','Use vapor fractions as though they were the liquid fractions.','Each liquid activity sets its equilibrium vapor contribution.','Work with the two partial pressures.'),
+       num(defend?'Find measured center minus the ideal prediction, including its sign.':'Find the total pressure from the activity model.',defend?reading-ideal:model,'kPa',`The ideal and activity values are ${ideal} and ${model} kPa. The measured center minus ideal is ${reading-ideal} kPa.`,'Use half of each pure pressure before applying coefficients.'),
+       ask(i+2,'Which direction does the activity model predict relative to the ideal line?',coef>1?'Above':'Below',coef>1?'Below':'Above','Exactly coincident','Both positive partial pressures have the same multiplier here.','Compare γ with one.'),
+       ask(i+3,'Which extra data are most useful to test the shape of the curve?','Independent pressures at other interior compositions at the same temperature','Copies of the two pure endpoints alone','A measurement without composition or temperature','Interior checks can reveal a shape error away from the fitting point.','Change composition and hold the temperature fixed.'),
+       ask(i+4,'Which survive the equal-fraction test?',a&&b?'Both.':a?'Ideal only.':b?'Activity model only.':'Neither.',a?'The ideal value is excluded.':'The ideal value is compatible.',b?'The activity model is excluded.':'The activity model is compatible.',`Compare ${ideal} and ${model} with [${reading-bound}, ${reading+bound}] kPa. This decision concerns just the measured composition.`,'Include both limits when checking the two values.'));
+   }
+ });
+
+
+ const balance=(incoming,leaving,energy,returned,work,heat)=>{
+   const matter=incoming-leaving,stored=energy-returned-work-heat;
+   return {incoming,leaving,energy,returned,work,heat,matter,stored};
+ };
+ const signed=x=>(x>0?'+':'')+x;
+ const decision=(m,e)=>!m&&!e?'Both stores stay level.':!m?'Only material stays level.':!e?'Only stored energy stays level.':'Both stores change.';
+ record('U03-P06','Biochemistry',{
+   title:'The still point',clip:'bilayer',
+   goal:'Critique a fictional cell diagram by accounting for material and energy separately, then test whether a steady inventory implies zero flow.',
+   lines:['A boundary separates two regions.','Matter can cross in both directions.','Work and heat carry energy away.','Can steady levels hide a flow?'],
+   prediction:ask(0,'The material inventory is unchanged over a minute. What can you infer?','Total incoming and outgoing mass balanced.','No material crossed the boundary.','There was no energy transfer.','Equal opposite flows are consistent with no net accumulation.','Compare the totals at the boundary.'),
+   reason:ask(1,'Which arrow can carry energy without transporting material in the diagram?','Heat leaving the region','A package of material entering','A package of material leaving','Heating can transfer energy without carrying a packet of matter through the boundary.','Consider which ledger uses joules.'),
+   controls:[ctrl('flow','Incoming material per interval',[2,4,6]),
+     ctrl('energy','Energy carried in per interval (J)',[8,12,16]),
+     ctrl('heat','Heat leaving per interval (J)',[2,6,10])],
+   trials:[trial('Start at 2 incoming, 8 J in and 2 J heat out.',{flow:0,energy:0,heat:0}),
+     trial('Raise the incoming material to 4. Leave both energies alone.',{flow:1,energy:0,heat:0}),
+     trial('Keep both material flows at 4 and raise the input to 12 J.',{flow:1,energy:1,heat:0}),
+     trial('Keep the same input and raise heat loss to 6 J.',{flow:1,energy:1,heat:1})],
+   experiment({flow,energy,heat}){
+     const s=balance(2+flow*2,4,8+4*energy,4,2,2+4*heat);
+     return {model:s,rows:[['Material in / out',s.incoming+' / 4 units'],['Material change',signed(s.matter)+' units'],['Energy carried in / out',s.energy+' / 4 J'],['Work / heat out','2 / '+s.heat+' J'],['Energy change',signed(s.stored)+' J']],
+       note:'One interval in a fictional cell. Each disk represents one equal mass unit. Diamonds mark energy transfers, including the energy carried by material. Input and output material can differ in energy per unit. Existing reserves cover any loss. Fixed volume. All boundary transfers are shown.',
+       task:'Keep one inventory level while changing the other. Find a case with flow and no net change in either store.',ready:true};
+   },
+   story:(j,t)=>({flow:j?1:0,energy:j>=2?1:0,heat:j===3?1:0}),
+   art(s,step,t,run){
+     const icons=(n,x,y,dx,c,asEnergy)=>{
+       return line(x,y,x+dx,y,'#557387',2)+grid(n,i=>{
+         const f=run?(i+.5)/n:((i+.5)/n+t*.81)%1,u=x+dx*f;
+         return asEnergy?`<path d="M${u} ${y-7}l6 7-6 7-6-7Z" fill="${c}"/>`:dot(u,y,9,c);
+       });
+     };
+     return text(171,100,'Material in   '+s.incoming,teal,24)+text(627,100,'Material out   4',teal,24)+
+       box(298,96,204,267,'#142c41',ice,60)+
+       icons(s.incoming,48,144,238,teal,false)+icons(4,516,144,230,teal,false)+
+       text(400,170,'Material',teal,22)+text(400,207,signed(s.matter)+' units',white,26)+
+       text(400,264,'Stored energy',amber,21)+text(400,302,signed(s.stored)+' J',white,26)+
+       text(167,213,'Carried in  '+s.energy+' J',amber,23)+icons(s.energy,48,245,238,amber,true)+
+       grid(3,i=>{
+         const y=189+i*76;
+         return text(628,y,['Carried  4 J','Work  2 J','Heat  '+s.heat+' J'][i],amber,22)+icons([4,2,s.heat][i],516,y+25,230,amber,true);
+       })+text(400,420,decision(s.matter,s.stored),white,25);
+   },
+   guide:[num('A fictional cell receives 12 J, exports 4 J with material, delivers 2 J of work and loses 6 J as heat. What is the net change in stored energy?',0,'J','The three outputs sum to 12 J.','Count energy traveling with outgoing material as well.'),
+     ask(1,'The mass stays fixed while stored energy rises. Is this possible?','Yes. The energy entering can exceed the energy leaving.','No. Energy is measured by counting mass tokens.','Only if all transfer stops.','The balances constrain different quantities.','Compare the units of each inventory.')],
+   brief(i,defend){
+     const u=4+(19*i)%257,j=(i+(defend?1:0))%4;
+     const a=u+(j%2?(i%3===0?-1:1):0),e=3*u+(j>=2?(i%2?2:-2):0);
+     const s=balance(a,u,e,u,u/2,1.5*u);
+     return report(`Fictional boundary record · one interval at fixed volume. Identical mass packets enter (${a}) and leave (${u}). They carry ${e} J in and ${u} J out. The cell delivers ${u/2} J of work and exports ${1.5*u} J as heat. No other exchanges. Account A claims the material inventory stays level. Account B claims stored energy stays level. Existing reserves can cover any loss. ${defend?'Check the energy claim first.':'Audit the material claim first.'}`,
+       ask(i,'Which question can these records answer?','Which inventories change over this interval?','Which molecule performs every step?','What is the shape of every membrane component?','Only transfers across the boundary are measured.','Focus on totals and units.'),
+       ask(i+1,'Which accounting rule applies?','Subtract all outward energy transfers from inward energy.','Use heat as a count of material units.','Add the work output to incoming energy.','Work delivered outside is energy leaving the system.','Choose a sign convention and use it consistently.'),
+       num(defend?'What is the signed change in stored energy?':'What is the signed change in material inventory?',defend?s.stored:s.matter,defend?'J':'mass units',`Material changes by ${signed(s.matter)} units and stored energy by ${signed(s.stored)} J.`,'Subtract outputs from inputs within the same ledger.'),
+       ask(i+2,'What could identical start and end inventories hide?','A temporary rise followed by a fall','A nonzero net change over that same period','An impossible negative mass inventory','Net balances alone cannot give a time course.','Consider intermediate times.'),
+       ask(i+3,'How could a second observer check the account?','Use the same time window and record both directions with units.','Count only arrows entering the cell.','Combine joules and material counts into one number.','The boundary and observation times must match.','Keep the original transfers visible.'),
+       ask(i+4,'Which accounts survive?',decision(s.matter,s.stored),s.matter?'Account A is supported.':'Account A is contradicted.',s.stored?'Account B is supported.':'Account B is contradicted.',`The net changes are ${signed(s.matter)} material units and ${signed(s.stored)} J. Either store can remain constant while transfers continue.`,'Test zero separately for each quantity.'));
+   }
+ });
+
 })(typeof window==='undefined'?globalThis:window);

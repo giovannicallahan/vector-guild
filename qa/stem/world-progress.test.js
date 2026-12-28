@@ -182,3 +182,25 @@ test('Score polling leaves idle journals alone and refreshes after credit or res
  assert.equal(other.db.restore('not valid'),false);
  assert.equal(other.stars(),1);
 });
+
+test('All curriculum links have two grounded practice forms and a route back to the referenced concept',()=>{
+ for(const world of CourseCatalog){
+   const links=CourseBridges.tasks(world,progress.sites);
+   assert.equal(links.length,world.bridges.length,world.id);
+   for(const [idx,row] of links.entries()){
+     const source=world.bridges[idx];
+     if(source==='U01-P01')assert.equal(row.site.route,'#city/cases');
+     else{
+       assert.equal(row.site.p.id,source);
+       assert.ok(row.site.m?.id===row.site.id);
+     }
+     const seen=new Set();
+     for(let k=0;k<2;k++){
+       const q=row.caseAt(k);
+       assert.ok(q.why&&q.choices[q.answer]);
+       assert.equal(new Set(q.choices).size,3);
+       assert.ok(!seen.has(q.ask));seen.add(q.ask);
+     }
+   }
+ }
+});

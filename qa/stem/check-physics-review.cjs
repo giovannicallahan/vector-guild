@@ -92,6 +92,7 @@ for(const [j,m] of entries.entries()){
 for(const {winners,returnVisits,clocks} of Object.values(coverage)){
   A.deepEqual(winners,new Set([0,1,2]));
   A.deepEqual(returnVisits,new Set(['seeing','noise','pass']));
+  A.deepEqual(clocks,new Set(['combined','zero','both']));
   console.log('Optics winning positions',...winners,'return decisions',...returnVisits,'clock matches',...clocks);
 }
 console.log('Physics P04–06 independent project checks',states,'workshop settings and',replies,'scored responses');

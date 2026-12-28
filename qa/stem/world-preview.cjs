@@ -24,13 +24,28 @@ const result={engine,proof,views:[],errors:[]};
    p.on('pageerror',e=>{console.error(e.stack);result.errors.push([p.url(),e.message])});
    p.on('response',r=>{if(r.status()>=400)result.errors.push([r.status(),r.url()])});
    p.on('console',m=>{if(m.type()==='error')result.errors.push(['console',m.text().slice(0,200)])});
+   p.on('console',m=>{if(m.type()==='warning'&&/throttl|navigation|excessive|too many|WebGL context/i.test(m.text()))console.log('Browser warning',m.text().slice(0,168))});
    const loc=s=>p.locator(s);
    await p.goto(server.url+'learn.html#map');
+   // Hundreds of hash assignments in one page can exhaust WebKit's
+   // navigation budget. Pace the driver only. Keep every single visit.
+   let nextVisit=0;
    const visit=async(hash,selector,shot)=>{
+     if(Date.now()<nextVisit)await p.waitForTimeout(nextVisit-Date.now());
      const start=Date.now();
+     nextVisit=start+(engine==='webkit'?140:0);
      if(shot)console.log(p.viewportSize().width,hash);
      await p.evaluate(v=>{location.hash=v},hash);
-     await p.waitForFunction(v=>document.body.dataset.location===v,hash.slice(1).split('/')[0]);
+     try{
+       await p.waitForFunction(v=>location.hash===v&&document.body.dataset.location===v.slice(1).split('/')[0],hash);
+     }catch(error){
+       const info=await p.evaluate(()=>({
+         hash:location.hash,location:document.body.dataset.location,visibility:document.visibilityState,
+         title:document.querySelector('h1')?.textContent,history:history.length,elapsed:Math.round(performance.now())
+       }));
+       console.error('Route state',JSON.stringify({expected:hash,visits:result.views.length,...info}));
+       throw error;
+     }
      await loc(selector).first().waitFor();
      await p.evaluate(()=>document.fonts.ready.then(()=>true));
      if(hash==='#worlds'||hash.startsWith('#world/'))await p.waitForFunction(()=>Array.from(document.querySelectorAll('.pc-portrait')).every(img=>img.complete&&img.naturalWidth===512));

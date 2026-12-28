@@ -13,7 +13,7 @@ import bpy
 from mathutils import Vector as V, Matrix
 
 parser = argparse.ArgumentParser()
-parser.add_argument('shot', choices=['satellite', 'binary', 'fringes'])
+parser.add_argument('shot', choices=['satellite', 'binary', 'fringes', 'diluent', 'twins', 'crystal', 'colorimeter', 'equilibrium', 'bilayer'])
 parser.add_argument('output', type=Path)
 parser.add_argument('--frames', default='all')
 parser.add_argument('--samples', type=int, default=12)
@@ -474,4 +474,463 @@ def interference():
 if args.shot=='fringes':
     blueflag=metal('Cool reflection',(.18,.32,.46),.1,.4,glow=.69)
     interference()
+    finish()
+
+# Chemistry films. All concepts are schematic. The player manipulates the
+# separate numerical diagrams and never has to measure a rendered frame.
+def lab():
+    S.world.color=(.008,.022,.038)
+    box((0,0,-.082),(19,17,.16),metal('Ink enamel',(.045,.079,.102),.52,.216,223,.00016),.019)
+    wall=metal('Slate',(.032,.06,.097),.2,.48)
+    panel=metal('Diffuse backlight',(.65,.91,1),.02,.32,glow=2.2)
+    led=metal('Signal lamps',(.11,.71,.92),.18,.27,glow=5)
+    orange=metal('Status',(.97,.48,.092),.11,.25,glow=3)
+    box((0,5,2.95),(21,.18,7),wall)
+    for j in range(6):
+        cx=3.4*(j-2.5)
+        box((cx,4.86,2.92),(3.23,.14,5.46),carbon,.034)
+        box((cx,4.76,3.25),(3.14,.09,3.91),wall,.025)
+        box((cx,4.706,3.25),(2.93,.04,3.65),panel if j in (1,3) else steel,.018)
+        box((cx,4.682,2.14),(3.2,.08,.105),steel,.009)
+        for i in range(7):
+            box((cx-1.33+i*.28,4.735,.84),(.17,.12,.051),led if i<4 else orange,.012)
+    for k in [-1,1]:
+        box((k*5.01,.05,2.56),(1.55,.05,5.1),panel,.024,k*1.11)
+    light((-4.1,-1.5,4.2),O,280,(.37,.79,1),2.8)
+    light((3.6,2.1,3.2),(0,0,1.28),297,(1,.76,.46),2.4)
+    light((.7,-5.3,2),(0,0,1.28),130,(.74,.87,1),2.7)
+    cam_data.dof.aperture_blades=8
+    cam_data.dof.aperture_fstop=.56
+    return led, orange
+
+def samples():
+    lab()
+    S.cycles.max_bounces=9
+    S.cycles.transmission_bounces=8
+    glass=metal('Borosilicate',(.94,.98,1),0,.067)
+    surface(glass).inputs['Transmission Weight'].default_value=.992
+    # Thin-wall proxy for the sub-pixel liquid–glass interface.
+    surface(glass).inputs['IOR'].default_value=1.045
+    mark=metal('Baked enamel',(.89,.95,1),.1,.4,glow=.12)
+    for i,(cx,cy,z,col) in enumerate([(-1.8,.88,1.075,(.017,.07,.57)),(0,0,1.95,(.01,.27,.74)),(1.84,.67,1.075,(.01,.27,.74))]):
+        ax=V((cx,cy,0))
+        ink=metal('Blue tracer',col,.045,.145,glow=.32)
+        surface(ink).inputs['Transmission Weight'].default_value=.68
+        surface(ink).inputs['IOR'].default_value=1.333
+        rod(ax,ax+.078*Z,.824,steel,80,.034)
+        rod(ax+.067*Z,ax+.106*Z,.762,carbon,80,.015)
+        rod(ax+.1*Z,ax+.141*Z,.62,ceramic,80,.01)
+        rod(ax+.14*Z,ax+.199*Z,.59,glass,96,.021)
+        border=ring(ax+2.61*Z,Z,.578,.032,glass)
+        mesh=bpy.data.meshes.new('Vial wall')
+        points=[(cx+r*M.sin(n*2*pi/92),cy+r*M.cos(n*2*pi/92),h)
+              for r,h in ((.592,.165),(.592,2.611),(.562,2.611),(.562,.165)) for n in range(92)]
+        faces=[(j*92+n,((j+1)%4)*92+n,((j+1)%4)*92+(n+1)%92,j*92+(n+1)%92) for j in range(4) for n in range(92)]
+        mesh.from_pydata(points,[],faces)
+        mesh.update()
+        for p in mesh.polygons:
+            p.use_smooth=p.index//92 in (0,2)
+        obj=bpy.data.objects.new('Specimen',mesh)
+        S.collection.objects.link(obj)
+        piece(obj,glass)
+        rod(ax+.2*Z,ax+z*Z,.558,ink,96)
+        ring(ax+z*Z,Z,.538,.019,ink)
+        # Painted marks follow the curvature of each cylinder.
+        for m in range(26):
+            a=.46
+            span=.5 if not m%5 else .24
+            h=.2+m*.0875
+            for k in range(4):
+                u=a+span*(k/4-.5)
+                v=u+span/4
+                rod(ax+V((.598*M.sin(u),-.598*M.cos(u),h)),ax+V((.598*M.sin(v),-.598*M.cos(v),h)),.011 if m%5==0 else .007,mark,8)
+    cam_data.lens=56
+    frame(1,(-2.31,-7.74,3.75),(-.44,.28,1.39),(-1.8,.46,1.28))
+    frame(43,(-.98,-8.41,3.45),(-.14,.27,1.31),(0,-.56,1.81))
+    frame(96,(1.23,-9.18,3.11),(.07,.21,1.27),(0,-.42,1.55))
+    bloom(2.7)
+if args.shot=='diluent':
+    samples()
+    finish()
+
+def enantiomers():
+    led,orange=lab()
+    dark=metal('Carbon',(.065,.099,.158),.53,.235)
+    water=metal('Hydrogen',(.91,.94,.96),.29,.245)
+    oxygen=metal('Oxygen',(.69,.016,.025),.16,.225)
+    bridge=metal('Bonds',(.57,.73,.79),.82,.21)
+    mats={'C':(dark,.194),'O':(oxygen,.177),'H':(water,.122)}
+    # A tetrahedron about the stereocenter, then staggered terminal groups.
+    # Every atom is mirrored, including each C-H and the O-H.
+    tetra=[V(c).normalized() for c in [(1,-1,1),(-1,1,1),(-1,-1,-1),(1,1,-1)]]
+    atoms=[('C',O)]
+    bonds=[]
+    def add(parent,element,axis,length):
+        target=atoms[parent][1]+axis.normalized()*length
+        bonds.append((atoms[parent][1],target))
+        atoms.append((element,target))
+        return len(atoms)-1
+    def around(unit,guide):
+        u=unit.normalized()
+        v=(guide-u*guide.dot(u)).normalized()
+        w=u.cross(v)
+        return [u/3+(v*M.cos(2*pi*j/3)+w*M.sin(2*pi*j/3))*M.sqrt(8)/3 for j in range(3)]
+    hydroxyl=add(0,'O',tetra[0],.65)
+    add(hydroxyl,'H',around(tetra[0],-tetra[2])[0],.443)
+    methyl=add(0,'C',tetra[1],.705)
+    for a in around(tetra[1],-tetra[3]):
+        add(methyl,'H',a,.50)
+    ethyl=add(0,'C',tetra[2],.705)
+    t,a,b=around(tetra[2],-tetra[0])
+    add(ethyl,'H',a,.50)
+    add(ethyl,'H',b,.50)
+    end=add(ethyl,'C',t,.705)
+    for direction in around(t,-a):
+        add(end,'H',direction,.50)
+    add(0,'H',tetra[3],.50)
+    assert [e for e,_ in atoms].count('H')==10 and len(atoms)==15
+    for side in [-1,1]:
+        anchor=V((1.91*side,0,1.87))
+        base=V((anchor.x,0,0))
+        rod(base,base+.123*Z,1.61,carbon,84,.03)
+        ring(base+.107*Z,Z,1.594,.016,led if side<0 else orange)
+        rod(base+.122*Z,base+.168*Z,1.47,steel,84,.014)
+        group=bpy.data.objects.new('Molecular mount',None)
+        S.collection.objects.link(group)
+        group.location=anchor
+        def mirror(p):
+            return V((-p.x*side,p.y,p.z))
+        for symbol,pos in atoms:
+            mat,r=mats[symbol]
+            obj=sphere(mirror(pos),r,mat,36)
+            obj.parent=group
+        for p,q in bonds:
+            rod(mirror(p),mirror(q),.043,bridge,16).parent=group
+        for t,angle in [(1,-.48),(96,.91)]:
+            group.rotation_euler=(-.11,.22*side,angle*side)
+            group.keyframe_insert(data_path='rotation_euler',frame=t)
+    cam_data.lens=51
+    cam_data.dof.aperture_fstop=1.1
+    frame(1,(.17,-10.47,3.72),(0,0,1.53),(0,-.25,1.86))
+    frame(96,(-.15,-9.16,2.14),(0,0,1.72),(0,-.27,1.81))
+    light((0,.86,4.17),(0,0,1.37),169,(.68,.83,1),3.2)
+    bloom(2.3)
+if args.shot=='twins':
+    enantiomers()
+    finish()
+
+def lattice():
+    # One conventional face-centered cell, its shared neighbors and the
+    # central octahedral void. Lines denote equal nearest-neighbor distances.
+    S.world.color=(.005,.014,.018)
+    pearl=metal('Surface nodes',(.065,.53,.72),.43,.225,glow=.16)
+    gold=metal('Selected coordination shell',(1,.45,.11),.51,.21,glow=.24)
+    linkmat=metal('Lattice connections',(.18,.35,.45),.65,.245)
+    highlight=metal('Octahedron',(.74,.32,.09),.41,.24,glow=.51)
+    lineglow=metal('White strip',(.29,.66,.89),.09,.13,glow=3)
+    origin=V((0,0,0))
+    from itertools import product,combinations
+    group=bpy.data.objects.new('FCC',None)
+    S.collection.objects.link(group)
+    cores=[p for p in product(range(-2,3),repeat=3) if sum(p)%2]
+    inner=lambda p:sum(k*k for k in p)==1
+    for p in cores:
+        on=inner(p)
+        ball=sphere(V(p)*.84,.235 if on else .162,gold if on else pearl,32)
+        ball.parent=group
+    for p,q in combinations(cores,2):
+        if (V(q)-V(p)).length_squared!=2:continue
+        h=inner(p) and inner(q)
+        rod(.84*V(p),.84*V(q),.029 if h else .016,highlight if h else linkmat,12).parent=group
+    for t,yaw in [(1,-.53),(96,.54)]:
+        group.rotation_euler=(.09+(.25*t/96),.05,yaw)
+        group.keyframe_insert(data_path='rotation_euler',frame=t)
+    box((0,4,0),(18,.3,12),rubber)
+    for k in range(15):
+        box(((k-7)*.95,3.82,0),(.72,.12,12),steel if k%6 else carbon,.051)
+        if k in (2,3,11,12):
+            box(((k-7)*.95,3.74,0),(.06,.04,11),lineglow,.016)
+    light((1,-3,5),O,350,(.74,.89,1),3.3)
+    light((-4,-3,1),O,175,(.65,.92,1),1.61)
+    light((3,2.5,.7),O,435,(.38,.69,1),2.1)
+    light((0,-2,-3),O,80,(1,.42,.26),2)
+    lamp=bpy.data.lights.new('Shell','POINT')
+    lamp.energy=45
+    lamp.color=(1,.52,.14)
+    lamp.shadow_soft_size=.52
+    S.collection.objects.link(bpy.data.objects.new('Shell',lamp))
+    cam_data.lens=55
+    cam_data.dof.aperture_fstop=.38
+    cam_data.dof.aperture_blades=8
+    frame(1,(-.75,-13.8,1.63),O,(0,-1.4,0))
+    frame(49,(-.25,-11.1,.57),O,(0,-.46,0))
+    frame(96,(.48,-8.61,-.46),O,(0,-.41,0))
+    bloom(1.42)
+if args.shot=='crystal':
+    lattice()
+    finish()
+
+def calibration():
+    led,orange=lab()
+    # Optical test bench. The exaggerated colored beam illustrates the light
+    # path. The standards and numerical response are in the interactive plot.
+    sea=metal('Teal powder coat',(.031,.154,.178),.54,.32,117,.0007)
+    filtermat=metal('Bandpass',(.018,.059,.051),.85,.103)
+    beam=metal('Illustrated light',(.87,.36,.034),.02,.3,glow=2.42)
+    lid=metal('Sample lid',(.09,.125,.17),.51,.4,124,.0031)
+    framegray=metal('Cuvette wall',(.33,.45,.51),.32,.157)
+    colors=[metal('Standard',(.006,.37-.078*j,.59-.113*j),.29,.18,glow=.47) for j in range(5)]
+    plate=metal('Polished base',(.094,.115,.179),.78,.31,146,.0005)
+    box((0,0,.143),(6.75,3.33,.286),carbon,.087)
+    box((0,0,.29),(6.56,3.19,.054),alloy,.026)
+    box((0,0,.36),(6.47,3.11,.119),plate,.046)
+    for j in range(4):
+        p=V(((j%2-.5)*6.05,(int(j/2)-.5)*2.73,.416))
+        rod(p,p+.013*Z,.079,steel,32)
+        rod(p+.012*Z,p+.017*Z,.042,carbon,6)
+    def chamber(a,i):
+        box(a+.129*Z,(.679,.738,.254),steel,.042)
+        box(a+.279*Z,(.55,.583,.114),carbon,.029)
+        box(a+.905*Z,(.503,.504,1.18),colors[i],.047)
+        for j in (-1,1):
+            for k in (-1,1):
+                v=a+V((j*.251,k*.251,0))
+                rod(v+.32*Z,v+1.51*Z,.016,framegray,18)
+        box(a+1.53*Z,(.548,.551,.132),lid,.026)
+        for j in range(5):
+            box(a+V((-.168+.081*j,-.276,1.54)),(.028,.033,.114),steel,.009)
+        box(a+1.609*Z,(.479,.479,.044),ceramic,.018)
+        for j in range(i+1):
+            box(a+V((.063*(j-.5*i),0,1.635)),(.035,.153,.016),carbon,.006)
+    for j in range(5):
+        chamber(V(((j-2)*.719,-1.02,.421)),j)
+    chamber(V((0,.38,.421)),2)
+    for k in [-1,1]:
+        box((2.41*k,.38,1.091),(1.317,1.68,1.342),sea,.103)
+        box((2.41*k,.37,1.76),(1.289,1.648,.102),carbon,.047)
+        for j in range(8):
+            box((k*2.41,.21+.104*j,1.813),(.835,.059,.018),steel,.008)
+        box((k*2.41,-.472,1.22),(.894,.072,.34),carbon,.034)
+        for j in range(6):
+            box((k*2.41+(j-2.5)*.115,-.512,1.224),(.076,.026,.123),led if j<4 else orange,.009)
+        base=V((0,.38,1.391))
+        rod(base+k*1.462*X,base+k*1.84*X,.393,carbon,52,.022)
+        rod(base+k*1.304*X,base+k*1.49*X,.352,alloy,52,.017)
+        rod(base+k*1.22*X,base+k*1.348*X,.314,filtermat,52,.018)
+        ring(base+k*1.22*X,X,.291,.023,brass)
+        rod(base+k*.249*X,base+k*1.249*X,.045 if k<0 else .021,beam,20)
+    cam_data.lens=62
+    cam_data.dof.aperture_fstop=.54
+    frame(1,(-2.21,-8.7,4.53),(-.38,-.53,1.29),(-.76,-1.05,1.64))
+    frame(44,(-1.5,-10.29,5.58),(-.16,-.31,1.19),(0,-.84,1.74))
+    frame(96,(-.19,-9.16,9.99),(0,-.08,1.19),(0,.38,1.42))
+    bloom(1.94)
+if args.shot=='colorimeter':
+    calibration()
+    finish()
+
+def phase_diagram():
+    # A two-color schematic with mobile liquid and ballistic vapor markers.
+    # Two matched crossings illustrate dynamic exchange at constant inventory.
+    # The actual pressure curve is computed independently in the lesson.
+    S.world.color=(.012,.019,.043)
+    liquid=metal('Liquid surroundings',(.028,.137,.276),.17,.22)
+    vapor=metal('Headspace',(.024,.04,.123),.18,.33,glow=.28)
+    a=metal('Component A',(.043,.45,.84),.47,.224,glow=.14)
+    b=metal('Component B',(.965,.327,.064),.36,.218,glow=.11)
+    interface=metal('Interface',(.186,.74,.88),.45,.11,glow=.57)
+    edge=metal('Silhouette',(.026,.074,.121),.66,.18)
+    box((0,2.05,-1.61),(12,.13,3.25),liquid,.014)
+    box((0,2.05,1.625),(12,.13,3.245),vapor,.016)
+    box((0,1.971,0),(10,.068,.056),interface,.014)
+    for j in range(-4,5):
+        box((j*1.11,1.966,0),(.011,.038,5.8),edge)
+    for side in (-1,1):
+        cx=side*3.37
+        box((cx,.24,.09),(.164,3.43,4.78),edge,.06)
+        box((cx,-1.53,.09),(.096,.049,4.82),steel,.022)
+        box((side*3.294,.29,0),(.036,3.01,.052),interface,.011)
+    def linear(obj):
+        if obj.animation_data and obj.animation_data.action:
+            for f in obj.animation_data.action.fcurves:
+                for pt in f.keyframe_points:
+                    pt.interpolation='LINEAR'
+    def keyed(obj,t,v):
+        obj.location=v
+        obj.keyframe_insert(data_path='location',frame=t)
+    # Relax an initial staggered fill before the first camera frame. The
+    # liquid markers collide in a confined slab, rather than vibrating at sites.
+    mobile=[]
+    for layer in range(3):
+        for row in range(5):
+            for j in range(17):
+                mat=R.choice((a,b))
+                x=(j-8)*.368+.087*(1 if row%2 else -1)
+                z=-.244-row*.349
+                y=-.19+layer*.599
+                if layer==0 and row==0 and j in (4,12):
+                    p=sphere(O,.147,a,28)
+                    q=sphere(O,.147,a,28)
+                    for t in (1,26,52,78,96):
+                        dz={1:0,26:.05,52:.74,78:1.34,96:1.64}[t]
+                        keyed(p,t,(x,-.48,z+dz))
+                        keyed(q,t,(x,-.86,z+1.64-dz))
+                else:
+                    p=sphere(O,.145,mat,20)
+                    p0=V((x,y+.12,z))
+                    mobile.append((p0,V(tuple(R.uniform(-.34,.34) for _ in range(3))),p))
+    from itertools import product
+    around=list(product((-1,0,1),repeat=3))
+    bounds=((-3.11,3.11),(-.11,1.36),(-1.74,-.157))
+    for t in range(-72,97):
+        known={}
+        for p,v,g in mobile:
+            p+=v/24
+            for ax,(lo,hi) in enumerate(bounds):
+                if p[ax]<lo or p[ax]>hi:
+                    p[ax]=min(hi,max(lo,p[ax]))
+                    v[ax]*=-1
+            i,j,k=(M.floor(r/.30) for r in p)
+            for dx,dy,dz in around:
+                for q,w in known.get((i+dx,j+dy,k+dz),()):
+                    if (p-q).length_squared>=.29**2:continue
+                    axis=(q-p).normalized()
+                    dv=(v-w).dot(axis)
+                    if dv>0:
+                        v-=dv*axis
+                        w+=dv*axis
+                    mid=.5*(p+q)
+                    p[:]=mid-.145*axis
+                    q[:]=mid+.145*axis
+            known.setdefault((i,j,k),[]).append((p,v))
+        if t>0 and (t%3==1 or t==96):
+            for p,v,g in mobile:
+                keyed(g,t,p)
+    for p,v,g in mobile:linear(g)
+    vapor_bounds=((-3.12,3.12),(.20,1.77),(.2,1.73))
+    particles=[]
+    for j in range(13):
+        while True:
+            p=V(tuple(R.uniform(lo,hi) for lo,hi in vapor_bounds))
+            if all((p-q).length>.3 for q,v,g in particles): break
+        velocity=V(tuple(R.uniform(-1.75,1.75) for _ in range(3)))
+        particles.append((p,velocity,sphere(O,.118,b if j%4==0 else a,24)))
+    from itertools import combinations
+    e0=sum(v.length_squared for p,v,g in particles)
+    for t in range(1,97):
+        for p,v,g in particles:
+            keyed(g,t,p)
+        for substep in range(5):
+            for p,v,g in particles:
+                p+=v/120
+                for k,(low,high) in enumerate(vapor_bounds):
+                    if p[k]<low or p[k]>high:
+                        p[k]=2*(low if p[k]<low else high)-p[k]
+                        v[k]*=-1
+            for (p,v,g),(q,w,h) in combinations(particles,2):
+                if (q-p).length_squared>=.236**2: continue
+                axis=(q-p).normalized()
+                approach=(v-w).dot(axis)
+                if approach<=0: continue
+                impulse=axis*approach
+                v-=impulse
+                w+=impulse
+                overlap=(.236-(q-p).length)/2
+                p-=axis*overlap
+                q+=axis*overlap
+    assert abs(sum(v.length_squared for p,v,g in particles)-e0)<.0001
+    for p,v,g in particles:
+        linear(g)
+    light((-3,-3,3.8),O,330,(.5,.77,1),3.6)
+    light((1.92,-.85,3.55),O,238,(1,.83,.52),2.4)
+    light((0,-3.05,-2),O,162,(.2,.55,1),3.3)
+    cam_data.lens=52
+    cam_data.dof.aperture_fstop=.86
+    frame(1,(-1.65,-9.14,1.73),(-.23,0,-.011),(0,.12,-.11))
+    frame(96,(.81,-10.39,.38),(0,.355,.035),(0,.25,.11))
+    bloom(1.74)
+if args.shot=='equilibrium':
+    phase_diagram()
+    finish()
+
+def membrane():
+    # Stylized hydration shells and a cutaway of a fluid boundary. The colored
+    # heads and paired tails indicate orientation, with no molecular scale.
+    S.world.color=(.012,.033,.071)
+    face=metal('Polar head',(.115,.46,.61),.15,.24,glow=.085)
+    surface(face).inputs['Coat Weight'].default_value=.65
+    face2=metal('Polar head violet',(.246,.221,.52),.15,.24,glow=.08)
+    tail=metal('Paired chains',(.934,.476,.097),.2,.33,glow=.16)
+    tail2=metal('Paired chains amber',(.894,.286,.093),.16,.24,glow=.16)
+    other=metal('Macromolecule',(.514,.074,.252),.1,.41,glow=.094)
+    sky=metal('Solvent',(.009,.045,.096),.09,.65,glow=.39)
+    haze=metal('Distant particles',(.095,.536,.922),0,.3,glow=1.3)
+    box((0,6.7,0),(20,.39,13),sky,.02)
+    for i in range(88):
+        sphere((R.uniform(-7,7),R.uniform(4,6),R.uniform(-3.6,3.6)),R.uniform(.018,.059),haze,8)
+    def chain(points,mat):
+        data=bpy.data.curves.new('Tail','CURVE')
+        data.dimensions='3D'
+        data.resolution_u=3
+        data.bevel_depth=.044
+        data.bevel_resolution=2
+        data.use_fill_caps=True
+        curve=data.splines.new('BEZIER')
+        curve.bezier_points.add(len(points)-1)
+        for control,p in zip(curve.bezier_points,points):
+            control.co=p
+            control.handle_left_type=control.handle_right_type='AUTO'
+        obj=bpy.data.objects.new('Tail',data)
+        S.collection.objects.link(obj)
+        return piece(obj,mat)
+    for j in range(6):
+        for i in range(-13,14):
+            # Keep one neighboring membrane protein visible along an edge.
+            x=(i+.33*(j%2))*.348
+            y=j*.345
+            if (x-1.67)**2+(y-.67)**2<.668**2:continue
+            for sign in [-1,1]:
+                section=bpy.data.objects.new('Fluid boundary',None)
+                S.collection.objects.link(section)
+                phi=R.uniform(0,2*pi)
+                wave=.12*M.sin(.88*x+.85*y)
+                obj=sphere(O,.163,face2 if R.random()<.17 else face,20)
+                obj.parent=section
+                for k in [-1,1]:
+                    o=.066*k
+                    pts=[V((o,.006,-sign*.08)),V((o+.008,.014,-sign*.24)),
+                         V((o-.024,.042,-sign*.383)),V((o+.025,.013,-sign*.528)),
+                         V((o+.015,.012,-sign*.749))]
+                    strand=chain(pts,tail if k==1 else tail2)
+                    strand.parent=section
+                for t in (1,24,48,72,96):
+                    drift=.018*M.cos(phi+t*.172)
+                    section.location=(x+drift,y+.024*M.sin(phi+t*.142),wave+sign*(.776+drift)+.04*M.sin(t*.063+x))
+                    section.rotation_euler=(.064*M.cos(phi+t*.11),.027*M.sin(phi+t*.11),R.uniform(-.21,.21))
+                    for prop in ('location','rotation_euler'):
+                        section.keyframe_insert(data_path=prop,frame=t)
+    for j in range(6):
+        for k in range(9):
+            phase=k*2*pi/9+j*.263
+            p=V((1.67+.346*M.cos(phase),.67+.36*M.sin(phase),-.86+j*.35))
+            sphere(p,R.uniform(.215,.291),other,22)
+    for j in range(34):
+        p=V((R.uniform(-5,5),R.uniform(-1.2,3.8),R.choice([-1,1])*R.uniform(1.27,2.4)))
+        obj=sphere(p,R.uniform(.042,.094),haze,14)
+        for t in (1,48,96):
+            obj.location=p+V((t*.005,.19*M.sin(j+2*t/45),.073*M.cos(j+t*.047)))
+            obj.keyframe_insert(data_path='location',frame=t)
+    light((-1,-3,4),O,259,(.78,.9,1),2.6)
+    light((-2,-1,-3),O,207,(.65,.57,1),3.1)
+    light((2.7,1,2.2),O,161,(1,.38,.18),1.43)
+    light((0,-4.6,.43),O,65,(.95,.85,.75),3.1)
+    cam_data.lens=53
+    cam_data.dof.aperture_fstop=.36
+    cam_data.dof.aperture_blades=8
+    frame(1,(-1.42,-6.79,1.85),(-.96,.42,.04),(-1,0,.76))
+    frame(44,(-.42,-7.67,1.12),(.08,.28,.09),(.41,0,.026))
+    frame(96,(1.05,-9.08,.75),(.44,.54,.05),(1.36,.15,.34))
+    bloom(1.8)
+if args.shot=='bilayer':
+    membrane()
     finish()
