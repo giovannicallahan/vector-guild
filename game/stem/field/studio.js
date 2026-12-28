@@ -289,7 +289,14 @@ for reading in readings:
        notify(db.issue());report(db.issue()||'Update at least one answer, then check again.');
        if(partial)changeView(false,ps());return false;
      }
-     if(partial){report('');changeView(false,ps());notify(db.issue())}
+     if(partial){
+       report('');changeView(false,ps());notify(db.issue());
+       const active=d.activeElement;
+       if(area.contains(active)&&active.matches('[data-knob],[data-step]')){
+         const bounds=active.getBoundingClientRect();
+         if(bounds.top<0||bounds.bottom>w.innerHeight)active.scrollIntoView({block:'nearest'});
+       }
+     }
      else draw(true);
      return true;
    }
@@ -332,6 +339,7 @@ for reading in readings:
              el.setAttribute('aria-describedby',((el.getAttribute('aria-describedby')||'')+' '+id).trim());
            }
          });
+         if(ps().phase!=='guide')$('.fl-form .fl-kicker').textContent='Supported practice / '+(ps().round+1);
          btn.hidden=true;notify(db.issue());
          const first=$('.fl-form fieldset .fl-clue');
          if(first){first.tabIndex=-1;first.focus();first.scrollIntoView({block:'center'})}

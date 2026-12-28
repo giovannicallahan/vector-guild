@@ -57,6 +57,34 @@
      // During either fade, a stall or a manual seek keep the model current.
      return playing&&shot.style.opacity==='1'&&!shot.paused&&!shot.seeking&&shot.readyState>=3;
    }
+   // Track visibility without polling layout on the narration clock. A
+   // hidden study keeps speaking. Its next visible frame uses absolute time.
+   const orientation=w.matchMedia('(orientation: landscape)');
+   let offscreen=false,pendingFrame=false,viewing=false,lastView=-Infinity,adjust=0;
+   const observer=w.IntersectionObserver?new w.IntersectionObserver(items=>{
+     if(dead)return;
+     const entry=items.at(-1),wasHidden=offscreen;
+     offscreen=!entry.isIntersecting;
+     const looking=entry.intersectionRatio>=.55;
+     if(viewing&&!looking)lastView=performance.now();
+     viewing=looking;
+     if(wasHidden&&!offscreen&&mode==='intro'&&pendingFrame)render(true);
+   },{threshold:[0,.55,1]}):null;
+   observer?.observe(stage);
+   listen(orientation,'change',()=>{
+     if(dead||Math.min(w.innerWidth,w.innerHeight)>520||Math.max(w.innerWidth,w.innerHeight)<520)return;
+     const focused=d.activeElement;
+     const reading=host.contains(focused)&&focused.closest('.fl-form,.fl-stage-name,.fl-facts,.fl-script');
+     const watching=viewing||performance.now()-lastView<300;
+     if(!reading&&!watching)return;
+     cancelAnimationFrame(adjust);
+     adjust=requestAnimationFrame(()=>{
+       if(dead)return;
+       const anchor=reading?focused:stage;
+       if(host.contains(anchor))anchor.scrollIntoView({block:'center',behavior:'instant'});
+     });
+   });
+   cleanup.push(()=>{observer?.disconnect();cancelAnimationFrame(adjust)});
    function render(force=false){
      if(dead||mode!=='intro')return;
      const i=V.cue(time);
@@ -66,7 +94,8 @@
        for(const el of movie.querySelectorAll('[data-seek]'))el.setAttribute('aria-current',+el.dataset.seek===4*i?'step':'false');
      }
      const covered=filmPlate();
-     scene.set(time,'intro',defaults,initial,force,covered);
+     pendingFrame=offscreen&&!force;
+     if(!pendingFrame)scene.set(time,'intro',defaults,initial,force,covered);
      range.value=time;range.style.setProperty('--progress',pct(time)+'%');stamp.textContent=fmt(time)+' / 0:16';
    }
    function pause(){

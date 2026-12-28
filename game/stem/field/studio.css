@@ -102,7 +102,29 @@
 .fl-directory li{margin-bottom:.5rem}
 @media(max-width:950px),(max-height:740px){.fl-visual{position:relative;top:0}}
 @media(max-width:830px){.fl-grid{grid-template-columns:1fr}.fl-steps{font-size:.8rem}.fl-heading{gap:.5rem}.fl-stage-name{font-size:1.25rem}.fl .crumbs{margin:0}.fl-heading{margin-bottom:.75rem}}
-@media(max-width:560px){
+/* A phone turned on its side can show the full optical field. Captions
+   and controls move alongside it. The study still uses page scrolling. */
+@media (orientation:landscape) and (max-height:480px) and (min-width:520px){
+ .fl-grid{grid-template-columns:minmax(0,1fr)}
+ .fl-grid:has(.is-lab){grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:.7rem}
+ .fl-movie{margin-inline:auto}
+ .fl-movie.is-lab{max-width:156vh;max-width:156svh}
+ .fl-movie:not(.is-lab){display:grid;grid-template-columns:minmax(0,1.48fr) minmax(13rem,1fr);align-items:center}
+ .fl-movie:not(.is-lab) .fl-stage{grid-area:1/1/4/2;max-width:150vh;max-width:150svh;margin:auto}
+ .fl-caption,.fl-controls,.fl-warning{grid-column:2}
+ .fl-caption{display:block;line-height:1.3;font-size:.92rem;min-height:0;padding:.7rem .75rem .2rem}
+ .fl-caption strong{display:block;margin-bottom:.25rem}
+ .fl-script{grid-column:1/-1}
+ .fl-work{padding:.8rem}
+ .fl-stage,.fl-visual,.fl-work{scroll-margin-block:.4rem}
+ .fl-heading{gap:.6rem;margin-bottom:.7rem}.fl-heading h1{font-size:1.75rem}
+ .fl-tools button{font-size:.82rem;padding:.4rem .6rem}
+ .fl-settings{margin-block:.5rem}
+ .fl-chart{padding:.32rem}.fl-key{font-size:.76rem}
+ .fl-visual,.fl-work,.fl-select,.fl-slider{min-width:0}
+ .fl-tape{gap:.2rem}.fl-tape button{font-size:.79rem;min-width:0}
+}
+@media(max-width:560px),(orientation:landscape) and (max-height:480px){
  .fl-controls{display:grid;grid-template-columns:auto 44px 1fr 44px;gap:.2rem;padding:.4rem .6rem}
  .fl-controls .fl-play{padding-inline:.64rem;grid-row:2;grid-column:1/3;justify-self:start}
  .fl-controls .fl-prev{grid-column:1;grid-row:1}.fl-controls input{grid-column:2/4;grid-row:1;width:100%!important}.fl-controls .fl-next{grid-column:4;grid-row:1}
