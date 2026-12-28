@@ -49,7 +49,7 @@ const result={engine,proof,views:[],errors:[]};
      if(state.bad.length||state.overflow>1)result.errors.push([hash,state]);
      if(shot)await p.screenshot({path:path.join(proof,shot+'-'+state.width+'.png'),fullPage:true});
    };
-   const routes=['U01-P02','U01-P03','U01-P04'];
+   const routes=Array.from({length:6},(_,i)=>'U01-P'+String(i+2).padStart(2,'0'));
    for(const width of [1300,390,320]){
      await p.setViewportSize({width,height:width===1300?960:780});
      await visit('#map','.pc-trail','map');
@@ -75,7 +75,7 @@ const result={engine,proof,views:[],errors:[]};
    assert.equal(await loc('#matches a').count(),0);
    await visit('#notebook','main a[href="#dossier/U01-P02"]');
    await visit('#subject/mathematics','.pc-tiles');
-   assert.equal(await loc('.pc-tile').count(),3);
+   assert.equal(await loc('.pc-tile').count(),routes.length);
    await visit('#country/05','a[href="#diagnostic/05"]');
    await visit('#city/likelihood','main h1');
    const keys=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mira-course-')));

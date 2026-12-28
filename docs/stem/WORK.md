@@ -154,3 +154,20 @@ First preview at learn.html#worlds. See WORLDS.md for shared interfaces. Three 2
 A local integration checkpoint. The three sets each have 18 cities, six capitals, one project and a required defense for Scholar. No change to any prior journal. All 75 films have four timed voice cues. Three silent establishing shots from Flow introduce the research settings. The shots are illustrations. The experiments supply the numerical evidence. Trigonometry, Calculus and Linear Algebra are being authored separately and are excluded from this first frozen candidate.
 
 Both Chrome and WebKit drove all 75 activities and verified exported journals on the Mac. Local proof in evidence/world-journey-chromium-cCiei9 and evidence/world-journey-webkit-xTsN8Q next to the working checkout. An initial offline run found missing byte range handling. A second run with the fixed worker under review-runs/worlds-set1-3wXRgw/evidence/verification-Xq9VIe tested the real upgrade from c76225a4b and two offline restarts. The same fixture passed all 12 installer groups, 42 world tests and three independent checks. Voice verification with the local model environment and qa/stem/world-media.py --takes passed 300 cues. External review, final project wording and Android verification are still pending. No staging, release or production account was contacted for distribution.
+
+### Six Mathematics courses · bfd310926a74 · 28 December
+
+The candidate includes Arithmetic through Linear Algebra. Counts exclude Statistics and the 21 earlier field investigations. Six independent journals, 108 cities, 36 capitals and six institutes with defenses. For goals and reproduction see COURSES.md. The unscored gallery runs separately on loopback at /reels.html. Native smoke test details for the previous three-course build are in worlds-android.md. No six-course APK is implied.
+
+- Browser evidence alongside this checkout under evidence/world-journey-chromium-irUMQl and world-journey-webkit-DoiCCY. All 150 per browser with journal restoration. Measured Mac control p95 0.9 ms in Chrome, 2 ms in WebKit. Median route wait 7 ms and 6 ms, p95 11 ms and 19 ms respectively. These include automation and concurrent work. They are not Android timings.
+- Layout evidence in evidence/world-preview-chromium-OZPiCW and world-preview-webkit-e7Ye8g. Each checked 119 screens across three widths, including 18 live rotating planet views. Gallery playback under world-reels-chromium-D4xmTv and world-reels-webkit-xWzNY5. Both completed six full preview/restart cycles without writing to a journal.
+- Frozen source under review-runs/worlds-set2-IWsPWI. Passed 84 world tests, independent checks, twelve installation groups and 600 narration cues. The worker upgrade from c76225a4b reused 1,727 files, fetched 183 (19,288,424 bytes) and verified 179 complete media responses, 358 partial responses and 179 invalid ranges, then tested visits across two offline restarts. See evidence/verification-NVHwDX within that run. No changes to Safari settings.
+
+| Assignment | Completed | Current |
+| --- | --- | --- |
+| subject_routes | Arithmetic, Trigonometry, Discrete Mathematics draft and Linear Algebra cross-check | Numerical Methods |
+| solution_model | Algebra, Calculus, Trigonometry cross-check and Android touch run | Differential Equations |
+| dilution_film | Geometry, Linear Algebra and second set of institute checks | Real Analysis |
+| Lead | First six-course integration, audit, gallery, narration and offline proof | Four further institutes, recordings, independent checks and the combined build |
+
+Open items include coinciding numeric answers across some fresh Arithmetic situations and a few invariant components of multistep Linear Algebra responses. Preserve all previously graded cases during any further variation. The four draft planets are excluded from this snapshot. No remote publication.

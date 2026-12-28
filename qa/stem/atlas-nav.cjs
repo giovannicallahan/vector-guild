@@ -294,7 +294,7 @@ async function run(mobile){
     old:document.querySelectorAll('.syllabus a[href^="#subject/"]').length
    };
   });
-  assert.equal(guide.fresh,1);assert.deepEqual(guide.courses,['#world/U01-P02','#world/U01-P03','#world/U01-P04']);
+  assert.equal(guide.fresh,1);assert.deepEqual(guide.courses,Array.from({length:6},(_,i)=>'#world/U01-P'+String(i+2).padStart(2,'0')));
   assert.equal(guide.plan+guide.courses.length,85);assert.equal(guide.old,11);assert.equal(summary.available.length,15);
   assert.ok(guide.counts.every(([n,k])=>n===k));
   await shot('02-guide',true);await shot('02-guide-viewport');
@@ -330,7 +330,7 @@ async function run(mobile){
       stats:links.filter(h=>h.startsWith('#city/')).length,blocked:links.filter(h=>!h.startsWith('#')&&STEMRoutes.guard(h)).length};
   });
   assert.equal(totals.studies,21);
-  assert.equal(totals.courses,3*(6*4+1));
+  assert.equal(totals.courses,guide.courses.length*(6*4+1));
   const expected=R.search('').length+summary.newLessons+A.cities.length+21+totals.courses;
   console.log(screen,'search',totals,'legacy films',library.shown.length);
   assert.equal(totals.count,totals.loaded);assert.equal(totals.unique,totals.loaded);

@@ -212,9 +212,9 @@ for reading in readings:
    </form>`;
  }
  function discovery(m,s,course){
-   const i=active().indexOf(m),next=course?course.next()?.m:active()[i+1],last=s.checks.at(-1),t=R.task(m,last);
+   const i=course?-1:active().indexOf(m),next=course?course.next()?.m:active()[i+1],last=s.checks.at(-1),t=R.task(m,last);
    const both=s.prediction.idea===m.prediction.answer&&s.prediction.reason===m.reason.answer;
-   const award=m.rubric?(s.recalls?'★ Scholar · Defense complete':'Report accepted · Defense due'):last.phase==='advanced'?'★ Challenge complete':'★ Discovery earned';
+   const award=course?.preview?(s.recalls?'Practice defense complete':'Practice report accepted'):m.rubric?(s.recalls?'★ Scholar · Defense complete':'Report accepted · Defense due'):last.phase==='advanced'?'★ Challenge complete':'★ Discovery earned';
    return `<div class="fl-kicker">${award}</div>
      <h2>${E(title(m))}</h2>
      <p class="fl-case"><b>${last.phase==='advanced'?'Challenge':'Field office'} evidence</b> · ${E(t.scene)}</p>
@@ -223,9 +223,9 @@ for reading in readings:
        <p>You predicted “${E(m.prediction.options[s.prediction.idea])}”</p>
        <p>${E(m.prediction.why)} ${E(m.reason.why)}</p></details>
      ${scorecard(m,s)}
-     ${m.rubric&&!s.recalls?'<p>Defend the method on new evidence to earn your project star and Scholar rank.</p>':`<p>Review scheduled for ${E(timecode(s.due))}. Practicing keeps your discovery.</p>`}
-     ${next&&next!==m?`<a class="primary" href="${path(next)}">${E(title(next))} →</a>`:course&&next!==m?`<a class="primary" href="#world/${course.p.id}">Return to ${E(course.p.name)} →</a>`:''}
-     <div class="fl-tools"><button data-act="practice">${course?.project===m.id&&!s.recalls?'Defend my project':'Try a challenge'}</button><a class="option" href="${course?'#dossier/'+course.p.id:'#field-notes'}">Field notes</a></div>
+     ${course?.preview?'<p>Practice only. This result stays in the preview until you leave.</p>':m.rubric&&!s.recalls?'<p>Defend the method on new evidence to earn your project star and Scholar rank.</p>':`<p>Review scheduled for ${E(timecode(s.due))}. Practicing keeps your discovery.</p>`}
+     ${course?.preview?'<a class="primary" href="#reels">All projects →</a>':next&&next!==m?`<a class="primary" href="${path(next)}">${E(title(next))} →</a>`:course&&next!==m?`<a class="primary" href="#world/${course.p.id}">Return to ${E(course.p.name)} →</a>`:''}
+     <div class="fl-tools"><button data-act="practice">${course?.project===m.id&&!s.recalls?'Defend my project':'Try a challenge'}</button>${course?.preview?'':`<a class="option" href="${course?'#dossier/'+course.p.id:'#field-notes'}">Field notes</a>`}</div>
      ${m.id==='M21'?'<a class="option" href="#country/03">Visit Variability in Statistics</a>':''}`;
  }
  function mount(root,id,db,notify,course=null){
@@ -239,7 +239,7 @@ for reading in readings:
       <h1>${E(title(m))}</h1></div><div class="fl-steps" aria-label="Study progress"></div></div>
     <div class="fl-grid">
      <div class="fl-visual"><div class="fl-prior" hidden>Workshop snapshot · Use the new evidence in the question.</div>${w.FieldPlayer.html(m)}<div class="fl-facts"></div>
-       <div class="fl-tools fl-revisit" hidden><button data-act="film">Revisit film</button><a href="${course?'#world/'+course.p.id:'#field'}">${course?E(course.p.name):'All studies'}</a></div>
+       <div class="fl-tools fl-revisit" hidden><button data-act="film">Revisit film</button><a href="${course?.preview?'#reels':course?'#world/'+course.p.id:'#field'}">${course?.preview?'All projects':course?E(course.p.name):'All studies'}</a></div>
        <details class="fl-place"><summary>About this investigation</summary><p>${E(m.goal)}</p><p>${E(u.story)}</p>
           ${course?`<p>${E(course.site.topic)}</p><small>${m.id}</small>`:`<p><a href="${subjectPath(m)}">${E(u.name)}</a> / <a href="${planetPath(m)}">${E(planet(m).name)}</a> /
           <a href="${countryPath(m)}">${E(locationOf(m).country)}</a> / ${E(locationOf(m).city)}</p><small>${E(m.city)} / ${m.id}</small>`}</details>

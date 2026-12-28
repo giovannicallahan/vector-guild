@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),catalog=require('../../docs/stem/catalog/curriculum.json');
-const ids=['U01-P02','U01-P03','U01-P04'];
+const ids=Array.from({length:6},(_,i)=>'U01-P'+String(i+2).padStart(2,'0'));
 const entries=catalog.universes.flatMap(u=>u.planets).filter(p=>ids.includes(p.id));
 assert.deepEqual(entries.map(p=>p.id),ids);
 for(const p of entries){

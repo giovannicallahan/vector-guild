@@ -1,0 +1,18 @@
+# Mira’s Cosmos · Research institutes
+
+Each city has a short narrated film, an unscored prediction, an interactive model with required observations, a guided check, a fresh transfer and spaced challenges. A capital draws on its three cities. Finishing six capitals unlocks the institute. A report and a separate defense are required for Scholar. Each asks for six decisions on question and constraints, method, evidence, uncertainty, reproducibility and communication. The learner makes a structured argument with numeric and selected responses. This does not assess free-form writing or the ability to conduct a real field study.
+
+The main entry is `learn.html#worlds`. For a local practice room run `node qa/stem/world-reels.cjs 45366` and open [the gallery](http://127.0.0.1:45366/reels.html). The gallery uses the actual film, voice, lab and assessment code with a new in-memory notebook per visit. It stays outside the app bundle. The first four seconds of each institute film use an original text-to-video scene from Google Flow. Those silent shots illustrate a setting. All measurements, quantities and scored decisions come from the local model and the case in the question. The drawn experiment, full transcript and controls work without the opening shot.
+
+## Mathematics
+
+- **Arithmetic** uses two crews to motivate apportioning a fixed inventory. The remaining whole unit goes to the larger fractional quota, with a stated East-first tie convention. [Census Bureau archive on apportionment](https://www2.census.gov/about/history/historical-censuses-surveys/survey-census-history/decennial/fairness-in-apportionment-young.pdf#page=7).
+- **Algebra** asks teams to select a plan on a discrete domain with a tier boundary. A crossing on an extended line can fall outside its tier. [OpenStax on domains and piecewise functions](https://openstax.org/books/precalculus-2e/pages/1-2-domain-and-range).
+- **Geometry** requires a constructive tiling check on an L-shaped plan, then checks what changes when installation tolerances are introduced. [Illustrative Mathematics on scale and area](https://cms-assets.illustrativemathematics.org/96i5zxryd3q0duy9c6dpbjoswhan#page=16).
+- **Trigonometry** compares candidate rotation rates by sampling the beacon signal. A measured series may be consistent with both candidates. [MIT signal sampling notes](https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/8708ec068ebdea2c4ee2f38fad39fb83_MITRES_6_007S11_lec16.pdf).
+- **Calculus** compares settings on a synthetic collector model and uses the monotonicity of its rate to bound the accumulated volume. [OpenStax on sums](https://openstax.org/books/calculus-volume-1/pages/5-1-approximating-areas) and [optimization](https://openstax.org/books/calculus-volume-3/pages/4-7-maxima-minima-problems).
+- **Linear Algebra** measures the storage cost and squared reconstruction error of retained rank-one components of a small synthetic brightness field. [MIT on low-rank approximation](https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-17-rapidly-decreasing-singular-values/).
+
+## Verification
+
+The subject briefs in this directory describe each instrument, references, assumptions and limits. The independently derived checks in `qa/stem/check-*.cjs` complement the control paths in `world-journey.cjs`. The browser journey uses model keys for UI coverage, so a successful journey alone establishes no subject accuracy. The voice manifest checks authored cues against recorded takes and detects changed wording. The service worker is generated from a frozen candidate containing only the courses registered for this build.

@@ -1,0 +1,26 @@
+# Linear Algebra · The orbital repair yard
+
+The U01-P07 module supplies six countries, 18 city investigations, six integrating capitals and 96 original spoken lines, each paired with a seekable four-second SVG scene. All examples are synthetic and use real arithmetic. Earlier courses provide optional bridges to algebra and geometry.
+
+## How to inspect the course
+
+| Country | Investigation and independent checks | Supporting sources |
+| --- | --- | --- |
+| Vectors | Translate two stations together, reverse signed burns and test the wind along a rail. In a dock correction subtract the first displacement from the target, then test that correction against the first burn. Orthogonality as a right-angle test requires two nonzero arrows. | Georgia Tech [vectors](https://www.textbooks.math.gatech.edu/ila/vectors.html) and [orthogonality](https://textbooks.math.gatech.edu/ila/chap-orthogonality.html) |
+| Span | In C02-T02 drag the round tip and diamond vertically. Both have corresponding range and step controls. At (1, 0) with (2, 0), or (1, 1) with (2, 2), the unit-square image collapses to a segment and the span is a line. At (1, 0) with (2, 1) the area is one and all planar targets are reachable with arbitrary real coefficients. | [Interactive Linear Algebra](https://www.textbooks.math.gatech.edu/ila/ila.pdf#page=63), [MIT notes on column and null spaces](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/4d876a9159e32543eb0d73b4d4382f4c_MIT18_06S10ZoomNotes.pdf#page=25) |
+| Systems | Reduce both sides of two tracking equations. Contrast a zero row with a contradiction. The rescue reports x + z = 3 and y − z = 1 give (3, 1, 0) + t(−1, 1, 1) for every real t. Checking just t = 0 cannot distinguish two proposed directions. | [Row reduction](https://www.textbooks.math.gatech.edu/ila/row-reduction.html) |
+| Maps | Use column vectors. RS applies S first. A shear and a quarter turn both have determinant one, yet changing their order changes the image of (1, 0). Separate physical area, orientation and invertibility. | [Matrix multiplication](https://textbooks.math.gatech.edu/ila/1553/matrix-multiplication.html), [determinants and volumes](https://textbooks.math.gatech.edu/ila/determinants-volumes.html) |
+| Projections | Minimize squared residuals and expose a sensitive weak channel. On the three-point climb, the line y = 4 + 2x gives residuals (1, −2, 1). Their sum and x-weighted sum are zero. A matrix with positive diagonal gains 1 and 0.01 has Euclidean condition number 100. A 0.01 weak-output error can move a recovered input by 1. | MIT [projections and least squares](https://live.ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/198bde3a6536b62989b6cc09495575c1_MIT18_06SCF11_Ses2.3sum.pdf#page=1), Driscoll and Braun on [conditioning](https://fncbook.com/condition-number/) |
+| Decompositions | Reverse an eigenvector, contrast a diagonalizable mix with a shear, map a disk to an ellipse and store selected image layers. A small residual can still hide an important feature. | [Diagonalization](https://textbooks.math.gatech.edu/ila/diagonalization.html), [singular values](https://fncbook.com/matlab/svd/), [low-rank approximations](https://math.mit.edu/~gs/linearalgebra/ila6/SVD_Slides.pdf#page=16) and [dimension reduction](https://fncbook.com/dimreduce/) |
+
+## Two explicit storage conventions
+
+The capital builds an 8 × 8 grayscale array from mutually orthogonal sign patterns. Each length-eight pattern is normalized by √8, so a weighted outer product contributes its gain divided by eight with the appropriate signs. With singular values 1024, 384, 128, 8 the three leading layers need 3 × (8 + 8 + 1) = 51 scalars. Omitting the last gives a squared Frobenius error of 64, independently computed as the sum of 64 squared pixel differences. Storing a fourth slot when its gain is zero is deliberately inefficient. Effective rank and allocated layers have separate meanings.
+
+The separate planet project stores the gain inside one of two vectors. This gives 2n scalars per layer rather than the capital’s 2n + 1. Neither scalar count models real file sizes. Floating point quantization, headers, compression and salience judgments are outside these exact exercises.
+
+## Checks and limits
+
+Run `node --test qa/stem/world-linear-algebra.test.js` in the source directory. Independent calculations parse the displayed prompts of 4,800 generated cases. The tests include signed components, dot products, span, rank, pivots, ordered products, least-squares residuals, sensitivities, eigenvalues and discarded energy. They also test the 24 guided keys, every one of 181 control combinations, both drags, reduced motion and replay of 24 synthetic journals through hints, transfer and advanced practice. Cases are drawn from bounded parameter families. Long-running review may revisit earlier parameters.
+
+In separate isolated 320 × 180 checks, Chrome and Playwright WebKit measured 325 SVG draws each including six film frames per lesson. Text remained inside the stage. Matrix headings were individually aligned with their columns and the two pivot equations were separated. These checks cover diagrams independently of native devices, narration, keyboard and shared UI integration.
