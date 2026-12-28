@@ -90,7 +90,7 @@ const snapshot = save => ({
     await boot(true);
     await shell('index.html','map');
     const subjects = await p.locator('#content a[href^="#subject/"]').evaluateAll(nodes=>nodes.map(n=>n.hash));
-    assert.equal(new Set(subjects).size,11,'subjects on default map');
+    assert.equal(new Set(subjects).size,15,'all universes on default map, including the four without a 5.2 collection');
     assert.equal(await p.locator('#content .next').getAttribute('href'),'voyage.html?realm=chem&mission=v2');
     await noArchivedLink();
     await p.locator('#cinema').tap();

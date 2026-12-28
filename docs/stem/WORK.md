@@ -123,13 +123,15 @@ Player `092c64d1c` and worker `77cf3adaa144` passed the [local correction checks
 
 ## Linked cinema queue · 27 December 2026
 
-Development continues until the 15% remaining checkpoint or completion. Preserve the last verified build and all saves. Independent review comes before integration. The release condition applies to completed work only.
+Development continues until completion or 15% weekly allowance remaining. At the threshold checkpoint the code and both AI Vault notes, then pause. Keep the established branch and all saves. Keep the private test application separate from the existing app. The release condition applies only to completed work.
 
 | Owner | Assignment | Dependency | Acceptance and review |
 | --- | --- | --- | --- |
-| Lead | Verify packet, prototypes, teaching references and Frequency Tables route. Bind the shared cinema player to stable lesson IDs and the existing notebook. | Statistics checkpoint | Validate manifests, inspect both cuts and three demos, confirm prediction gates and fresh independent transfer. In progress. |
-| solution_model | Genesis pond environment, physical materials, camera, fallback and mobile budget | M19/M21 cues | Independent review of matched shots, resize, motion and disposal. In progress. |
-| dilution_film | Local Mira narration, cue alignment and provenance | Existing source workflow | Review decoded sound and timing, no competing narrator. In progress. |
-| subject_routes | Biology and Statistics experiment, data and independent evidence | M19/M21 records | Verify oxygen, intervals, means, ranges, reordered logs and missing data. In progress. |
-| Lead and cross-reviewers | Test two linked city visits, Android, accessibility, offline and save recovery | Reviewed work above | Full playable route, screenshot, recording and matched performance. Pending. |
-| Next available owners | Shared capacity, dated branch, optics, gear contact, linked transit, additional universes | Approved internal framework | Deterministic models, original assets, scientific verification and controls per subject. Pending. |
+| Lead | Reference validation, Frequency Tables, shared lesson player and journal, M10, M12 and M15 | Previous Statistics build | Implemented. Two validators, three prototype suites, original film review and registered city checks complete. subject_routes checked the 1,400 systems answers. |
+| solution_model | Pond, gears, transit and laboratory rendering, Android instrumentation and comparison | Local models and cues | Delivered scenes plus fallback, geometry checks and private Android diagnostics. The lead measured hidden frames. Android evidence and rotation retest in progress. |
+| dilution_film | 21 performances, original instruments and evidence diagrams, capture and lifecycle tests | Local reference workflow and field routes | Delivered 84 cues, 70-second recording and 126 interrupted routes. Both browsers passed visibility and pause retests. Preparing independent post-discovery checks. |
+| subject_routes | Pond, connected mechanisms, laboratory and evidence models, review and offline upgrade | Reference lessons and catalog | All 21 missions reviewed. Full atlas, upgrade and mobile checks passed. Retesting final picker size and upgrade. |
+| Lead | Acceptance evidence, replay after mastery and display of upcoming practice | First integrated build | Full lesson journeys and Statistics tours passed. Retain original mastery proof and isolate any further workshop exploration. In progress. |
+| Independent reviewers | New local package, optional device and content acceptance | Frozen verified checkpoint | Earlier requests for changes are recorded. No further provider session submitted. Physical Android, retail Safari and human audiovisual review are pending. |
+
+See [Field studies](FIELD.md) for the playable links, local comparison, evidence, transfer logic, rights and restart commands. The earlier queue entries in this log describe the state at those checkpoints. This table supersedes them.

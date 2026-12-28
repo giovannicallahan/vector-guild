@@ -187,12 +187,12 @@ async function run(mobile){
   await shot('01-home',true);await shot('01-home-viewport');await pageCheck('home');
   const summary=await p.evaluate(()=>{
     const c=STEMSyllabus,fields=c.universes.flatMap(x=>x.planets);
-    const active=c.universes.filter(x=>x.legacy).map(x=>x.legacy);
+    const active=c.universes.map(x=>x.legacy||x.id);
     const cards=[...document.querySelectorAll('.map .world')];
     const reports=cards.map(a=>{
       const id=a.hash.split('/')[1];
       const old=STEMRoutes.planets(id),newPlanets=new Set(MiraLessons.filter(x=>x.subject===id).map(x=>x.planet));
-      const n=old.length+newPlanets.size+(id==='mathematics'?1:0);
+      const n=id.startsWith('U')?new Set(Object.values(FieldLessons).filter(m=>m.city.startsWith(id+'-')).map(m=>m.city.slice(0,7))).size:old.length+newPlanets.size+(id==='mathematics'?1:0);
       return [id,parseInt(a.querySelector('small').textContent),n];
     });
     return {universes:c.universes.length,available:active,fields:fields.length,
@@ -293,7 +293,7 @@ async function run(mobile){
     old:document.querySelectorAll('.syllabus a[href^="#subject/"]').length
    };
   });
-  assert.equal(guide.fresh,1);assert.equal(guide.plan,85);assert.equal(guide.old,summary.available.length);
+  assert.equal(guide.fresh,1);assert.equal(guide.plan,85);assert.equal(guide.old,11);assert.equal(summary.available.length,15);
   assert.ok(guide.counts.every(([n,k])=>n===k));
   await shot('02-guide',true);await shot('02-guide-viewport');
   await press('.syllabus summary');
@@ -323,9 +323,11 @@ async function run(mobile){
     while(!more.hidden&&n++<90)more.click();
     const links=[...document.querySelectorAll('#matches a')].map(a=>a.getAttribute('href'));
     return {count:parseInt(document.querySelector('#count').textContent.replace(/,/g,'')),loaded:links.length,unique:new Set(links).size,
+      studies:links.filter(h=>h.startsWith('#field/')).length,
       stats:links.filter(h=>h.startsWith('#city/')).length,blocked:links.filter(h=>!h.startsWith('#')&&STEMRoutes.guard(h)).length};
   });
-  const expected=R.search('').length+summary.newLessons+A.cities.length;
+  assert.equal(totals.studies,21);
+  const expected=R.search('').length+summary.newLessons+A.cities.length+21;
   console.log(screen,'search',totals,'legacy films',library.shown.length);
   assert.equal(totals.count,totals.loaded);assert.equal(totals.unique,totals.loaded);
   assert.equal(totals.stats,105);assert.equal(totals.loaded,expected);assert.equal(totals.blocked,0);
@@ -343,7 +345,7 @@ async function run(mobile){
   for(const country of A.countries){
    await go('country/'+country.id,'a[href="#diagnostic/'+country.id+'"]');
    const links=await p.locator('main a.course').evaluateAll(rows=>rows.map(a=>a.hash));
-   assert.deepEqual(links,[...country.cities.map(x=>'#city/'+x.id),'#city/capital'+country.id]);
+   assert.deepEqual(links,[...country.cities.map(x=>'#city/'+x.id),'#city/capital'+country.id,...(country.id==='03'?['#field/M21']:[])]);
    await pageCheck('country '+country.id);
   }
   await click('.crumbs a[href="#statistics"]');await stable('#locations');

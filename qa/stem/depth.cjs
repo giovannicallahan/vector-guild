@@ -113,7 +113,7 @@ const capture=async(label,size,baseline)=>{
      assert.ok(s.planets.every(([name,width])=>width===1280));
      assert.ok(state.buffer[0]*state.buffer[1]<=5500000);
      if(isMobile)assert.deepEqual(s.decoded,[1620,2880]);
-     if(tag==='map')assert.equal(new Set(s.portraits).size,11);
+     if(tag==='map')assert.equal(new Set(s.portraits).size,15);
      return state;
    };
    await page.waitForSelector('.world');

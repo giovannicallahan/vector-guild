@@ -51,7 +51,7 @@ async function film(){
 async function check(){
  console.log(out);server=await http();report.url=server.url;await profile();
  await shot('01-map');
- assert.equal(await loc('.world').count(),11);
+ assert.equal(await loc('.world').count(),15);
  await open();await wait('video');await page.waitForFunction(()=>document.querySelector('video').readyState>=1);
  assert.equal(await loc('table').count(),0);
  assert.equal(await page.evaluate(()=>typeof window.GenesisDilution),'undefined');
