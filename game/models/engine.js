@@ -382,5 +382,5 @@
       canvas.removeEventListener('webglcontextlost',lost);shutdown();
     };
   }
-  w.MCModels={register,get:id=>registry.get(id),mount,kit};
+  w.MCModels={register,get:id=>registry.get(id),mount,kit,needThree,dispose};
 })(window);

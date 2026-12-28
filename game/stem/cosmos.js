@@ -1,0 +1,172 @@
+/* No migration is needed to inspect 5.2 progress. Never initialize or rewrite
+   a legacy save just to draw the map. STEM lessons own a separate notebook. */
+(function(w){
+ 'use strict';
+ const R=w.STEMRoutes, L=w.MiraLab, esc=L.esc, defs=w.MiraLessons, subject=id=>R.subjects.find(s=>s.id===id);
+ const root=document.querySelector('main'),issue=document.querySelector('#issue');
+ let storage;try{storage=w.localStorage}catch{}
+ const book=w.MiraNotebook.open(storage);
+ let mount=null,version=0,pages={},manual='';
+ const getLegacy=()=>{
+   try{const s=JSON.parse(storage.getItem('vector-guild-save-v2'));if(s?.v===2&&s.realms&&typeof s.realms==='object')return s}catch{}
+   return {v:2,realms:{}};
+ };
+ let legacy=getLegacy();
+ const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+ const solved=r=>Array.isArray(r?.solved)?new Set(r.solved.filter(x=>typeof x==='string')).size:0;
+ const legacyXP=()=>Object.values(legacy.realms).reduce((n,r)=>n+count(r?.xp),0);
+ const path=d=>'#lesson/'+d.id;
+ const planetMark=id=>'<canvas aria-hidden="true" data-world="'+Math.max(0,R.subjects.findIndex(s=>s.id===id))+'"></canvas>';
+ const row=(href,title,note,badge='›')=>`<a class="course" href="${esc(href)}"><span><strong>${esc(title)}</strong><small>${esc(note)}</small></span><b>${esc(badge)}</b></a>`;
+ const heading=(title,strap='Mira’s Cosmos')=>'<div class="eyebrow">'+esc(strap)+'</div><h1>'+esc(title)+'</h1>';
+ const back=(href,name)=>'<div class="crumbs"><a href="'+href+'">‹ '+esc(name)+'</a></div>';
+ const getTitle=d=>subject(d.subject).name+' / '+d.planet+' · Rank '+d.rank;
+ const isEarned=d=>!!pages[d.id]?.discovery;
+ function score(){
+   document.querySelector('.score').innerHTML='<i>★ '+defs.filter(isEarned).length+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
+ }
+ function notify(msg=''){
+   issue.textContent=msg||manual||book.issue()||'';
+   if(issue.textContent)issue.setAttribute('data-visible','');else issue.removeAttribute('data-visible');
+   const id=book.current(),d=defs.find(x=>x.id===id);
+   if(d&&w[d.modelName])pages[id]=book.page(id,w[d.modelName]);
+   score();
+ }
+ function update(fn){if(!fn)return;root.innerHTML=fn;w.MiraAtlas.paint(root)}
+ function newRows(items){return items.map(d=>row(path(d),d.title,getTitle(d),isEarned(d)?'★':'›')).join('')}
+ const oldRows=items=>items.map(p=>row(p.href,p.title,subject(p.subject)?.name+' / '+p.name,p.solved?'✓':'›')).join('');
+ function home(){
+   const current=defs.find(d=>d.id===book.current()),resume=R.resume(legacy);
+   const currentNew=current&&!isEarned(current)?current:null;
+   const d=currentNew||(!resume&&(defs.find(l=>!isEarned(l))||defs[0]));
+   const title=d?d.title:resume.title, href=d?path(d):resume.href;
+   const worlds=R.subjects.map(s=>{
+     const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+new Set(ranks.map(d=>d.planet)).size;
+     return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} planet${planetCount===1?'':'s'}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
+   }).join('');
+   update(`<div class="map-head"><div>${heading('Choose your universe','The subject map')}</div>
+     <button id="cinema"><span aria-hidden="true">▷</span> Short films</button></div>
+     <section class="map" aria-label="Learning universes">${worlds}
+       <a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${current||resume?'Continue learning':'Start with Mira'}</small>
+       <strong>${esc(title)}</strong><span>${esc(d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a></section>`);
+   root.querySelector('#cinema').onclick=()=>w.MCObservatory.open();
+ }
+ function universe(s){
+   const journeys=defs.filter(d=>d.subject===s.id);
+   const old=R.planets(s.id);
+   const topics=old.map(p=>{
+     const progress=solved(legacy.realms[p.realm]);
+     return row('#planet/'+p.realm,p.name,p.lessons.length+' topics'+(progress?' · '+progress+' missions solved':''));}).join('');
+   const groups=[...new Set(journeys.map(d=>d.planet))];
+   update(back('#map','Universes')+`<div class="universe-head"><div>${heading(s.name,'Learning universe')}</div>${planetMark(s.id)}</div>
+     ${groups.map(planet=>'<h2>'+esc(planet)+'</h2><div class="catalog featured">'+newRows(journeys.filter(d=>d.planet===planet))+'</div>').join('')}
+     <h2>Planets</h2><div class="catalog">${topics}</div>`);
+ }
+ function planet(p){
+   update(back('#subject/'+p.subject,subject(p.subject).name)+heading(p.name,'Planet')+'<div class="catalog">'+
+     p.lessons.map((l,i)=>row(l.href,l.title,'Mission '+(i+1),legacy.realms[p.realm]?.solved?.includes?.(l.mission)?'✓':'›')).join('')+'</div>');
+ }
+ function list(){
+   update(heading('Find a lesson','Search all universes')+`<div class="search">
+     <input aria-label="Search lessons and planets" type="search" placeholder="Try solutions, gravity or chemistry" maxlength="100" autocomplete="off">
+     <select aria-label="Subject"><option value="">All subjects</option>${R.subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')}</select></div>
+     <p role="status" id="count"></p><div class="catalog" id="matches"></div><button class="more">More results</button>`);
+   let limit=32;const input=root.querySelector('input'),sel=root.querySelector('select'),more=root.querySelector('.more');
+   function search(){
+     const q=input.value.trim().toLowerCase(),id=sel.value;
+     const added=defs.filter(d=>(!id||d.subject===id)&&q.split(/\s+/).every(t=>(d.title+' '+getTitle(d)+' '+d.id+' '+d.takeaway).toLowerCase().includes(t)));
+     const old=R.search(q,id||undefined),n=old.length+added.length;
+     root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):'No active lessons match. Try another topic.';
+     root.querySelector('#matches').innerHTML=newRows(added)+oldRows(old.slice(0,limit));
+     more.hidden=old.length<=limit;
+   }
+   input.oninput=sel.onchange=()=>{limit=32;search()};more.onclick=()=>{limit+=32;search()};search();
+ }
+ function review(){
+   const pending=defs.filter(d=>pages[d.id]), rows=R.review(legacy);
+   update(heading('Review','Practice without extra rewards')+(pending.length||rows.length?
+     '<p>Return to your experiments or revisit past missions.</p><div class="catalog">'+newRows(pending)+oldRows(rows)+'</div>':
+     '<p>Complete a mission or make a prediction to start a review.</p>'+newRows([defs[0]])));
+ }
+ function history(){
+   const totals=Object.values(legacy.realms).reduce((n,r)=>n+solved(r),0),meta=legacy.meta||{};
+   const archived=Object.entries(legacy.realms).filter(([id])=>R.retired(id));
+   const ach=Array.isArray(meta.ach)?meta.ach.filter(v=>typeof v==='string'):[];
+   update(heading('Your progress','Collection')+`<p>Earlier stars, XP and collection records stay on this device. Retired missions are kept out of search and review.</p>
+     <section class="paper"><h2>${legacyXP().toLocaleString('en-US')} XP · ${totals} missions solved</h2>
+     <p>${count(meta.dust??meta.stardust)} Stardust · ${ach.length} achievements · ${Object.keys(meta.owned||{}).length} figures</p>
+     ${ach.length?'<details><summary>Earned achievements</summary><p>'+ach.map(esc).join(' · ')+'</p></details>':''}
+     <p>${defs.filter(isEarned).length} new discovery stars</p><a class="option" href="#notebook">Open notebook</a></section>
+     <section class="paper"><h2>Archived progress</h2><p>Voyager and the first-person expedition are retired. Their saved records are preserved.</p>
+     ${archived.map(([id,r])=>'<p>'+esc(id==='kitchen'?'Kitchen Math':id)+' · '+solved(r)+' solved · '+count(r?.xp)+' XP</p>').join('')}</section>`);
+ }
+ function download(){
+   const text=book.export(),name='miras-cosmos-notebook.json';
+   if(w.AndroidSave?.exportFile){const bytes=new TextEncoder().encode(text);let b='';for(const n of bytes)b+=String.fromCharCode(n);w.AndroidSave.exportFile(name,btoa(b));return}
+   const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ }
+ function notebook(){
+   const view=defs.filter(d=>pages[d.id]).map(d=>{
+     const s=pages[d.id],e=s.experiment;
+     const note=s.step==='watch'?'No prediction recorded':d.predictions.find(x=>x[0]===e.prediction)?.[1]||e.prediction;
+     const p=s.step==='watch'?null:d.plan(s,w[d.modelName],{esc,table:(heads,rows)=>'<ul>'+rows.map(row=>'<li>'+row.map(esc).join(' · ')+'</li>').join('')+'</ul>'});
+     const grading=s.evidence.map(item=>'<li>'+esc(item.answer.caseId)+' · '+(item.correct?'Correct':'Retry')+' · '+(item.assisted?'With help':'Independent attempt')+'</li>').join('');
+     return `<section class="paper"><div class="eyebrow">${esc(getTitle(d))}</div><h2>${s.discovery?'★ ':''}${esc(d.title)}</h2>
+       <p>Prediction · ${esc(note)} &nbsp; / &nbsp; ${esc(L.steps[s.step])}</p>
+       ${s.discovery?'<p>'+esc(d.takeaway)+'</p>':''}
+       <details><summary>Observations and help used</summary>${p?.table||''}
+       ${d.id==='chemistry.solutions.dilution'&&s.solved.includes('explain')?'<p>12 units in 100 mL → 12 in 200 mL → 6 in 100 mL. The final two concentrations match.</p>':''}
+       <p>${s.assistance.length?'Hints or retries on '+s.assistance.map(esc).join(', '):'No hints or retries'}</p><ul>${grading}</ul></details>
+       <a class="option" href="${path(d)}">${s.discovery?'Review discovery':'Continue learning'}</a></section>`;
+   }).join('');
+   update(heading('Notebook','Discoveries and evidence')+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
+     '<section class="paper"><h2>Keep a copy</h2><p>This file holds the experiment notebook only. Your original game save stays separate.</p><div class="tools"><button id="export">Export notebook</button><button id="restore">Restore notebook</button><input hidden type="file" accept=".json,application/json" id="upload"></div><p id="importResult" role="status"></p></section>');
+   root.querySelector('#export').onclick=download;
+   const upload=root.querySelector('#upload');root.querySelector('#restore').onclick=()=>upload.click();
+   upload.onchange=async()=>{
+     const file=upload.files[0];if(!file)return;
+     const feedback=root.querySelector('#importResult');
+     try{
+       if(file.size>2000000)throw Error();
+       const raw=await file.text(),map={};
+       for(const d of defs)map[d.id]=await L.model(d);
+       if(!upload.isConnected||!confirm('Replace this experiment notebook with the selected copy? Earlier campaign scores stay unchanged.'))return;
+       if(!book.restore(raw,map))throw Error();
+       await route();root.querySelector('#importResult').textContent='Notebook restored.';
+     }catch{feedback.textContent='Cannot restore this notebook. Your current copy is unchanged.'}
+     finally{upload.value=''}
+   };
+ }
+ async function route(){
+   const key=++version;
+   mount?.();mount=null;w.MCObservatory.close();manual='';
+   const [where='map',id]=(location.hash.slice(1)||'map').split('/');
+   if(where==='content'){root.focus();return}
+   legacy=getLegacy();
+   const next={};
+   for(const d of defs.filter(d=>book.ids().includes(d.id))){
+     try{next[d.id]=book.page(d.id,await L.model(d))}catch{manual='One saved lesson is unavailable. Its evidence is still here.'}
+   }
+   if(key!==version)return;
+   pages=next;
+   for(const a of document.querySelectorAll('.mast nav a')){
+     const current=a.hash==='#'+(['subject','planet','lesson'].includes(where)?'map':where);
+     if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+   }
+   const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
+   if(where==='subject'&&subject(id))universe(subject(id));
+   else if(where==='planet'&&p)planet(p);
+   else if(where==='list')list();
+   else if(where==='review')review();
+   else if(where==='notebook')notebook();
+   else if(where==='history')history();
+   else if(where==='lesson'&&d){root.textContent='Opening experiment…';mount=L.mount(root,d,book,notify)}
+   else home();
+   document.title=(where==='lesson'&&d?d.title:root.querySelector('h1')?.textContent||'Universes')+' · Mira’s Cosmos';
+   notify();root.focus({preventScroll:true});w.scrollTo(0,0);
+ }
+ document.querySelector('.skip').onclick=e=>{e.preventDefault();root.focus()};
+ w.MiraAtlas.sky();w.addEventListener('hashchange',route);w.addEventListener('pagehide',()=>{mount?.();mount=null;w.MCObservatory.close()});
+ w.addEventListener('pageshow',e=>{if(e.persisted){location.reload()}});
+ route();
+})(window);

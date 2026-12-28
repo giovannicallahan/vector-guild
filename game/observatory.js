@@ -2,7 +2,7 @@
    replaces the campaign or its partially entered answer. */
 (function(w){
   'use strict';
-  const reels=w.MCReels;
+  const reels=w.MiraSTEMEnabled&&w.STEMRoutes?w.MCReels?.filter(r=>!w.STEMRoutes.retired(r.realm)):w.MCReels;
   if(!reels?.length)return;
   const themes={
     Space:'orbit transit telescope seasons pulsar comet',
@@ -278,5 +278,7 @@
       if(ducked)w.VGRadio?.duck(false);
     };
   }
-  w.MCObservatory={open,link,back,close,isOpen:()=>!!active};
+  // Inline lessons share the same captions, transcript, replay, pause and
+  // audio lifecycle as the Observatory. The host calls dispose on every exit.
+  w.MCObservatory={open,link,back,close,isOpen:()=>!!active,mountFilm:player};
 })(window);

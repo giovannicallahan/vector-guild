@@ -1,0 +1,35 @@
+# Cosmos STEM · local development
+
+The sole current task list. Source branch `stem/solutions-lab` from v5.2.0 c9dcb2a in CosmosSTEM/source. Existing desktop checkouts wave3 b19749a (1 change), genesis-52 56eead2 (63 changes), plus followup directory and 02d30bc release fix remain untouched. No external publishing, old queue, other assistants, expedition work or changes to real saves.
+
+## Contracts
+
+- Concept ID `chemistry.solutions.dilution`. Film ID `dilution`, 16 seconds with four 4-second cues. Assets under game/films, definition separate from the original 32 reels. Visual comparison at identical optical depth. First exposure asks “Did any dye leave?” and conceals numeric evidence until prediction.
+- `window.GenesisDilution` and CommonJS. Pure `create()`, `act(state, action)` returns new state or same on invalid actions, `observe(state)` returns {volume, dye, concentration} per 100 mL, `restore(value)`, `grade(state, answer)` separate from render. State {stage:'start'|'diluted'|'removed',pin:null|{volume,dye,concentration},prediction:null|'yes'|'no'|'unsure',compared:boolean}. Actions {type:'predict',value}, {type:'add'|'pin'|'remove'|'compare'|'reset'}. Pin diluted sample before removal. Reset clears comparison and preserves prediction. Assessment and persistence owned by lead. No UI dependency for model.
+- `mira-stem-v1` sidecar with {v:1, revision, current, concepts:{[conceptId]:{experiment,step,attempts,assistance,evidence,solved,transfer,discovery}}}. Stable evidence keyed by case ID. Baseline never scores predictions, no rank until two distinct successes and one independent unseen transfer. No direct writes to legacy keys. Baseline backup restores independently.
+- Normal new entry via index.html with isolated reversible switch and safe fallback. Lead owns index and integration, no generated worker edits by agents.
+
+## Assignments
+
+- [x] Lead verified usage reset, reviewed supplied brief, local roots, v5.2 branch, 32 reel definitions and MP4s, preview command.
+- [x] Lead owns integration, 3D rendering, accessible lab and shell, mastery, device/offline QA, review and fixes.
+- [x] Science agent owns deterministic model, independent references and model tests.
+- [x] Film agent owns original narrated dilution film, equivalent stills, cues and production evidence.
+- [x] Curriculum agent owns legacy route inventory, filtering API and preservation tests.
+- [x] The original Orbit film kept its comparison between tabs and left the v2 save unchanged after cold offline restart (evidence/legacy-yCNRKh).
+- [x] Chemistry is retained as an independent, playable investigation. The new Statistics directive supersedes the twelve-lesson pilot. No further development of other planets.
+
+## Statistics takes priority
+
+Local branch `stem/statistics-atlas` builds on the preserved STEM foundation. In CosmosSTEM/source run `node qa/preview-site.js` for the standard preview or `node -e "require('./qa/preview-site.js')(45352).then(s=>console.log(s.url))"` for the isolated preview. Local entry http://127.0.0.1:45352/learn.html#map. Return to the original 5.2 build by using the unchanged release checkout. The switch in game/stem/entry.js is reversible. Never publish or repoint production.
+
+- [x] A. Reviewed the reset brief and inspected existing film, atlas, measurement, session, input and backup modules. Keep 32 original films on disk, 31 active. Archive 12 lifestyle routes. Keep the 40 original Statistics and 40 Probability lessons as optional practice. Their old numeric grades do not certify mastery. Preserve the Data Literacy, Surveys, Forecasts, Experiments and Data Tables routes. The legacy model comparison is per dialog. Genesis expedition uses separate keys. New keys use replayable learning evidence.
+- [x] A. Reproduced the keyboard stills focus jump and invisible-symbol prompt in Table mode (evidence/keyboard-16zLCZ). Fixed both and retested 333 key actions without WebGL (keyboard-29fk8e). The shared video player and model lifecycle passed 20 cycles and offline restart (lesson-Jzw7SO). Chrome recovered a forced context loss. Legacy v2 bytes stayed identical. WebKit and Android evidence is linked from film.md and android.md. No physical device claim.
+- [ ] B. Lead owns stable IDs, curricular sequence, grading, notebook, map integration, final review and playable route from Foundations to the Frequency Tables transfer.
+- [ ] B. Film worker owns game/films/statistics. Math worker owns statistics-tools.js with independent reference tests. Globe worker owns statistics-globe.js and globe.css. Reassign on completion.
+- [ ] C. Countries 01–04, city investigations, Variability reference sensor comparison and capital checks.
+- [ ] D. Countries 05–10, inference, modeling, changed assumptions and transfer.
+- [ ] E. Countries 11–15, guided study, defensible thesis and eight ranks.
+- [ ] F. Verify all reachable skills and diagnostics, accessible media and alternatives, legacy migration, scores, browser and Android paths.
+
+Identifiers use math.statistics.city-slug with two-digit country IDs. The local statistics sidecar mira-statistics-v1 records camera, selected destination, unscored prediction, experiment actions, observations, pins, attempts and independent evidence. Only the scoring model can confer mastery. Never use travel, video views, XP or completion of a current investigation alone to unlock a rank.
