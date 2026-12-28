@@ -90,11 +90,38 @@
   ['Scholar',15,'Complete a reproducible project and have its defense reviewed.']
  ];
  const pad=n=>String(n).padStart(2,'0');
- const prereq=n=>n===1?[]:n===12||n===13?['10']:n===14?['10','12','13']:n===15?Array.from({length:14},(_,i)=>pad(i+1)):[pad(n-1)];
+ const prereq=n=>n===1?[]:n===12?['10']:n===14?['10','12','13']:n===15?Array.from({length:14},(_,i)=>pad(i+1)):[pad(n-1)];
+ // Grouped curriculum topics can support several smaller investigations.
+ // Map by the permanent slug, never by localized display name.
+ const topics=[
+   'cases variables scales population bias design ethics',
+   'tallies frequency relative+cumulative bars histogram+shape mean+median+mode',
+   'range quartiles deviations variance sigma zscores',
+   'pairs scatter covariance pearson+spearman confounding nonlinear',
+   'events+complement addition conditional independence counting bayes',
+   'random expectation binomial+poisson normal simulation+sampling clt',
+   'parameters estbias se intervals coverage precision',
+   'hypotheses randomization pvalues effects errors+power multiplicity',
+   'independent+paired categorical anova factorial repeated alternatives',
+   'linear residuals multiple adjustment+interaction logistic validation',
+   'matrix matrixcov scaling pca factor manova',
+   'prior+likelihood posterior credible prediction sensitivity',
+   'units bootstrap permutation mcerror mcmc convergence',
+   'hierarchy mixed pooling comparison missing predictive+robustness',
+   'question plan study quality reproducible visualization interpretation+critique'
+ ];
  const countries=data.map(([name,capital,topics],i)=>({id:pad(i+1),name,capital,prerequisites:prereq(i+1),
    cities:topics.split(';').map(spec=>{const [id,name,topic,building]=spec.split('/');return {id,name,topic,building,concept:'math.statistics.'+id,country:pad(i+1),version:1}})}));
+ for (const [i,c] of countries.entries()){
+   c.catalogId='U01-P01-C'+c.id;
+   c.cities=topics[i].split(' ').flatMap((group,t)=>group.split('+').map(id=>{
+     const item=c.cities.find(x=>x.id===id);
+     if(!item)throw Error('Missing city '+id);
+     return {...item,catalogId:c.catalogId+'-T'+pad(t+1)};
+   }));
+ }
  const cities=countries.flatMap(c=>c.cities);
  const city=slug=>cities.find(x=>x.id===slug),country=id=>countries.find(x=>x.id===id);
- const gates=slug=>['mcmc','convergence'].includes(slug)?['10','12']:country(city(slug).country).prerequisites;
+ const gates=slug=>country(city(slug).country).prerequisites;
  return {countries,cities,ranks,country,city,gates};
 });

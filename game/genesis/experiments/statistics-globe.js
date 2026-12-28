@@ -282,7 +282,7 @@
     const n=+c.id;
     if (n===15) return places.slice(0,14).map(p=>p.id);
     if (n===14) return ['10','12','13'];
-    if (n===12 || n===13) return ['10'];
+    if (n===12) return ['10'];
     return n===1 ? [] : [pad(n-1)];
   }
   const state = c => c.completed ? 'Complete' : c.open ? 'Open' : 'Locked';
@@ -449,7 +449,7 @@
       const progress = chosen.cities.filter(c=>c.completed).length+'/'+chosen.cities.length+' cities';
       const prefix=chosen.open||chosen.completed?'From ':'Needs ';
       let route = chosen.id==='15' ? prefix+'01–14' : need.length ? prefix+need.join(', ') : 'Start here';
-      if (chosen.id==='13') route+=' · 12 for MCMC';
+      if (chosen.id==='13' && !need.includes('12')) route+=' · 12 for MCMC';
       const summary = state(chosen)+' · '+progress+' · '+route;
       if (status.textContent!==summary) status.textContent=summary;
       const help = closeUp() ? '★ Capital   1–'+chosen.cities.length+' Cities' : 'Drag or use arrows · Zoom for cities';

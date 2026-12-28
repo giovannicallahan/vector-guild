@@ -72,19 +72,19 @@
    const ready=P.labReady(id,r),numeric=q.numeric;
    return '<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
      (!ready?'<p class="callout">'+(spec.lab==='frequency'?'Complete the chart investigation first.':'Change a control and inspect the evidence first.')+'</p>':
-       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number)+'"></label>':'')+
-       options(id,r,'claim','Your conclusion',q.choices)+options(id,r,'evidence','What supports it?',q.reasons)+
+       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(numeric.tolerance||0)+' '+E(numeric.unit)+'</small></div>':'')+
+       options(id,r,'claim',q.claimPrompt||'Your conclusion',q.choices)+options(id,r,'evidence',q.reasonPrompt||'What supports it?',q.reasons)+
        button('check','Check evidence',P.check(q,r.pick)==='partial'||r.wrong?'disabled':'','primary'))+
      (r.wrong?'<p role="status" tabindex="-1" class="callout">'+E(remedy[r.wrong])+' '+E(q.feedback?.[r.wrong]||'')+'</p>':'')+
      (r.hint?'<p class="callout right">'+E(r.hint===1?spec.teach:spec.worked)+'</p>':'')+
      (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
  }
  function outcome(id,p,s){
-   const r=p.run,q=C[id].cases[r.i],c=P.country(id),hasNext=!!C[id].cases[r.i+1];
+   const r=p.run,q=P.config(id,r.i),c=P.country(id);
    const passed=r.phase==='done';
    let html='<section class="paper result"><div class="eyebrow">'+(passed?'★ '+(r.reviewing?'Review recorded':'Research facility restored'):'Evidence recorded')+'</div><h2>'+E(q.choices[0])+'</h2><p>'+E(q.reasons[0])+'</p>';
    if(!passed)html+='<p>'+(r.i?'You used help or a correction. Show the skill on a different, independent problem.':'Apply your idea to a different situation without hints or corrections.')+'</p>'+
-     (hasNext?button('next','Try a fresh case','','primary'):'<p>You have practiced every current case with help. Keep the evidence for review. This does not award mastery.</p>');
+     button('next',r.i>=2?'Audit another report':'Try a fresh case','','primary');
    else{
      const nxt=nextStep(s,id);
      html+='<p>'+E(c.name)+' · '+E(badge(id))+' · 1 star retained</p><p>'+E(C[id].limit)+'</p><div class="tools">'+
@@ -141,10 +141,15 @@
      else if(!P.open(s,id))html=crumb(c)+'<section class="paper"><h1>'+E(title(id))+'</h1><p>'+(def?'Restore the following places first.':'This investigation is in development. No credit is issued here.')+'</p>'+
        P.needs(s,id).map(k=>row(addr(k),title(k),P.country(k).name,tag(s,k))).join('')+link('#statistics','Back to atlas','option')+'</section>';
      else{
-       const p=P.page(s,id),r=p.run,q=def.cases[r.i],reel=w.StatisticsFilms?.[id];
+       const p=P.page(s,id),r=p.run,q=P.config(id,r.i),reel=w.StatisticsFilms?.[id];
        const stage=P.isCap(id)?'Challenge':r.i?'Apply':'Learn';
        html=crumb(c,id)+'<div class="lesson-title"><h1 tabindex="-1">'+E(title(id))+'</h1><span class="eyebrow">'+stage+' · '+E(badge(id))+'</span></div>';
-       if((r.phase==='predict'||film)){
+       if(!P.isCap(id)){
+         const base=(diag?'#test/':'#city/')+id+'/';
+         html+='<nav class="buildings" aria-label="City buildings">'+['Observatory','Workshop','Field office'].map((name,i)=>link(base+['film','lab','office'][i],['◉ ','⚙ ','✧ '][i]+name,i===(film||r.phase==='predict'?0:r.i?2:1)?'active':'')).join('')+'</nav>';
+       }
+       if(r.phase==='portfolio')html+=w.StatProjectView.html(s.project,table,plot);
+       else if((r.phase==='predict'||film)){
          showFilm=!!reel&&!diag&&(film||r.i===0)&&still<0;
          const frames=!!reel&&!diag&&(film||r.i===0);
          const media=!frames?'':('<div class="bench-top"><h2>Field film <small>16 s</small></h2><div class="switch">'+button('movie','Film','aria-pressed="'+(still<0)+'"')+button('stills','Stills','aria-pressed="'+(still>=0)+'"')+'</div></div>'+
@@ -154,20 +159,34 @@
            (frames?'':'<div class="eyebrow">'+(diag?'Diagnostic':r.i?'New investigation':P.isCap(id)?'Public atlas':'Film in production')+'</div><h2>'+E(r.i?q.scene:intro)+'</h2>')+
            (!diag&&!r.i?'<p>'+E(def.teach)+'</p>':'')+'</section><section class="guide"><div class="mentor"><img src="mira.jpg" alt="">Mira</div>'+
            (film?button('rewatch','Back to the lab','','primary'):'<h2>'+E(r.i?'Will the first explanation still hold?':def.lab==='frequency'?intro:'Make a prediction')+'</h2><p>'+E(r.i?q.ask:def.lab==='frequency'?'Predict whether A leads before looking at the totals.':q.scene)+'</p>'+
-           '<p>'+E(r.i?'Do you expect the same reasoning to work here?':def.lab==='frequency'?'Does A have the most requests?':q.prediction||'Does the first claim sound plausible? “'+q.choices[1]+'”')+'</p>'+
+           '<p>'+E(id==='frequency'&&!r.i?'Does A have the most requests?':q.prediction||'Does this claim fit the evidence? “'+q.choices[(id.charCodeAt(id.length-1)+id.length+r.i)%q.choices.length]+'”')+'</p>'+
+           '<details><summary>Record your reasoning</summary><label>Confidence <select data-confidence><option value="">Unspecified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>What makes you think so?<textarea data-rationale maxlength="220"></textarea></label></details>'+
            '<div class="predict">'+['Yes','No','Not sure'].map((t,i)=>button('predict',t,'data-value="'+['agree','disagree','unsure'][i]+'"','option')).join('')+'</div><p class="footnote">Your prediction is unscored. You can skip the film.</p>')+'</section></div>';
        }else if(r.phase==='lab'){
          html+='<div class="workspace"><section class="bench"><div class="bench-top"><h2>Investigation</h2><div class="tools">'+(reel?button('rewatch','Film'):'')+button('reset','Reset')+'</div>'+
-           '</div>'+lab(def,r,q)+'<details><summary>Model and assumptions</summary><p>'+E(def.limit)+'</p></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
-       }else html+=outcome(id,p,s);
+           '</div>'+lab(def,r,q)+'<details><summary>Model and sources</summary><p>'+E(def.limit)+'</p><div class="tools">'+def.refs.map(k=>link(w.StatLessonSources[k],k)).join('')+'</div><small>Readings require a connection.</small></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
+       }else{
+         html+=outcome(id,p,s);
+         if(id==='capital15'&&s.project?.status==='defended')html+=guide(s)+w.StatProjectView.html(s.project,table,plot);
+       }
      }
      root.innerHTML='<article class="statistics">'+html+'</article>';
      if(showFilm)dispose=w.MCObservatory.mountFilm(w.StatisticsFilms[id],root.querySelector('.player'),false);
+     if(['city','test'].includes(where)&&!focus&&P.open(s,id)){
+       const step=location.hash.split('/')[2],r=P.page(s,id).run;
+       const node=root.querySelector('.buildings');
+       if(node&&step==='film'&&r.phase!=='predict'&&!film&&w.StatisticsFilms?.[id]&&!diag){film=true;draw('h1');return}
+       if(node&&(step==='lab'||step==='office')){
+         const msg=document.createElement('p');msg.className='callout';
+         msg.textContent=r.phase==='predict'?'Record a prediction to enter the workshop.':step==='office'&&!r.i?'Finish the guided investigation to open the independent case.':step==='lab'?'Compare a reading with a pinned result.':'Defend the claim without hints to earn independent evidence.';
+         node.after(msg);
+       }
+     }
      if(where==='statistics'){
        const input=root.querySelector('input');
        input.oninput=()=>{const v=input.value.trim().toLowerCase();root.querySelector('#locations').innerHTML=v?A.cities.filter(x=>[x.name,x.topic,x.building,A.country(x.country).name].join(' ').toLowerCase().includes(v)).map(x=>row(addr(x.id),x.topic,x.name,tag(s,x.id))).join('')||'<p>No matching locations</p>':list(s)};
        const node=root.querySelector('#stat-globe');
-       if(w.StatisticsGlobe)dispose=w.StatisticsGlobe.mount(node,{selected:s.region,camera:s.camera,countries:A.countries.map(c=>({...c,open:c.prerequisites.every(k=>P.done(s,k)),completed:P.done(s,c.id),cities:c.cities.map(x=>({...x,open:P.open(s,x.id),completed:P.earned(s,x.id)}))})),
+       if(w.StatisticsGlobe)dispose=w.StatisticsGlobe.mount(node,{selected:s.region,camera:s.camera,countries:A.countries.map(c=>({...c,open:c.prerequisites.every(k=>P.done(s,k)),completed:P.done(s,c.id),capitalOpen:P.open(s,P.cap(c.id)),cities:c.cities.map(x=>({...x,open:P.open(s,x.id),completed:P.earned(s,x.id)}))})),
          onCamera:value=>{if(!dead)dispatch({type:'camera',value})},onSelect:(k,x)=>{if(!dead)location.hash=x?addr(x==='capital'?P.cap(k):x):region(k)}});
        else node.innerHTML='<p>Choose a destination from the directory.</p>';
      }
@@ -177,7 +196,32 @@
      }
      notify(db.issue());
    }
+   function projectMessage(text){
+     const msg=root.querySelector('[data-pmessage]');
+     if(msg){msg.textContent=text;msg.focus()}
+   }
+   function changeProject(value){return dispatch({type:'project',value})}
+   async function onReview(e){
+     const file=e.target.files?.[0];
+     if(!file||!e.target.matches('[data-review]'))return;
+     try{
+       if(file.size>64000)throw Error();
+       const review=JSON.parse(await file.text());
+       if(dead||!e.target.isConnected)return;
+       if(!changeProject({type:'review',review}))throw Error();
+       draw(db.state().project.status==='defended'?'h1':'#project-title');
+     }catch{projectMessage('Review rejected. Check the submission reference, six scores, evidence and critique decision.')}
+   }
    function handle(e){
+     const project=e.target.closest('[data-p]');
+     if(project){
+       const type=project.dataset.p,p=db.state().project||w.StatProject.blank();
+       if(type==='advance'||type==='view'){
+         if(type==='advance'&&w.StatProject.check(p)){projectMessage(w.StatProject.check(p));return}
+         if(changeProject(type==='view'?{type,index:+project.dataset.i}:{type}))draw(type==='view'?'[data-p=view][aria-pressed=true]':'#project-title');
+       }else w.StatProjectView.download(p,type);
+       return;
+     }
      const el=e.target.closest('[data-s]');if(!el)return;
      const {s:type,value,index,key}=el.dataset;
      if(['movie','stills','prev','forward','rewatch'].includes(type)){
@@ -189,7 +233,16 @@
      if(index!==undefined)a.index=+index;
      if(key)a.key=key;
      if(value!==undefined)a.value=['set','count','answer'].includes(type)?+value:value;
-     if(type==='predict')a.diagnostic=diag;
+     if(type==='predict'){
+       a.diagnostic=diag||!!P.page(db.state(),id).run.diagnostic;
+       a.confidence=root.querySelector('[data-confidence]')?.value||'';
+       a.rationale=root.querySelector('[data-rationale]')?.value||'';
+     }
+     if(type==='sign'){
+       const n=root.querySelector('[data-numeric]');
+       n.value=n.value.startsWith('-')?n.value.slice(1):'-'+n.value.replace(/^\+/,'');
+       n.dispatchEvent(new Event('input',{bubbles:true}));n.focus();return;
+     }
      if(!dispatch(a))return;
      if(type==='next'||type==='practice'){still=-1;film=false}
      if(type==='answer'||type==='count'||type==='set'||type==='pin'||type==='hint'){
@@ -199,16 +252,22 @@
      }else draw(P.page(db.state(),id).run.wrong?'[role=status]':'h1');
    }
    const input=e=>{
+     if(e.target.matches('[data-pfield]')){
+       changeProject({type:'edit',key:e.target.dataset.pfield,value:e.target.value});
+       const msg=root.querySelector('[data-pmessage]');if(msg)msg.textContent='';
+       return;
+     }
      if(e.target.matches('[data-numeric]')){
        dispatch({id,type:'answer',key:'number',value:e.target.value});
        const r=P.page(db.state(),id).run;
-       root.querySelector('[data-s=check]').disabled=P.check(C[id].cases[r.i],r.pick)==='partial';
+       root.querySelector('.guide [role=status]')?.remove();
+       root.querySelector('[data-s=check]').disabled=P.check(P.config(id,r.i),r.pick)==='partial';
      }
    };
    if((where==='city'||where==='test')&&P.open(db.state(),id))dispatch({type:'visit',id});
    if(A.country(id)&&['country','diagnostic'].includes(where)&&id!==db.state().region)dispatch({type:'region',value:id});
-   root.addEventListener('click',handle);root.addEventListener('input',input);draw();
-   return ()=>{dead=true;clean();root.removeEventListener('click',handle);root.removeEventListener('input',input)};
+   root.addEventListener('click',handle);root.addEventListener('input',input);root.addEventListener('change',onReview);draw();
+   return ()=>{dead=true;clean();root.removeEventListener('click',handle);root.removeEventListener('input',input);root.removeEventListener('change',onReview)};
  }
  function bridges(){
    return [['Fractions','Five of ten requests means 5 ÷ 10 = 0.5, or 50%. The denominator names the group.'],['Algebra','If y = 3 + 2x, substituting x = 4 gives 11. Reversing the steps, (11 − 3) / 2 recovers x.'],['Functions','A function maps an input to an output. The square function maps both −2 and 2 to 4.'],['Calculus','Density is a height. Probability is area under the curve. A uniform height of 0.5 across a width of 2 gives total area 1.'],['Matrix operations','Multiply a row by a column by summing matching products. [1, 2] times [3, 4]ᵀ gives 11.'],['Coding','A reproducible script names its inputs, fixes random seeds and saves outputs. Python sum([2, 4]) / 2 yields 3.']].map(([k,v])=>'<section class="paper"><h2>'+k+'</h2><p>'+v+'</p></section>').join('');
@@ -217,7 +276,7 @@
    const s=db.state();
    return '<section class="paper"><h2>Statistics atlas</h2>'+guide(s)+Object.entries(s.pages).map(([id,p])=>'<details><summary>'+E(title(id))+' · '+tag(s,id)+'</summary>'+
      '<p>'+E(C[id].objective)+'</p><p>Prediction · '+E(p.run.pred||'Pending')+' · Hints this run '+p.run.hint+'</p>'+
-     p.evidence.map(x=>'<p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.assisted?'With support':'Independent')+' · '+E(C[id].cases[x.case].choices[x.answer.claim])+'</p>').join('')+
+     p.evidence.map(x=>'<p>Attempt '+x.attempt+' · '+E(x.confidence||'Unspecified')+' confidence · '+E(x.rationale||'')+'</p><p>Case '+(x.case+1)+' · '+(x.correct?'Correct':'Retry')+' · '+(x.assisted?'With support':'Independent')+' · '+E(P.config(id,x.case).choices[x.answer.claim])+' · '+E(P.config(id,x.case).reasons[x.answer.evidence])+'</p>'+(x.observation.values?'<details><summary>Recorded observation</summary>'+observation(L[C[id].lab].observe(x.observation.values,x.case,P.config(id,x.case)),true)+'</details>':'<p>Tally · '+x.observation.counts.join(' / ')+'</p>')).join('')+
      link(addr(id),'Open evidence','option')+'</details>').join('')+
      '<div class="tools">'+button('export-stat','Export Statistics')+button('import-stat','Restore Statistics')+'<input id="stat-file" type="file" accept=".json,application/json" hidden></div></section>';
  }

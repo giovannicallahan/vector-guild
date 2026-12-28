@@ -28,7 +28,31 @@
    }
    return {achieved:out,title:out.at(-1)||'New observer',next:A.ranks[out.length]||null};
  }
- const config=(id,i)=>C[id]?.cases[i];
+ // A supported last transfer unlocks a two-file audit. Require a decision
+ // in one context and a justification in a different one. Never count a
+ // corrected answer on the same attempt as an independent application.
+ function config(id,i){
+   const cases=C[id]?.cases;
+   if(!cases||i<cases.length)return cases?.[i];
+   const turn=i-cases.length;
+   if(id==='frequency'){
+     const k=turn%3,m=2+Math.floor(turn/3)%4,labels=['Q','V','X'];
+     const counts=[m,m+1,m-1];counts[k]++;
+     const records=Array.from({length:m+2},(_,j)=>labels.filter((l,t)=>counts[t]>j).join('')).join('');
+     const margin=counts[1]-counts[0];
+     return {scene:'One more valid card for Q arrives after the displayed log closes. Compare V and Q after including that extra card.',
+       ask:'Tally the displayed log. Would V still lead Q after the addition?',labels,records,
+       choices:margin>1?['V stays ahead.','They tie.','Q leads.']:margin===1?['They tie.','V stays ahead.','Q leads.']:['Q leads.','V stays ahead.','They tie.'],
+       reasons:margin>1?['V started two ahead.','A one-card lead disappears.','The two started tied.']:margin===1?['A one-card lead disappears.','V started two ahead.','The two started tied.']:['The two started tied.','V started two ahead.','Q started ahead.'],
+       numeric:{answer:records.length+1,label:'New total',unit:'cards',tolerance:0}};
+   }
+   const [a,b]=[[1,2],[2,0],[0,1],[2,1],[1,0],[0,2]][turn%6].map(k=>cases[k]);
+   const j=1+Math.floor(turn/6)%(b.reasons.length-1);
+   return {scene:'File A · '+a.scene+' '+a.ask+' File B · '+b.scene+' '+b.ask+' A reviewer argues “'+b.reasons[j]+'”',
+     ask:'Decide file A. Then replace the flawed argument in file B.',choices:a.choices,reasons:b.reasons,
+     claimPrompt:'Decision for file A',reasonPrompt:'Replacement argument for file B',
+     numeric:a.numeric&&{...a.numeric,label:'File A · '+a.numeric.label}};
+ }
  function labStart(id,i){
    const spec=C[id], q=config(id,i);
    if(spec.lab==='frequency')return {counts:q.labels.map(()=>0),bars:false,pin:null,restored:false,edited:false};
@@ -77,8 +101,9 @@
  function check(q,pick){
    if(!integer(pick.claim,q.choices.length)||!integer(pick.evidence,q.reasons.length))return 'partial';
    if(q.numeric){
-     if(typeof pick.number!=='string'||!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(pick.number.trim()))return 'partial';
-     const n=Number(pick.number);
+     const input=typeof pick.number==='string'?pick.number.trim().replace(/^−/,'-'):'';
+     if(!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(input))return 'partial';
+     const n=Number(input);
      if(!Number.isFinite(n)||Math.abs(n-q.numeric.answer)>(q.numeric.tolerance||0)+1e-10)return 'number';
    }
    if(pick.claim!==0)return 'claim';
@@ -93,9 +118,12 @@
      return {...s,camera:{lon:z.lon,lat:z.lat,zoom:z.zoom}};
    }
    if(a.type==='region'&&A.country(a.value))return {...s,region:a.value};
-   if(a.type==='project'&&w.StatProject&&open(s,'capital15')){
+   if(a.type==='project'&&w.StatProject&&open(s,'capital15')&&s.pages.capital15?.run.phase==='portfolio'){
      const project=w.StatProject.change(s.project,a.value);
-     return project!==s.project?{...s,project}:s;
+     if(project===s.project)return s;
+     if(project.status!=='defended')return {...s,project,current:'capital15'};
+     const p=s.pages.capital15;
+     return {...s,project,current:'capital15',pages:{...s.pages,capital15:{...p,earned:true,due:(a.time||0)+DAY,run:{...p.run,phase:'done'}}}};
    }
    const id=a.id;
    if(!open(s,id))return s;
@@ -110,11 +138,11 @@
      return save({...start(id,next),reviewing:true});
    }
    if(a.type==='next'&&r.phase==='passed'){
-     if(!config(id,r.i+1))return s;
-     return save(start(id,r.i+1));
+     return save({...start(id,r.i+1),diagnostic:r.diagnostic});
    }
    if(a.type==='predict'&&r.phase==='predict'&&['agree','disagree','unsure'].includes(a.value)){
-     return save({...r,pred:a.value,phase:'lab',diagnostic:a.diagnostic===true});
+     return save({...r,pred:a.value,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
+       rationale:typeof a.rationale==='string'?a.rationale.slice(0,220):'',phase:'lab',diagnostic:a.diagnostic===true});
    }
    if(r.phase!=='lab')return s;
    if(a.type==='hint'&&r.hint<2)return save({...r,hint:r.hint+1,assisted:true});
@@ -127,6 +155,7 @@
      const result=check(q,r.pick);
      if(result==='partial')return s;
      b.evidence=[...p.evidence,{case:r.i,correct:result==='correct',result,prediction:r.pred,help:r.hint,
+       confidence:r.confidence,rationale:r.rationale,attempt:p.evidence.length+1,
        assisted:r.assisted,answer:r.pick,observation:r.lab,at:date,diagnostic:!!r.diagnostic}];
      if(result!=='correct')return save({...r,attempts:r.attempts+1,assisted:true,wrong:result});
      if(r.reviewing){
@@ -134,6 +163,7 @@
        return save({...r,phase:'done'});
      }
      const earnedNow=r.i>0&&!r.assisted&&b.evidence.some(x=>x.case===0&&x.correct);
+     if(earnedNow&&id==='capital15')return save({...r,phase:'portfolio'});
      if(earnedNow){b.earned=true;b.due=date+DAY}
      return save({...r,phase:earnedNow?'done':'passed'});
    }
@@ -167,10 +197,11 @@
        const e={...a,time:Date.now()},next=reduce(state,e);if(next===state)return false;
        const list=doc.events.slice(),last=list.at(-1);
        if(last&&e.type==='camera'&&last.type==='camera')list.pop();
+       if(e.type==='project'&&e.value.type==='edit'&&last?.type==='project'&&last.value.type==='edit'&&last.value.key===e.value.key)list.pop();
        list.push(e);return commit(next,list);
      },
      restore(text){try{const o=JSON.parse(text),s=replay(o);return commit(s,o.events,true)}catch{return false}}
    };
  }
- w.StatProgress={blank,reduce,check,readings,labReady,open,page,earned,done,needs,cap,isCap,ranks,country,connect,replay,skills,KEY};
+ w.StatProgress={blank,reduce,config,check,readings,labReady,open,page,earned,done,needs,cap,isCap,ranks,country,connect,replay,skills,KEY};
 })(globalThis);

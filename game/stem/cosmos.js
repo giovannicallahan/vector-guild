@@ -99,9 +99,10 @@
      <section class="paper"><h2>${legacyXP().toLocaleString('en-US')} XP · ${totals} missions solved</h2>
      <p>${count(meta.dust??meta.stardust)} Stardust · ${ach.length} achievements · ${Object.keys(meta.owned||{}).length} figures</p>
      ${ach.length?'<details><summary>Earned achievements</summary><p>'+ach.map(esc).join(' · ')+'</p></details>':''}
-     <p>${defs.filter(isEarned).length} new discovery stars</p><a class="option" href="#notebook">Open notebook</a></section>
+     <p>${defs.filter(isEarned).length+S.stars()} new discovery stars</p><a class="option" href="#notebook">Open notebook</a></section>
      <section class="paper"><h2>Archived progress</h2><p>Voyager and the first-person expedition are retired. Their saved records are preserved.</p>
-     ${archived.map(([id,r])=>'<p>'+esc(id==='kitchen'?'Kitchen Math':id)+' · '+solved(r)+' solved · '+count(r?.xp)+' XP</p>').join('')}</section>`);
+     ${archived.map(([id,r])=>'<p>'+esc(id==='kitchen'?'Kitchen Math':id)+' · '+solved(r)+' solved · '+count(r?.xp)+' XP</p>').join('')}</section><section class="paper" id="legacy-backup"></section>`);
+   w.STEMBackup?.mount(root.querySelector('#legacy-backup'),route);
  }
  function download(){
    const text=book.export(),name='miras-cosmos-notebook.json';

@@ -59,3 +59,49 @@
  .statistics .rank small{font-size:.85rem}
  .statistics .map-head{margin-bottom:.76rem}
 }
+.plot,.tree{margin:1rem 0;padding:.72rem;border-radius:14px;background:#08152a;border:1px solid #324b6b}
+.plot figcaption,.tree figcaption{font-weight:640;color:#c1d7f7;margin-bottom:.5rem}
+.plot svg{width:100%;max-height:360px;display:block}
+.plot svg text{fill:#d3e3f9;font:600 14px "Instrument Sans",sans-serif}
+.plot svg .axis{stroke:#9bb1cd;stroke-width:1.6}
+.plot svg .grid{stroke:#34445f;stroke-dasharray:3 2}
+.plot svg circle,.plot svg rect{fill:#79e8d8;stroke:#11213c;stroke-width:1.65}
+.plot svg [tabindex]{cursor:pointer}
+.plot svg [tabindex]:focus,.plot svg [tabindex]:hover{fill:#ffc867;stroke:white;stroke-width:3}
+.plot svg .median{stroke:#132b5e;stroke-width:4}
+.plot svg .ref{stroke:#ffc567;stroke-width:2.4;stroke-dasharray:6 5}
+.plot svg .band,.plot svg .dist{stroke:#94b8f1;stroke-width:3}
+.plot output{font-size:.84rem;color:#bdd5f0}
+.tree>ul{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;padding:0}
+.tree ul{list-style:none;margin:.5rem 0}
+.tree li{overflow-wrap:anywhere}
+.tree ul ul{padding-left:.55rem;border-left:2px solid #81e4d3}
+.tree ul ul li{margin-top:.3rem}
+@media(prefers-reduced-motion:no-preference){
+ .plot .dist{animation:draw-distance 850ms ease-out;stroke-dasharray:400}
+ @keyframes draw-distance{0%{stroke-dashoffset:400}100%{stroke-dashoffset:0}}
+}
+.statistics .buildings{display:flex;gap:.5rem;flex-wrap:wrap;margin:.25rem 0 1.15rem}
+.statistics .buildings a{min-height:44px;display:flex;align-items:center;padding:.54rem .86rem;border-radius:20px;border:1px solid #436280;font-size:.91rem}
+.statistics .buildings a.active{background:#1e4d60;color:#a8f9ec;border-color:#69c5c5}
+.statistics details summary{cursor:pointer;min-height:42px;padding:.62rem 0;color:#b9e8fb}
+.statistics textarea,.statistics select{display:block;background:#101f38;color:#e7f5ff;border:1px solid #5a7899;border-radius:10px;font:inherit;margin:.4rem 0 .9rem;width:100%;padding:.75rem;min-height:46px;max-width:100%}
+.statistics textarea{min-height:80px;resize:vertical}
+.statistics .tools>a:not(.primary){text-decoration:underline;color:#91eddd}
+.statistics .reading{max-width:100%;overflow-x:auto}
+.statistics .reading table{font-variant-numeric:tabular-nums}
+.statistics .reading td,.statistics .reading th{padding:.48rem .55rem}
+.portfolio{overflow-wrap:anywhere}
+.portfolio h2{margin-block:.7rem 1.2rem}
+.portfolio h3{margin-block:1rem .33rem}
+.portfolio label{display:block;line-height:1.5}
+.portfolio input{display:block;width:100%;max-width:100%;margin:.45rem 0 .9rem;padding:.65rem}
+.portfolio pre{font-size:.9rem;line-height:1.55;overflow:auto;background:#080f21;padding:1rem;border-radius:.7rem}
+.portfolio [data-pmessage]:not(:empty){background:#503726;color:#ffdfaa;border-radius:.7rem;padding:.8rem}
+.portfolio .workspace>*{min-width:0}
+.portfolio .reading table{width:100%;font-size:.91rem}
+.portfolio .guide{align-self:start}
+.portfolio details p{margin-block:.6rem}
+.portfolio .plot svg{min-width:0}
+.portfolio .reading:focus{outline:2px solid #ffc867}
+@media(max-width:460px){.statistics .buildings a{padding:.37rem .53rem;font-size:.83rem}.statistics .buildings{gap:.32rem}}
