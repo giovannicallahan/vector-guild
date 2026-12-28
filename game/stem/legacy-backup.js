@@ -9,9 +9,11 @@
  const json=JSON.stringify, equal=(a,b)=>json(a)===json(b);
  const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
  const strings=x=>Array.isArray(x)&&x.every(v=>typeof v==='string');
- const mapOK=x=>object(x)&&x.v===2&&object(x.realms)&&
-   Object.values(x.realms).every(s=>object(s)&&strings(s.solved)&&strings(s.tools))&&
-   (!('meta' in x)||object(x.meta))&&(!('seeds' in x)||object(x.seeds));
+ const count=x=>Number.isSafeInteger(x)&&x>=0;
+ const mapOK=x=>object(x)&&x.v===2&&count(x.seed)&&typeof x.intro==='boolean'&&object(x.realms)&&
+   Object.values(x.realms).every(s=>object(s)&&strings(s.solved)&&strings(s.tools)&&
+     (!('xp' in s)||count(s.xp)))&&(!('meta' in x)||object(x.meta))&&
+   (!('seeds' in x)||object(x.seeds)&&Object.values(x.seeds).every(count));
  const sameWorld=r=>Object.keys(world).every(k=>r[k]===world[k]);
  const label=scope=>scope==='both'?'map and archived expedition':scope==='trip'?'archived expedition':'map';
  const getKeys=scope=>scope==='map'?[save.KEY]:scope==='trip'?[...C.SLOTS,note]:[save.KEY,...C.SLOTS,note];
@@ -48,7 +50,7 @@
  function inspect(file) {
    if(!object(file))throw Error();
    const scope=file.kind==='genesis-expedition'?'trip':file.genesis===undefined?'map':'both';
-   if(scope!=='trip'&&!mapOK(file))throw Error();
+   if(scope!=='trip'&&(!mapOK(file)||'kind' in file||'events' in file))throw Error();
    if(scope==='trip'&&('realms' in file||'genesis' in file))throw Error();
    if(scope!=='map'){
      const g=scope==='trip'?file:file.genesis;
@@ -71,9 +73,10 @@
        keys.some(k=>copy.before[k]!==null&&typeof copy.before[k]!=='string'))throw Error();
    return copy;
  }
+ const journal=(scope,before)=>json({v:1,scope,before});
  function persistCopy(store,scope,before,old){
    if(old!==store.getItem(recovery)||!equal(before,snapshot(store,scope)))throw Error();
-   const raw=json({v:1,scope,before});
+   const raw=journal(scope,before);
    store.setItem(recovery,raw);
    if(raw!==store.getItem(recovery)||!equal(before,snapshot(store,scope)))throw Error();
  }
@@ -88,22 +91,26 @@
    save.forget();
    if(!equal(snapshot(store,scope),raw))throw Error();
  }
+ function conflict(part){throw Object.assign(Error(),{conflict:part})}
  function apply(store,scope,file) {
    if(scope==='trip'){
      const log=C.create({storage:store,world});
      try{
        const result=log.import(file);
-       if(!result.ok||log.export()?.body!==file.body)throw Error();
+       if(!result.ok)throw Error();
+       if(log.export()?.body!==file.body)conflict('trip');
      }finally{log.destroy()}
      return;
    }
    const result=save.importAny(file);
+   if(result.skipped?.some(x=>x.code==='changed-elsewhere'))conflict('trip');
    if(!result.ok||result.partial)throw Error();
    const back=save.transferSnapshot().data;
-   if(!back||!equal(back.realms,file.realms))throw Error();
+   if(!back)throw Error();
+   if(back.seed!==file.seed||!equal(back.realms,file.realms))conflict('map');
    if(scope==='both'){
      const top=checkpoint(snapshot(store,scope));
-     if(!top||!equal(top.record,C.unwrap(file.genesis).record))throw Error();
+     if(!top||!equal(top.record,C.unwrap(file.genesis).record))conflict('trip');
    }
  }
  function download(file,name) {
@@ -137,7 +144,9 @@
    const get=id=>el.querySelector('#legacy-'+id),picker=get('file'),status=get('status');
    const tell=msg=>{status.textContent=msg};
    function controls(){
-     const previous=store.getItem(recovery);
+     let previous;
+     try{previous=store.getItem(recovery)}
+     catch{tell('Local storage is unavailable. Reopen History to try again.');return}
      get('undo').hidden=get('copy').hidden=!previous;
      try{
        const copy=savedCopy(previous);
@@ -175,8 +184,9 @@
        }
      }catch{tell('This is not a compatible 5.2 backup, or stored data needs recovery. No changes made.');return}
      const what=label(scope);
+     const empty=!undo&&scope!=='trip'&&Object.keys(file.realms).length===0;
      const message=(undo?'Undo the last restore of the ':'Restore the ')+what+
-       '? This replaces the corresponding progress on this device. '+
+       '? '+(empty?'The selected map has no missions. ':'')+'This replaces the corresponding progress on this device. '+
        'A verified local copy will keep the current records.'+
        (old?' It will replace the previous recovery copy.':'')+
        ' Your two learning notebooks are unaffected.';
@@ -185,9 +195,21 @@
      catch{tell('Could not verify a recovery copy. Check available storage and other open tabs. Your game was not replaced.');return}
      try{
        if(undo)replaceExact(store,scope,prior.before);else apply(store,scope,file);
-     }catch{
+     }catch(error){
        try{
+         if(error.conflict){
+           // Never replace another tab's valid checkpoint with our old text.
+           if(error.conflict==='trip'&&scope==='both'){
+             const {genesis,...map}=file;
+             if(equal(save.transferSnapshot().data,map))replaceExact(store,'map',{[save.KEY]:before[save.KEY]});
+           }
+           complete('Another tab changed progress during restore. Check your records and save the recovery copy before trying again.');
+           return;
+         }
          replaceExact(store,scope,before);
+         if(old&&store.getItem(recovery)===journal(scope,before)){
+           try{store.setItem(recovery,old)}catch{}
+         }
          complete('Restore failed. The original records were put back.');
        }catch{complete('Restore interrupted. Use Undo last restore to recover the previous records.')}
        return;
@@ -209,7 +231,10 @@
      }catch{tell('Cannot read this backup. Choose a 5.2 JSON file up to 16 MB. No changes made.')}
    };
    controls();
-   if(announcement){tell(announcement);announcement='';status.focus()}
+   if(announcement){
+     tell(announcement);announcement='';
+     w.requestAnimationFrame(()=>{if(status.isConnected)status.focus()});
+   }
  }
  w.STEMBackup={mount};
 })(window);

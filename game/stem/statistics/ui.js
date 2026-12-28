@@ -24,7 +24,7 @@
    }).join('')+'</figure>';
  }
  function observation(o,small=false){
-   return '<div class="reading">'+(small?'':plot(o.plot))+table(o.title,o.headers,o.rows)+'<p>'+E(o.note)+'</p></div>';
+   return '<div class="reading" tabindex="0" role="region" aria-label="'+E(o.title)+'">'+(small?'':plot(o.plot))+table(o.title,o.headers,o.rows)+'<p>'+E(o.note)+'</p></div>';
  }
  function frequency(r,q){
    const b=r.lab,t=P.readings(q),draft=b.pin&&!b.restored;
@@ -36,8 +36,8 @@
    const labels=q.labels,values=b.counts.map((v,i)=>draft&&i===0?v-1:v);
    let html='<h3>Original requests</h3><div class="request-cards">'+cards+'</div>';
    if(!b.bars)return html+'<p>Count each labeled card once. A dash means the label is missing.</p><div class="tally">'+controls+'</div>'+button('build','Build bars',b.edited?'':'disabled','primary');
-   html+=plot({kind:'bar',labels,values,unit:'Requests'})+table(draft?'Draft chart · one missing row':b.restored?'Restored distribution':'Valid requests',
-     ['Scope','Tally','Count','Share'],labels.map((l,i)=>[l,'Ⅰ'.repeat(values[i])||'—',values[i],+(100*values[i]/(t.n-(draft?1:0))).toFixed(1)+'%']));
+   html+=plot({kind:'bar',labels,values,unit:'Requests'})+'<div class="reading" role="region" tabindex="0" aria-label="Telescope counts">'+table(draft?'Draft chart · one missing row':b.restored?'Restored distribution':'Valid requests',
+     ['Scope','Tally','Count','Share'],labels.map((l,i)=>[l,'Ⅰ'.repeat(values[i])||'—',values[i],+(100*values[i]/(t.n-(draft?1:0))).toFixed(1)+'%']))+'</div>';
    html+='<p>'+values.reduce((a,b)=>a+b,0)+' counted · '+t.total+' source cards · '+t.missing+' unlabeled</p>';
    if(r.i!==0)return html;
    if(!b.pin)return html+button('pin','Pin original and audit the draft','','primary');
@@ -68,14 +68,23 @@
    for(let i=values.length-1;i>0;i--){n=(Math.imul(n,1664525)+1013904223)>>>0;const j=(n>>>8)%(i+1);[sorted[i],sorted[j]]=[sorted[j],sorted[i]]}
    return '<fieldset class="choices"><legend>'+E(label)+'</legend>'+sorted.map(([i,v])=>button('answer',v,'data-key="'+key+'" data-value="'+i+'" aria-pressed="'+(r.pick[key]===i)+'"','option')).join('')+'</fieldset>';
  }
+ const revisit=['population bias design','frequency bars median','deviations variance sigma','scatter pearson confounding','conditional bayes independence','binomial normal sampling','intervals coverage precision','hypotheses pvalues multiplicity','factorial repeated alternatives','linear residuals validation','matrixcov scaling pca','prior posterior sensitivity','units mcerror convergence','hierarchy mixed missing','plan quality critique'];
+ function feedback(id,r,q,spec){
+   if(!r.wrong)return '';
+   const msg=r.wrong==='construction'?w.StatConstruction.get(id,r).feedback:remedy[r.wrong];
+   const detail=q.feedback?.[r.wrong]||(['claim','evidence','number'].includes(r.wrong)?r.wrong==='number'?spec.worked:spec.teach:'');
+   const k=P.isCap(id)?revisit[Number(id.slice(-2))-1].split(' ')[r.i%3]:null;
+   return '<div role="status" tabindex="-1" class="callout"><strong>'+E(msg)+'</strong> '+E(detail)+
+     (k?'<p>'+link(addr(k)+'/film','Review '+title(k))+' · Your attempt is saved.</p>':'')+'</div>';
+ }
  function query(id,spec,r,q){
    const ready=P.labReady(id,r),numeric=q.numeric;
-   return '<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
+   return (ready?w.StatConstruction.render(id,r):'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
      (!ready?'<p class="callout">'+(spec.lab==='frequency'?'Complete the chart investigation first.':'Change a control and inspect the evidence first.')+'</p>':
-       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(numeric.tolerance||0)+' '+E(numeric.unit)+'</small></div>':'')+
+       (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(+(numeric.tolerance||0).toPrecision(5))+' '+E(numeric.unit)+'</small></div>':'')+
        options(id,r,'claim',q.claimPrompt||'Your conclusion',q.choices)+options(id,r,'evidence',q.reasonPrompt||'What supports it?',q.reasons)+
-       button('check','Check evidence',P.check(q,r.pick)==='partial'||r.wrong?'disabled':'','primary'))+
-     (r.wrong?'<p role="status" tabindex="-1" class="callout">'+E(remedy[r.wrong])+' '+E(q.feedback?.[r.wrong]||'')+'</p>':'')+
+       button('check','Check evidence',P.check(q,r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial'||r.wrong?'disabled':'','primary'))+
+     feedback(id,r,q,spec)+
      (r.hint?'<p class="callout right">'+E(r.hint===1?spec.teach:spec.worked)+'</p>':'')+
      (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
  }
@@ -88,7 +97,7 @@
    else{
      const nxt=nextStep(s,id);
      html+='<p>'+E(c.name)+' · '+E(badge(id))+' · 1 star retained</p><p>'+E(C[id].limit)+'</p><div class="tools">'+
-       (nxt?link(addr(nxt),'Continue · '+title(nxt),'primary'):link('#statistics','Return to atlas','primary'))+
+       (nxt?link(r.diagnostic&&c.id===P.country(nxt).id?'#test/'+nxt:addr(nxt),'Continue · '+title(nxt),'primary'):link('#statistics','Return to atlas','primary'))+
        button('practice','Practice again')+link('#notebook','Notebook')+'</div>';
    }
    return html+'</section>';
@@ -114,8 +123,8 @@
    const id=s.current&&C[s.current]?s.current:'cases';
    return crumb()+'<div class="map-head"><div><div class="eyebrow">Planetary research network</div><h1>Statistics</h1></div>'+link(addr(id),s.current?'Continue · '+title(id):'Begin Foundations','primary')+'</div>'+
      '<p>Help Mira rebuild the public atlas. Restore each research station by testing a claim, then defend the evidence at the capital.</p>'+guide(s)+
-     '<div class="geo"><section id="stat-globe" aria-label="Statistics globe"></section><section class="directory"><h2>Countries and cities</h2><input type="search" placeholder="Find a country or skill" aria-label="Search the Statistics atlas"><div id="locations">'+list(s)+'</div></section></div>'+
-     link('#diagnostic/01','Take a Foundations diagnostic','option')+' '+link('#bridges','Math and coding bridges','option');
+     '<div class="geo"><section id="stat-globe" aria-label="Statistics globe"></section><section class="directory"><h2>Countries and cities</h2><input type="search" placeholder="Find a country or skill" aria-label="Search the Statistics atlas"><div id="stat-found" role="status" aria-live="polite"></div><div id="locations">'+list(s)+'</div></section></div>'+
+     '<div class="tools">'+link('#statistics-films','Statistics films','option')+link('#diagnostic/01','Take a Foundations diagnostic','option')+link('#bridges','Math and coding bridges','option')+'</div>';
  }
  function countryPage(s,c,diag){
    const locked=c.prerequisites.filter(k=>!P.done(s,k));
@@ -128,7 +137,7 @@
  }
  function mount(root,where,id,notify){
    let dead=false,dispose=null,film=false,still=-1;
-   const diag=where==='test'||where==='diagnostic';
+   const diag=where==='test'||where==='diagnostic'||(where==='city'&&!!db.state().pages[id]?.run.diagnostic&&location.hash.split('/')[2]!=='film');
    function clean(){if(typeof dispose==='function')dispose();dispose=null}
    function dispatch(a){const ok=db.act(a);notify(db.issue());return ok}
    function draw(focus){
@@ -164,7 +173,8 @@
            '<div class="predict">'+['Yes','No','Not sure'].map((t,i)=>button('predict',t,'data-value="'+['agree','disagree','unsure'][i]+'"','option')).join('')+'</div><p class="footnote">Your prediction is unscored. You can skip the film.</p>')+'</section></div>';
        }else if(r.phase==='lab'){
          html+='<div class="workspace"><section class="bench"><div class="bench-top"><h2>Investigation</h2><div class="tools">'+(reel?button('rewatch','Film'):'')+button('reset','Reset')+'</div>'+
-           '</div>'+lab(def,r,q)+'<details><summary>Model and sources</summary><p>'+E(def.limit)+'</p><div class="tools">'+def.refs.map(k=>link(w.StatLessonSources[k],k)).join('')+'</div><small>Readings require a connection.</small></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
+           '</div>'+(!r.i&&!diag&&!P.isCap(id)?'<details open class="worked"><summary>Work an example with Mira</summary><p>'+E(def.worked)+'</p></details>':'')+
+           lab(def,r,q)+'<details><summary>Model and sources</summary><p>'+E(def.limit)+'</p><div class="tools">'+def.refs.map(k=>link(w.StatLessonSources[k],k)).join('')+'</div><small>Readings require a connection.</small></details></section><section class="guide">'+query(id,def,r,q)+'</section></div>';
        }else{
          html+=outcome(id,p,s);
          if(id==='capital15'&&s.project?.status==='defended')html+=guide(s)+w.StatProjectView.html(s.project,table,plot);
@@ -175,7 +185,7 @@
      if(['city','test'].includes(where)&&!focus&&P.open(s,id)){
        const step=location.hash.split('/')[2],r=P.page(s,id).run;
        const node=root.querySelector('.buildings');
-       if(node&&step==='film'&&r.phase!=='predict'&&!film&&w.StatisticsFilms?.[id]&&!diag){film=true;draw('h1');return}
+       if(node&&step==='film'&&(r.phase!=='predict'||r.i>0)&&!film&&w.StatisticsFilms?.[id]&&!diag){film=true;draw('h1');return}
        if(node&&(step==='lab'||step==='office')){
          const msg=document.createElement('p');msg.className='callout';
          msg.textContent=r.phase==='predict'?'Record a prediction to enter the workshop.':step==='office'&&!r.i?'Finish the guided investigation to open the independent case.':step==='lab'?'Compare a reading with a pinned result.':'Defend the claim without hints to earn independent evidence.';
@@ -183,8 +193,17 @@
        }
      }
      if(where==='statistics'){
-       const input=root.querySelector('input');
-       input.oninput=()=>{const v=input.value.trim().toLowerCase();root.querySelector('#locations').innerHTML=v?A.cities.filter(x=>[x.name,x.topic,x.building,A.country(x.country).name].join(' ').toLowerCase().includes(v)).map(x=>row(addr(x.id),x.topic,x.name,tag(s,x.id))).join('')||'<p>No matching locations</p>':list(s)};
+       const input=root.querySelector('[type=search]');
+       input.oninput=()=>{
+         const v=input.value.trim().toLowerCase(),found=[];
+         for(const c of A.countries){
+           if([c.id,c.name,c.catalogId].join(' ').toLowerCase().includes(v))found.push(row(region(c.id),c.name,'Country '+c.id));
+           if(['capital',c.capital,c.name].join(' ').toLowerCase().includes(v))found.push(row(addr(P.cap(c.id)),c.capital,c.name+' · Capital',tag(s,P.cap(c.id))));
+           for(const x of c.cities)if([x.name,x.topic,x.building,x.id,x.catalogId,c.name].join(' ').toLowerCase().includes(v))found.push(row(addr(x.id),x.topic,x.name,tag(s,x.id)));
+         }
+         root.querySelector('#stat-found').textContent=v?(found.length?found.length+' matching location'+(found.length===1?'':'s'):'No matching locations'):'';
+         const pane=root.querySelector('#locations');pane.innerHTML=v?found.join(''):list(s);pane.scrollTop=0;
+       };
        const node=root.querySelector('#stat-globe');
        if(w.StatisticsGlobe)dispose=w.StatisticsGlobe.mount(node,{selected:s.region,camera:s.camera,countries:A.countries.map(c=>({...c,open:c.prerequisites.every(k=>P.done(s,k)),completed:P.done(s,c.id),capitalOpen:P.open(s,P.cap(c.id)),cities:c.cities.map(x=>({...x,open:P.open(s,x.id),completed:P.earned(s,x.id)}))})),
          onCamera:value=>{if(!dead)dispatch({type:'camera',value})},onSelect:(k,x)=>{if(!dead)location.hash=x?addr(x==='capital'?P.cap(k):x):region(k)}});
@@ -225,27 +244,34 @@
      const el=e.target.closest('[data-s]');if(!el)return;
      const {s:type,value,index,key}=el.dataset;
      if(['movie','stills','prev','forward','rewatch'].includes(type)){
-       if(type==='rewatch'){film=!film;still=-1}
+       if(type==='rewatch'){
+         film=!film;still=-1;
+         if(!film&&location.hash.endsWith('/film'))history.replaceState(null,'',location.hash.slice(0,-5));
+       }
        else still=type==='movie'?-1:type==='stills'?0:still+(type==='prev'?-1:1);
        draw(still>0&&still<3?'[data-s="'+type+'"]':still===3?'[data-s=prev]':still===0?'[data-s=forward]':'h1');return;
      }
      const a={type,id};
      if(index!==undefined)a.index=+index;
      if(key)a.key=key;
-     if(value!==undefined)a.value=['set','count','answer'].includes(type)?+value:value;
+     if(value!==undefined)a.value=['set','count','answer','craft'].includes(type)?+value:value;
      if(type==='predict'){
+       a.edition=2;
        a.diagnostic=diag||!!P.page(db.state(),id).run.diagnostic;
        a.confidence=root.querySelector('[data-confidence]')?.value||'';
        a.rationale=root.querySelector('[data-rationale]')?.value||'';
      }
      if(type==='sign'){
-       const n=root.querySelector('[data-numeric]');
+       const n=root.querySelector(el.dataset.field===undefined?'[data-numeric]':'[data-cell="'+el.dataset.field+'"]');
        n.value=n.value.startsWith('-')?n.value.slice(1):'-'+n.value.replace(/^\+/,'');
        n.dispatchEvent(new Event('input',{bubbles:true}));n.focus();return;
      }
      if(!dispatch(a))return;
-     if(type==='next'||type==='practice'){still=-1;film=false}
-     if(type==='answer'||type==='count'||type==='set'||type==='pin'||type==='hint'){
+     if(type==='next'||type==='practice'||type==='predict'){
+       still=-1;film=false;
+       if(location.hash.endsWith('/film'))history.replaceState(null,'',location.hash.slice(0,-5));
+     }
+     if(type==='answer'||type==='count'||type==='set'||type==='pin'||type==='hint'||type==='craft'){
        const target='[data-s="'+type+'"]'+(key?'[data-key="'+key+'"]':'')+(index!==undefined?'[data-index="'+index+'"]':'')+
          (type==='count'?'[aria-label="'+el.getAttribute('aria-label')+'"]':value!==undefined?'[data-value="'+value+'"]':'');
        draw(target);
@@ -257,11 +283,11 @@
        const msg=root.querySelector('[data-pmessage]');if(msg)msg.textContent='';
        return;
      }
-     if(e.target.matches('[data-numeric]')){
-       dispatch({id,type:'answer',key:'number',value:e.target.value});
+     if(e.target.matches('[data-numeric],[data-cell]')){
+       dispatch(e.target.matches('[data-cell]')?{id,type:'craft',index:+e.target.dataset.cell,value:e.target.value}:{id,type:'answer',key:'number',value:e.target.value});
        const r=P.page(db.state(),id).run;
        root.querySelector('.guide [role=status]')?.remove();
-       root.querySelector('[data-s=check]').disabled=P.check(P.config(id,r.i),r.pick)==='partial';
+       root.querySelector('[data-s=check]').disabled=P.check(P.config(id,r.i),r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial';
      }
    };
    if((where==='city'||where==='test')&&P.open(db.state(),id))dispatch({type:'visit',id});

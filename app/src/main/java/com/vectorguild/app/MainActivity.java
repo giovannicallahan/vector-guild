@@ -164,7 +164,9 @@ public class MainActivity extends Activity {
         if (pendingImport == null || !pageReady || isDestroyed()) return;
         String text = pendingImport;
         pendingImport = null;
-        webView.evaluateJavascript("(function(t){var S=window.VGSave;if(!S||typeof S.importAny!=='function')return;"
+        webView.evaluateJavascript("(function(t){if(window.STEMRoutes||window.StatisticsPlanet){"
+            + "alert('Android restarted the activity. No data was changed. Reopen the original History, Notebook or project import and choose the file again.');return}"
+            + "var S=window.VGSave;if(!S||typeof S.importAny!=='function')return;"
             + "var o;try{o=JSON.parse(t)}catch(e){alert('That file is not a MathCosmos save.');return}"
             + "if(!confirm('Restore this backup? It replaces the progress saved on this device.'))return;"
             + "var r;try{r=S.importAny(o)||{}}catch(e){r={ok:false,error:String(e&&e.message||e)}}"
@@ -283,8 +285,9 @@ public class MainActivity extends Activity {
                     pendingSave = data;
                     keepPendingSave(data);
                     String title = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "").trim();
-                    if (title.isEmpty() || title.length() > 80 || !title.endsWith(".json")) title = "mathcosmos-save.json";
-                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, title);
+                    final boolean studyTable = "study.csv".equals(title) || "observations.csv".equals(title);
+                    if (!studyTable && (title.isEmpty() || title.length() > 80 || !title.endsWith(".json"))) title = "mathcosmos-save.json";
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(studyTable ? "text/csv" : "application/json").putExtra(Intent.EXTRA_TITLE, title);
                     try { startActivityForResult(intent, SAVE_FILE); }
                     catch (Exception e) { pendingSave = null; pendingExportFile().delete(); Toast.makeText(MainActivity.this, "No app available to save the file", Toast.LENGTH_LONG).show(); }
                 });

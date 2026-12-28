@@ -42,6 +42,13 @@ async function run(){
      await btn('set',1);await wait('[data-s=answer]');
      if(!i&&!k){await btn('pin');await p.reload();await wait('.pinned');await shot('04-first-lab')}
      if(i===7&&k===0){await btn('set',2);await shot('05-capital')}
+     if(i===2||i===7){
+       const key=i===2?(k?[0,2]:[0,1,2]):(k?[2,1,0]:[1,3,0,4,2]);
+       for(const [n,v] of key.entries()){
+         const choice=i===2?!k:!!k;
+         await l('[data-s=craft][data-index="'+(choice?n:v)+'"]'+(choice?'[data-value="'+v+'"]':'')).click();
+       }
+     }
      await answer(expected[i][2*k]);await answer(expected[i][2*k+1]);await btn('check');
      if(k===0)await btn('next');
    }

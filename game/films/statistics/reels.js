@@ -479,19 +479,19 @@ window.StatisticsFilms["histogram"] = {
   "cues": [
     [
       0,
-      "A sensor measures delays in seconds."
+      "Record these six delays in seconds."
     ],
     [
       4,
-      "Use equal intervals two seconds wide."
+      "Each interval includes its left edge."
     ],
     [
       8,
-      "Two seconds goes into the second interval."
+      "Only the final interval includes both edges."
     ],
     [
       12,
-      "Adjacent bars show counts across continuous intervals."
+      "Divide counts by width so area shows frequency."
     ]
   ],
   "stills": [
@@ -501,10 +501,10 @@ window.StatisticsFilms["histogram"] = {
     "films/statistics/histogram-4.webp"
   ],
   "descriptions": [
-    "Five recorded delays are 1, 2, 3, 5 and 7 seconds.",
-    "Intervals run from 0 to under 2, 2 to under 4, 4 to under 6, and 6 to under 8.",
-    "The second interval includes two and three seconds. Four belongs in the next interval.",
-    "Touching bars for the four equal intervals have heights 1, 2, 1 and 1."
+    "Six readings are 1, 2, 3, 5, 7 and 8 seconds.",
+    "The first interval contains one. The second includes two and three. The third contains five. The last contains seven and eight.",
+    "The third bin excludes six. The final bin contains values from six through eight seconds, including eight.",
+    "The bars have heights of a half, one, a half and one count per second. The areas are one, two, one and two readings."
   ]
 };
 window.StatisticsFilms["shape"] = {
@@ -713,19 +713,19 @@ window.StatisticsFilms["quartiles"] = {
   "cues": [
     [
       0,
-      "Split the sorted data into two halves."
+      "Sort six waits and number positions from zero."
     ],
     [
       4,
-      "Take the median of each half."
+      "Type seven uses fractional positions between observations."
     ],
     [
       8,
-      "The gap between quartiles measures central spread."
+      "Interpolate between neighbors to locate the quartiles."
     ],
     [
       12,
-      "Mark the overall median inside the box."
+      "The box spans the middle half."
     ]
   ],
   "stills": [
@@ -735,10 +735,10 @@ window.StatisticsFilms["quartiles"] = {
     "films/statistics/quartiles-4.webp"
   ],
   "descriptions": [
-    "The lower half contains 1, 2 and 4. The upper half contains 5, 7 and 8.",
-    "The middle of the lower half is two. The middle of the upper half is seven.",
-    "The third quartile minus the first is seven minus two, or five.",
-    "Whiskers run from one to eight. The box extends from two to seven, with a central mark at four and a half."
+    "Waits of 1, 2, 4, 5, 7 and 8 minutes occupy positions zero through five.",
+    "Multiply five by 0.25 to get position 1.25 for Q1. Multiplying five by 0.75 gives position 3.75 for Q3.",
+    "One quarter of the distance from two to four gives Q1 of 2.5. Three quarters from five to seven gives Q3 of 6.5.",
+    "The box runs from 2.5 through 6.5 minutes. Its center mark is the median of 4.5. All points lie inside the fences, so whiskers reach one and eight."
   ]
 };
 window.StatisticsFilms["deviations"] = {

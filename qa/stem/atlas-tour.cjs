@@ -35,9 +35,20 @@ function simulate({id,trial,begin,challenge}){
    if(/NaN|\[object Object\]/.test($('.reading')?.innerText||''))throw Error('bad output '+id);
    inspect('workshop');
  }else{
+   const task=StatConstruction.get(id,r());
+   if(task){
+     for(const [k,v] of task.key.entries()){
+       if(task.kind==='table'){
+         const n=$('[data-cell="'+k+'"]');n.value=String(Math.abs(v));n.dispatchEvent(new Event('input',{bubbles:true}));
+         if(v<0)click('[data-s=sign][data-field="'+k+'"]');
+       }else if(task.kind==='classify')click('[data-s=craft][data-index="'+k+'"][data-value="'+v+'"]');
+       else click('[data-s=craft][data-index="'+v+'"]');
+     }
+     if(StatConstruction.score(id,r())!=='correct')throw Error('construction '+id);
+   }
    if(caseData.numeric){
      const n=$('[data-numeric]');n.value=String(Math.abs(caseData.numeric.answer));n.dispatchEvent(new Event('input',{bubbles:true}));
-     if(caseData.numeric.answer<0)click('[data-s=sign]');
+     if(caseData.numeric.answer<0)click('[data-s=sign]:not([data-field])');
    }
    const choose=(k,v)=>click('[data-s=answer][data-key='+k+'][data-value="'+v+'"]');
    if(challenge&&trial===1){click('[data-s=hint]')}

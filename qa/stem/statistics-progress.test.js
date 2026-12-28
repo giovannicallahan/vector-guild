@@ -14,7 +14,7 @@ function tour(opts={}){
  const answer=(id,key,value)=>act(id,'answer',{key,value});
  function solve(id,kind){
    const i=run(id).i,q=P.config(id,i),spec=C[id],assisted=kind==='help';
-   act(id,'predict',{value:'unsure',diagnostic:!!opts.diagnostic,rationale:'Check the comparison',confidence:'medium'});
+   act(id,'predict',{value:'unsure',edition:opts.original?1:2,diagnostic:!!opts.diagnostic,rationale:'Check the comparison',confidence:'medium'});
    reject(id,'predict',{value:'agree'});reject(id,'check');
    if(assisted){act(id,'hint');act(id,'hint');reject(id,'hint')}
    if(spec.lab==='frequency'){
@@ -26,6 +26,15 @@ function tour(opts={}){
      act(id,'pin');reject(id,'pin');act(id,'set',{index:j,value:((f[j].initial||0)+1)%f[j].options.length});
      reject(id,'set',{index:999,value:0});
      if(!i&&opts.fail){act(id,'reset');reject(id,'check');act(id,'set',{index:j,value:((f[j].initial||0)+1)%f[j].options.length})}
+   }
+   const task=StatConstruction.get(id,run(id));
+   if(task){
+     assert.equal(StatConstruction.score(id,run(id)),'partial');
+     reject(id,'craft',{index:999});
+     for(const [k,v] of task.key.entries()){
+       act(id,'craft',{index:task.kind==='classify'||task.kind==='table'?k:v,...(task.kind==='classify'?{value:v}:task.kind==='table'?{value:String(v)}:{})});
+     }
+     assert.equal(StatConstruction.score(id,run(id)),'correct');
    }
    answer(id,'claim',kind==='wrong'?1:0);reject(id,'check');
    if(q.numeric){
@@ -91,8 +100,8 @@ function tour(opts={}){
  const stale=P.connect(storage);db.act({type:'region',value:'02'});assert(!stale.act({type:'region',value:'03'}));assert.match(stale.issue(),/Another tab/);
  const limited=P.connect({getItem:()=>null,setItem:()=>{throw Error('QuotaExceededError')}});assert(limited.restore(raw));assert.match(limited.issue(),/memory/);
  assert.equal(P.ranks(P.replay(JSON.parse(limited.export()))).title,'Master');
- console.log('PASS',opts,studied,'units',attempts,'assessments',events.length,'actions',raw.length,'chars. Scholar still requires defense.');
+ if(!opts.quiet)console.log('PASS',opts,studied,'units',attempts,'assessments',events.length,'actions',raw.length,'chars. Scholar still requires defense.');
  return {s,events};
 }
-if(require.main===module){tour();tour({fail:true});tour({diagnostic:true,practice:true})}
+if(require.main===module){tour({original:true});tour();tour({fail:true});tour({diagnostic:true,practice:true})}
 module.exports=tour;

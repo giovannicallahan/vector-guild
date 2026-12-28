@@ -43,11 +43,16 @@
 
   // One immutable shared relief field, with a per-mount coat of light for restored sites.
   const W = 1024, H = W / 2;
-  let terrain;
-  function buildTerrain() {
+  let terrain, terrainJob;
+  // Return control to touch, navigation and painting during the initial
+  // texture build. Each row is deterministic, regardless of scheduling.
+  const yieldUI=()=>w.scheduler?.yield?w.scheduler.yield():new Promise(r=>w.setTimeout(r,0));
+  async function buildTerrain() {
+    let start=w.performance.now();
     const noise = noiseField(), height = new Float32Array(W*H);
     const paint = new Uint8ClampedArray(W*H*4), country = new Uint8Array(W*H);
     for (let j=0; j<H; ++j) {
+      if(j%4===0&&w.performance.now()-start>7){await yieldUI();start=w.performance.now()}
       const v = (j+.5)/W, lat = (.25-v)*tau, y = sin(lat), k = cos(lat);
       for (let i=0; i<W; ++i) {
         const p = i + W*j, u = (i+.5)/W, lon = (u-.5)*tau;
@@ -103,6 +108,7 @@
     }
     // Hillshade at texture resolution preserves the smaller drainage features.
     for (let j=1; j<H-1; ++j) {
+      if(j%16===0&&w.performance.now()-start>7){await yieldUI();start=w.performance.now()}
       for (let i=0, p=j*W; i<W; ++i, ++p) {
         if (!country[p]) continue;
         const left = i ? p-1 : p+W-1, right = i===W-1 ? p-W+1 : p+1;
@@ -681,9 +687,15 @@
 
     const resize = w.ResizeObserver && new ResizeObserver(paint);
     if (resize) resize.observe(stage); else listen(w,'resize',paint);
-    const dataReady = () => {
+    const dataReady = async () => {
       if (ended) return;
-      terrain ||= buildTerrain();
+      const three=w.THREE ? Promise.resolve(w.THREE) : w.MCModels?.needThree?.();
+      three?.catch(()=>{});
+      if(!terrain){
+        terrainJob ||= buildTerrain();
+        terrain=await terrainJob;
+        if(ended)return;
+      }
       const data=mapColors(entries);
       const fallback=() => {
         if (ended) return;
@@ -693,7 +705,6 @@
         engine?.dispose(); engine=software(planet,data);
         root.dataset.renderer='canvas'; paint();
       };
-      const three=w.THREE ? Promise.resolve(w.THREE) : w.MCModels?.needThree?.();
       if (!three) { fallback(); return; }
       three.then(T=>{
         if (ended) return;

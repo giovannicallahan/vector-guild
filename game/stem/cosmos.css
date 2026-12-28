@@ -219,3 +219,22 @@ thead th{font-size:.83rem;color:#b9cfe8}
  table{font-size:.8rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.mast .wrap,.mast nav,.mast .brand,.mast .score{flex-wrap:wrap;min-width:0}
+.mast nav a{flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
+.story img{aspect-ratio:16/9;object-fit:contain}
+.observatories{display:flex;gap:1.1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative;overflow:hidden;padding:clamp(1.15rem,3vw,2.3rem);border:1px solid #4b879c;border-radius:24px;background:linear-gradient(102deg,#0b263e 2%,#12364bda 54%,#142a5488),radial-gradient(circle at 82% 165%,#5552b1 0 30%,#68dcdb90 30.5%,transparent 32%)}
+.observatories h2{font-size:clamp(1.38rem,2.8vw,2.2rem);margin:.25rem 0 .4rem;letter-spacing:-.035em}
+.observatories p{color:#c7e1ed;max-width:55ch}
+.observatories small{font-weight:700;color:#8bf7e0}
+.observatories span{display:inline-block;padding:.82rem 1.2rem;background:#91f7e0;color:#102336;font-weight:700;border-radius:30px}
+.observatories:hover{border-color:#8bf7e0}
+.syllabus{max-width:860px;margin-inline:auto}
+.syllabus .paper{padding:1.1rem 1.35rem;margin-block:.8rem}
+.syllabus summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+.syllabus .paper p{margin-block:1.15rem .5rem}
+.syllabus h2{margin-block:1.8rem .95rem}
+.syllabus .paper strong{color:#8bf7e0}
+.observatories.next h2 strong,.observatories.next span{font-size:inherit;line-height:inherit}
+.observatories.next small{font-size:.86rem}
+.observatories.next span{color:#102336}
+@media (max-width:1040px){.map-head{flex-wrap:wrap}}

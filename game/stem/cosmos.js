@@ -26,7 +26,7 @@
    document.querySelector('.score').innerHTML='<i>★ '+(defs.filter(isEarned).length+S.stars())+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
  }
  function notify(msg=''){
-   issue.textContent=msg||manual||book.issue()||'';
+   issue.textContent=msg||manual||S.db.issue()||book.issue()||'';
    if(issue.textContent)issue.setAttribute('data-visible','');else issue.removeAttribute('data-visible');
    const id=book.current(),d=defs.find(x=>x.id===id);
    if(d&&w[d.modelName])pages[id]=book.page(id,w[d.modelName]);
@@ -41,23 +41,36 @@
    const d=currentNew||(!resume&&(defs.find(l=>!isEarned(l))||defs[0]));
    const now=S.current(),isStats=!!now||(!resume&&!currentNew);
    const title=isStats?(now?S.title(now):'Statistics'):d?d.title:resume.title, href=isStats?(now?'#city/'+now:'#statistics'):d?path(d):resume.href;
-   const worlds=R.subjects.map(s=>{
+   const worlds=w.STEMSyllabus.universes.filter(u=>u.legacy).map(u=>subject(u.legacy)).map(s=>{
      const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+Number(s.id==='mathematics')+new Set(ranks.map(d=>d.planet)).size;
      return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} planet${planetCount===1?'':'s'}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
    }).join('');
    update(`<div class="map-head"><div>${heading('Choose your universe','The subject map')}</div>
-     <button id="cinema"><span aria-hidden="true">▷</span> Short films</button></div>
+     <div class="tools"><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
+     <a class="observatories${href==='#statistics'?' next':''}" href="#statistics"><div><small>Mathematics · Statistics</small><h2><strong>Reopen Mira’s observatories</strong></h2>
+     <p>Follow a missing telescope request all the way to your first research project.</p></div><span>Explore Statistics&nbsp; ›</span></a>
      <section class="map" aria-label="Learning universes">${worlds}
-       <a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${now||current||resume?'Continue learning':'Start with Mira'}</small>
-       <strong>${esc(title)}</strong><span>${esc(isStats?'Mathematics / Statistics':d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a></section>`);
+       ${href==='#statistics'?'':`<a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${now||current||resume?'Continue learning':'Start with Mira'}</small>
+       <strong>${esc(title)}</strong><span>${esc(isStats?'Mathematics / Statistics':d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a>`}</section>`);
    root.querySelector('#cinema').onclick=()=>w.MCObservatory.open();
+ }
+ function curriculum(){
+   const catalog=w.STEMSyllabus,names=new Map(catalog.universes.flatMap(u=>u.planets.map(p=>[p.id,p.name])));
+   const places=catalog.universes.map(u=>`<details class="paper"><summary>${esc(u.id)} · ${esc(u.name)} · ${u.planets.length} fields</summary><p>${esc(u.story)}</p>
+     ${u.legacy?row('#subject/'+u.legacy,'Open existing lessons',subject(u.legacy).name):''}
+     ${u.planets.map(p=>p.id===catalog.firstPlanet?row('#statistics','Statistics · Play',p.goal):
+       '<p><strong>'+esc(p.name)+'</strong> · Planned<br>'+esc(p.goal)+'</p>').join('')}</details>`).join('');
+   const routes=catalog.pathways.map(t=>`<details class="paper"><summary>${esc(t.name)}</summary><p>${esc(t.steps.map(k=>names.get(k)).join(' → '))}</p><p>${esc(t.project)}</p></details>`).join('');
+   update(back('#map','Universes')+heading('STEM guide','Curriculum '+esc(catalog.version))+
+     '<p>Statistics is the first playable field in the new curriculum. Existing lessons remain available. The other 85 fields are planned and earn no credit yet.</p>'+
+     '<div class="syllabus"><h2>15 universes</h2>'+places+'<h2>Optional paths across subjects</h2><p>These nine planned routes are optional. None is required for Statistics.</p>'+routes+'</div>');
  }
  function universe(s){
    const journeys=defs.filter(d=>d.subject===s.id);
    const old=R.planets(s.id);
    const topics=old.map(p=>{
      const progress=solved(legacy.realms[p.realm]);
-     return row('#planet/'+p.realm,p.name,p.lessons.length+' topics'+(progress?' · '+progress+' missions solved':''));}).join('');
+     return row('#planet/'+p.realm,p.realm==='stats'?'Statistics · 5.2 practice':p.name,p.lessons.length+' topics'+(progress?' · '+progress+' missions solved':''));}).join('');
    const groups=[...new Set(journeys.map(d=>d.planet))];
    update(back('#map','Universes')+`<div class="universe-head"><div>${heading(s.name,'Learning universe')}</div>${planetMark(s.id)}</div>
      ${groups.map(planet=>'<h2>'+esc(planet)+'</h2><div class="catalog featured">'+newRows(journeys.filter(d=>d.planet===planet))+'</div>').join('')}
@@ -77,7 +90,7 @@
    function search(){
      const q=input.value.trim().toLowerCase(),id=sel.value;
      const added=defs.filter(d=>(!id||d.subject===id)&&q.split(/\s+/).every(t=>(d.title+' '+getTitle(d)+' '+d.id+' '+d.takeaway).toLowerCase().includes(t)));
-     const stat=(!id||id==='mathematics')?w.StatisticsAtlas.cities.filter(x=>w.StatLessons.catalog[x.id]&&q.split(/\s+/).every(t=>('mathematics statistics '+x.topic+' '+x.name+' '+x.building).toLowerCase().includes(t))):[];
+     const stat=(!id||id==='mathematics')?w.StatisticsAtlas.cities.filter(x=>w.StatLessons.catalog[x.id]&&q.split(/\s+/).every(t=>('mathematics statistics '+x.id+' '+x.catalogId+' '+x.topic+' '+x.name+' '+x.building).toLowerCase().includes(t))):[];
      const old=R.search(q,id||undefined),n=old.length+added.length+stat.length;
      root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):'No active lessons match. Try another topic.';
      root.querySelector('#matches').innerHTML=newRows(added)+stat.slice(0,limit).map(x=>row('#city/'+x.id,x.topic,'Statistics / '+x.name,S.tag(S.db.state(),x.id))).join('')+oldRows(old.slice(0,Math.max(0,limit-stat.length)));
@@ -175,6 +188,8 @@
    const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
    if(['statistics','country','city','diagnostic','test','bridges'].includes(where))mount=S.mount(root,where,id,notify);
    else if(where==='subject'&&subject(id))universe(subject(id));
+   else if(where==='curriculum')curriculum();
+   else if(where==='statistics-films')mount=w.StatisticsCinema.mount(root,id);
    else if(where==='planet'&&p)planet(p);
    else if(where==='list')list();
    else if(where==='review')review();

@@ -6,6 +6,6 @@ for(const m of fs.readFileSync(path.join(base,'learn.html'),'utf8').matchAll(/<s
  if(src==='stem/statistics/atlas.js')global.StatisticsAtlas=require(path.join(base,src));
  else if(src==='genesis/experiments/statistics-tools.js')global.StatisticsTools=require(path.join(base,src));
  else if(src==='genesis/experiments/statistics-study.js')global.StatStudy=require(path.join(base,src));
- else if(src.startsWith('stem/statistics/')&&!/(plots|ui|project-view)\.js/.test(src))require(path.join(base,src));
+ else if(src.startsWith('stem/statistics/')&&!/(plots|ui|project-view|cinema)\.js/.test(src))require(path.join(base,src));
 }
 module.exports={A:StatisticsAtlas,P:StatProgress,C:StatLessons.catalog,L:StatLabs.labs,T:StatisticsTools,S:StatStudy};

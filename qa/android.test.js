@@ -72,7 +72,7 @@ function importScript(text) {
 function runImport(text, o) {
   o = Object.assign({ confirm: true, save: true, result: { ok: true } }, o);
   const log = { alerts: [], confirms: 0, imported: [], reloaded: 0 };
-  const window = {};
+  const window = o.stem ? {STEMRoutes:{}} : {};
   if (o.save) window.VGSave = { importAny: obj => { log.imported.push(obj); if (o.result instanceof Error) throw o.result; return o.result; } };
   vm.runInNewContext(importScript(text), {
     window, alert: m => log.alerts.push(m), confirm: () => { log.confirms++; return o.confirm; },
@@ -81,6 +81,13 @@ function runImport(text, o) {
   return log;
 }
 
+test('STEM restart cannot bypass format selection, rollback and confirmation', () => {
+  const t=runImport('{"v":2,"realms":{}}',{stem:true});
+  assert.deepEqual(t.imported,[]);assert.equal(t.confirms,0);
+  assert.match(t.alerts[0],/No data was changed/);
+  assert.match(java,/studyTable \? "text\/csv" : "application\/json"/);
+  assert.match(java,/"study\.csv"\.equals\(title\).*"observations\.csv"\.equals\(title\)/);
+});
 test('a save picked during a restart reaches the new page with the same checks and words', () => {
   assert.match(java, /request == OPEN_FILE && fileCallback != null/);
   assert.match(java, /\} else if \(request == OPEN_FILE\) \{[\s\S]*?pendingImport = readText\(data\.getData\(\)\); deliverImport\(\);/);

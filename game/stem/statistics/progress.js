@@ -70,7 +70,7 @@
  function change(id,r,a){
    const q=config(id,r.i),b=r.lab,spec=C[id];
    function mistake(wrong){return {...r,assisted:true,wrong,attempts:r.attempts+1}}
-   if(a.type==='reset')return {...r,lab:labStart(id,r.i),pick:{},wrong:null};
+   if(a.type==='reset')return {...r,lab:labStart(id,r.i),pick:{},work:[],wrong:null};
    if(spec.lab==='frequency'){
      if(a.type==='count'&&!b.bars&&integer(a.index,q.labels.length)&&Number.isInteger(a.value)&&a.value>=0&&a.value<=q.records.length){
        const counts=b.counts.slice();counts[a.index]=a.value;
@@ -141,10 +141,15 @@
      return save({...start(id,r.i+1),diagnostic:r.diagnostic});
    }
    if(a.type==='predict'&&r.phase==='predict'&&['agree','disagree','unsure'].includes(a.value)){
-     return save({...r,pred:a.value,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
+     if(a.edition!==undefined&&a.edition!==1&&a.edition!==2)return s;
+     if(a.edition!==2&&p.evidence.some(x=>x.edition===2))return s;
+     return save({...r,pred:a.value,edition:a.edition===2?2:1,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
        rationale:typeof a.rationale==='string'?a.rationale.slice(0,220):'',phase:'lab',diagnostic:a.diagnostic===true});
    }
    if(r.phase!=='lab')return s;
+   if(a.type==='craft'&&w.StatConstruction&&labReady(id,r)){
+     const edited=w.StatConstruction.update(id,r,a);return edited===r?s:save(edited);
+   }
    if(a.type==='hint'&&r.hint<2)return save({...r,hint:r.hint+1,assisted:true});
    if(a.type==='answer'&&((a.key==='claim'&&integer(a.value,q.choices.length))||(a.key==='evidence'&&integer(a.value,q.reasons.length))||
        (a.key==='number'&&q.numeric&&typeof a.value==='string'&&a.value.length<=32))){
@@ -152,10 +157,12 @@
      return save({...r,pick:{...r.pick,[a.key]:a.value},wrong:null});
    }
    if(a.type==='check'&&labReady(id,r)&&!r.wrong){
-     const result=check(q,r.pick);
+     const extra=w.StatConstruction?.score(id,r)||'correct',main=check(q,r.pick);
+     if(extra==='partial'||main==='partial')return s;
+     const result=extra==='correct'?main:extra;
      if(result==='partial')return s;
      b.evidence=[...p.evidence,{case:r.i,correct:result==='correct',result,prediction:r.pred,help:r.hint,
-       confidence:r.confidence,rationale:r.rationale,attempt:p.evidence.length+1,
+       confidence:r.confidence,rationale:r.rationale,attempt:p.evidence.length+1,work:r.work,edition:r.edition,
        assisted:r.assisted,answer:r.pick,observation:r.lab,at:date,diagnostic:!!r.diagnostic}];
      if(result!=='correct')return save({...r,attempts:r.attempts+1,assisted:true,wrong:result});
      if(r.reviewing){
@@ -172,7 +179,17 @@
  }
  function replay(o){
    if(!o||o.v!==1||!Array.isArray(o.events)||o.events.length>100000||!Number.isSafeInteger(o.revision)||o.revision<0)throw Error('Invalid Statistics backup');
-   return o.events.reduce((s,e)=>{const next=reduce(s,e);if(next===s)throw Error('Incompatible Statistics action');return next},blank());
+   return o.events.reduce((s,e)=>{
+     const next=reduce(s,e);
+     if(next!==s)return next;
+     // Old journals compacted keystrokes. Editing a field back to its
+     // previous value could leave a redundant project edit in the log.
+     const p=s.project,a=e?.value;
+     if(e?.type==='project'&&a?.type==='edit'&&s.pages.capital15?.run.phase==='portfolio'&&
+       w.StatProject?.fields[p?.status]?.includes(a.key)&&typeof a.value==='string'&&
+       p.values[a.key]===a.value)return s;
+     throw Error('Incompatible Statistics action');
+   },blank());
  }
  function connect(storage){
    let raw=null,doc={v:1,revision:0,events:[]},state=blank(),warning='',locked=false,memory=!storage;
@@ -182,7 +199,7 @@
    if(memory)warning='This visit stays in memory. Export the evidence to keep it.';
    function commit(next,events,restoring=false){
      if(locked&&!restoring)return false;
-     const d={v:1,revision:doc.revision+1,events},txt=JSON.stringify(d);
+     const d={v:1,revision:doc.revision===Number.MAX_SAFE_INTEGER?1:doc.revision+1,events},txt=JSON.stringify(d);
      if(txt.length>3500000||events.length>100000){warning='Notebook capacity reached. Export your evidence.';return false}
      try{
        if(!memory){
@@ -197,7 +214,16 @@
        const e={...a,time:Date.now()},next=reduce(state,e);if(next===state)return false;
        const list=doc.events.slice(),last=list.at(-1);
        if(last&&e.type==='camera'&&last.type==='camera')list.pop();
-       if(e.type==='project'&&e.value.type==='edit'&&last?.type==='project'&&last.value.type==='edit'&&last.value.key===e.value.key)list.pop();
+       if(e.type==='project'&&e.value.type==='edit'&&last?.type==='project'&&last.value.type==='edit'&&last.value.key===e.value.key){
+         list.pop();
+         for(let i=list.length-1;i>=0;i--){
+           const entry=list[i];
+           if(entry.type==='project'&&entry.value.type==='edit'&&entry.value.key===e.value.key){
+             if(entry.value.value===e.value.value)return commit(next,list);
+             break;
+           }
+         }
+       }
        list.push(e);return commit(next,list);
      },
      restore(text){try{const o=JSON.parse(text),s=replay(o);return commit(s,o.events,true)}catch{return false}}

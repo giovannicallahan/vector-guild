@@ -12,6 +12,8 @@
 .statistics .lesson-title h1{font-size:clamp(1.91rem,3.4vw,2.55rem)}
 .statistics .bench>*+*,.reading>*+*{margin-top:.8rem}
 .statistics .bench{overflow-wrap:anywhere}
+.statistics .worked{padding:.2rem .95rem .8rem;border-left:3px solid #95dfce;border-radius:0 12px 12px 0;background:#102c40}
+.statistics .worked>summary{color:#93f6dc}
 .statistics .workspace{grid-template-columns:minmax(0,1.23fr) minmax(345px,1fr)}
 .statistics .guide h2{font-size:1.38rem}
 .statistics .guide button{font-size:.95rem}
@@ -84,6 +86,15 @@
 .statistics .buildings{display:flex;gap:.5rem;flex-wrap:wrap;margin:.25rem 0 1.15rem}
 .statistics .buildings a{min-height:44px;display:flex;align-items:center;padding:.54rem .86rem;border-radius:20px;border:1px solid #436280;font-size:.91rem}
 .statistics .buildings a.active{background:#1e4d60;color:#a8f9ec;border-color:#69c5c5}
+.statistics .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(236px,100%),1fr));gap:1rem}
+.statistics .shelf a{display:block;overflow:hidden;border:1px solid #334e73;background:#0d1e36;border-radius:18px;max-width:365px}
+.statistics .shelf a:hover{border-color:var(--cyan)}
+.statistics .shelf img{width:100%;height:auto;display:block}
+.statistics .shelf span{display:grid;gap:.3rem;padding:.9rem 1.1rem;overflow-wrap:anywhere}
+.statistics .shelf strong{color:#9af4e7}
+.search select{min-height:46px;max-width:100%}
+@media(max-width:460px){.statistics .map-head>.option{flex:1 1 100%;text-align:center;justify-content:center}}
+.statistics .story figcaption{line-height:1.45;margin-block:.65rem 1.25rem}
 .statistics details summary{cursor:pointer;min-height:42px;padding:.62rem 0;color:#b9e8fb}
 .statistics textarea,.statistics select{display:block;background:#101f38;color:#e7f5ff;border:1px solid #5a7899;border-radius:10px;font:inherit;margin:.4rem 0 .9rem;width:100%;padding:.75rem;min-height:46px;max-width:100%}
 .statistics textarea{min-height:80px;resize:vertical}
@@ -101,7 +112,26 @@
 .portfolio .workspace>*{min-width:0}
 .portfolio .reading table{width:100%;font-size:.91rem}
 .portfolio .guide{align-self:start}
+.statistics .practical{padding:1rem;background:#0a1832;border:1px solid #426683;border-radius:14px;margin-bottom:1.5rem}
+.statistics .practical>*+*{margin-top:.8rem}
+.statistics .practical .option{width:100%;min-height:44px;overflow-wrap:anywhere}
+.statistics .practical .tools .option{flex:1 1 45%;padding:.56rem}
+.statistics .practical ol{margin-left:1rem;color:#8ef2dc}
+.statistics .practical fieldset{min-width:0}
+.statistics .guide,.statistics .guide .option,.statistics .practical li,.statistics legend{overflow-wrap:anywhere}
+.statistics legend{max-inline-size:100%}
+.statistics .practical legend{margin-bottom:.6rem}
+.statistics .work-cell{display:flex;align-items:end;gap:.5rem}
+.statistics .work-cell label{min-width:0;flex:1}
+.statistics .work-cell input{margin-top:.5rem;width:100%;min-width:0}
+.statistics .work-cell button{height:46px;min-width:46px}
 .portfolio details p{margin-block:.6rem}
 .portfolio .plot svg{min-width:0}
 .portfolio .reading:focus{outline:2px solid #ffc867}
 @media(max-width:460px){.statistics .buildings a{padding:.37rem .53rem;font-size:.83rem}.statistics .buildings{gap:.32rem}}
+.portfolio pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.portfolio [data-review]{min-width:0;max-width:100%;padding-inline:0;font-size:clamp(.65rem,4.2vw,.9rem)}
+.portfolio [data-review]::file-selector-button{max-width:100%;white-space:normal}
+.portfolio .tools>label{display:block;min-width:0;max-width:100%}
+.portfolio .guide{position:sticky;top:1rem}
+@media(max-width:840px),(max-height:780px){.portfolio .guide{position:static}}

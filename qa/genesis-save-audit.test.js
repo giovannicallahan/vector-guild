@@ -143,8 +143,18 @@ for (const [name, fn] of Object.entries(FIELDS)) {
 
 /* ---- known defects and gaps: each check returns true while the problem still reproduces ---- */
 const DEFECTS = [
-  ['K1 medium: the game’s full backup and restore leave the expedition out (integration step in CC-02-TRACE not done)', () =>
-    !/attachToBackup/.test(fs.readFileSync(path.join(root, 'game/shell/shell.js'), 'utf8'))],
+  ['K1 medium: the game’s full backup and restore leave the expedition out', () => {
+    // Exercise the browser store, which now owns this operation.
+    const make = d => {
+      const window = {localStorage:d, VG_SEED:77, GenesisHost:{Checkpoint}};
+      vm.runInNewContext(saveStore,{window,Math,JSON}); return window.VGSave;
+    };
+    const source=disk(),dest=disk(),log=store(source);log.load();log.save(record(3));
+    const copy=make(source).exportBackup().data;
+    return !copy.genesis || !make(dest).importAny(plain(copy)).ok ||
+      !Checkpoint.SLOTS.some(k=>dest.getItem(k) && dest.getItem(k)===source.getItem(k)) ||
+      !/Save\.exportBackup\(\)/.test(fs.readFileSync(path.join(root,'game/shell/shell.js'),'utf8'));
+  }],
   ['K2 low: two tabs writing in the same instant get the same seq; the loser is not told, by event or on its next save', () => {
     const d = disk(), w = target(), one = store(d, { tab: 'one' }); one.load(); one.save(record(1)); const two = store(d, { tab: 'two', window: w }); two.load();
     let theirs; d.before = () => { theirs = two.save(record(20)); }; const mine = one.save(record(2)); w.fire('storage', { key: B });

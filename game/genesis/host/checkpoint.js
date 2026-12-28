@@ -21,7 +21,9 @@
 'use strict';
 var KEY = 'genesis-expedition-v1', FORMAT = 'genesis-checkpoint', EXPORT = 'genesis-expedition', V = 1;
 /* localStorage holds about 5 million characters for the whole game. Two slots of this size stay a small part of it. */
-var MAX_CHARS = 131072, MAX_MARKERS = 200, MODES = ['walk', 'skim', 'fly'];
+/* Accept full archived notebooks, including 120 long notes. The on-disk
+   format, validation, existing keys and conflict checks are unchanged. */
+var MAX_CHARS = 262144, MAX_MARKERS = 200, MODES = ['walk', 'skim', 'fly'];
 
 function isObject(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
 /* cyrb53: a 53-bit hash. It finds damage, not tampering. */

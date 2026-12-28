@@ -154,7 +154,13 @@ let tooLarge = false;
 test('notebook at capacity with long (160 character) fields: size against the slot cap', () => {
   const d = disk(), s = played(d), filled = fillNotebook(s, 'x'.repeat(160)), size = JSON.stringify(s.record()).length, r = s.save('auto');
   tooLarge = !r.ok && r.code === 'too-large';
-  if (!tooLarge) return 'fits: ' + size;
+  if (!tooLarge) {
+    assert.equal(r.ok,true);
+    const restored=disk(), t=begin(restored); t.start();
+    assert.equal(t.import(plain(s.export())).ok,true);
+    assert.deepEqual(storedRecord(restored).mission.notebook.entries,storedRecord(d).mission.notebook.entries);
+    return 'restored all long entries: ' + size;
+  }
   const e = disk(), t = begin(e); t.start(); const file = s.export(); assert.ok(file); assert.equal(t.import(plain(file)).code, 'too-large');
   return filled.n + ' entries, record ' + size + ' characters: every later save is refused and the export cannot be imported. No host control sends note.add today.';
 });
@@ -305,8 +311,12 @@ test('5.1 save byte-identical after every case', () => { for (const d of guarded
 const shell = () => ['game/shell/shell.js', 'game/app.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8'));
 const DEFECTS = [
   ['K1 medium: map and realm backups leave the expedition out', () => {
-    const d = disk(); played(d); const out = store51(d).exportAll();
-    return !out.genesis && shell().some(src => !/GenesisHost\.Backup|attachToBackup/.test(src));
+    const d=disk();played(d);
+    const window={localStorage:d,VG_SEED:77,GenesisHost:{Checkpoint}};
+    vm.runInNewContext(saveStore,{window,Math,JSON});
+    const out=window.VGSave.exportBackup();
+    return !out.data.genesis || !!out.skipped ||
+      shell().some(src=>!/(?:Save|store)\.exportBackup\(\)/.test(src));
   }],
   ['K2 low: two tabs writing in the same instant; the loser is not told', () => { const r = k2(Checkpoint); return r.mine && r.theirs && !r.told && r.next; }],
   ['K3 low: a tab that missed the event overwrites an expedition restarted elsewhere', () => k3(Checkpoint).ok === true],

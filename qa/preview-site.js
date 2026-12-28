@@ -9,10 +9,11 @@ const mime={
   '.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml',
   '.mp4':'video/mp4','.mp3':'audio/mpeg','.m4a':'audio/mp4','.ico':'image/x-icon'
 };
-function serve(req,res){
+function serve(req,res,preview){
   const reject=status=>{res.writeHead(status);res.end()};
   if(req.headers.host!=='127.0.0.1:'+req.socket.localPort)return reject(403);
   if(!['HEAD','GET'].includes(req.method))return reject(405);
+  if(preview&&preview(req,res))return;
   let file,size;
   try{
     const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1);
@@ -39,8 +40,8 @@ function serve(req,res){
   const stream=fs.createReadStream(file,{start,end});
   res.on('close',()=>stream.destroy());stream.on('error',()=>res.destroy());stream.pipe(res);
 }
-module.exports=async function previewSite(port=0){
-  const server=http.createServer(serve);
+module.exports=async function previewSite(port=0,preview){
+  const server=http.createServer((req,res)=>serve(req,res,preview));
   await new Promise((resolve,reject)=>server.once('error',reject).listen(port,'127.0.0.1',resolve));
   return {url:'http://127.0.0.1:'+server.address().port+'/',close:()=>new Promise(resolve=>{
     server.close(resolve);server.closeAllConnections();
