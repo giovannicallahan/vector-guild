@@ -24,7 +24,7 @@ with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) a
             'qa/genesis-save-audit.test.js','qa/genesis-save-k.test.js','qa/genesis-backup.test.js',
             'qa/genesis-realm-backup.test.js','qa/genesis-host.test.js','app/src/main/java/com/vectorguild/app/MainActivity.java']
         if stage=='restoration':
-            paths+=['tools/voice-lines.js','tools/stem/observatory-film.py','qa/mira-briefing.test.js',
+            paths+=['tools/voice-lines.js','tools/stem/observatory-film.py','qa/pack-list.js','qa/mira-briefing.test.js',
                 'qa/mira-motion.test.js','qa/observatory.test.js','qa/offline-film.test.js','qa/voyage-voice.test.js']
         with sp.Popen(['git','archive',sha,*paths],stdout=sp.PIPE) as stream:
             import tarfile
