@@ -203,7 +203,8 @@ for reading in readings:
    const i=active().indexOf(m),next=active()[i+1],last=s.checks.at(-1),t=R.task(m,last);
    const both=s.prediction.idea===m.prediction.answer&&s.prediction.reason===m.reason.answer;
    return `<div class="fl-kicker">★ ${last.phase==='advanced'?'Challenge complete':'Discovery earned'}</div>
-     <h2>${E(title(m))}</h2><p>${E(m.goal)}</p>
+     <h2>${E(title(m))}</h2>
+     <p class="fl-case"><b>${last.phase==='advanced'?'Challenge':'Field office'} evidence</b> · ${E(t.scene)}</p>
      ${t.questions.map(q=>'<p class="fl-good">✓ '+E(q.why)+'</p>').join('')}
      <details class="fl-place"><summary>${both?'Your prediction held up':'Compare your prediction with the evidence'}</summary>
        <p>You predicted “${E(m.prediction.options[s.prediction.idea])}”</p>
@@ -286,7 +287,9 @@ for reading in readings:
    }
    function changeView(show,s){
      film=show;
-     $('.fl-prior').hidden=show||!['transfer','advanced'].includes(s.phase);
+     const prior=$('.fl-prior');
+     prior.hidden=show||!['transfer','advanced','done'].includes(s.phase);
+     prior.textContent=s.phase==='done'?'Workshop snapshot · Your saved experiment':'Workshop snapshot · Use the new evidence in the question.';
      const btn=$('[data-act="film"]');btn.textContent=show?'Return to model':'Revisit film';
      $('.fl-revisit').hidden=s.phase==='film';
      if(show){player.film();$('.fl-facts').replaceChildren()}else observation(s);

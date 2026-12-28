@@ -101,6 +101,13 @@ const single=process.env.FIELD_SMOKE==='1';
      }
      await form('[data-form=check]');await wait('[data-act=practice]');
      assert.equal((await state(id)).mastered,true);
+     assert.ok(await loc('.fl-prior').isVisible(),id+' identify the saved run');
+     assert.match(await loc('.fl-prior').innerText(),/saved experiment/i);
+     const solved=await p.evaluate(id=>{
+       const m=FieldLessons[id],last=FieldRecords.open(localStorage).page(m).checks.at(-1);
+       return FieldRecords.task(m,last).scene;
+     },id);
+     assert.ok((await loc('.fl-case').innerText()).replace(/\s+/g,' ').includes(solved.replace(/\s+/g,' ')),id+' distinct evidence');
      assert.deepEqual(await keys(),original);
      report.completed.push(id);
      if(index<2)await shot(id+'-reward');
