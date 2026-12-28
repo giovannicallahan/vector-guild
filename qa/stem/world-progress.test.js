@@ -1,7 +1,10 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const R=require('../../game/stem/field/records.js');
-for(const file of ['catalog','arithmetic','algebra','geometry','trigonometry','calculus','linear-algebra','projects','progress'])require('../../game/stem/worlds/'+file+'.js');
+const html=fs.readFileSync(path.join(__dirname,'../../game/learn.html'),'utf8');
+for(const [,file] of html.matchAll(/<script src="stem\/worlds\/([\w-]+)\.js">/g)){
+ if(file!=='atlas'&&file!=='course')require('../../game/stem/worlds/'+file+'.js');
+}
 const progress=CourseProgress.build(),store=()=>{
  const values=new Map([['vector-guild-save-v2','legacy'],['mira-fields-v1','old work'],['mira-statistics-v1','preserved']]);
  return {values,getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
@@ -25,9 +28,10 @@ const master=(c,m)=>{
  assert.ok(c.page(m.id).mastered);
 };
 test('The authored set follows every published ID, has four timed lines and unique, deterministic case combinations',()=>{
- const syllabus=require('../../docs/stem/catalog/curriculum.json').universes[0].planets;
- assert.deepEqual(CourseCatalog,syllabus.slice(1,7));
- assert.equal(Object.keys(PlanetLessons).length,150);
+ const syllabus=require('../../docs/stem/catalog/curriculum.json').universes.flatMap(u=>u.planets);
+ assert.ok(CourseCatalog.length>=10);
+ assert.deepEqual(CourseCatalog,syllabus.slice(1,1+CourseCatalog.length));
+ assert.equal(Object.keys(PlanetLessons).length,25*CourseCatalog.length);
  const clips=new Set();
  for(const {id} of CourseCatalog){
    const c=progress.open(id);

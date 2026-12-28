@@ -5,12 +5,22 @@
  const looks=[
    [0,'math','#75fada'],[1,'chance','#ffc384'],[3,'proof','#bcb0ff'],
    [6,'digital','#8fdaff'],[4,'quantum','#f5adff'],[7,'engineering','#76edea'],
-   [9,'travel','#ffb87d'],[8,'puzzles','#8dcaff'],[2,'science','#ff9f79'],[5,'earth','#b1f68c']
+   [9,'travel','#ffb87d'],[8,'puzzles','#8dcaff'],[2,'science','#ff9f79'],[5,'earth','#b1f68c'],
+   [10,'tech','#8edfff'],[11,'habitats','#ffd486'],[12,'space','#bba9ff'],
+   [13,'creative','#87ffdc'],[14,'surveyor','#ffc6dc']
  ];
  function look(id){
-   const n=Number(id.slice(-2))-2+3*(Number(id.slice(1,3))-1);
+   const n=w.STEMSyllabus.universes.flatMap(u=>u.planets).findIndex(p=>p.id===id)-1;
    const [surface,portrait,color]=looks[(n+looks.length)%looks.length];
    return {surface,portrait,color,variant:Math.max(0,Math.floor(n/looks.length))};
+ }
+ // Use the same projection and epoch when baking the no-WebGL portrait.
+ function cameraFor(T,surface){
+   const camera=new T.OrthographicCamera(-1.22,1.22,1.22,-1.22,.1,12);
+   if([1,8,9,14].includes(surface))camera.zoom=.70;
+   else if([3,13].includes(surface))camera.zoom=.86;
+   camera.position.z=5;camera.updateProjectionMatrix();
+   return camera;
  }
  function mount(root,id){
    const view=root.querySelector('.pc-globe');
@@ -75,10 +85,7 @@
      renderer=new T.WebGLRenderer({...settings,canvas,context});
      renderer.setClearColor(0,0);
      scene=new T.Scene();
-     camera=new T.OrthographicCamera(-1.22,1.22,1.22,-1.22,.1,12);
-     if([1,8,9,14].includes(surface))camera.zoom=.76;
-     else if([3,13].includes(surface))camera.zoom=.89;
-     camera.position.z=5;camera.updateProjectionMatrix();
+     camera=cameraFor(T,surface);
      world=w.MCPlanet.build(T,surface,variant);
      scene.add(world.object);
      if(!calm.matches&&!low)angle=-.5;
@@ -93,5 +100,5 @@
      d.removeEventListener('visibilitychange',request);
    };
  }
- w.CourseGlobe={look,mount};
+ w.CourseGlobe={look,mount,cameraFor};
 })(window,document);

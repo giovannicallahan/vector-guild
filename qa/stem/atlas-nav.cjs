@@ -294,7 +294,7 @@ async function run(mobile){
     old:document.querySelectorAll('.syllabus a[href^="#subject/"]').length
    };
   });
-  assert.equal(guide.fresh,1);assert.deepEqual(guide.courses,Array.from({length:6},(_,i)=>'#world/U01-P'+String(i+2).padStart(2,'0')));
+  assert.equal(guide.fresh,1);assert.deepEqual(guide.courses,await p.evaluate(()=>CourseCatalog.map(c=>'#world/'+c.id)));
   assert.equal(guide.plan+guide.courses.length,85);assert.equal(guide.old,11);assert.equal(summary.available.length,15);
   assert.ok(guide.counts.every(([n,k])=>n===k));
   await shot('02-guide',true);await shot('02-guide-viewport');

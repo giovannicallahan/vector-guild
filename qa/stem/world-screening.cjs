@@ -40,7 +40,30 @@ const result={engine,proof,clips:[],errors:[]};
      await loc('.fl-script summary').tap();await loc('[data-seek="12"]').tap();
      assert.equal(await loc('.fl-controls input').inputValue(),'12');
      await loc('.fl-script summary').tap();await fits();await shot(pid+'-diagram');
+     await p.evaluate(k=>{
+       const m=PlanetLessons[k+'-PROJECT'],$=s=>document.querySelector(s);
+       const click=a=>$('[data-act="'+a+'"]').click();
+       const send=list=>{
+         list.forEach((q,i)=>{
+           const field='[name=q'+i+']';
+           if(q.options)$(field+'[value="'+q.answer+'"]').click();
+           else $(field).value=String(q.number);
+         });
+         $('[data-form=check] button.primary').click();
+       };
+       $('input[name=idea]').click();$('input[name=reason]').click();$('[data-form=predict] button').click();
+       for(const t of m.trials)for(const [name,val] of Object.entries(t.values)){
+         const knob=$('[data-knob="'+name+'"]');if(+knob.value===val)continue;
+         knob.value=val;knob.dispatchEvent(new Event('input',{bubbles:true}));
+       }
+       click('guide');send([].concat(m.guide));click('next');send(m.transfer(0).questions);
+       click('practice');send(m.advanced(0).questions);
+       if(!$('.fl-kicker').innerText.toLowerCase().includes('practice defense complete'))throw Error(k+' practice status');
+       if(/Review scheduled|Scholar/.test($('.fl-panel').innerText))throw Error(k+' preview claims credit');
+     },pid);
+     await fits();
      await loc('#fresh').tap();assert.equal(await loc('.fl-controls input').inputValue(),'0');
+     assert.equal(await loc('input[name=idea]:checked').count(),0);
      await loc('.crumbs a').first().tap();await loc('.pc-tile').first().waitFor();
      if(idx===1)await shot('small');
      result.clips.push(pid);

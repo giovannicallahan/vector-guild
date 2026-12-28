@@ -23,7 +23,7 @@
  const grid=(n,f)=>seq(n,f).join('');
  const fmt=n=>String(+n.toFixed(3));
  const record=(p,subject,m)=>{
-   const id='U01-P0'+p+'-PROJECT';
+   const id=(typeof p==='string'?p:'U01-P'+String(p).padStart(2,'0'))+'-PROJECT';
    bank[id]={...m,id,city:id,subject,rubric,transfer:i=>m.brief(i,false),advanced:i=>m.brief(i,true),
      draw({mode,time,motion,values,data}){
        const run=mode==='experiment',step=run?3:Math.min(3,Math.floor(time/4));
@@ -375,4 +375,226 @@
        ask(i+2,'What limitation should the report mention?','Scalar counts ignore encoding overhead and equal error need not mean equal scientific value.','Every factorization improves every image.','The compression ratio uniquely identifies what the camera saw.','A small numerical error can still hide a feature of interest. File formats can add overhead.','Distinguish an error metric from the purpose of the measurement.'));
    }
  });
+
+ // Integer-second samples of x=A exp(-k t) cos(πt). Fit the envelope,
+ // and apply Euler only to E'=-kE. The motion has its own phase.
+ record(8,'Differential Equations',{
+   title:'Echoes of a pendulum',clip:'pendulum',
+   goal:'Fit the decay of an oscillation. Test an exact forecast and a stepped one against a held-out sensor reading.',
+   lines:['Watch a pendulum lose its swing.','Trace a curve around the motion.','A computer steps along that curve.','Why might the next reading disagree?'],
+   prediction:ask(0,'If a positive amplitude halves every two seconds, what remains after four?','A quarter','Nothing','Half','The second halving acts on the reduced amplitude.','Apply the same factor twice.'),
+   reason:ask(2,'What makes equally spaced absolute readings comparable here?','We sample at matching absolute phase.','A damped oscillator never crosses zero.','Each swing takes half as long.','At integer seconds the absolute cosine factor is one in this model.','Check where the cosine has magnitude one.'),
+   controls:[ctrl('half','Candidate half-life (s)',[1,2,4]),ctrl('steps','Euler steps per two seconds',[1,2,4,8,32],'range'),ctrl('sensor','Reading at four seconds (mm)',[6,7,5])],
+   trials:[trial('Compare the fastest decay with one step.',{half:0,steps:0,sensor:0}),
+    trial('Fit a half-life of two seconds. Keep one step.',{half:1,steps:0,sensor:0}),
+    trial('Refine to 32 steps. Test a reading of seven.',{half:1,steps:4,sensor:1})],
+   experiment({half,steps,sensor}){
+     const h=[1,2,4][half],n=[1,2,4,8,32][steps],k=Math.LN2/h,r=1-2*k/n,Y=[6,7,5][sensor];
+     const exact=24*Math.exp(-4*k),est=24*r**(2*n),bad=r<=0;
+     return {model:{h,k,n,r,Y,exact,est},rows:[['Calibration · 0 and 2 s','24 and 12 mm'],['Candidate law','E(t) = 24 × 2^(−t/'+h+')'],['Model at 2 s',fmt(24*Math.exp(-2*k))+' mm'],
+       ['Exact model at 4 s',fmt(exact)+' mm'],['Euler at 4 s',bad?'Invalid · negative intermediate amplitude':fmt(est)+' mm'],
+       ['Observed minus exact',fmt(Y-exact)+' mm'],['Euler minus exact',bad?'Use smaller steps':fmt(est-exact)+' mm']],
+       note:'Ideal angular frequency π rad/s. Displacement x = E cos(πt), t in seconds. The blue envelope follows E′ = −kE with k = ln(2) / half-life. Euler multiplies E by 1 − kΔt per step. Only the first two readings fit the law.',
+       task:bad?'Reduce the step size to preserve a positive amplitude.':h!==2?'Fit the second calibration point.':'Refine Euler. Which gap survives at small steps?',ready:!bad&&h===2};
+   },
+   story:(j,t)=>({half:j<2?0:1,steps:j===2?Math.min(4,Math.floor(t*5)):j>2?4:1,sensor:j>2?1:0}),
+   art({h,k,n,r,Y},step,t,run){
+     const X=s=>78+s*160,Yp=a=>237-a*4.78;
+     const curve=(f,c)=>'<path d="'+seq(161,i=>(i?'L':'M')+X(i/40)+' '+fmt(Yp(f(i/40)))).join('')+'" fill="none" stroke="'+c+'" stroke-width="4"/>';
+     const env=s=>24*Math.exp(-k*s),osc=s=>env(s)*Math.cos(Math.PI*s);
+     return text(78,100,'mm',white,23)+text(226,100,'Motion',teal,24)+text(421,100,'Envelope',ice,24)+text(614,100,'Euler',amber,24)+
+       line(78,115,78,359)+line(78,237,746,237)+text(44,130,'24',white,21)+text(37,359,'−24',white,21)+
+       curve(osc,teal)+curve(env,ice)+grid(5,i=>text(X(i),395,i+' s',white,23))+
+       grid(2*n,i=>line(X(2*i/n),Yp(24*r**i),X(2*(i+1)/n),Yp(24*r**(i+1)),amber,3))+
+       dot(X(4*t),Yp(osc(4*t)),8,teal)+dot(X(0),Yp(24),8,white)+dot(X(2),Yp(12),8,white)+dot(X(4),Yp(Y),8,white)+
+       text(400,433,'● readings    /    half-life '+h+' s    /    '+(2*n)+' steps',r<0?amber:white,23);
+   },
+   guide:[num('Using only 24 mm at zero and 12 mm at two seconds, what is the fitted half-life?',2,'s','The amplitude halves in two seconds.','Divide the second reading by the first.'),
+     ask(1,'With 7 mm observed at four seconds, what happens as you refine Euler?','Euler tends to 6 mm. A 1 mm residual remains.','Euler tends to 7 mm because it follows the instrument.','Refining the method changes the fitted half-life.','Reducing step size addresses integration error.','Compare both methods under one fitted model.')],
+   brief(i,defend){
+     const A=4*(4+(11*i)%23+23*Math.floor(i/23)),h=1+(i*5)%7;
+     const residual=(defend?-1:1)*(1+i%3),obs=A/4+residual;
+     const n=defend?2:1,fac=n===1?'0.307':'0.6535';
+     return report(`Sensor run · x(t) = E(t) cos(πt), t in seconds. E′ = −kE. The absolute readings are ${A} mm at zero and ${A/2} mm at ${h} s. Reserve ${obs} mm at ${2*h} s for validation. Compare the exact fit with forward Euler at ${n} step${n===1?'':'s'} per calibration interval. Use ln(2) ≈ 0.693.`,
+       ask(i,'Which calibration respects the validation plan?',`Fit k = ln(2) / ${h} per second`,'Choose k to force the last point onto the curve.','Use a constant subtraction each second.','The first observed ratio equals exp(−kh) = 1/2.','Use only the first two absolute readings.'),
+       ask(i+1,'Which multiplier updates the envelope once per Euler step?',fac,n===1?'0.693':'0.307','1.693','Forward Euler multiplies by 1 − kΔt.','Divide the calibration interval by the number of steps in it.'),
+       num('What is the validation residual, observed minus exact?',residual,'mm',`Two halvings give ${A/4} mm. Subtract that from ${obs} mm.`,'Do not subtract an Euler estimate.'),
+       ask(i+2,defend?'Can this mismatch by itself distinguish sensor bias from a change in damping?':'Which error can step refinement reduce toward zero?',defend?'No. Collect repeated independent measurements.':'Euler versus the exact trajectory',defend?'Yes. A negative residual proves a faulty sensor.':'Observed minus exact',defend?'Yes. The sign identifies a unique damping law.':'Calibration noise in the instrument','Discretization, model error and observation error are separate.','Hold model parameters fixed.'),
+       ask(i+3,'Which comparison isolates the effect of step size?','Keep k and both times fixed. Double the number of steps.','Refit k from all three readings and change the step.','Use a different release amplitude at each resolution.','Keep all physical parameters and the comparison time fixed.','Change one numerical control.'),
+       ask(i+4,'What should the report say?','Give the size and sign of the residual. The cause is unresolved.','The integration grid changed the recorded swing.','One validation point establishes the model for every swing.',`The sensor reads ${Math.abs(residual)} mm ${residual>0?'above':'below'} the prediction. Its cause remains unresolved.`,'Compare the held-out value with the analytic solution.'));
+   }
+ });
+
+
+ // The final booking can begin at the boundary or one tick earlier.
+ // The independent test checks all subsets of the seven requests.
+ function slots(early,points,origin=0,unit=1){
+   return [[0,2],[1,4],[2,5],[4,6],[5,7],[early?6:7,8],[0,8]].map(([a,b],j)=>({
+     id:'ABCDEFG'[j],a:origin+unit*a,b:origin+unit*b,w:j===6?points:1
+   }));
+ }
+ function schedule(jobs,policy){
+   const order=jobs.slice().sort((s,t)=>policy===1?s.a-t.a||t.b-s.b:policy===2?t.w-s.w||s.b-t.b:s.b-t.b||t.a-s.a);
+   const choices=[];
+   for(const j of order)if(choices.every(z=>z.b<=j.a||j.b<=z.a))choices.push(j);
+   return choices;
+ }
+ record(9,'Discrete Mathematics',{
+   title:'One dish, seven requests',clip:'dishes',
+   goal:'Schedule one radio telescope. Defend a greedy rule by exchange, then test whether the rule can maximize scientific priority.',
+   lines:['Seven teams request one radio dish.','Each needs its whole observing window.','Which booking should we keep first?','What if priority matters more than count?'],
+   prediction:ask(0,'A request ends at 5 and another starts at 5. With instant changeover, do they conflict?','No','Yes','Only if the first one starts at zero','Use [start, end). The end instant is free.','Which booking needs the shared instant?'),
+   reason:ask(1,'What does minimizing the first finish time preserve?','All the time available after a later first finish','The greatest priority in every possible list','The longest single exposure','Starting with an earlier finish leaves every previously feasible later slot available.','Imagine moving the first finish to the left.'),
+   controls:[ctrl('policy','Order requests by',['Earliest finish','Earliest start · longer first on ties','Highest priority · then earliest finish']),
+     ctrl('early','F starts at tick',[7,6]),ctrl('bonus','Points for G',[2,3,5,8],'range')],
+   trials:[trial('Maximize count with F starting at seven.',{policy:0,early:0,bonus:0}),
+     trial('Keep the same bookings. Try earliest start.',{policy:1,early:0,bonus:0}),
+     trial('Move F to six. Give G five points and use priority first.',{policy:2,early:1,bonus:2})],
+   experiment({policy,early,bonus}){
+     const points=[2,3,5,8][bonus],jobs=slots(early,points),plan=schedule(jobs,policy),best=schedule(jobs,0).length;
+     return {model:{jobs,plan,points,best},rows:[['Chosen windows',plan.map(j=>j.id).join(' → ')],['Count',plan.length+' of '+best+' possible'],
+       ['Priority',plan.reduce((s,j)=>s+j.w,0)+' of '+Math.max(best,points)+' possible'],['Other requests','1 point each']],
+       note:'One dish, fixed intervals [start, end), instant handoff. For maximum count, sort by finish. Accept each request that starts at or after the last accepted finish. Ties in finish go to the later start. G overlaps all six short requests.',
+       task:'Compare the two objectives. Can an optimal count sacrifice priority?',ready:true};
+   },
+   story:(j,t)=>({policy:j===0?1:j===3?2:0,early:j===3?1:0,bonus:j===3?3:0}),
+   art({jobs,plan,points},step,t,run){
+     const X=k=>104+k*74;
+     return grid(9,j=>line(X(j),104,X(j),366,'#385773',1)+text(X(j),92,j,ice,22))+
+       grid(jobs.length,i=>{
+         const j=jobs[i],Y=109+i*37,on=plan.includes(j);
+         return text(56,Y+23,j.id,on?teal:white,24)+box(X(j.a)+1,Y,(X(j.b)-X(j.a)-2)*Math.min(1,t+.035),28,on?teal:'#315170','none',5)+text(744,Y+23,j.w,on?teal:white,21);
+       })+text(744,92,'pts',amber,20)+text(400,407,'Dish   /   '+plan.map(j=>j.id).join('  →  ')+'     ·     '+plan.reduce((s,j)=>s+j.w,0)+' points',teal,25);
+   },
+   guide:[num('With F starting at 7, how many requests can the dish complete?',4,'windows','A, C, E and F touch without overlapping.','Walk through requests in finish order.'),
+     ask(1,'F starts at six. Why choose a five-point G if the goal becomes priority?','G alone earns more points than the three compatible short requests.','G is the earliest to finish.','The dish can now accept overlapping requests.','The same feasible set has two different objective functions.','Compare the best count with the score of G.')],
+   brief(i,defend){
+     const early=i%2,origin=(17*i)%257,unit=1+(i%4),best=4-early;
+     const points=best+((i%4<2)?2:-1),jobs=slots(early,points,origin,unit);
+     const first=jobs[0].b,win=points>best;
+     const scene=`One dish · indivisible windows [start, end) in ticks. Zero changeover. A–F earn 1 point each, G earns ${points}. ${jobs.map(j=>j.id+' ['+j.a+', '+j.b+')').join(', ')}. Maximize ${defend?'total points':'the number of complete observations'}.`;
+     return report(scene,
+       ask(i,'Which rule makes the schedule feasible?','Each next start is at least the previous finish.','Use any overlapping windows if they have equal weight.','Order only the start times, regardless of finish.','The endpoint is free, but any positive overlap needs two dishes.','Check the bracket at the right end.'),
+       ask(i+1,defend?'Which method remains exact for any positive score assigned to G?':'What is a sound first step?',defend?'Compare G alone with the largest compatible set of unit requests.':`Take A, finishing at ${first}, then scan by finish.`,defend?'Always take G since it has the largest individual score.':'Take G because it leaves no ambiguity.',defend?'Always choose the most observations.':'Choose the earliest start with longest duration on ties.','Earliest finish optimizes count. G conflicts with everything, so also test its score alone.','Split on whether G appears.'),
+       num(defend?'How many points can the optimum earn?':'How many requests can the optimum finish?',defend?Math.max(points,best):best,defend?'points':'requests',`A, C and E${early?'':' followed by F'} give ${best} unit requests. G alone scores ${points}.`,'Sort the short requests by finish. Check F against the end of E.'),
+       ask(i+2,defend?'What breaks when long jobs carry different weights?':'Why is swapping a first request for A safe for count?',defend?'A swap preserving the count can decrease the score.':'A ends no later, so the rest still fits.','Previously fixed windows can move to fill gaps.','Long jobs no longer use the entire dish.','Exchange preserves a feasible suffix and its count. It may replace a valuable job with a cheaper one.','Identify what the swap preserves.'),
+       ask(i+3,'For n unsorted requests, how costly is comparison sorting by finish followed by one counting scan?','O(n log n) overall, including an O(n) scan','O(1) overall because there is one dish','O(log n) overall including reading all n windows','Sort once, then compare each start with one stored finish.','Distinguish sorting from a single scan.'),
+       ask(i+4,'What belongs in the recommendation?',defend?(win?'Reserve G for the highest total priority.':'Keep the compatible short group for the highest priority.'):'Certify the maximum count under instant handoff only.',defend?(win?'Prefer the short group because more requests must score more.':'Prefer G because no individual short request beats it.'):'Guarantee the same optimum with arbitrary switching delays.','Earliest finish solves every possible weighting.','Report the stated goal and the assumptions behind the schedule.','Is this a claim about count or about points?'));
+   }
+ });
+
+
+ record(10,'Real Analysis',{
+   title:'Beyond the last ripple',clip:'ripple',
+   goal:'Build a convergence proof from a tail bound, test which hypotheses are essential and refute a claim with a counterexample.',
+   lines:['Ripples fade across a pool.','A graph shows only finitely many readings.','What happens beyond the final dot?','Build a bound that covers every tail.'],
+   prediction:ask(0,'All twenty visible terms lie near zero. Is that a proof of convergence?','No. The unseen tail still matters.','Yes. Twenty is always sufficient.','Only the first point matters.','A later tail could alternate between two separated values.','Could two different sequences have the same start?'),
+   reason:ask(1,'For convergence to L, which condition matters?','For every positive tolerance, some entire tail lies strictly within it.','One term gets close to the target.','All terms stay between two fixed numbers.','The cutoff can depend on the tolerance, then every later term must pass.','Put the tolerance before the choice of cutoff.'),
+   controls:[ctrl('rule','Deviation from the target',['−6/n','(−1)ⁿ × 6/n','(−1)ⁿ × 6','n']),
+    ctrl('width','Tolerance ε',[3,2,1,0.5]),ctrl('start','Proposed first index N',seq(15,i=>i+1),'range')],
+   trials:[trial('Test the increasing sequence with tolerance three, starting at two.',{rule:0,width:0,start:1}),
+    trial('Move the first index to three. Check strictness.',{rule:0,width:0,start:2}),
+    trial('Switch to a fixed alternating swing of six.',{rule:2,width:0,start:2}),
+    trial('Shrink the alternating swing. Use tolerance one from index seven.',{rule:1,width:2,start:6})],
+   experiment({rule,width,start}){
+     const eps=[3,2,1,.5][width],N=start+1,finite=rule<2;
+     const dev=n=>rule===3?n:rule===2?(n%2?-6:6):rule===1?(n%2?-6/n:6/n):-6/n;
+     const worst=finite?6/N:rule===2?6:Infinity,ok=worst<eps;
+     return {model:{eps,N,rule,points:seq(18,i=>dev(i+1)),ok},rows:[['Target','0'],['Proposed tail','All n ≥ '+N],['Error at N',fmt(Math.abs(dev(N)))],
+       ['Largest tail error',finite?'6/'+N:rule===2?'6':'Unbounded'],['Whole tail inside?',ok?'Yes':'No'],
+       ['Least successful N',finite?Math.floor(6/eps)+1:'None for this ε']],
+       note:finite?'For every n ≥ N, 6/n ≤ 6/N. Equality with ε fails the strict test. Monotone increasing and bounded above is sufficient for convergence over the reals. A shrinking alternating sequence can converge too.':rule===2?'Even and odd terms approach different values. Boundedness alone leaves room for perpetual oscillation.':'The sequence grows beyond every finite bound. Monotonicity alone gives no finite limit.',
+       task:'Test a boundary value, then try a smaller tolerance. Keep the proof separate from the finite plot.',ready:true};
+   },
+   story:(j,t)=>({rule:[1,2,0,1][j],width:j===3?2:0,start:Math.floor(1+t*6)}),
+   art({eps,N,rule,points,ok},step,t,run){
+     const H=rule===3?6.8:20,X=n=>53+n*38,Y=d=>227-d*H;
+     return box(75,Y(eps),685,2*eps*H,'#1a4955','none',0)+
+       line(75,Y(eps),760,Y(eps),teal)+line(75,Y(-eps),760,Y(-eps),teal)+line(75,Y(0),760,Y(0),ice,1)+
+       text(42,Y(eps),'+ε',teal,19)+text(42,Y(-eps)+14,'−ε',teal,19)+line(X(N),93,X(N),366,amber,2)+
+       text(X(N),86,'N='+N,amber,21)+grid(18,j=>{
+         const n=j+1,seen=n<=Math.ceil(18*(t+.05));
+         return (seen?dot(X(n),Y(points[j]),n<N?5:8,n<N?ice:Math.abs(points[j])<eps?teal:amber):'')+
+             (n===1||!(n%3)?text(X(n),388,n,white,21):'');
+       })+text(400,430,'ε = '+eps+'   /   '+(run?(ok?'whole tail inside':'tail test fails'):'first 18 terms'),run&&!ok?amber:teal,24);
+   },
+   guide:[num('For error 6/n, what is the least N such that every n ≥ N has error strictly below one?',7,'index','At n = 6 the error equals one. At n = 7 and beyond it stays smaller.','Solve the strict inequality for an integer.'),
+     ask(1,'What rules out convergence of the constant alternating swing?','The odd and even subsequences have different limits.','The first term is negative.','It has no monotone subsequence.','The two constant subsequences disagree.','Inspect indices of each parity separately.')],
+   brief(i,defend){
+     const L=3+(13*i)%101,A=5+(7*i)%41,eps=1+(i*3)%5,N=Math.floor(A/eps)+1;
+     const odd=i%2,form=defend?`${L} + (−1)ⁿ × ${A}/n`:`${L} − ${A}/n`;
+     const foil=odd?`bₙ = ${L} + n`:`bₙ = ${L} + (−1)ⁿ × ${A}`;
+     return report(`Proof portfolio · For integers n ≥ 1 let aₙ = ${form}. Claim aₙ tends to ${L}. Require |aₙ − ${L}| < ε for every n ≥ N. Test ε = ${eps} and then arbitrary ε > 0. Critique the claim “${odd?'increasing':'bounded'} alone guarantees a finite limit” with ${foil}.`,
+       ask(i,'Which order of choices proves the limit?','Given any ε > 0, choose N, then check all n ≥ N.','Choose one N before seeing any tolerance.','Given ε, find a single n ≥ N that passes.','The index may depend on ε and must work for the full tail.','Who picks the tolerance first?'),
+       ask(i+1,'Which estimate settles every positive tolerance?',`For n ≥ N, the error is ${A}/n ≤ ${A}/N. Choose N > ${A}/ε.`,`For n ≥ N, the error is at least ${A}/N, so it vanishes.`,'It is enough to check a hundred terms in the band.','The numerator stays fixed and every denominator is at least N.','Use an upper bound on the absolute error.'),
+       num('Find the least valid N for the stated numeric ε.',N,'index',`N must exceed ${A}/${eps}. The least integer is ${N}.`,'If the quotient is whole, move one index farther.'),
+       ask(i+2,'Why does the proposed bₙ refute the claim?',odd?'It increases without an upper bound.':'Two constant subsequences have distinct limits.',odd?'It is a bounded decreasing sequence.':'It eventually grows larger than every bound.','A single large first term prevents any finite limit.',odd?'Every convergent real sequence is bounded.':'A convergent sequence gives each subsequence the same limit.','Check growth for a linear sequence or parity for alternation.'),
+       ask(i+3,'How can a reader check the minimal cutoff?','Check that the bound at N is strictly below ε and that the preceding index fails.','Verify the last dot on a finite chart.','Change the target for any term that crosses the band.','The error magnitude decreases, so checking the boundary plus the tail bound certifies minimality.','Keep both the target and tolerance fixed.'),
+       ask(i+4,'How does monotone convergence apply to aₙ?',defend?'It oscillates. The shrinking error proves convergence without monotonicity.':'It increases and is bounded above. The error estimate identifies the limit.',defend?'Oscillation always rules out convergence.':'Increasing by itself proves a finite limit.','Every bounded sequence tends to the center of its range.','A monotone bounded real sequence converges. Monotonicity is sufficient with a bound, but unnecessary.','Compare even and odd terms with the target.'));
+   }
+ });
+
+
+ function bench(y,m,zero){
+   // Two endpoint evaluations, then one residual per bisection.
+   // One residual and one derivative per Newton step.
+   let a=0,b=1,x=zero?0:1;
+   const N=[x],B=[.5],root=Math.sqrt(y);
+   for(let i=0;i<2*m-2;i++){
+     const mid=(a+b)/2;
+     if(mid*mid>y)b=mid;
+     else if(mid*mid<y)a=mid;
+     else a=b=mid;
+     B.push((a+b)/2);
+   }
+   if(!zero)for(let i=0;i<m;i++){x=(x+y/x)/2;N.push(x)}
+   return {y,root,a,b,N,B,m,x,zero};
+ }
+ const precise=v=>v===0?'0':Math.abs(v)<.0001?v.toExponential(2):String(+v.toPrecision(5));
+ record(11,'Numerical Methods',{
+   title:'The focus bench',clip:'bench',
+   goal:'Benchmark two solvers at equal evaluation budgets. Separate numerical error from sensitivity to the detector reading.',
+   lines:['A detector reports a spot size.','Two methods search for the focus setting.','Each gets the same computing budget.','Can a tiny residual hide trouble?'],
+   prediction:ask(0,'For a detector reporting y = x² on [0, 1], where is the slope smallest?','Near zero','At one','It is constant','The derivative 2x approaches zero.','Compare the change in y for equal steps in x.'),
+   reason:ask(2,'Why can a tiny output discrepancy matter there?','Many nearby settings yield nearly the same reading.','Division by a small slope always reduces corrections.','A small residual proves the dial is exact.','The inverse slope gets large for small positive x.','Think of the horizontal distance for a fixed vertical change.'),
+   controls:[ctrl('signal','Synthetic detector y',[.3969,.003969,.00003969]),ctrl('budget','Evaluation budget',[6,8,12,16,20],'range'),ctrl('start','Newton start',[1,0])],
+   trials:[trial('Run the brighter case with six calls.',{signal:0,budget:0,start:0}),
+     trial('Keep six calls. Try the smallest signal.',{signal:2,budget:0,start:0}),
+     trial('Check for failure from zero.',{signal:2,budget:0,start:1}),
+     trial('Use twenty calls starting at one.',{signal:2,budget:4,start:0})],
+   experiment({signal,budget,start}){
+     const a=bench([.3969,.003969,.00003969][signal],[3,4,6,8,10][budget],start);
+     const {x,root,m,y,a:l,b:r,B}=a,err=z=>Math.abs(z-root),fail=start?'Stopped · zero slope':null;
+     return {model:a,rows:[['Reference √y',precise(root)],['Inverse slope 1/(2√y)',precise(.5/root)],['Bisection · steps',2*m-2+' plus two endpoint calls'],
+       ['Bisection · true error',precise(err(B.at(-1)))],['Bracket half-width',precise((r-l)/2)],
+       ['Newton · steps',fail||m+' pairs of calls'],['Newton · true error',fail||precise(err(x))],
+       ['Newton · residual magnitude',fail||precise(Math.abs(x*x-y))]],
+       note:'Dial x in [0, 1]. Solve x² = y. One residual or derivative costs one call. Bisection halves a sign-changing interval. Newton updates to (x + y/x)/2. Scoring against the reference is separate from either budget.',
+       task:'Seek an absolute dial error below 0.001. Compare equal budgets, then explain a zero-slope stop.',ready:!start};
+   },
+   story:(j,t)=>({signal:j===0?0:j===1?1:2,budget:j===2?Math.floor(4*t):j>2?4:0,start:0}),
+   art({root,m,N,B,zero},step,t,run){
+     const X=i=>104+606*i/(2*m),Y=x=>118-32*Math.max(-7,Math.log10(Math.max(1e-7,Math.abs(x-root))));
+     const trace=(v,c,h,k)=>grid(v.length,i=>i>0&&i<=Math.ceil((v.length-1)*t)?
+       line(X(k+h*(i-1)),Y(v[i-1]),X(k+h*i),Y(v[i]),c,3)+dot(X(k+h*i),Y(v[i]),5,c):'')+dot(X(k),Y(v[0]),6,c);
+     return text(45,94,'Error',white,21,'start')+text(307,94,'Bisection',teal,23)+text(541,94,zero?'Newton halted':'Newton',amber,23)+
+       grid(4,j=>line(104,118+j*64,710,118+j*64,'#36506b',1)+text(55,125+j*64,['1','10⁻²','10⁻⁴','10⁻⁶'][j],white,21))+
+       line(104,214,710,214,ice,2)+trace(B,teal,1,2)+trace(N,amber,2,0)+
+       grid(3,i=>text(X(i*m),380,i*m,white,21))+text(400,425,'Calls    /    blue target 0.001    /    floor 10⁻⁷',ice,23);
+   },
+   guide:[num('With a budget of 12 calls and two spent on endpoints, how many bisections remain?',10,'steps','Each midpoint test uses one call.','Subtract the endpoint calls.'),
+     ask(1,'What does the Newton stop at zero mean?','Its update divides by a zero slope. Try a bracketed step.','There is no positive root.','The reading is necessarily corrupt.','The bracket still straddles a root for these positive readings.','Inspect y/x at the starting point.')],
+   brief(i,defend){
+     const n=4+(i%7),w=2*(6+(i*13)%23),r=w*(2**n),q=defend?1+i%3:7+i%11;
+     const y=q*q,sens=2*q,limit=.5*w,other=10*q,target=limit+(i%2?.5:-.5);
+     return report(`Calibration · x² = y on [0, ${r}], y = ${y}. The reference dial is ${q}. Also test a brighter reference x = ${other}. Bisection uses ${n} midpoint tests after two endpoint calls. Newton starts at ${defend?0:r}. Charge one call per residual or derivative. Target absolute error ≤ ${target}. Assume exact arithmetic and keep an exact root if found.`,
+       ask(i,'Which metric answers the dial specification?','Absolute distance from the reference x','Residual divided by elapsed wall time','Number of displayed decimal places','The target is expressed in dial units.','Identify the units of the tolerance.'),
+       ask(i+1,'Before a possible early stop, what is the theoretical call budget?',`${n+2} calls allow at most ${Math.floor((n+2)/2)} full Newton updates.`,`${n+2} calls buy ${n+2} full Newton updates.`,'Endpoint checks and derivatives are both free.','Each complete Newton update needs a residual and a derivative.','Include both boundary evaluations, then count pairs.'),
+       num('Ignoring any early exact hit, what error ceiling does the final bracket midpoint guarantee?',limit,'dial units',`Divide the initial width ${r} by 2^${n}. The midpoint is at most another half-width away, or ${limit}.`,'Halve the width per test, then use half of the last interval.'),
+       ask(i+2,'Which calibration is more sensitive to a small additive error in y?',`The dimmer one. Its local inverse slope is 1/${sens}, ten times as large.`,'The brighter one, because its y is larger.','Both have identical absolute sensitivity.','At a positive root the absolute local sensitivity is 1/(2x).','Compare inverse slopes, holding the absolute input error fixed.'),
+       ask(i+3,defend?'What should the Newton log record at its initial point?':'What should the benchmark log include?',defend?'Zero derivative. Stop and switch to a safe bracketed method.':'Starts, residual and derivative calls, stop status and final dial errors',defend?'The residual vanishes, so accept the start.':'Only a final residual',defend?'Newton completes a full correction from zero.':'Only the winning iteration count','Reproduce the budget and failures as well as the returned number.','Check the initial derivative and count work.'),
+       ask(i+4,'Which conclusion is defensible?',target>=limit?'The bracket certifies the target. Detector error is separate.':'The worst-case bound alone is insufficient to certify the target.',target>=limit?'The bracket removes all instrument error.':'Missing the target is certain for every possible reading.','A tiny output residual alone guarantees any requested dial accuracy.',`The ceiling is ${limit} and the goal is ${target}. ${target>=limit?'This certifies the requested accuracy for these data.':'Refine or check the actual error before declaring success.'}`,'Separate the specified equation from the physical reading.'));
+   }
+ });
+
 })(typeof window==='undefined'?globalThis:window);

@@ -98,3 +98,14 @@ body:is([data-location=study],[data-location=dossier]) .issue[data-visible]{posi
 .fl[data-field$="-PROJECT"] .fl-shot{z-index:3}
 .fl[data-field^="U"] .fl-settings{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .fl[data-field^="U"] .fl-select select{padding-inline:.65rem}
+
+.pc-group[hidden],.pc-tile[hidden],#pc-none[hidden]{display:none}
+.pc-find{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.5rem 0 1rem}
+.pc-find input,.pc-find button,#pc-none button{margin:0;font-size:1rem;color:var(--ink,#eef7ff);background:#0b2039eb;border:1px solid #3d6078;min-height:46px;border-radius:.8rem;padding:.57rem .85rem}
+.pc-find input{width:min(24rem,100%);min-width:0;flex:0 1 24rem}
+.pc-find input::placeholder{color:#c5d9e6}
+.pc-find button[aria-pressed=true]{background:var(--cyan);color:#031e29}
+.pc-find [role=status]{font-size:.93rem;color:var(--pale);margin-left:auto}
+.pc .pc-story{line-height:1.45;color:#cfe1ef;margin:.1rem 0 1rem;max-width:75ch}
+.pc-status{display:block;padding-top:.57rem}
+@media(max-width:480px){.pc-title h2{font-size:1.46rem}.pc-find button,#pc-none button{font-size:.93rem}.pc .pc-story{font-size:.92rem}}

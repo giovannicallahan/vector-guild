@@ -3,9 +3,14 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),catalog=require('../../docs/stem/catalog/curriculum.json');
-const ids=Array.from({length:6},(_,i)=>'U01-P'+String(i+2).padStart(2,'0'));
-const entries=catalog.universes.flatMap(u=>u.planets).filter(p=>ids.includes(p.id));
-assert.deepEqual(entries.map(p=>p.id),ids);
+const through='U01-P11';
+const roster=catalog.universes.flatMap(u=>u.planets);
+assert.equal(roster[0].id,'U01-P01'); // Statistics keeps its original journal and routes.
+const last=roster.findIndex(p=>p.id===through);
+assert.ok(last>0,through);
+const entries=roster.slice(1,last+1);
+const ids=entries.map(p=>p.id);
+assert.equal(ids.length,new Set(ids).size);
 for(const p of entries){
   assert.equal(p.countries.length,6);
   for(const c of p.countries)assert.equal(c.cities.length,3);
