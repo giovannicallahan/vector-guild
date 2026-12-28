@@ -1,0 +1,89 @@
+/* Real shell screenshots at CSS-pixel widths, against a disposable local profile.
+   Run with STEM_ENGINE=chromium|webkit and a matching PLAYWRIGHT_PATH. */
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const serve=require('../preview-site.js'),engine=process.env.STEM_ENGINE||'chromium';
+const driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
+const proof=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-preview-'+engine+'-'));
+const result={engine,proof,views:[],errors:[]};
+(async()=>{
+ const server=await serve();
+ let ctx;
+ try{
+   console.log(proof);
+   ctx=await driver.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(),'mira-courses-')),{
+     headless:true,hasTouch:true,isMobile:true,viewport:{width:1300,height:960},reducedMotion:'reduce',serviceWorkers:'block',
+     ...(engine==='chromium'?{channel:'chrome',chromiumSandbox:true,args:['--mute-audio','--disable-background-networking']}:{}),
+   });
+   await ctx.route('**/*',r=>{
+     const url=r.request().url();
+     if(url.startsWith(server.url)||/^(blob|data):/.test(url))return r.continue();
+     result.errors.push(['external',url]);return r.abort();
+   });
+   const p=ctx.pages()[0];p.setDefaultTimeout(6500);
+   p.on('pageerror',e=>{console.error(e.stack);result.errors.push([p.url(),e.message])});
+   p.on('response',r=>{if(r.status()>=400)result.errors.push([r.status(),r.url()])});
+   p.on('console',m=>{if(m.type()==='error')result.errors.push(['console',m.text().slice(0,200)])});
+   const loc=s=>p.locator(s);
+   await p.goto(server.url+'learn.html#map');
+   const visit=async(hash,selector,shot)=>{
+     const start=Date.now();
+     await p.evaluate(v=>{location.hash=v},hash);
+     await p.waitForFunction(v=>document.body.dataset.location===v,hash.slice(1).split('/')[0]);
+     await loc(selector).first().waitFor();
+     await p.evaluate(()=>document.fonts.ready.then(()=>true));
+     const render=Date.now()-start;
+     if(hash.startsWith('#world/'))await loc('.pc-globe[data-ready]').waitFor({timeout:2200}).catch(()=>{});
+     await p.evaluate(()=>Promise.all([...document.querySelectorAll('main img')].map(el=>el.decode().catch(()=>{}))));
+     const state=await p.evaluate(()=>{
+       const links=[...document.querySelectorAll('main a,main input,main select,main button,main summary')].filter(e=>e.getClientRects().length);
+       const bad=links.filter(el=>{
+         const target=el.closest('label.fl-option')||el;
+         const b=target.getBoundingClientRect();
+         return b.left< -1||b.right>innerWidth+1||b.width<23||b.height<23;
+       }).map(e=>e.outerHTML.slice(0,100));
+       return {width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,bad,controls:links.length,
+         globe:!!document.querySelector('.pc-globe[data-ready]'),heading:document.querySelector('h1')?.textContent};
+     });
+     result.views.push({hash,render,...state});
+     if(state.bad.length||state.overflow>1)result.errors.push([hash,state]);
+     if(shot)await p.screenshot({path:path.join(proof,shot+'-'+state.width+'.png'),fullPage:true});
+   };
+   const routes=['U01-P02','U01-P03','U01-P04'];
+   for(const width of [1300,390,320]){
+     await p.setViewportSize({width,height:width===1300?960:780});
+     await visit('#map','.pc-trail','map');
+     await visit('#worlds','.pc-tiles','courses');
+     for(const id of routes){
+       await visit('#world/'+id,'.pc-row[href="#district/'+id+'-C01"]',id);
+       assert.equal(await loc('.pc-row').count(),6);
+       await visit('#district/'+id+'-C01','.pc-stop[href="#study/'+id+'-C01-T01"]',id+'-cities');
+       assert.equal(await loc('.pc-stop').count(),4);
+       await visit('#study/'+id+'-C01-T01','[data-field="'+id+'-C01-T01"] .fl-stage',id+'-film');
+       await loc('.fl-script summary').tap();
+       await loc('[data-seek="12"]').tap();
+       assert.equal(await loc('.fl-controls input').inputValue(),'12');
+       await visit('#study/'+id+'-C01-CAP','.pc-lock');
+       await visit('#study/'+id+'-C02-T01','.pc-lock');
+       await visit('#dossier/'+id,'#field-backup');
+     }
+   }
+   await visit('#list','.search input');
+   await loc('.search input').fill('U01-P02-C01-T01');
+   assert.equal(await loc('a[href="#study/U01-P02-C01-T01"]').count(),1);
+   await loc('.search input').fill('Kitchen Math');
+   assert.equal(await loc('#matches a').count(),0);
+   await visit('#notebook','main a[href="#dossier/U01-P02"]');
+   await visit('#subject/mathematics','.pc-tiles');
+   assert.equal(await loc('.pc-tile').count(),3);
+   await visit('#country/05','a[href="#diagnostic/05"]');
+   await visit('#city/likelihood','main h1');
+   const keys=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mira-course-')));
+   assert.deepEqual(keys,[]);
+   assert.deepEqual(result.errors,[]);
+   console.log(result.views.length,'screens checked,',result.views.filter(x=>x.globe).length,'live globes');
+ }finally{
+   fs.writeFileSync(path.join(proof,'report.json'),JSON.stringify(result,null,2));
+   await ctx?.close();await server.close();
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});

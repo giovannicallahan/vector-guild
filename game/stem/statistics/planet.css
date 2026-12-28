@@ -59,7 +59,7 @@
 .statistics .result p{font-size:1.05rem;line-height:1.6}
 .statistics .tools a{min-height:44px;display:inline-flex;align-items:center}
 .statistics .crumbs a{min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere}
-.statistics .callout a{color:#abefed;text-decoration:underline}
+.statistics .callout a{display:inline-flex;align-items:center;min-height:44px;color:#abefed;text-decoration:underline}
 @media(max-width:840px){
  .geo,.statistics .workspace{grid-template-columns:1fr}
  .geo{gap:.85rem}

@@ -289,11 +289,13 @@ async function run(mobile){
    return {
     counts:d.slice(0,15).map((x,i)=>[+x.querySelector('summary').textContent.match(/(\d+) fields/)[1],STEMSyllabus.universes[i].planets.length]),
     plan:d.flatMap(x=>[...x.querySelectorAll('p')]).filter(x=>x.textContent.includes('· Planned')).length,
+    courses:[...document.querySelectorAll('.syllabus a[href^="#world/"]')].map(a=>a.hash),
     fresh:document.querySelectorAll('.syllabus a[href="#statistics"]').length,
     old:document.querySelectorAll('.syllabus a[href^="#subject/"]').length
    };
   });
-  assert.equal(guide.fresh,1);assert.equal(guide.plan,85);assert.equal(guide.old,11);assert.equal(summary.available.length,15);
+  assert.equal(guide.fresh,1);assert.deepEqual(guide.courses,['#world/U01-P02','#world/U01-P03','#world/U01-P04']);
+  assert.equal(guide.plan+guide.courses.length,85);assert.equal(guide.old,11);assert.equal(summary.available.length,15);
   assert.ok(guide.counts.every(([n,k])=>n===k));
   await shot('02-guide',true);await shot('02-guide-viewport');
   await press('.syllabus summary');
@@ -324,10 +326,12 @@ async function run(mobile){
     const links=[...document.querySelectorAll('#matches a')].map(a=>a.getAttribute('href'));
     return {count:parseInt(document.querySelector('#count').textContent.replace(/,/g,'')),loaded:links.length,unique:new Set(links).size,
       studies:links.filter(h=>h.startsWith('#field/')).length,
+      courses:links.filter(h=>h.startsWith('#study/')).length,
       stats:links.filter(h=>h.startsWith('#city/')).length,blocked:links.filter(h=>!h.startsWith('#')&&STEMRoutes.guard(h)).length};
   });
   assert.equal(totals.studies,21);
-  const expected=R.search('').length+summary.newLessons+A.cities.length+21;
+  assert.equal(totals.courses,3*(6*4+1));
+  const expected=R.search('').length+summary.newLessons+A.cities.length+21+totals.courses;
   console.log(screen,'search',totals,'legacy films',library.shown.length);
   assert.equal(totals.count,totals.loaded);assert.equal(totals.unique,totals.loaded);
   assert.equal(totals.stats,105);assert.equal(totals.loaded,expected);assert.equal(totals.blocked,0);

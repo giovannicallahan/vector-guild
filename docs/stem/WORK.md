@@ -135,3 +135,22 @@ Development continues until completion or 15% weekly allowance remaining. At the
 | Independent reviewers | New local package, optional device and content acceptance | Frozen verified checkpoint | Earlier reviewer objections and the local changes are recorded in [SWARM.md](SWARM.md). No additional outside session has run. Physical Android, human audiovisual review and distribution rights remain open. The owner chose Playwright WebKit evidence and unchanged Safari settings. |
 
 See [Field studies](FIELD.md) for the playable links, local comparison, evidence, transfer logic, rights and restart commands. The earlier queue entries in this log describe the state at those checkpoints. This table supersedes them.
+
+## Mathematics courses · 28 December 2026 · local integration
+
+Continue from c76225a4b in stem/statistics-atlas. The new task supersedes the earlier Statistics-only scope. Preserve all Statistics, field, archived and original records. Use no additional outside reviewers or launcher. Keep Safari settings unchanged. Stop and checkpoint locally, on Desktop and in both vaults at 15% weekly remaining. No deployment during development.
+
+| Owner | Current assignment | Next assignment |
+| --- | --- | --- |
+| subject_routes | Arithmetic lessons and evidence | Cross-check Geometry then Trigonometry |
+| solution_model | Algebra lessons and evidence | Cross-check Arithmetic then Calculus |
+| dilution_film | Geometry lessons and evidence | Cross-check Algebra then Linear Algebra |
+| Lead | Integrate courses, prerequisites, planet maps, search, voice and research projects | Verify instruction, retry, offline upgrade, journal restoration, low-width controls, performance and Android before promotion |
+
+First preview at learn.html#worlds. See WORLDS.md for shared interfaces. Three 24-activity drafts are on disk. The first Chrome and WebKit layout runs after the touch fixes each checked 65 screens at 320, 390 and 1300 px with nine live planet views. Proof under evidence/world-preview-chromium-L4FPyX and world-preview-webkit-Uq5meq outside the repository. Final projects, independent acceptance, audio checks, updated precache and device checks in progress. Keep course expansion separate from the production manifest until verified.
+
+### First Mathematics candidate · 2b7cf22a59f0
+
+A local integration checkpoint. The three sets each have 18 cities, six capitals, one project and a required defense for Scholar. No change to any prior journal. All 75 films have four timed voice cues. Three silent establishing shots from Flow introduce the research settings. The shots are illustrations. The experiments supply the numerical evidence. Trigonometry, Calculus and Linear Algebra are being authored separately and are excluded from this first frozen candidate.
+
+Both Chrome and WebKit drove all 75 activities and verified exported journals on the Mac. Local proof in evidence/world-journey-chromium-cCiei9 and evidence/world-journey-webkit-xTsN8Q next to the working checkout. An initial offline run found missing byte range handling. A second run with the fixed worker under review-runs/worlds-set1-3wXRgw/evidence/verification-Xq9VIe tested the real upgrade from c76225a4b and two offline restarts. The same fixture passed all 12 installer groups, 42 world tests and three independent checks. Voice verification with the local model environment and qa/stem/world-media.py --takes passed 300 cues. External review, final project wording and Android verification are still pending. No staging, release or production account was contacted for distribution.

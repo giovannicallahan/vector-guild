@@ -8,6 +8,7 @@
  const root=document.querySelector('main'),issue=document.querySelector('#issue');
  let storage;try{storage=w.localStorage}catch{}
  const book=w.MiraNotebook.open(storage),field=w.FieldStudio,notes=w.MiraNotebook.openFields(storage,w.FieldLessons);
+ const courses=w.PlanetCourses.create(storage);
  let mount=null,version=0,pages={},manual='',visibleHash='';
  const getLegacy=()=>{
    try{const s=JSON.parse(storage.getItem('vector-guild-save-v2'));if(s?.v===2&&s.realms&&typeof s.realms==='object')return s}catch{}
@@ -25,10 +26,10 @@
  const getTitle=d=>subject(d.subject).name+' / '+d.planet+' · Rank '+d.rank;
  const isEarned=d=>!!pages[d.id]?.discovery;
  function score(){
-   document.querySelector('.score').innerHTML='<i>★ '+(defs.filter(isEarned).length+S.stars()+field.stars(notes))+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
+   document.querySelector('.score').innerHTML='<i>★ '+(defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars())+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
  }
  function notify(msg=''){
-   issue.textContent=msg||manual||S.db.issue()||book.issue()||notes.issue()||'';
+   issue.textContent=msg||manual||S.db.issue()||book.issue()||notes.issue()||courses.issue()||'';
    if(issue.textContent)issue.setAttribute('data-visible','');else issue.removeAttribute('data-visible');
    const id=book.current(),d=defs.find(x=>x.id===id);
    if(d&&w[d.modelName])pages[id]=book.page(id,w[d.modelName]);
@@ -56,6 +57,7 @@
      <div class="tools map-tools"><button id="mc-intro" type="button">Replay intro</button><a class="option" href="#field">Field studies</a><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
      <a class="observatories${href==='#statistics'?' next':''}" href="#statistics"><div><small>Mathematics · Statistics</small><h2><strong>Reopen Mira’s observatories</strong></h2>
      <p>Follow a missing telescope request all the way to your first research project.</p></div><span>Explore Statistics&nbsp; ›</span></a>
+     ${courses.trail()}
      <section class="map" aria-label="Learning universes">${worlds}
        ${href==='#statistics'?'':`<a class="next" href="${esc(href)}"><img src="mira.jpg" alt=""><div><small>${now||current||resume?'Continue learning':'Start with Mira'}</small>
        <strong>${esc(title)}</strong><span>${esc(isStats?'Mathematics / Statistics':d?getTitle(d):resume.name)}</span></div><b aria-hidden="true">→</b></a>`}</section>${field.banner(notes)}`);
@@ -66,11 +68,11 @@
    const catalog=w.STEMSyllabus,names=new Map(catalog.universes.flatMap(u=>u.planets.map(p=>[p.id,p.name])));
    const places=catalog.universes.map(u=>`<details class="paper"><summary>${esc(u.id)} · ${esc(u.name)} · ${u.planets.length} fields</summary><p>${esc(u.story)}</p>${field.rows(notes,m=>m.city.startsWith(u.id+'-'))}
      ${u.legacy?row('#subject/'+u.legacy,'Open existing lessons',subject(u.legacy).name):''}
-     ${u.planets.map(p=>p.id===catalog.firstPlanet?row('#statistics','Statistics · Play',p.goal):
+     ${u.planets.map(p=>p.id===catalog.firstPlanet?row('#statistics','Statistics · Play',p.goal):courses.get(p.id)?row('#world/'+p.id,p.name+' · Play',p.goal):
        '<p><strong>'+esc(p.name)+'</strong> · Planned<br>'+esc(p.goal)+'</p>').join('')}</details>`).join('');
    const routes=catalog.pathways.map(t=>`<details class="paper"><summary>${esc(t.name)}</summary><p>${esc(t.steps.map(k=>names.get(k)).join(' → '))}</p><p>${esc(t.project)}</p></details>`).join('');
    update(back('#map','Universes')+heading('STEM guide','Curriculum '+esc(catalog.version))+
-     '<p>Statistics is the first playable field in the new curriculum. Existing lessons remain available. Visit <a href="#field">field studies</a> to explore individual concepts from other subjects. Each has its own discovery. Full planets beyond Statistics remain in development.</p>'+
+     '<p>Explore <a href="#worlds">planet courses</a> and Statistics. Existing lessons remain available. Visit <a href="#field">field studies</a> to explore individual concepts from other subjects. Each has its own discovery.</p>'+
      '<div class="syllabus"><h2>15 universes</h2>'+places+'<h2>Optional paths across subjects</h2><p>These nine planned routes are optional. None is required for Statistics.</p>'+routes+'</div>');
  }
  function universe(s){
@@ -85,6 +87,7 @@
      <p>${esc(u.story)}</p>
      ${groups.map(planet=>'<h2>'+esc(planet)+'</h2><div class="catalog featured">'+newRows(journeys.filter(d=>d.planet===planet))+'</div>').join('')}
      ${s.id==='mathematics'?'<div class="catalog featured">'+row('#statistics','Statistics','Research network · 15 countries')+'</div>':''}
+     ${courses.shortcut(u)}
      ${field.routes(u,notes)}
      ${topics?'<h2>Planets</h2><div class="catalog">'+topics+'</div>':''}`);
  }
@@ -122,10 +125,10 @@
      const added=defs.filter(d=>(!id||d.subject===id)&&q.split(/\s+/).every(t=>(d.title+' '+getTitle(d)+' '+d.id+' '+d.takeaway).toLowerCase().includes(t)));
      const stat=(!id||id==='mathematics')?w.StatisticsAtlas.cities.filter(x=>w.StatLessons.catalog[x.id]&&q.split(/\s+/).every(t=>('mathematics statistics '+x.id+' '+x.catalogId+' '+x.topic+' '+x.name+' '+x.building).toLowerCase().includes(t))):[];
      const fieldMatches=field.active().filter(m=>(!id||field.subjectId(field.universe(m))===id)&&q.split(/\s+/).every(t=>[m.subject,field.locations(m),m.id,m.city,m.title,field.title(m),m.goal].join(' ').toLowerCase().includes(t)));
-     const old=R.search(q,id||undefined),n=old.length+added.length+stat.length+fieldMatches.length;
+     const hits=courses.search(q,id),old=R.search(q,id||undefined),n=old.length+added.length+stat.length+fieldMatches.length+hits.length;
      root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):'No active lessons match. Try another topic.';
-     root.querySelector('#matches').innerHTML=newRows(added)+field.rows(notes,m=>fieldMatches.includes(m))+stat.slice(0,limit).map(x=>row('#city/'+x.id,x.topic,'Statistics / '+x.name,S.tag(S.db.state(),x.id))).join('')+oldRows(old.slice(0,Math.max(0,limit-stat.length)));
-     more.hidden=old.length+stat.length<=limit;
+     root.querySelector('#matches').innerHTML=newRows(added)+field.rows(notes,m=>fieldMatches.includes(m))+stat.slice(0,limit).map(x=>row('#city/'+x.id,x.topic,'Statistics / '+x.name,S.tag(S.db.state(),x.id))).join('')+courses.rows(hits.slice(0,Math.max(0,limit-stat.length)))+oldRows(old.slice(0,Math.max(0,limit-stat.length-hits.length)));
+     more.hidden=old.length+stat.length+hits.length<=limit;
    }
    input.oninput=sel.onchange=()=>{limit=32;search()};more.onclick=()=>{limit+=32;search()};search();
    rememberResults('list',root.querySelector('#matches'),input,()=>({limit,subject:sel.value}),saved=>{
@@ -135,7 +138,7 @@
    });
  }
  function review(){
-   const pending=defs.filter(d=>pages[d.id]), rows=R.review(legacy),cross=field.rows(notes,m=>notes.page(m).prediction);
+   const pending=defs.filter(d=>pages[d.id]), rows=R.review(legacy),cross=field.rows(notes,m=>notes.page(m).prediction)+courses.review();
    update(heading('Review','Practice without extra rewards')+(pending.length||rows.length||cross||S.review()?
      '<p>Return to your experiments or revisit past missions.</p><div class="catalog">'+S.review()+cross+newRows(pending)+oldRows(rows)+'</div>':
      '<p>Complete a mission or make a prediction to start a review.</p>'+newRows([defs[0]])));
@@ -148,7 +151,7 @@
      <section class="paper"><h2>${legacyXP().toLocaleString('en-US')} XP · ${totals} missions solved</h2>
      <p>${count(meta.dust??meta.stardust)} Stardust · ${ach.length} achievements · ${Object.keys(meta.owned||{}).length} figures</p>
      ${ach.length?'<details><summary>Earned achievements</summary><p>'+ach.map(esc).join(' · ')+'</p></details>':''}
-     <p>${defs.filter(isEarned).length+S.stars()+field.stars(notes)} new discovery stars</p><a class="option" href="#notebook">Open notebook</a></section>
+     <p>${defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars()} new discovery stars</p><a class="option" href="#notebook">Open notebook</a></section>
      <section class="paper"><h2>Archived progress</h2><p>Voyager and the first-person expedition are retired. Their saved records are preserved.</p>
      ${archived.map(([id,r])=>'<p>'+esc(id==='kitchen'?'Kitchen Math':id)+' · '+solved(r)+' solved · '+count(r?.xp)+' XP</p>').join('')}</section><section class="paper" id="legacy-backup"></section>`);
    w.STEMBackup?.mount(root.querySelector('#legacy-backup'),route);
@@ -172,7 +175,7 @@
        <p>${s.assistance.length?'Hints or retries on '+s.assistance.map(esc).join(', '):'No hints or retries'}</p><ul>${grading}</ul></details>
        <a class="option" href="${path(d)}">${s.discovery?'Review discovery':'Continue learning'}</a></section>`;
    }).join('');
-   update(heading('Notebook','Discoveries and evidence')+S.notebook()+row('#field-notes','Field notes','Predictions, observations, discoveries and backup',field.stars(notes)+' ★')+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
+   update(heading('Notebook','Discoveries and evidence')+S.notebook()+courses.backups()+row('#field-notes','Field notes','Predictions, observations, discoveries and backup',field.stars(notes)+' ★')+(view||'<p>Your first prediction will start a notebook page.</p>'+newRows([defs[0]]))+
      '<section class="paper"><h2>Keep a copy</h2><p>This file holds the experiment notebook only. Your original game save stays separate.</p><div class="tools"><button id="export">Export notebook</button><button id="restore">Restore notebook</button><input hidden type="file" accept=".json,application/json" id="upload"></div><p id="importResult" role="status"></p></section>');
    root.querySelector('#export').onclick=download;
    const statFile=root.querySelector('#stat-file');
@@ -257,7 +260,7 @@
    if(key!==version)return;
    pages=next;
    for(const a of document.querySelectorAll('.mast nav a')){
-     const current=a.hash==='#'+(['subject','planet','lesson','city','statistics','country','diagnostic','test','bridges','field','field-planet','field-country'].includes(where)?'map':where);
+     const current=a.hash==='#'+(['subject','planet','lesson','city','statistics','country','diagnostic','test','bridges','field','field-planet','field-country','worlds','world','district','study','dossier'].includes(where)?'map':where);
      if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    }
    const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
@@ -269,6 +272,7 @@
      if(where==='statistics')rememberResults(where,root.querySelector('#locations'),root.querySelector('.directory input'));
    }
    else if(where==='subject'&&subject(id))universe(subject(id));
+   else if(['worlds','world','district','study','dossier'].includes(where))mount=courses.mount(root,where,id,notify);
    else if(where==='field-planet'||where==='field-country')update(field.atlas(where,id,notes)||back('#field','Field studies')+heading('Location unavailable'));
    else if(where==='field')mount=field.mount(root,id,notes,notify);
    else if(where==='field-notes')field.backup(root,notes,notify);

@@ -77,7 +77,7 @@
    }
    return next;
  }
- function open(storage,models=w.FieldLessons){
+ function open(storage,models=w.FieldLessons,validate=null){
    const map=new Map(Object.values(models).map(m=>[tag(m),m]));
    let raw=null,data={version:1,streams:{},last:null},pages={},warning='',locked=false,memory=!storage;
    function unpack(txt){
@@ -96,6 +96,7 @@
        p[k]=s;
      }
      if(d.last===null?Object.keys(p).length>0:typeof d.last!=='string'||!Object.hasOwn(p,d.last))throw Error('Current');
+     if(validate&&!validate(p))throw Error('Prerequisite');
      return [d,p];
    }
    try{raw=storage?.getItem(key)??null}catch{memory=true}

@@ -7,7 +7,10 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const crypto=require('node:crypto'),assert=require('node:assert/strict');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
 const root=path.resolve(__dirname,'../..');
-const older=path.resolve(root,process.env.STEM_SWARM_PATH||'../review-runs/statistics-swarm.vghDLz/source');
+// Set STEM_FIELD_BASE to the unmodified c76225a4b game and preview-site.js
+// for the later upgrade from Field Studies to the Mathematics courses.
+const mathUpgrade=!!process.env.STEM_FIELD_BASE;
+const older=path.resolve(root,process.env.STEM_FIELD_BASE||process.env.STEM_SWARM_PATH||'../review-runs/statistics-swarm.vghDLz/source');
 const {lessons}=require('./field-voice-manifest.json');
 const media=[...Object.values(lessons).map(a=>a.src),'films/field/pond.mp4','films/field/orchard.mp4'];
 const out=fs.mkdtempSync(path.resolve(root,'../evidence/field-upgrade-'+engine+'-'));
@@ -22,6 +25,7 @@ const manifest=site=>{
  return {version,files,hashes:Object.fromEntries(files.map((f,i)=>[f,hashes[i]])),name:'mathcosmos-'+version};
 };
 const old=manifest(older),next=manifest(root);
+const worldMedia=next.files.filter(x=>/^films\/worlds\/.*\.(mp4|m4a)$/.test(x));
 const result={engine,profile,from:old.version,to:next.version,errors:[],external:[]};
 const oldServe=require(path.join(older,'qa/preview-site.js')),serve=require('../preview-site.js');
 const sleep=n=>new Promise(r=>setTimeout(r,n));
@@ -78,11 +82,22 @@ async function launch(offline){
 }
 async function oldInstall(){
  phase='original installation';
- assert.equal(hash(older,'sw.js'),'85e44258217360826b16ed4dcda10ceb5f360c2a699b11640aee238a64eace21');
- assert.equal(old.version,'77cf3adaa144');assert.equal(media.length,23);
+ if(mathUpgrade){
+   assert.equal(hash(older,'sw.js'),'c9bc39be842bdfbbd276d284d5a449e1ba5508738337eaa4ea9d687498a25d63');
+   assert.equal(old.version,'b85fde77fdef');
+   assert.ok(worldMedia.length>=78);
+   for(const f of worldMedia){
+     assert.equal(old.hashes[f],undefined);
+     assert.equal(next.hashes[f],hash(root,f).slice(0,12));
+   }
+ }else{
+   assert.equal(hash(older,'sw.js'),'85e44258217360826b16ed4dcda10ceb5f360c2a699b11640aee238a64eace21');
+   assert.equal(old.version,'77cf3adaa144');
+ }
+ assert.equal(media.length,23);
  for(const src of media){
    assert.equal(next.hashes[src],hash(root,src).slice(0,12));
-   assert.equal(old.hashes[src],undefined);
+   assert.equal(old.hashes[src],mathUpgrade?next.hashes[src]:undefined);
  }
  server=await oldServe(0,watch);base=server.url;
  const p=await launch(false);
@@ -139,6 +154,7 @@ async function run(){
    await upgraded(p);
    await checkMedia();
    await checkWorkshop();
+   if(mathUpgrade)await checkCourses();
    assert.deepEqual(result.errors,[]);assert.deepEqual(result.external,[]);
  }finally{
    result.lastPhase=phase;result.lastRequests=requests.slice(-8);
@@ -200,7 +216,7 @@ async function checkMedia(){
      checks[file]={status:full.status,sha:await digest(data),ranges,bad:bad.status};
    }
    return checks;
- },media);
+ },mathUpgrade?media.concat(worldMedia):media);
  result.samples=samples;
  for(const [src,a] of Object.entries(samples)){
    const data=bytes(root,src),size=data.length;
@@ -215,7 +231,7 @@ async function checkMedia(){
    assert.equal(samples[a.src].sha,a.sha256,id);
    assert.equal(sha(lines[id].join('\n')),a.textSha256,id);
  }
- console.log('PASS',media.length,'files, 46 partial responses + 23 invalid ranges, voices and transcripts verified');
+ console.log('PASS',Object.keys(samples).length,'complete files with two partial responses and an invalid range each, field voices and transcripts verified');
  phase='offline field directory';
  await q.evaluate(()=>location.hash='field');
  await q.locator('.fl-library').waitFor();
@@ -313,4 +329,43 @@ async function checkWorkshop(){
  assert.match(await pin.locator('table').innerText(),/4 mg\/L/);
  await p.screenshot({path:path.join(out,'offline-field-return.png'),fullPage:true});
  console.log('PASS pinned field notebook persisted alongside prior saves. Reopen',result.relaunchMs,'ms');
+}
+
+async function checkCourses(){
+ phase='offline courses after a field journal restart';
+ const p=ctx.pages()[0],readback=await p.evaluate(()=>localStorage.getItem('mira-fields-v1'));
+ const planets=await p.evaluate(()=>CourseCatalog.map(p=>p.id));
+ assert.equal(worldMedia.filter(f=>f.endsWith('.m4a')).length,planets.length*25);
+ const saved={};
+ for(const pid of planets){
+   const lesson=pid+'-C01-T01';
+   await p.goto(base+'index.html#study/'+lesson);
+   await p.locator('[data-field="'+lesson+'"] .fl-play').waitFor();
+   await p.locator('.fl-play').tap();
+   await eventually(p,()=>Number(document.querySelector('.fl-controls input').value)>.25);
+   assert.ok(await p.locator('.fl-warning').isHidden());
+   await p.locator('.fl-play').tap();
+   await p.locator('input[name=idea]').first().tap();
+   await p.locator('input[name=reason]').first().tap();
+   await p.locator('[data-form=predict] button').tap();
+   await p.locator('[data-act=pin]').tap();await p.locator('.fl-pin').waitFor();
+   saved[pid]=await p.evaluate(k=>localStorage.getItem(CourseProgress.key(k)),pid);
+   assert.ok(saved[pid]);
+ }
+ await ctx.close();ctx=null;
+ const q=await launch(true);
+ await q.goto(base+'learn.html#worlds');
+ await q.locator('.pc-tile').first().waitFor();
+ assert.equal(await q.evaluate(()=>navigator.onLine),false);
+ assert.equal(await q.evaluate(()=>localStorage.getItem('mira-fields-v1')),readback);
+ assert.deepEqual(await saveHashes(q),result.records);
+ for(const pid of planets){
+   assert.equal(await q.evaluate(k=>localStorage.getItem(CourseProgress.key(k)),pid),saved[pid]);
+   await q.locator('a[href="#world/'+pid+'"]').first().tap();
+   await q.locator('.pc-overview .primary').tap();
+   await q.locator('.fl-pin').waitFor();
+   await q.locator('.pc-crumbs a[href="#worlds"]').tap();
+ }
+ result.worlds=Object.keys(saved);
+ console.log('PASS after two offline browser restarts',result.worlds);
 }

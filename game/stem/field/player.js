@@ -4,9 +4,9 @@
  'use strict';
  const V=w.FieldVisuals,E=V.esc;
  const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
- const clip=id=>id==='M19'?['pond',0]:id==='M16'?['orchard',8]:null;
+ const clip=id=>id==='M19'?['pond',0,'field']:id==='M16'?['orchard',8,'field']:w.PlanetLessons?.[id]?.clip?[w.PlanetLessons[id].clip,0,'worlds']:null;
  const pct=t=>Math.min(100,Math.max(0,t*6.25));
- const stills=id=>w.FieldVoice[id].map((v,i)=>`<li><button type="button" data-seek="${i*4}"><b>${fmt(i*4)}</b> ${E(v)}</button></li>`).join('');
+ const stills=m=>(m.lines||w.FieldVoice[m.id]).map((v,i)=>`<li><button type="button" data-seek="${i*4}"><b>${fmt(i*4)}</b> ${E(v)}</button></li>`).join('');
  function html(m){
    return `<section class="fl-movie" aria-label="Observatory">
      <div class="fl-stage" role="img" aria-label="${E(m.title)}">
@@ -22,12 +22,12 @@
        <button type="button" class="fl-next" aria-label="Next still">›</button>
      </div>
      <p class="fl-warning" role="status" hidden></p>
-     <details class="fl-script"><summary>Transcript and stills</summary><ol>${stills(m.id)}</ol></details>
+     <details class="fl-script"><summary>Transcript and stills</summary><ol>${stills(m)}</ol></details>
     </section>`;
  }
  function mount(host,m){
    const $=selector=>host.querySelector(selector),movie=$('.fl-movie'),stage=$('.fl-stage');
-   const scene=V.mount(stage,m),lines=w.FieldVoice[m.id];
+   const scene=V.mount(stage,m),lines=m.lines||w.FieldVoice[m.id];
    const track=d.createElement('audio'),shot=$('.fl-shot'),ref=clip(m.id),reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
    const range=$('.fl-controls input'),play=$('.fl-play'),stamp=$('.fl-stamp'),warning=$('.fl-warning');
    let time=0,playing=false,frame=0,mode='intro',caption=-1,sourceOK=true,fail=false,origin=0,dead=false,session=0,timer,last;
@@ -48,7 +48,7 @@
    function filmPlate(){
      if(!shot||!sourceOK)return;
      const local=time-ref[1],show=mode==='intro'&&local>=0&&local<4&&!reduced.matches;
-     shot.style.opacity=show&&shot.readyState>=2?String(Math.min(1,local===0&&m.id==='M19'?1:local*4,(4-local)*2)):0;
+     shot.style.opacity=show&&shot.readyState>=2?String(Math.min(1,local===0&&ref[1]===0?1:local*4,(4-local)*2)):0;
      if(!show){if(!shot.paused)shot.pause();return}
      if(shot.readyState>0&&!shot.seeking&&Math.abs(shot.currentTime-local)>(playing?.18:.045))shot.currentTime=local;
      if(playing&&shot.paused&&!shot.ended)shot.play().catch(()=>{});
@@ -145,13 +145,13 @@
    if(shot){
      // Android WebView otherwise paints its default play bitmap until
      // the first play. Keep the same first frame as the silent local clip.
-     shot.poster='films/field/'+ref[0]+'.jpg';
+     shot.poster='films/'+ref[2]+'/'+ref[0]+'.jpg';
      shot.muted=true;
      listen(shot,'loadeddata',filmPlate);
      listen(shot,'error',()=>{sourceOK=false;shot.style.opacity=0});
-     shot.src='films/field/'+ref[0]+'.mp4';
+     shot.src='films/'+ref[2]+'/'+ref[0]+'.mp4';
    }
-   track.preload='metadata';track.src='films/field/'+m.id+'.m4a';sync();render(true);
+   track.preload='metadata';track.src=(m.lines?'films/worlds/':'films/field/')+m.id+'.m4a';sync();render(true);
    function lift(values,data){
      const start=performance.now(),until=values.load===0?3:values.gear===1?2.45:3.7;
      const run=session;

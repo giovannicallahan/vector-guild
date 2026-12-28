@@ -118,7 +118,7 @@
      // Time is absolute. The first uncovered frame is reproducible even
      // after many skipped renders. Keep text and announcements in sync.
      if(!covered||force)scene?.set(params);
-     const html=draw(m.id,params,data);
+     const html=m.draw&&m.lines?m.draw({...params,data}):draw(m.id,params,data);
      if(html!==previous){layer.innerHTML=html;previous=html}
    }
    return {set,dispose(){scene?.dispose();layer.replaceChildren()}};

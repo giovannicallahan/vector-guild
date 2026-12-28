@@ -23,9 +23,9 @@
  }
  function scene(where,id){
    const stats=survey.has(where), title=where==='statistics';
-   const work=['lesson','test','city','diagnostic','statistics-films','field'].includes(where);
+   const work=['lesson','test','city','diagnostic','statistics-films','field','study'].includes(where);
    const study=where==='field'&&w.FieldLessons?.[id];
-   const u=study?.city?w.FieldStudio?.universe(study):where.startsWith('field-')?w.STEMSyllabus?.universes.find(k=>k.id===id?.slice(0,3)):null;
+   const u=study?.city?w.FieldStudio?.universe(study):where.startsWith('field-')||['world','district','study','dossier'].includes(where)?w.STEMSyllabus?.universes.find(k=>k.id===id?.slice(0,3)):null;
    const subject=u?(u.legacy||u.id):where==='subject'?id:where==='lesson'?id?.split('.')[0]:
      where==='planet'?w.STEMRoutes?.planets().find(p=>p.realm===id)?.subject:null;
    const field=stats||subject==='mathematics'?'math':
