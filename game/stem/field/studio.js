@@ -1,0 +1,328 @@
+/* A city opens in the same universe shell. Only the notebook reducer
+   knows what has earned credit. Films and camera actions are unscored. */
+(function(w,d){
+ 'use strict';
+ const R=w.FieldRecords,F=w.FieldLessons,V=w.FieldVisuals,E=V.esc;
+ const order=['M19','M21','M20','M16','M17','M18','M09','M01','M06','M02','M03','M04','M05','M07','M08','M10','M11','M12','M13','M14','M15'];
+ const path=m=>'#field/'+m.id;
+ const subjects=w.STEMSyllabus.universes;
+ const universe=m=>subjects.find(u=>u.id===m.city.slice(0,3));
+ const planet=m=>universe(m).planets.find(p=>p.id===m.city.slice(0,7));
+ const active=()=>order.map(id=>F[id]).filter(Boolean);
+ const title=m=>m.id==='M09'?'A planet in the light':m.title;
+ const stageLabel={film:'Observatory',experiment:'Workshop',guide:'Apply',transfer:'Field office',advanced:'Challenge',done:'Discovery'};
+ const fieldName=m=>universe(m).name+' / '+planet(m).name;
+ const label=(m,s)=>s.mastered?'★ Discovered':s.prediction?stageLabel[s.phase]:'Start';
+ const checked=(v,i)=>String(v)===String(i)?' checked':'';
+ const row=(m,db)=>`<a class="course" href="${path(m)}"><span><strong>${E(title(m))}</strong><small>${E(fieldName(m))}</small></span><b>${E(label(m,db.page(m)))}</b></a>`;
+ function rows(db,filter=()=>true){
+   return active().filter(m=>filter(m,universe(m))).map(m=>row(m,db)).join('');
+ }
+ const locationOf=m=>w.FieldLocations[m.city];
+ const subjectId=u=>u.legacy||u.id;
+ const planetPath=m=>'#field-planet/'+planet(m).id;
+ const countryPath=m=>'#field-country/'+m.city.slice(0,11);
+ const subjectPath=m=>'#subject/'+subjectId(universe(m));
+ const locations=(m)=>[universe(m).name,planet(m).name,locationOf(m).country,locationOf(m).city].join(' ');
+ const jump=(href,a,b)=>`<a class="course" href="${href}"><span><strong>${E(a)}</strong><small>${E(b)}</small></span><b aria-hidden="true">›</b></a>`;
+ const group=(studies,key,render)=>[...new Set(studies.map(key))].map(k=>render(studies.find(m=>key(m)===k),studies.filter(m=>key(m)===k))).join('');
+ const numberOf=a=>a.length+' field '+(a.length===1?'study':'studies');
+ function routes(u,db){
+   const studies=active().filter(m=>universe(m)===u);
+   if(!studies.length)return '';
+   return `<h2>Field studies</h2><div class="catalog featured">${group(studies,m=>planet(m).id,(m,a)=>
+     jump(planetPath(m),planet(m).name,numberOf(a)+' · '+a.filter(t=>db.page(t).mastered).length+' discovered'))}</div>`;
+ }
+ function atlas(where,id,db){
+   const planetRoute=where==='field-planet',expected=planetRoute?7:11;
+   const studies=active().filter(m=>id&&m.city.slice(0,expected)===id);
+   if(!studies.length)return '';
+   const m=studies[0],u=universe(m),p=planet(m),site=locationOf(m);
+   const crumb=(href,name)=>`<a href="${href}">${E(name)}</a>`;
+   return `<div class="fl-directory"><div class="crumbs">${crumb('#map','Universes')}${crumb(subjectPath(m),u.name)}${planetRoute?'':crumb(planetPath(m),p.name)}</div>
+     <div class="eyebrow">${planetRoute?'Planet':'Country · '+E(site.level)}</div>
+     <h1>${E(planetRoute?p.name:site.country)}</h1><p>${E(planetRoute?p.goal:u.story)}</p>
+     <h2>${planetRoute?'Countries with field studies':'Cities'}</h2>
+     <div class="catalog featured">${planetRoute?
+       group(studies,m=>m.city.slice(0,11),(t,a)=>jump(countryPath(t),locationOf(t).country,numberOf(a)+' · '+locationOf(t).level)):
+       studies.map(t=>jump(path(t),locationOf(t).city+' · '+title(t),'Observatory → Workshop → Field office · '+label(t,db.page(t)))).join('')}</div>
+     ${p.id==='U01-P01'?jump(planetRoute?'#statistics':'#country/03',planetRoute?'All 15 countries':'Variability and the capital','Continue your Statistics progress'):''}
+     <div class="fl-links">${crumb('#field','All field studies')}${crumb('#field-notes','Field notes')}</div></div>`;
+ }
+ const stars=db=>active().filter(m=>db.page(m).mastered).length;
+ const timecode=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const banner=(db)=>{
+   const m=db.last()||F.M19,s=db.page(m);
+   return `<a class="fl-banner" href="${path(m)}"><span><small>${s.prediction?'Continue field study':'New field study'} · ${E(m.subject)}</small><strong>${E(title(m))}</strong></span><b>↗</b></a>`;
+ };
+ function collection(root,db,notify){
+   root.innerHTML=`<div class="fl-directory"><div class="crumbs"><a href="#map">‹ Universes</a></div>
+     <div class="eyebrow">Observatory · Workshop · Field office</div><h1>Field studies</h1>
+     <p>Watch a short film, predict what happens and test your explanation. Earn one discovery for a worked application and a fresh, independent investigation.</p>
+     ${banner(db)}
+     <div class="fl-links"><strong>${stars(db)} / ${active().length} discoveries</strong><a href="#field-notes">Open field notes ›</a></div>
+     <div class="fl-library">${active().map((m,i)=>{
+       const s=db.page(m),u=universe(m);
+       return `<a href="${path(m)}" class="fl-card" data-study="${m.id}"><small>${String(i+1).padStart(2,'0')} &nbsp; / &nbsp; ${E(m.subject)}</small><strong>${E(title(m))}</strong><span>${E(m.goal)}</span><span class="fl-more">${E(label(m,s))} &nbsp; ↗</span></a>`;
+     }).join('')}</div></div>`;
+   notify(db.issue());
+ }
+ function backup(root,db,notify){
+   const s=active().filter(m=>db.page(m).prediction);
+   root.innerHTML=`<div class="fl-directory"><div class="crumbs"><a href="#field">‹ Field studies</a><a href="#notebook">Notebook</a></div>
+    <div class="eyebrow">Notebook · Independent evidence</div><h1>Field notes</h1>
+    <p>Predictions are unscored. A hint or correction opens a new transfer case. Your earlier stars stay with their original missions.</p>
+    <section class="paper"><div class="tools"><button id="field-backup">Export field notes</button><button id="field-open">Import field notes</button>
+      <input id="field-file" type="file" accept=".json,application/json" hidden></div>
+      <p>Imports add compatible evidence and keep newer work. Save a copy before switching devices.</p><p id="field-msg" role="status"></p></section>
+    ${s.length?s.map(m=>{
+      const x=db.page(m),p=x.prediction;
+      return `<section class="paper"><div class="eyebrow">${E(m.subject)} · ${E(label(m,x))}</div><h2><a href="${path(m)}">${E(title(m))} ↗</a></h2>
+        <p>Prediction &nbsp; ${E(m.prediction.options[p.idea])} · ${E(m.reason.options[p.reason])} · ${['Unsure','Fairly sure','Confident'][p.confidence]}</p>
+        ${x.application?'<details><summary>Recorded observation</summary>'+V.table(m.experiment(x.application))+'</details>':''}
+        ${x.checks.length?'<details><summary>Applications and feedback ('+x.checks.length+')</summary><ol>'+x.checks.map(c=>{
+          const cases=R.task(m,c);
+          return '<li>'+E(stageLabel[c.phase])+' '+(c.round+1)+' · '+(c.assisted?'Supported':'Unaided')+' · '+(c.passed?'Correct':'Try again')+'<ul>'+cases.questions.map((q,i)=>'<li>'+E(q.ask)+' — '+E(q.options?q.options[c.answers[i]]:c.answers[i]+' '+q.unit)+' · '+(c.results[i]?'Correct':'Review')+'</li>').join('')+'</ul></li>';
+        }).join('')+'</ol></details>':''}
+        ${x.due?'<p>Next practice · '+E(timecode(x.due))+'</p>':''}
+        <small>${E(R.tag(m))}</small></section>`;
+    }).join(''):banner(db)}</div>`;
+   const input=root.querySelector('#field-file');
+   root.querySelector('#field-backup').onclick=()=>{
+     const link=d.createElement('a'),url=URL.createObjectURL(new Blob([db.export()],{type:'application/json'}));
+     link.download='Mira-field-notes.json';link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   };
+   root.querySelector('#field-open').onclick=()=>input.click();
+   let ticket=0;
+   input.onchange=async()=>{
+     const file=input.files?.[0];if(!file)return;input.value='';const k=++ticket;
+     const live=()=>input.isConnected&&ticket===k&&location.hash==='#field-notes';
+     try{
+       if(file.size>5400000)throw Error();
+       const text=await file.text();if(!live())return;
+       if(db.locked()&&!w.confirm('The current field notes could not be read. Export them first. Replace them with this validated file?'))return;
+       if(!db.restore(text))throw Error();
+       backup(root,db,notify);root.querySelector('#field-msg').textContent=db.issue()||'Compatible evidence restored.';
+       notify(db.issue());
+     }catch{if(live())root.querySelector('#field-msg').textContent=db.issue()||'Could not read this field notebook.'}
+   };
+ }
+ function question(q,id,v,verdict,clue){
+   const items=q.options?q.options.map((op,i)=>`<label class="fl-option"><input name="${id}" type="radio" required value="${i}"${checked(v,i)}><span>${E(op)}</span></label>`).join(''):
+     `<label class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="decimal" required value="${E(v??'')}" aria-label="${E(q.ask)}"><span>${E(q.unit||'')}</span></label>`;
+   return `<fieldset><legend>${E(q.ask)}</legend>${items}
+     ${verdict===true?'<p class="fl-good">✓ '+E(q.why)+'</p>':verdict===false||clue?'<p class="fl-clue">'+(verdict===false?'Recheck · ':'Clue · ')+E(q.clue)+'</p>':''}</fieldset>`;
+ }
+ function prompt(m){
+   return `<form class="fl-form" data-form="predict"><small class="fl-kicker">Unscored prediction</small>
+     ${question(m.prediction,'idea') }${question(m.reason,'reason')}
+     <label class="fl-select">How sure are you?<select name="confidence"><option value="0">Unsure</option><option value="1">Fairly sure</option><option value="2">Confident</option></select></label>
+     <button class="primary">Test my prediction →</button></form>`;
+ }
+ function controls(m,s){
+   return m.controls.map(c=>{
+     const value=s.values[c.id],opts=c.options;
+     if(c.type==='range'||m.id==='M19'&&c.id==='time')
+       return `<div class="fl-slider"><label for="fl-${c.id}">${E(c.label)} <output>${E(opts[value])}</output></label><div>
+        <button data-inc="-1" type="button" aria-label="Decrease ${E(c.label)}" data-step="${c.id}" ${value===0?'disabled':''}>−</button>
+        <input type="range" id="fl-${c.id}" min="0" max="${opts.length-1}" step="1" value="${value}" data-knob="${c.id}" aria-valuetext="${E(opts[value])}">
+        <button data-inc="1" type="button" aria-label="Increase ${E(c.label)}" data-step="${c.id}" ${value===opts.length-1?'disabled':''}>+</button></div></div>`;
+     return `<label class="fl-select">${E(c.label)}<select data-knob="${c.id}">${opts.map((v,i)=>`<option value="${i}"${value===i?' selected':''}>${E(v)}</option>`).join('')}</select></label>`;
+   }).join('');
+ }
+ function traceTape(m,s){
+   const readings=m.experiment(s.values).model.readings;
+   return `<details open class="fl-trace"><summary>Mark the starts of dim runs</summary>
+     <p>Tap the readings that begin a dip. Step the loop to check your marks.</p>
+     <div class="fl-tape">${readings.map((v,i)=>`<button type="button" data-sample="${i+1}" aria-label="Reading ${i+1}, ${v} percent" aria-pressed="false"><small>${i+1}</small>${v}</button>`).join('')}</div>
+     <p class="fl-counter" role="status"></p>
+     <details class="fl-python"><summary>Inspect Python</summary><pre></pre></details></details>`;
+ }
+ function updateTrace(parent,a){
+   const selected=[...parent.querySelectorAll('[data-sample][aria-pressed="true"]')].map(b=>+b.dataset.sample);
+   const same=a.step===10&&String(a.starts)===String(selected);
+   const rule=a.rule?'dim and not was_dim':'dim';
+   parent.querySelector('.fl-counter').textContent='Count = '+(a.rule?a.starts:a.lows).length+'  ·  was_dim = '+(a.prior?'True':'False')+
+     (a.step===10&&selected.length?(same?'  ·  All starts matched.':'  ·  Recheck your marks where bright becomes dim.'):'');
+   parent.querySelector('pre').textContent=`readings = [${a.readings.join(', ')}]
+count = 0
+was_dim = False
+for reading in readings:
+    dim = reading < ${a.threshold}
+    if ${rule}:
+        count += 1
+    was_dim = dim`;
+   for(const b of parent.querySelectorAll('[data-sample]')){
+     b.dataset.counted=String((a.rule?a.starts:a.lows).includes(+b.dataset.sample));
+     b.dataset.cursor=String(+b.dataset.sample===a.step);
+   }
+ }
+ function experiment(m,s){
+   return `<div class="fl-kicker">Change the model</div><div class="fl-settings">${controls(m,s)}</div>
+     ${m.id==='M06'?traceTape(m,s):''}
+     <div class="fl-tools">${m.id==='M10'?'<button data-act="rerun">Run again</button>':''}<button data-act="pin">Pin run</button><button data-act="reset">Reset</button><button data-act="clear" ${s.pinned?'':'hidden'}>Clear pin</button></div>
+     <div class="fl-response" role="status"></div><button class="primary" data-act="guide">Apply what you saw →</button>
+     <details class="fl-model"><summary>About the model</summary><p></p></details>`;
+ }
+ function assessment(m,s){
+   const task=R.task(m,s),prior=s.checks.at(-1),guide=s.phase==='guide';
+   const attempt=prior&&prior.phase===s.phase&&prior.round===s.round?prior:null;
+   if(s.passed)return `<div class="fl-kicker">✓ ${guide?'First application complete':'Corrected with support'}</div>
+    <h2>${guide?'Now try a different case':'Test it on fresh evidence'}</h2>
+    <p>${guide?'Apply the idea on your own. You can still ask for a clue.':'Corrections build understanding. An independent case earns the discovery.'}</p>
+    ${task.questions.map(q=>'<p>'+E(q.why)+'</p>').join('')}
+    <button class="primary" data-act="next">${guide?'Enter the field office':'New case'} →</button>`;
+   return `<form class="fl-form" data-form="check"><div class="fl-kicker">${guide?'Worked application':(s.assisted?'Supported practice':'Independent case')+' / '+(s.round+1)}</div>
+     <p class="fl-case">${E(task.scene)}</p>
+     ${attempt?'<p class="fl-clue" role="status">Check the marked answers. '+(guide?'Try the model again if you need to.':'A fresh independent case follows this correction.')+'</p>':''}
+     ${task.questions.map((q,i)=>question(q,'q'+i,attempt?.answers[i],attempt?.results[i],s.hint)).join('')}
+     <button type="submit" class="primary">Check evidence</button>
+     <div class="fl-tools">${s.hint?'':'<button type="button" data-act="hint">Show a clue</button>'}${guide?'<button type="button" data-act="lab">Back to workshop</button>':''}</div>
+     ${guide?'':'<small>A clue or a correction leads to a fresh independent problem.</small>'}
+   </form>`;
+ }
+ function discovery(m,s){
+   const i=active().indexOf(m),next=active()[i+1],last=s.checks.at(-1),t=R.task(m,last);
+   const both=s.prediction.idea===m.prediction.answer&&s.prediction.reason===m.reason.answer;
+   return `<div class="fl-kicker">★ ${last.phase==='advanced'?'Challenge complete':'Discovery earned'}</div>
+     <h2>${E(title(m))}</h2><p>${E(m.goal)}</p>
+     ${t.questions.map(q=>'<p class="fl-good">✓ '+E(q.why)+'</p>').join('')}
+     <details class="fl-place"><summary>${both?'Your prediction held up':'Compare your prediction with the evidence'}</summary>
+       <p>You predicted “${E(m.prediction.options[s.prediction.idea])}”</p>
+       <p>${E(m.prediction.why)} ${E(m.reason.why)}</p></details>
+     <p>Review scheduled for ${E(timecode(s.due))}. Practicing keeps your discovery.</p>
+     ${next?`<a class="primary" href="${path(next)}">${E(title(next))} →</a>`:''}
+     <div class="fl-tools"><button data-act="practice">Try a challenge</button><a class="option" href="#field-notes">Field notes</a></div>
+     ${m.id==='M21'?'<a class="option" href="#country/03">Visit Variability in Statistics</a>':''}`;
+ }
+ function mount(root,id,db,notify){
+   const m=active().find(x=>x.id===id);
+   if(!m){collection(root,db,notify);return}
+   const $=q=>root.querySelector(q);
+   const u=universe(m);
+   root.innerHTML=`<article class="fl" data-field="${m.id}">
+    <div class="crumbs"><a href="#map">Universes</a><a href="#field">Field studies</a><a href="#field-notes">Field notes</a></div>
+    <div class="fl-heading"><div><div class="eyebrow">${E(fieldName(m))}</div>
+      <h1>${E(title(m))}</h1></div><div class="fl-steps" aria-label="Study progress"></div></div>
+    <div class="fl-grid">
+     <div class="fl-visual"><div class="fl-prior" hidden>Workshop snapshot · Use the new evidence in the question.</div>${w.FieldPlayer.html(m)}<div class="fl-facts"></div>
+       <div class="fl-tools fl-revisit" hidden><button data-act="film">Revisit film</button><a href="#field">All studies</a></div>
+       <details class="fl-place"><summary>About this investigation</summary><p>${E(m.goal)}</p><p>${E(u.story)}</p>
+          <p><a href="${subjectPath(m)}">${E(u.name)}</a> / <a href="${planetPath(m)}">${E(planet(m).name)}</a> /
+          <a href="${countryPath(m)}">${E(locationOf(m).country)}</a> / ${E(locationOf(m).city)}</p><small>${E(m.city)} / ${m.id}</small></details>
+     </div>
+     <section class="fl-work" aria-label="Investigation"><h2 tabindex="-1" class="fl-stage-name"></h2>
+       <div class="fl-panel"></div><p class="fl-error" role="alert" tabindex="-1"></p>
+     </section>
+    </div></article>`;
+   const area=$('.fl'),player=w.FieldPlayer.mount(area,m);
+   let film=true;
+   const ps=()=>db.page(m);
+   function report(txt){const el=$('.fl-error');el.textContent=txt;if(txt)el.focus()}
+   function observation(s){
+     const info=m.experiment(s.values),pin=s.pinned&&m.experiment(s.pinned);
+     player.observe(s.values,info);
+     const showGraph=['experiment','guide'].includes(s.phase);
+     const facts=$('.fl-facts'),pinWasOpen=facts.querySelector('.fl-pin')?.open;
+     if(!showGraph){facts.replaceChildren();return}
+     facts.innerHTML=V.graph(info,pin,m.id==='M21'&&s.prediction.idea===2)+
+       '<details class="fl-data"'+(facts.querySelector('.fl-data:first-of-type[open]')?' open':'')+'><summary>View readings as a table</summary>'+V.table(info)+'</details>'+
+       (pin?'<details class="fl-data fl-pin"'+((pinWasOpen??pin.rows.length<=6)?' open':'')+'><summary>Pinned observation</summary>'+V.table(pin)+'</details>':'');
+     if(s.phase!=='experiment')return;
+     const todo=R.trials(m).filter((t,i)=>!s.visited.includes(i)),n=R.trials(m).length;
+     const ready=R.ready(m,s);
+     $('.fl-response').innerHTML=`<p>${E(todo[0]?.label||info.task)}</p>${n?`<small>${s.visited.length} of ${n} observations recorded</small>`:''}${ready?'<strong>✓ Ready to apply</strong>':''}`;
+     $('.fl-model p').textContent=info.note;
+     if(m.id==='M06')updateTrace(area,info.model);
+     $('[data-act="guide"]').disabled=!ready;
+     $('[data-act="clear"]').hidden=!pin;
+     for(const c of m.controls){
+       const el=$('[data-knob="'+c.id+'"]'),v=s.values[c.id];el.value=v;
+       if(el.type==='range'){
+         const parent=el.closest('.fl-slider');
+         el.setAttribute('aria-valuetext',c.options[v]);parent.querySelector('output').textContent=c.options[v];
+         parent.querySelector('[data-inc="-1"]').disabled=!v;
+         parent.querySelector('[data-inc="1"]').disabled=v===c.options.length-1;
+       }
+     }
+   }
+   function changeView(show,s){
+     film=show;
+     $('.fl-prior').hidden=show||!['transfer','advanced'].includes(s.phase);
+     const btn=$('[data-act="film"]');btn.textContent=show?'Return to model':'Revisit film';
+     $('.fl-revisit').hidden=s.phase==='film';
+     if(show){player.film();$('.fl-facts').replaceChildren()}else observation(s);
+   }
+   function draw(focus=false){
+     const s=ps(),p=s.phase;
+     $('.fl-stage-name').textContent=stageLabel[p];
+     $('.fl-steps').innerHTML=['Watch','Experiment','Apply','Transfer'].map((name,i)=>`<span data-lit="${i<=(p==='film'?0:p==='experiment'?1:p==='guide'?2:3)}">${name}</span>`).join('');
+     $('.fl-panel').innerHTML=p==='film'?prompt(m):p==='experiment'?experiment(m,s):p==='done'?discovery(m,s):assessment(m,s);
+     report('');
+     if(p!=='film'||!film)changeView(p==='film',s);
+     if(focus){
+       $('.fl-stage-name').focus({preventScroll:true});
+       (p==='experiment'?$('.fl-visual'):$('.fl-work')).scrollIntoView({block:'start'});
+     }
+     notify(db.issue());
+   }
+   function act(e,partial=false){
+     if(!db.act(m,e)){
+       notify(db.issue());report(db.issue()||'Update at least one answer, then check again.');
+       if(partial)changeView(false,ps());return false;
+     }
+     if(partial){report('');changeView(false,ps());notify(db.issue())}
+     else draw(true);
+     return true;
+   }
+   area.oninput=e=>{
+     const el=e.target.closest('[data-knob]');
+     if(el&&ps().values[el.dataset.knob]!==+el.value)act({type:'set',id:el.dataset.knob,value:+el.value},true);
+   };
+   area.onchange=area.oninput;
+   area.onclick=e=>{
+     const sample=e.target.closest('[data-sample]');
+     if(sample){
+       sample.setAttribute('aria-pressed',sample.getAttribute('aria-pressed')!=='true');
+       updateTrace(area,m.experiment(ps().values).model);return;
+     }
+     const btn=e.target.closest('[data-act],[data-step]');
+     if(!btn)return;
+     if(btn.dataset.step){
+       const id=btn.dataset.step,value=ps().values[id]+Number(btn.dataset.inc);
+       act({type:'set',id,value},true);
+       if(btn.disabled)$('[data-knob="'+id+'"]').focus({preventScroll:true});
+       return;
+     }
+     const type=btn.dataset.act;
+     if(type==='reset')area.querySelectorAll('[data-sample]').forEach(b=>b.setAttribute('aria-pressed',false));
+     if(type==='rerun'){if(film)changeView(false,ps());else player.replay();return}
+     if(type==='film'){changeView(!film,ps());$('.fl-visual').scrollIntoView({block:'start'});return}
+     if(type==='hint'){
+       if(db.act(m,{type})){
+         const list=R.task(m,ps()).questions;
+         area.querySelectorAll('.fl-form fieldset').forEach((fs,i)=>{
+           const hint=d.createElement('p');hint.className='fl-clue';hint.textContent=list[i].clue;fs.append(hint);
+         });
+         btn.hidden=true;notify(db.issue());report('Clues added below each question.');
+       }else report(db.issue());
+       return;
+     }
+     act({type},['pin','reset','clear'].includes(type));
+   };
+   area.onsubmit=e=>{
+     e.preventDefault();const form=e.target,v=new FormData(form);
+     if(form.dataset.form==='predict'){
+       act({type:'predict',idea:+v.get('idea'),reason:+v.get('reason'),confidence:+v.get('confidence')});
+     }else{
+       const task=R.task(m,ps()),answers=task.questions.map((q,i)=>q.options?Number(v.get('q'+i)):v.get('q'+i));
+       const bad=task.questions.findIndex((q,i)=>R.grade(q,answers[i])===null);
+       if(bad!==-1){report('Enter a complete number for question '+(bad+1)+'.');form.elements['q'+bad].focus();return}
+       act({type:'check',answers});
+     }
+   };
+   draw();
+   return ()=>{player.dispose();area.onsubmit=area.onclick=area.oninput=area.onchange=null};
+ }
+ w.FieldStudio=Object.freeze({mount,active,rows,stars,banner,backup,universe,title,stageLabel,routes,atlas,locations,subjectId,planet});
+})(window,document);

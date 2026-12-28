@@ -145,5 +145,7 @@
     return {page,apply,restore,export:()=>locked?previous:JSON.stringify(data),
       ids:()=>Object.keys(data.concepts),current:()=>data.current,issue:()=>issue,locked:()=>locked};
   }
-  return Object.freeze({open,initial,reduce,replay,KEY,caseOf});
+  // Linked field studies extend the notebook in a separately exportable slot.
+  const openFields=(store,models)=>globalThis.FieldRecords.open(store,models);
+  return Object.freeze({open,openFields,initial,reduce,replay,KEY,caseOf});
 });

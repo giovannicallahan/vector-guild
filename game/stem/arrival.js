@@ -54,7 +54,7 @@
    if(location.hash&&location.hash!=='#map')return;
    if(!force){
      try{
-       if(['mira-statistics-v1','mira-stem-v1','vector-guild-save-v2'].some(k=>w.localStorage.getItem(k)))return;
+       if(['mira-statistics-v1','mira-stem-v1','mira-fields-v1','vector-guild-save-v2'].some(k=>w.localStorage.getItem(k)))return;
        if(w.sessionStorage.getItem('mc-opening'))return;
        w.sessionStorage.setItem('mc-opening','shown');
      }catch{/* Private mode can still play the local film. */}

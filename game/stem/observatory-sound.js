@@ -144,9 +144,10 @@
    const k=e.target.name;if(!Object.hasOwn(mix,k))return;
    mix[k]=Number(e.target.value)/100;
    if(spoken)spoken.audio.volume=mix.voice;
+   w.dispatchEvent(new Event('mc-field-mix'));
    d.querySelectorAll('video').forEach(v=>v.volume=mix.voice);
    for(const [id,item] of tracks)if(!item.fade)item.audio.volume=levels(id);
    try{localStorage.setItem(prefs,JSON.stringify(mix))}catch{}
  };
- w.MCField={stop,feedback,cue};
+ w.MCField={stop,feedback,cue,volume:()=>mix.voice};
 })(window,document);

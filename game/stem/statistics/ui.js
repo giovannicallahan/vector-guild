@@ -161,6 +161,7 @@
      (diag?'':'<div class="country-scene"><div class="country-list">')+
      '<div class="catalog">'+c.cities.map(x=>row(dest(x.id),x.topic,x.name+' · '+x.building,tag(s,x.id))).join('')+'</div><h2>Capital</h2>'+
      row(dest(P.cap(c.id)),c.capital,C[P.cap(c.id)]?.objective||'Complete every city in this country first.',tag(s,P.cap(c.id)))+
+     (!diag&&c.id==='03'&&w.FieldLessons?.M21?'<h2>Across the atlas</h2>'+row('#field/M21','Same average, different dawn','Compare two pond records · separate field discovery','↗'):'')+
      (diag?'':'</div><section id="stat-globe" aria-label="'+E(c.name)+' on the Statistics globe"></section></div>');
  }
  function mount(root,where,id,notify){

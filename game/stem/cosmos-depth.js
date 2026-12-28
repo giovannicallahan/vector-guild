@@ -6,7 +6,7 @@
  const art={
    chemistry:'science',biology:'habitats',botany:'math',programming:'digital',
    mathematics:'proof',physics:'quantum',astronomy:'chance',engineering:'engineering',
-   'earth-science':'earth','data-science':'tech',ai:'travel'
+   'earth-science':'earth','data-science':'tech',ai:'travel',U08:'creative',U13:'puzzles',U14:'space',U15:'everyday'
  };
  const survey=new Set(['statistics','country','city','test','diagnostic','bridges','statistics-films']);
  const reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,8 +23,10 @@
  }
  function scene(where,id){
    const stats=survey.has(where), title=where==='statistics';
-   const work=['lesson','test','city','diagnostic','statistics-films'].includes(where);
-   const subject=where==='subject'?id:where==='lesson'?id?.split('.')[0]:
+   const work=['lesson','test','city','diagnostic','statistics-films','field'].includes(where);
+   const study=where==='field'&&w.FieldLessons?.[id];
+   const u=study?.city?w.FieldStudio?.universe(study):where.startsWith('field-')?w.STEMSyllabus?.universes.find(k=>k.id===id?.slice(0,3)):null;
+   const subject=u?(u.legacy||u.id):where==='subject'?id:where==='lesson'?id?.split('.')[0]:
      where==='planet'?w.STEMRoutes?.planets().find(p=>p.realm===id)?.subject:null;
    const field=stats||subject==='mathematics'?'math':
      subject&&Object.prototype.hasOwnProperty.call(art,subject)?art[subject]:'core';
@@ -222,7 +224,7 @@
    });
    for(const node of nodes){
      if(generation!==batch)return;
-     const name=art[w.STEMRoutes?.subjects[Number(node.dataset.world)]?.id]||'math';
+     const name=art[node.dataset.subject||w.STEMRoutes?.subjects[Number(node.dataset.world)]?.id]||'math';
      const im=new w.Image();
      im.decoding='async';
      const ready=new Promise(resolve=>{im.onload=()=>resolve(true);im.onerror=()=>resolve(false)});
