@@ -109,13 +109,15 @@ function travelButtons() {
 /* One notice for each stage of the way back, and none left standing once it is no longer true: turning, facing, at the ramp.
    The distance and turn that change with every step are in the quiet line beside the button. */
 var TURNING = 'Turning toward the ramp.', FACING = 'Facing the ship ramp.', ROUND = 'Facing the way round the ship.', THERE = 'At the ramp. Board the ship.';
-function rampNotice(time) {
+/* The turn runs on the game clock, which slow frames stretch, so its limit does too. */
+function rampNotice() {
+  var time = session.state().time;
   var g = session.guide(), old = rampSay, next = old; if (!g) { rampSay = ''; rampAway = false; return; }
   if (rampAt === null) rampAt = time;
   if (!g.within && (g.distance > 7 || old)) rampAway = true;
   if (g.within && rampAway) { next = THERE; rampAway = false; }
   else if (old === THERE && !g.within) next = '';
-  else if (old === TURNING) { if (Math.abs(g.turn) < .05) next = g.round ? ROUND : FACING; else if (time - rampAt > 4000) next = ''; }
+  else if (old === TURNING) { if (Math.abs(g.turn) < .05) next = g.round ? ROUND : FACING; else if (time - rampAt > 4) next = ''; }
   else if ((old === FACING || old === ROUND) && Math.abs(g.turn) > .5) next = '';
   if (next === old) return;
   rampSay = next; if (next || $('gx-say').textContent === old) say(next);
@@ -157,7 +159,7 @@ function hud(force, time) {
   $('gx-where').textContent = PLACE[where] + (where === 'surface' ? ' · ' + MODE[p.mode] : moving ? ' · ' + Math.round(p.altitude) + ' m' : '');
   if (where === 'descent') landing();
   if (where === 'surface') { if (session.canBoard() !== shownReach) travelButtons(); else tracking(); }
-  rampNotice(time || lastTime);
+  rampNotice();
   $('gx-diag').hidden = !diagnostics; if (diagnostics) $('gx-diag').textContent = diag(p);
   $('gx-facts').textContent = moving ? facts() : ''; $('gx-position').hidden = !moving;
   if (where === 'surface' && shownMode && shownMode !== p.mode) say(MODE[p.mode]);

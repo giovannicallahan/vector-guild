@@ -240,6 +240,19 @@
       }
     }
     function mute(){if(!voiceEnabled()&&speaking)quiet()}
+    // Android's text size setting also enlarges viewport units. Keep the
+    // one-line title inside the screen without shrinking anything else.
+    const word=find('.mcw-title strong');
+    function fit(){
+      if(!alive||!word.isConnected)return;
+      word.style.zoom='';
+      const wide=word.scrollWidth,room=word.clientWidth*.94;
+      const range=document.createRange();range.selectNodeContents(word);
+      const text=Math.max(range.getBoundingClientRect().width,wide>word.clientWidth?wide:0);
+      if(room&&text>room)word.style.zoom=String(room/text);
+    }
+    requestAnimationFrame(fit);document.fonts?.ready.then(fit);
+    w.addEventListener('resize',fit);
     w.addEventListener('mc-mira-voice',mute);
     w.addEventListener('pagehide',stop);
     document.addEventListener('visibilitychange',hide);
@@ -247,6 +260,7 @@
     w.addEventListener('mc-display',preference);
     return {show,stop,destroy(){
       alive=false;stop();
+      w.removeEventListener('resize',fit);
       w.removeEventListener('mc-mira-voice',mute);
       w.removeEventListener('pagehide',stop);
       document.removeEventListener('visibilitychange',hide);

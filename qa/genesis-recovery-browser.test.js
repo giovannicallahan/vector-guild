@@ -181,7 +181,8 @@ const SCENARIOS = {
     check('iii.1', 'a pin with writes failing is reported as not stored', 'a note', a.note || 'none', !!a.note, 'high', 'Close the breaker; setItem throws; Step controls, Place a pin');
     await button(p, 'Pause'); await button(p, 'Save and leave'); a = await ui(p); const anyway = await p.eval("__L8.vis(document.getElementById('gx-leave-anyway'))");
     check('iii.2', 'Save and leave is blocked', 'still in Genesis, "Leave without saving" visible', J([anyway, a.pauseText.slice(0, 100)]), a.pause && anyway, 'high', 'then Pause, Save and leave', await shot(p, 'iii-blocked'));
-    await p.eval('__deny.write=false'); await button(p, 'Leave without saving');
+    await p.eval('__deny.write=false'); /* The page can close before it answers the click. What follows checks that it left. */
+    await button(p, 'Leave without saving').catch(e => { if (!/navigated or closed|context was destroyed/i.test(e.message)) throw e; });
     await p.until("!!document.body&&!/\\/genesis\\//.test(location.pathname)&&document.readyState==='complete'", 'left for the map', 60000);
     await p.go(url);
     const after = await p.eval('__stored()'), back = await p.eval('GenesisApp.session.markers().length');
@@ -191,7 +192,7 @@ const SCENARIOS = {
   },
   async iv(B) {
     const step = async (p, id, label, repro) => {
-      await p.until('window.GenesisApp.view().info().terrain.pending===0', 'terrain', 60000); await p.frames(); await sleep(300);
+      await p.until('window.GenesisApp.view().info().terrain.pending===0', 'terrain'); await p.frames(); await sleep(300);
       const c = await p.eval('__L8.canvas()'), v = await variance(p), f = await shot(p, 'iv-' + id);
       const want = [Math.floor(c.cssW * c.k), Math.floor(c.cssH * c.k)];
       check('iv.' + id, label + ': drawing buffer matches CSS size × scale', want.join('x'), c.w + 'x' + c.h + ' for CSS ' + c.cssW + 'x' + c.cssH + ' at ' + c.k, !c.flat && c.cssW > 1 && Math.abs(c.w - want[0]) <= 1 && Math.abs(c.h - want[1]) <= 1, 'high', repro, f);
