@@ -77,6 +77,22 @@ for (const [realm, ids] of Object.entries(data.VG_VOICE)) {
 }
 assert.equal(count,788);
 
+// Only the standalone site streams classic audio from the original Pages
+// address. The app, the portfolio player and offline previews use local paths.
+for(const [host,pathname,cdn] of [
+  ['mirascosmos.space','/realm.html',true],
+  ['www.mirascosmos.space','/realm.html',true],
+  ['giovannicallahan.github.io','/miras-cosmos/realm.html',true],
+  ['giovannicallahan.github.io','/vector-guild/realm.html',false],
+  ['appassets.androidplatform.net','/assets/game/realm.html',false],
+  ['localhost','/realm.html',false]
+]){
+  const {run,media,click}=launch(found);
+  run.window.location={hostname:host,pathname,protocol:'https:'};
+  run.qa.mission('q01');click();
+  assert.equal(media.at(-1).src,(cdn?'https://giovannicallahan.github.io/vector-guild/':'')+'voice/found/q01.m4a?mira=2');
+}
+
 {
   const native = { spoken:[], speak(s) { this.spoken.push(s); }, stop() { this.stopped = true; } };
   const {run,click,cards,media,ducked,button} = launch(found, {AndroidSpeech:native});

@@ -192,7 +192,8 @@ async function run(mobile){
     const reports=cards.map(a=>{
       const id=a.hash.split('/')[1];
       const old=STEMRoutes.planets(id),newPlanets=new Set(MiraLessons.filter(x=>x.subject===id).map(x=>x.planet));
-      const n=id.startsWith('U')?new Set(Object.values(FieldLessons).filter(m=>m.city.startsWith(id+'-')).map(m=>m.city.slice(0,7))).size:old.length+newPlanets.size+(id==='mathematics'?1:0);
+      const unit=c.universes.find(x=>(x.legacy||x.id)===id);
+      const n=unit.planets.every(x=>!CourseProgress.released(x.id))?unit.planets.length:id.startsWith('U')?new Set(Object.values(FieldLessons).filter(m=>m.city.startsWith(id+'-')).map(m=>m.city.slice(0,7))).size:old.length+newPlanets.size+(id==='mathematics'?1:0);
       return [id,parseInt(a.querySelector('small').textContent),n];
     });
     return {universes:c.universes.length,available:active,fields:fields.length,
@@ -288,7 +289,7 @@ async function run(mobile){
    const d=[...document.querySelectorAll('.syllabus details')];
    return {
     counts:d.slice(0,15).map((x,i)=>[+x.querySelector('summary').textContent.match(/(\d+) fields/)[1],STEMSyllabus.universes[i].planets.length]),
-    plan:d.flatMap(x=>[...x.querySelectorAll('p')]).filter(x=>x.textContent.includes('· Planned')).length,
+    plan:document.querySelectorAll('.syllabus [data-locked][aria-disabled=true]').length,
     courses:[...document.querySelectorAll('.syllabus a[href^="#world/"]')].map(a=>a.hash),
     fresh:document.querySelectorAll('.syllabus a[href="#statistics"]').length,
     old:document.querySelectorAll('.syllabus a[href^="#subject/"]').length
@@ -335,9 +336,9 @@ async function run(mobile){
       courses:links.filter(h=>h.startsWith('#study/')).length,
       stats:links.filter(h=>h.startsWith('#city/')).length,blocked:links.filter(h=>!h.startsWith('#')&&STEMRoutes.guard(h)).length};
   });
-  assert.equal(totals.studies,21);
+  assert.equal(totals.studies,16);
   assert.equal(totals.courses,guide.courses.length*(6*4+1));
-  const expected=R.search('').length+summary.newLessons+A.cities.length+21+totals.courses;
+  const expected=R.search('').length+summary.newLessons+A.cities.length+16+totals.courses;
   console.log(screen,'search',totals,'legacy films',library.shown.length);
   assert.equal(totals.count,totals.loaded);assert.equal(totals.unique,totals.loaded);
   assert.equal(totals.stats,105);assert.equal(totals.loaded,expected);assert.equal(totals.blocked,0);

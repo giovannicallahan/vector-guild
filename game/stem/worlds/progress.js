@@ -63,5 +63,8 @@
    }
    return {worlds,sites,open};
  }
- w.CourseProgress=Object.freeze({build,key,ranks});
+ // The syllabus describes the whole roster. Only the shipped catalog and
+ // the separately versioned Statistics planet can grant access.
+ const released=id=>!!id&&(id===w.STEMSyllabus?.firstPlanet||!!w.CourseCatalog?.some(p=>p.id===id));
+ w.CourseProgress=Object.freeze({build,key,ranks,released});
 })(typeof window==='undefined'?globalThis:window);

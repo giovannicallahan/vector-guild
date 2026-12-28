@@ -281,7 +281,14 @@ async function checkMedia(){
  await q.evaluate(()=>location.hash='field');
  await q.locator('.fl-library').waitFor();
  const ids=await q.locator('[data-study]').evaluateAll(cards=>cards.map(c=>c.dataset.study));
- assert.deepEqual(ids.slice().sort(),Object.keys(lessons).sort());
+ const held=['M12','M13','M14','M15','M20'];
+ assert.deepEqual(ids.slice().sort(),Object.keys(lessons).filter(id=>!held.includes(id)).sort());
+ for(const id of held){
+   await q.evaluate(id=>location.hash='field/'+id,id);
+   const pid=({M12:'U12-P02',M13:'U13-P02',M14:'U14-P02',M15:'U15-P02',M20:'U15-P02'})[id];
+   await q.locator('main [data-locked="'+pid+'"][aria-disabled=true]').waitFor();
+   assert.equal(await q.locator('main article[data-field],main .fl-play,main form').count(),0);
+ }
  result.films={};
  const tap=sel=>q.locator(sel).first().tap();
  for(const id of ids){
@@ -338,7 +345,7 @@ async function checkMedia(){
  }
  assert.deepEqual(await saveHashes(q),result.records);
  assert.equal(await q.evaluate(()=>localStorage.getItem('mira-fields-v1')),null);
- console.log('PASS 21 actual offline player seeks, no credit');
+ console.log('PASS',ids.length,'offline player seeks and',held.length,'locked shortcuts, no credit');
 }
 async function checkWorkshop(){
  const q=ctx.pages()[0];

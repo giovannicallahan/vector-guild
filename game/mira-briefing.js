@@ -306,7 +306,14 @@
       active=finish;channel()?.claim(finish);
       button.innerHTML='<span aria-hidden="true">■</span> Stop narration';
       status.textContent='Mira is explaining your mission.';
-      try{audio=new root.Audio(src)}catch{failed();return}
+      // Classic briefings stream on demand. The original Pages site serves
+      // the identical recordings. Android and local builds use their own files.
+      const loc=root.location;
+      const standalone=['mirascosmos.space','www.mirascosmos.space'].includes(loc?.hostname)||
+        (loc?.hostname==='giovannicallahan.github.io'&&loc.pathname.startsWith('/miras-cosmos/'));
+      const recording=standalone&&src.startsWith('voice/')?
+        'https://giovannicallahan.github.io/vector-guild/'+src:src;
+      try{audio=new root.Audio(recording)}catch{failed();return}
       audio.onended=finish;
       audio.onerror=failed;
       audio.onplaying=started;

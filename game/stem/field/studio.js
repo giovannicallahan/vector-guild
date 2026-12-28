@@ -8,7 +8,9 @@
  const subjects=w.STEMSyllabus.universes;
  const universe=m=>subjects.find(u=>u.id===m.city.slice(0,3));
  const planet=m=>universe(m).planets.find(p=>p.id===m.city.slice(0,7));
- const active=()=>order.map(id=>F[id]).filter(Boolean);
+ const archive=()=>order.map(id=>F[id]).filter(Boolean);
+ const available=m=>!!m&&w.CourseProgress.released(m.city.slice(0,7));
+ const active=()=>archive().filter(available);
  const title=m=>m.id==='M09'?'A planet in the light':m.title;
  const stageLabel={film:'Observatory',experiment:'Workshop',guide:'Apply',transfer:'Field office',advanced:'Challenge',done:'Discovery'};
  const fieldName=m=>universe(m).name+' / '+planet(m).name;
@@ -49,10 +51,12 @@
      ${p.id==='U01-P01'?jump(planetRoute?'#statistics':'#country/03',planetRoute?'All 15 countries':'Variability and the capital','Continue your Statistics progress'):''}
      <div class="fl-links">${crumb('#field','All field studies')}${crumb('#field-notes','Field notes')}</div></div>`;
  }
- const stars=db=>active().filter(m=>db.page(m).mastered).length;
+ // Historical notes and earned stars survive changes to the playable set.
+ const discoveries=(db,lessons)=>lessons.filter(m=>db.page(m).mastered).length;
+ const stars=db=>discoveries(db,archive());
  const timecode=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const banner=(db)=>{
-   const m=db.last()||F.M19,s=db.page(m);
+   const last=db.last(),m=available(last)?last:F.M19,s=db.page(m);
    return `<a class="fl-banner" href="${path(m)}"><span><small>${s.prediction?'Continue field study':'New field study'} · ${E(m.subject)}</small><strong>${E(title(m))}</strong></span><b>↗</b></a>`;
  };
  function collection(root,db,notify){
@@ -60,7 +64,7 @@
      <div class="eyebrow">Observatory · Workshop · Field office</div><h1>Field studies</h1>
      <p>Watch a short film, predict what happens and test your explanation. Earn one discovery for a worked application and a fresh, independent investigation.</p>
      ${banner(db)}
-     <div class="fl-links"><strong>${stars(db)} / ${active().length} discoveries</strong><a href="#field-notes">Open field notes ›</a></div>
+     <div class="fl-links"><strong>${discoveries(db,active())} / ${active().length} discoveries</strong><a href="#field-notes">Open field notes ›</a></div>
      <div class="fl-library">${active().map((m,i)=>{
        const s=db.page(m),u=universe(m);
        return `<a href="${path(m)}" class="fl-card" data-study="${m.id}"><small>${String(i+1).padStart(2,'0')} &nbsp; / &nbsp; ${E(m.subject)}</small><strong>${E(title(m))}</strong><span>${E(m.goal)}</span><span class="fl-more">${E(label(m,s))} &nbsp; ↗</span></a>`;
@@ -69,7 +73,7 @@
  }
  function backup(root,db,notify,course=null){
    const filename=course?'Mira-'+course.p.id+'.json':'Mira-field-notes.json';
-   const s=(course?.lessons||active()).filter(m=>db.page(m).prediction);
+   const s=(course?.lessons||archive()).filter(m=>db.page(m).prediction);
    root.innerHTML=`<div class="fl-directory"><div class="crumbs">${course?`<a href="#world/${course.p.id}">‹ ${E(course.p.name)}</a>`:'<a href="#field">‹ Field studies</a>'}<a href="#notebook">Notebook</a></div>
     <div class="eyebrow">Notebook · Independent evidence</div><h1>${course?E(course.p.name)+' · ':''}Field notes</h1>
     <p>Predictions are unscored. A hint or correction opens a new transfer case. Your earlier stars stay with their original missions.</p>
@@ -78,7 +82,7 @@
       <p>Imports add compatible evidence and keep newer work. Save a copy before switching devices.</p><p id="field-msg" role="status" tabindex="-1"></p></section>
     ${s.length?s.map(m=>{
       const x=db.page(m),p=x.prediction;
-      return `<section class="paper"><div class="eyebrow">${E(m.subject)} · ${E(label(m,x))}</div><h2><a href="${path(m)}">${E(title(m))} ↗</a></h2>
+      return `<section class="paper"><div class="eyebrow">${E(m.subject)} · ${E(label(m,x))}</div><h2>${course||available(m)?`<a href="${path(m)}">${E(title(m))} ↗</a>`:E(title(m))+' · Coming soon'}</h2>
         <p>Prediction &nbsp; ${E(m.prediction.options[p.idea])} · ${E(m.reason.options[p.reason])} · ${['Unsure','Fairly sure','Confident'][p.confidence]}</p>
         ${x.application?'<details><summary>Recorded observation</summary>'+V.table(m.experiment(x.application),'Recorded observation')+'</details>':''}
         ${x.checks.length?'<details><summary>Applications and feedback ('+x.checks.length+')</summary><ol>'+x.checks.map(c=>{

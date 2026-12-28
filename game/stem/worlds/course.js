@@ -37,9 +37,28 @@
        ${seal(p)}<div><small>${E(c.rank())} · ${c.capitals()} / 6 capitals</small>
          <strong>${E(p.name)}</strong><p>${E(p.goal)}</p>${c.db.last()?`<small class="pc-status">★ ${c.stars()} / ${c.locations.length} &nbsp; · &nbsp; ${c.resume()?'Continue':'Revisit'}</small>`:''}</div><b aria-hidden="true">↗</b></a>`;
    }
-   const tiles=u=>'<div class="pc-tiles">'+courses.filter(c=>!u||uOf(c.p)===u).map(tile).join('')+'</div>';
+   const groups=w.STEMSyllabus.universes;
+   const future=new Map(groups.flatMap(u=>u.planets).filter(p=>!w.CourseProgress.released(p.id)).map(p=>[p.id,p]));
+   const pending=id=>future.get(id?.slice(0,7));
+   const badge='<span class="pc-badge"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M4 8V5a4 4 0 0 1 8 0v3"/><rect x="1.5" y="8" width="13" height="9" rx="2"/><path d="M8 11v3"/></svg>Coming soon</span>';
+   function locked(p,compact=false){
+     const {portrait,color}=globe.look(p.id);
+     return `<article class="pc-soon${compact?' pc-compact':''}" data-locked="${p.id}" aria-disabled="true" style="--accent:${color}">
+       ${compact?'':`<div class="pc-eclipse" aria-hidden="true" style="background-image:url('orbit/sky-${portrait==='surveyor'?'applied':portrait}.webp')"><i></i></div>`}
+       <div>${badge}<strong>${E(p.name)}</strong><p>${E(p.goal)}</p></div></article>`;
+   }
+   function unavailable(p){
+     return `<section class="pc">${crumbs(href('#map','Universes'),atlasLink)}${banner(p)}
+       <h1>${E(p.name)}</h1><p class="pc-intro">${E(p.goal)}</p>
+       <div class="pc-lock" data-locked="${p.id}" aria-disabled="true">${badge}<p>This planet is locked until its course is released.</p></div>
+       <div class="pc-links">${href('#worlds','Browse playable planets')}${href('#notebook','View saved progress')}</div></section>`;
+   }
+   const searchPending=(q,id)=>!q&&!id?'':Array.from(future.values()).filter(p=>
+     (!id||studio.subjectId(uOf(p))===id)&&q.split(/\s+/).every(t=>[p.name,p.id,uOf(p).name].join(' ').toLowerCase().includes(t))
+   ).map(p=>locked(p,true)).join('');
+   const tiles=u=>'<div class="pc-tiles">'+u.planets.map(p=>pending(p.id)?locked(p):get(p.id)?tile(get(p.id)):'').join('')+'</div>';
    function shortcut(u){
-     if(!courses.some(c=>uOf(c.p)===u))return '';
+     if(!u?.planets.length)return '';
      return `<div class="pc-title"><h2>Planet courses</h2>${href('#worlds','All courses ›')}</div>`+tiles(u);
    }
    function lastCourse(){
@@ -55,7 +74,7 @@
    const trail=()=>lastCourse()+`<nav class="pc-trail" aria-label="Planet courses">${atlasLink}${courses.slice(0,3).map(c=>where(c.p)).join('')}${href('#country/05','Probability') + href('#city/likelihood','Likelihood')}</nav>`;
    function listing(root){
      const active=courses.filter(c=>c.db.last()&&c.resume());
-     const groups=[...new Set(courses.map(c=>uOf(c.p)))];
+     const terms=new Map(Array.from(future,([id,p])=>[id,[id,p.name,p.goal,uOf(p).name].join(' ').toLowerCase()]));
      const stats=w.StatisticsPlanet,whereNow=stats?.current(),started=!!whereNow&&!stats.db.state().pages.capital15?.earned;
      const statTerms=['mathematics statistics probability likelihood data summit u01-p01',
        ...(w.StatisticsAtlas?.cities||[]).map(q=>[q.topic,q.id,q.name,q.catalogId,q.building].join(' '))].join(' ').toLowerCase();
@@ -66,7 +85,7 @@
        <div class="pc-links">${whereNow?href('#city/'+whereNow,'Continue · '+stats.title(whereNow)):href('#city/cases','First observation')}
          ${href('#country/05','Probability')+href('#city/likelihood','Likelihood')}</div>
        </section>`:'';
-     const searchText=courses.map(c=>[c.p.id,c.p.name,c.p.goal,uOf(c.p).name,...c.locations.flatMap(({m,topic})=>[topic,m?.title,m?.goal])].join(' ').toLowerCase());
+     const searchText=new Map(courses.map(c=>[c.p.id,[c.p.id,c.p.name,c.p.goal,uOf(c.p).name,...c.locations.flatMap(({m,topic})=>[topic,m?.title,m?.goal])].join(' ').toLowerCase()]));
      root.innerHTML=`<section class="pc">${crumbs(href('#map','Universes'),href('#curriculum','Curriculum'))}
       <div class="eyebrow">Mira’s Cosmos &nbsp; / &nbsp; Observatory network</div><h1>Planet courses</h1>
       <p class="pc-intro">Choose a planet. Make a prediction, run an experiment and explain a new case to earn a discovery.</p>
@@ -75,7 +94,7 @@
        <input id="pc-query" type="search" autocomplete="off" aria-label="Find a planet or topic" placeholder="Find a planet or topic">
        <select id="pc-universe" aria-label="Filter by universe"><option value="">All universes</option>${groups.map(u=>`<option value="${u.id}">${E(u.name)}</option>`).join('')}</select>
        <button aria-pressed="false" id="pc-active">In progress · ${active.length+Number(started)}</button>
-       <span role="status" id="pc-count">${courses.length} planets</span>
+       <span role="status" id="pc-count"></span>
       </div>
       <p id="pc-none" hidden>No matching planets. <button>Show all courses</button></p>
       ${groups.map(u=>`<section class="pc-group" data-universe="${u.id}">
@@ -85,7 +104,7 @@
       <p>Try a standalone investigation in a new subject. Discoveries from earlier visits stay in your notebook.</p></section>`;
      const input=root.querySelector('#pc-query'),toggle=root.querySelector('#pc-active');
      const universe=root.querySelector('#pc-universe'),notebook=root.querySelector('.pc-research');
-     const none=root.querySelector('#pc-none'),cards=Array.from(root.querySelectorAll('.pc-tile'));
+     const none=root.querySelector('#pc-none'),cards=root.querySelectorAll('.pc-tile'),soon=root.querySelectorAll('.pc-soon');
      const update=()=>{
        const only=toggle.getAttribute('aria-pressed')==='true';
        const tokens=input.value.toLowerCase().trim().split(/\s+/);
@@ -95,14 +114,20 @@
          notebook.hidden=!match('U01')||(only&&!started)||!tokens.every(s=>statTerms.includes(s));
          if(!notebook.hidden)total++;
        }
-       for(let j=0;j<cards.length;j++){
-         const show=match(courses[j].p.id.slice(0,3))&&(!only||active.includes(courses[j]))&&tokens.every(s=>searchText[j].includes(s));
-         cards[j].hidden=!show;
-         if(show)total++;
+       for(const card of cards){
+         const id=card.dataset.planet;
+         card.hidden=!match(id.slice(0,3))||(only&&!active.includes(get(id)))||!tokens.every(s=>searchText.get(id).includes(s));
+         if(!card.hidden)total++;
        }
-       for(const section of root.querySelectorAll('.pc-group'))section.hidden=!section.querySelector('.pc-tile:not([hidden]),.pc-research:not([hidden])');
-       root.querySelector('#pc-count').textContent=total+' planet'+(total===1?'':'s');
-       none.hidden=total!==0;
+       let later=0;
+       for(const card of soon){
+         const id=card.dataset.locked;
+         card.hidden=only||!match(id.slice(0,3))||!tokens.every(s=>terms.get(id).includes(s));
+         if(!card.hidden)later++;
+       }
+       for(const section of root.querySelectorAll('.pc-group'))section.hidden=!section.querySelector('.pc-tile:not([hidden]),.pc-research:not([hidden]),.pc-soon:not([hidden])');
+       root.querySelector('#pc-count').textContent=total+' playable'+(later?' · '+later+' coming soon':'');
+       none.hidden=total+later!==0;
      };
      input.oninput=universe.onchange=update;update();
      toggle.onclick=()=>{toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));update()};
@@ -178,6 +203,7 @@
    function mount(root,where,id,notify){
      const c=get(id?.slice(0,7));
      if(where==='worlds')return listing(root);
+     if(pending(id)){root.innerHTML=unavailable(pending(id));return}
      if(c){
        if(where==='world'&&id===c.p.id)return world(root,c);
        if(where==='dossier'&&id===c.p.id)return studio.backup(root,c.db,notify,c);
@@ -198,7 +224,7 @@
    const rows=results=>results.map(({s,c})=>row(s,c)).join('');
    const review=()=>rows(catalog.filter(({s,c})=>c.page(s.id).prediction));
    const backups=()=>courses.map(c=>`<a class="course" href="${notes(c.p)}"><span><strong>${E(c.p.name)} · Field notes</strong><small>${E(c.rank())} · Progress and backup</small></span><b>${c.stars()} ★</b></a>`).join('');
-   return {get,stars,issue,trail,shortcut,mount,search,rows,review,backups,offered};
+   return {get,stars,issue,trail,shortcut,mount,search,rows,review,backups,offered,pending,locked,unavailable,searchPending};
  }
  w.PlanetCourses={create};
 })(window);

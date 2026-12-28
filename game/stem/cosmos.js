@@ -85,6 +85,10 @@
    const title=isStats?(now?S.title(now):'Statistics'):d?d.title:resume.title, href=isStats?(now?'#city/'+now:'#statistics'):d?path(d):resume.href;
    const worlds=roster.map(s=>{
      const offered=courses.offered(s.id),extra=offered?' · '+offered+' planet course'+(offered===1?'':'s'):'';
+     const u=w.STEMSyllabus.universes.find(x=>field.subjectId(x)===s.id);
+     if(u.planets.every(p=>courses.pending(p.id))){
+       return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${u.planets.length} planets · Coming soon</small></a>`;
+     }
      if(s.id.startsWith('U')){
        const a=field.active().filter(m=>field.universe(m).id===s.id),count=new Set(a.map(m=>field.planet(m).id)).size;
        return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${count} planet${count===1?'':'s'} · ${a.length} stud${a.length===1?'y':'ies'}${extra}</small></a>`;
@@ -109,7 +113,7 @@
    const places=catalog.universes.map(u=>`<details class="paper"><summary>${esc(u.id)} · ${esc(u.name)} · ${u.planets.length} fields</summary><p>${esc(u.story)}</p>${field.rows(notes,m=>m.city.startsWith(u.id+'-'))}
      ${u.legacy?row('#subject/'+u.legacy,'Open existing lessons',subject(u.legacy).name):''}
      ${u.planets.map(p=>p.id===catalog.firstPlanet?row('#statistics','Statistics · Play',p.goal):courses.get(p.id)?row('#world/'+p.id,p.name+' · Play',p.goal):
-       '<p><strong>'+esc(p.name)+'</strong> · Planned<br>'+esc(p.goal)+'</p>').join('')}</details>`).join('');
+       courses.locked(p,true)).join('')}</details>`).join('');
    const routes=catalog.pathways.map(t=>`<details class="paper"><summary>${esc(t.name)}</summary><p>${esc(t.steps.map(k=>names.get(k)).join(' → '))}</p><p>${esc(t.project)}</p></details>`).join('');
    update(back('#map','Universes')+heading('STEM guide','Curriculum '+esc(catalog.version))+
      '<p>Explore <a href="#worlds">planet courses</a> and Statistics. Existing lessons remain available. Visit <a href="#field">field studies</a> to explore individual concepts from other subjects. Each has its own discovery.</p>'+
@@ -129,7 +133,7 @@
      ${s.id==='mathematics'?'<div class="catalog featured">'+row('#statistics','Statistics','Research network · 15 countries')+'</div>':''}
      ${courses.shortcut(u)}
      ${field.routes(u,notes)}
-     ${topics?'<h2>Planets</h2><div class="catalog">'+topics+'</div>':''}`);
+     ${topics?'<h2>Classic lessons</h2><div class="catalog">'+topics+'</div>':''}`);
  }
  function planet(p){
    update(back('#subject/'+p.subject,subject(p.subject).name)+heading(p.name,'Planet')+'<div class="catalog">'+
@@ -158,7 +162,7 @@
    update(heading('Find a lesson','Search all universes')+`<div class="search">
      <input aria-label="Search lessons and planets" type="search" placeholder="Try solutions, gravity or chemistry" maxlength="100" autocomplete="off">
      <select aria-label="Subject"><option value="">All subjects</option>${roster.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')}</select></div>
-     <p role="status" id="count"></p><div class="catalog" id="matches"></div><button class="more">More results</button>`);
+     <p role="status" id="count"></p><div id="pending-matches" class="catalog"></div><div class="catalog" id="matches"></div><button class="more">More results</button>`);
    let limit=32;const input=root.querySelector('input'),sel=root.querySelector('select'),more=root.querySelector('.more');
    function search(){
      const q=input.value.trim().toLowerCase(),id=sel.value;
@@ -166,7 +170,10 @@
      const stat=(!id||id==='mathematics')?w.StatisticsAtlas.cities.filter(x=>w.StatLessons.catalog[x.id]&&q.split(/\s+/).every(t=>('mathematics statistics '+x.id+' '+x.catalogId+' '+x.topic+' '+x.name+' '+x.building).toLowerCase().includes(t))):[];
      const fieldMatches=field.active().filter(m=>(!id||field.subjectId(field.universe(m))===id)&&q.split(/\s+/).every(t=>[m.subject,field.locations(m),m.id,m.city,m.title,field.title(m),m.goal].join(' ').toLowerCase().includes(t)));
      const hits=courses.search(q,id),old=R.search(q,id||undefined),n=old.length+added.length+stat.length+fieldMatches.length+hits.length;
-     root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):'No active lessons match. Try another topic.';
+     const upcoming=root.querySelector('#pending-matches');
+     upcoming.innerHTML=courses.searchPending(q,id);
+     upcoming.hidden=!upcoming.childElementCount;
+     root.querySelector('#count').textContent=n?n.toLocaleString('en-US')+' lesson'+(n===1?'':'s'):upcoming.hidden?'No active lessons match. Try another topic.':'These planet courses are coming soon.';
      const pane=root.querySelector('#matches');
      pane.innerHTML=newRows(added)+field.rows(notes,m=>fieldMatches.includes(m));
      // The three collections share one page budget. Keep earlier results,
@@ -321,7 +328,9 @@
    const d=defs.find(d=>d.id===id), p=R.planets().find(p=>p.realm===id);
    const missing=['city','test'].includes(where)&&!w.StatProgress.country(id)||
      ['country','diagnostic'].includes(where)&&!w.StatisticsAtlas.country(id);
-   if(missing)update(back('#statistics','Statistics')+heading('Location unavailable')+'<p>Find a country or city on the Statistics map.</p>');
+   const blocked=courses.pending(where==='field'&&Object.hasOwn(w.FieldLessons,id)?w.FieldLessons[id].city:id);
+   if(blocked)update(courses.unavailable(blocked));
+   else if(missing)update(back('#statistics','Statistics')+heading('Location unavailable')+'<p>Find a country or city on the Statistics map.</p>');
    else if(['statistics','country','city','diagnostic','test','bridges'].includes(where)){
      mount=S.mount(root,where,id,notify);
      if(where==='statistics')rememberResults(where,root.querySelector('#locations'),root.querySelector('.directory input'));

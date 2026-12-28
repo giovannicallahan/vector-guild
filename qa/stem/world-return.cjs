@@ -102,7 +102,8 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-return-
    await shot('statistics');
    await q('#pc-query').fill('');
    await q('#pc-active').tap();
-   assert.equal(await q('#pc-count').innerText(),'3 planets');
+   assert.equal(await q('#pc-count').innerText(),'3 playable');
+   assert.equal(await q('[data-locked]:visible').count(),0);
    assert.equal(await stats(),first);
    assert.equal(await q('.pc-tile:visible').count(),2);
    await q('#pc-query').fill('Mechanics');

@@ -27,7 +27,7 @@ const stops=cities.map((city,i)=>{
  const sid=universeSlugs[Number(u.id.slice(1))-1],subject='#subject/'+sid;
  return {id,sid,subject,city,topic,planet:p.name,country:k.name,universe:u.name,
    places:['#field-planet/'+p.id,'#field-country/'+k.id,'#field/'+id]};
-});
+}).filter(x=>!['M12','M13','M14','M15','M20'].includes(x.id));
 const eqSet=(a,b,why)=>assert.deepEqual(a.slice().sort(),[...new Set(b)].sort(),why);
 const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
 (async()=>{
@@ -135,7 +135,8 @@ const url=(scope,hash)=>scope+' a[href="'+hash+'"]';
      if(!sid.startsWith('U'))assert.ok(subjectsLegacy.length);
      const n=sid.startsWith('U')?new Set(studies.map(x=>x.places[0])).size:subjectsLegacy.length+Number(['mathematics','chemistry'].includes(sid));
      const summary=report.map.find(r=>r[0]===subject)[2].replace(/\s+/g,' ');
-     assert.equal(summary,n+(sid.startsWith('U')?'':' core')+' planet'+(n===1?'':'s')+' · '+studies.length+' stud'+(studies.length===1?'y':'ies'));
+     const count=catalog.universes[universeSlugs.indexOf(sid)].planets.length-Number(sid==='mathematics');
+     assert.equal(summary,n+(sid.startsWith('U')?'':' core')+' planet'+(n===1?'':'s')+' · '+studies.length+' stud'+(studies.length===1?'y':'ies')+' · '+count+' planet courses');
      if(id==='M08'||id==='M19')await shot(id+'-subject',true);
      await tap(url('main',planetHash));await expectPage(planetHash,url('main',countryHash));
      assert.equal(await loc('main h1').innerText(),planet);
