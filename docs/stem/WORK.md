@@ -223,3 +223,8 @@ Status · Five complete courses, with all 30 countries, 90 city lessons, 30 capi
 - The earlier emulator check and the Cell Biology inspection correction are in `biology-android.md`. Retest the corrected first frame in the next local Android package. Keep Safari settings unchanged.
 - Next queue · Computer Science. subject_routes owns Python, C++ and Databases. dilution_film owns Java, R and Data Structures. solution_model owns JavaScript, SQL, Algorithms and Scientific Computing. Lead owns research institutes, films, Mira tracks, viewer, saves and release QA. Independent source and answer checks precede the next candidate.
 - Both suites verification-M14ovh and verification-eaDfmM passed all eight checks. Each browser examined 38,686 labels in 7,477 frames with zero clipping flags. All 33 research movies passed playback, seek, voice, restart and exit checks.
+
+### Android follow-up · Botany
+
+- Resolved a 574-pixel repeated tile covering the controls in two workshops. The first sky experiment still failed. Painting the active illustration separately passed on two cold launches. Also grouped the full Atlas heading with its subject. See [before and after evidence](botany-android.md).
+- `worlds-set71-YHpjPq` has the same game worker `6c547a932520` as the isolated Android proof. Both browsers passed enlargement, touch, labels, journal return and film screening. 513 tests, 37 check scripts, 12 installer groups and 825 prior journal replays passed. Of 2,700 offline entries only two changed, 121,990 bytes. The 33 existing course journals carried over across two browser restarts. QA branches are separate from player development.

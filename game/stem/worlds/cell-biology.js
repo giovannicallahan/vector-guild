@@ -47,7 +47,7 @@
       const intro=mode==='intro',t=Number.isFinite(time)?Math.min(15.999,Math.max(time,0)):0,j=Math.floor(t/4),p=intro&&motion?t%4/4:1;
       const [a,b]=intro?sequence[j]:pairs(values),d=visual(a,b,p);
       return '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 640 360" font-family="system-ui,sans-serif">'+
-        panel+label(320,37,d.title,W,28)+d.graphic+
+        panel+(code===11?label(477,37,'Measurements',B,22):label(320,37,d.title,W,28))+d.graphic+
         (intro?repeat(4,k=>seg([133+k*96,332],[203+k*96,332],k===j?T:D,6))+pin([133+j*96+70*p,332],W):label(320,340,d.reading,W,26))+'</svg>';
     }};
  }
@@ -122,7 +122,8 @@
   (a,b,p)=>{
     const real=8+4*a,k=8+4*b,span=k*real,bar=k*4;
     const g=soma(182,169,span,p)+beam(182-span/2,80,span,p,A)+beam(182-bar/2,258,bar,p)+label(182,292,'4 µm',T,23);
-    return device('Atlas cell   '+'ABC'[a],'<g data-inspect="primary">'+g+'</g>'+info(477,[['Drawing span',span],['Bar span',bar]]),
+    const title='Atlas cell '+'ABC'[a];
+    return device(title,'<g data-inspect="primary">'+label(182,37,title,W,28)+g+'</g>'+info(477,[['Drawing span',span],['Bar span',bar]]),
       'Estimated length   '+real+' µm',rows([['Drawing','ABC'[a]],['Cell span',span],['Bar span',bar],['Bar length (µm)',4],['Cell length (µm)',real]]));
   },
   [lengthQ('A 5 µm bar spans 20 drawing units. The cell spans 60. Cell length?',15,'The cell spans three bars.','First compare both spans.'),

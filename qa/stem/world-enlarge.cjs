@@ -36,8 +36,12 @@ const out=fs.mkdtempSync(path.resolve(__dirname,'../../../evidence/world-enlarge
    async function primary(id){
      if(id!=='U04-P01')return;
      const edges=await q('.fl-window [data-inspect="primary"]').evaluate(el=>{
-       const a=el.getBoundingClientRect(),b=el.closest('.fl-window').getBoundingClientRect();
-       return [a.left-b.left,b.right-a.right,a.top-b.top,b.bottom-a.bottom];
+       const b=el.closest('.fl-window').getBoundingClientRect();
+       const title=[...el.ownerSVGElement.querySelectorAll('text')].find(x=>/Atlas cell/.test(x.textContent));
+       return [el,title].flatMap(item=>{
+         const a=item.getBoundingClientRect();
+         return [a.left-b.left,b.right-a.right,a.top-b.top,b.bottom-a.bottom];
+       });
      });
      assert.ok(edges.every(n=>n>=1),'Cell or scale bar cropped on opening '+JSON.stringify(edges));
    }
