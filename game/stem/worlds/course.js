@@ -42,7 +42,17 @@
      if(!courses.some(c=>uOf(c.p)===u))return '';
      return `<div class="pc-title"><h2>Planet courses</h2>${href('#worlds','All courses ›')}</div>`+tiles(u);
    }
-   const trail=()=>`<nav class="pc-trail" aria-label="Mathematics routes">${atlasLink}${courses.slice(0,3).map(c=>where(c.p)).join('')}${href('#country/05','Probability') + href('#city/likelihood','Likelihood')}</nav>`;
+   function lastCourse(){
+     const latest=courses.filter(c=>c.db.last()&&!c.db.locked()).sort((a,b)=>b.db.lastAt()-a.db.lastAt());
+     for(const c of latest){
+       const site=c.resume();
+       if(site&&c.unlocked(site.id))return `<a class="pc-resume" href="${studies(site)}">${seal(c.p)}<div>
+         <small>Continue · ${E(c.p.name)} · ${E(c.rank())}</small><strong>${E(site.m.title)}</strong></div><b aria-hidden="true">→</b></a>`;
+     }
+     return '';
+   }
+   const offered=id=>courses.filter(c=>studio.subjectId(uOf(c.p))===id).length;
+   const trail=()=>lastCourse()+`<nav class="pc-trail" aria-label="Planet courses">${atlasLink}${courses.slice(0,3).map(c=>where(c.p)).join('')}${href('#country/05','Probability') + href('#city/likelihood','Likelihood')}</nav>`;
    function listing(root){
      const active=courses.filter(c=>c.db.last()&&c.resume());
      const groups=[...new Set(courses.map(c=>uOf(c.p)))];
@@ -50,6 +60,7 @@
      root.innerHTML=`<section class="pc">${crumbs(href('#map','Universes'),href('#curriculum','Curriculum'))}
       <div class="eyebrow">Mira’s Cosmos &nbsp; / &nbsp; Observatory network</div><h1>Planet courses</h1>
       <p class="pc-intro">Choose a planet. Make a prediction, run an experiment and explain a new case to earn a discovery.</p>
+      ${lastCourse()}
       <div class="pc-find">
        <input id="pc-query" type="search" autocomplete="off" aria-label="Find a planet or topic" placeholder="Find a planet or topic">
        <button aria-pressed="false" id="pc-active">In progress · ${active.length}</button>
@@ -99,6 +110,7 @@
    }
    function world(root,c){
      const {p}=c,look=globe.look(p.id),next=c.resume(),project=sites.get(c.project);
+     const bridges=w.CourseBridges.tasks(p,sites);
      const action=!next?'Revisit project':next.kind==='project'&&c.page(next.id).mastered?'Defend project':c.page(next.id).prediction?'Continue':'Start';
      root.innerHTML=`<section class="pc" style="--accent:${look.color}">${crumbs(href('#map','Universes'),atlasLink,href(notes(p),'Field notes'))}
       <div class="pc-layout"><section class="pc-overview">
@@ -107,12 +119,13 @@
          <button data-turn="-1" aria-label="Rotate left">‹</button><button data-turn="1" aria-label="Rotate right">›</button>
        </div>
        ${next||c.page(project.id)?.mastered?`<a class="primary" href="${studies(next||project)}">${action} · ${E((next||project).m.title)} →</a>`:''}
-       ${progress(c)}
+       ${progress(c)}${w.CourseBridges.markup(bridges)}
       </section><section class="pc-stops"><div class="pc-title"><h2>Countries</h2><span>${c.capitals()} / 6 capitals</span></div>
        ${p.countries.map((k,i)=>cRow(c,k,i)).join('')}
        <a class="pc-final" href="${studies(project)}"><small>Research institute &nbsp; / &nbsp; ${gate(c,project)}</small>
         <strong>${E(project.m?.title||'Final project')} ↗</strong><p>${E(p.capstone)}</p></a>
       </section></div></section>`;
+     w.CourseBridges.bind(root,bridges);
      return globe.mount(root,p.id);
    }
    function country(root,c,k){
@@ -171,7 +184,7 @@
    const rows=results=>results.map(({s,c})=>row(s,c)).join('');
    const review=()=>rows(catalog.filter(({s,c})=>c.page(s.id).prediction));
    const backups=()=>courses.map(c=>`<a class="course" href="${notes(c.p)}"><span><strong>${E(c.p.name)} · Field notes</strong><small>${E(c.rank())} · Progress and backup</small></span><b>${c.stars()} ★</b></a>`).join('');
-   return {get,stars,issue,trail,shortcut,mount,search,rows,review,backups};
+   return {get,stars,issue,trail,shortcut,mount,search,rows,review,backups,offered};
  }
  w.PlanetCourses={create};
 })(window);

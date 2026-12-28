@@ -1,0 +1,88 @@
+/* Voluntary, ungraded transfer checks. Only the curriculum chooses the
+   incoming fields. A missed concept links to one city without changing any
+   route, star, assessment round or prerequisite in the player's journals. */
+(function(w){
+ 'use strict';
+ const exercises={
+   // The city number is within the opening country of each contributing field.
+   'U01-P02':[
+    [2,'Four trays each contain six intact lenses. Which expression counts them all?','4 × 6','4 + 6','6 − 4','The same six objects occur once for each of four trays.'],
+    [2,'A sheet has five rows of three detectors. Which change doubles the total?','Double just the rows.','Double rows and columns.','Add one column.','Changing one factor by two changes the product by two.']
+   ],
+   'U01-P03':[
+    [1,'In the equation v = u + at, which step isolates the change due to acceleration?','Subtract u on both sides.','Subtract t from just the right side.','Divide v by u.','The same subtraction preserves equality and leaves only at on the right.'],
+    [1,'A detector reports 2x + b = y. The offset b is known. Which first step removes it?','Subtract b on both sides.','Divide y by b.','Add b on both sides.','The additive inverse removes the offset without changing the solutions.']
+   ],
+   'U01-P04':[
+    [2,'Turn a telescope through a quarter of a full circle. What angle did it sweep?','A right angle','A straight angle','Two right angles','A quarter of a full turn spans 90 degrees.'],
+    [2,'A line crosses another straight line. Which pair always has equal angles?','Vertically opposite angles','Any two adjacent angles','Any two forming a straight angle','Opposite angles have the same supplement.']
+   ],
+   'U01-P05':[
+    [3,'A ramp makes an angle θ with the floor. Its sloping length is L. Which expression gives the vertical rise?','L sin θ','L cos θ','L / sin θ','The rise is opposite θ. The ramp is the hypotenuse.'],
+    [3,'A ray makes an angle θ to a surface normal. Its length is L. What is the component along the normal?','L cos θ','L sin θ','L tan θ','The adjacent side uses cosine with the reference direction.']
+   ],
+   'U01-P06':[
+    [2,'A signal approaches 3 from both sides of a time mark, where its stored value is 8. What is its limit there?','3','8','No limit exists.','Nearby values on the two sides determine the limit.'],
+    [2,'The left and right limits of a reading are 2 and 5 at the same instant. Is there a two-sided limit?','No, they differ.','Yes, their mean.','Yes, the right value.','A two-sided limit requires agreement from both sides.']
+   ],
+   'U01-P07':[
+    [2,'One contribution is a vector u and a second is −u. What is their sum?','The zero vector','Twice u','A unit vector pointing upward','Opposite components cancel coordinate by coordinate.'],
+    [2,'For a nonzero vector v, what does multiplying by −2 do?','Reverse it and double its length.','Turn it a quarter turn.','Halve its length.','The sign reverses direction. The magnitude of the factor scales length.']
+   ],
+   'U01-P09':[
+    [2,'To disprove a claim about every positive integer, what is sufficient?','One positive integer where it fails','Many examples where it works','One negative integer where it fails','A counterexample must lie in the stated domain.'],
+    [2,'Which evidence proves there exists an even prime?','The prime number 2','The prime number 3','A list of odd primes','An existential statement needs one valid witness.']
+   ],
+   'U02-P01':[
+    [1,'A motor supplies power in watts for a measured time in seconds. What are the units of the product?','Joules','Watts per second','Newtons','A watt is a joule per second.'],
+    [1,'A cart travels steadily. Which unit belongs to distance divided by elapsed time?','Meters per second','Seconds per meter','Meters per second squared','The units follow the order of the quotient.']
+   ],
+   'U02-P02':[
+    [2,'Two bodies in thermal equilibrium remain in contact. What happens to net heat flow between them?','It is zero.','It goes to the larger body.','It doubles every second.','Equal temperatures remove the thermal driving difference.'],
+    [2,'Two insulated blocks at different temperatures exchange only heat with each other. At equilibrium what must match?','Temperature','Total internal energy','Mass','The final temperature is shared even if heat capacities differ.']
+   ]
+ };
+ function tasks(p,sites){
+   const out=[];
+   for(const source of p.bridges){
+     const forms=exercises[source];if(!forms)continue;
+     const id=source+'-C01-T0'+forms[0][0],site=sites.get(id);
+     if(!site?.m)continue;
+     out.push({site,caseAt(index){
+       const [,ask,right,left,other,why]=forms[index%forms.length];
+       const answer=(index+Number(p.id.slice(-2))+Number(source.slice(-2)))%3;
+       const choices=[left,other];choices.splice(answer,0,right);
+       return {ask,choices,answer,why};
+     }});
+   }
+   return out;
+ }
+ function markup(list){
+   if(!list.length)return '';
+   const E=w.FieldVisuals.esc;
+   return `<details class="pc-skills"><summary>Check earlier skills · optional</summary>
+    <p>Try one question per skill. Revisit a city if you need it. This practice does not change your record.</p>
+    ${list.map(({site},j)=>`<section data-skill="${j}"><h3>${E(site.p.name)} · ${E(site.topic)}</h3><div></div></section>`).join('')}</details>`;
+ }
+ function bind(root,list){
+   const E=w.FieldVisuals.esc;
+   for(const panel of root.querySelectorAll('[data-skill]')){
+     const skill=list[+panel.dataset.skill],body=panel.querySelector('div');
+     function show(n){
+       const q=skill.caseAt(n);
+       body.innerHTML=`<p tabindex="-1">${E(q.ask)}</p>${q.choices.map((v,i)=>`<button type="button" data-pick="${i}">${E(v)}</button>`).join('')}`;
+       if(n)body.firstElementChild.focus();
+       for(const item of body.querySelectorAll('button'))item.onclick=()=>{
+         const yes=+item.dataset.pick===q.answer;
+         body.innerHTML=`<p tabindex="-1"><strong>${yes?'Ready':'Look again'}</strong> · ${E(q.why)}</p>
+          ${yes?'':`<a href="#study/${skill.site.id}">Revisit ${E(skill.site.topic)} ›</a>`}
+          <button type="button" data-again>Try another</button>`;
+         body.querySelector('button').onclick=()=>show(n+1);
+         body.firstElementChild.focus();
+       };
+     }
+     show(0);
+   }
+ }
+ w.CourseBridges=Object.freeze({tasks,markup,bind});
+})(typeof window==='undefined'?globalThis:window);

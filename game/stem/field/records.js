@@ -146,7 +146,7 @@
    function canRead(txt){
      try{unpack(txt);return true}catch{return false}
    }
-   return {act,restore,canRead,page:m=>pages[tag(m)]||initial(m),last:()=>map.get(data.last),
+   return {act,restore,canRead,page:m=>pages[tag(m)]||initial(m),last:()=>map.get(data.last),lastAt:()=>data.streams[data.last]?.at(-1)?.at??0,
      issue:()=>warning,locked:()=>locked,export:()=>locked?raw:JSON.stringify(data)};
  }
  const api=Object.freeze({open,key,tag,initial,reduce,trials,task,grade,ready});

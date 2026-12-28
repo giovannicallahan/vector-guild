@@ -597,4 +597,334 @@
    }
  });
 
+
+ // School dynamics model, a downhill-moving block and a separate validation run.
+ const unitBand=(center,r)=>fmt(center-r)+' to '+fmt(center+r);
+ record('U02-P01','Mechanics',{
+   title:'The sliding test',clip:'sled',
+   goal:'Estimate sliding friction from a noisy acceleration, then carry that uncertainty onto a second ramp.',
+   lines:['A brass sled slides downhill.','Our sensor readings have some scatter.','Fit friction on the gentler slope.','Will it predict the steeper run?'],
+   prediction:ask(0,'A sliding sled slows while moving uphill. Which way does kinetic friction act?','Downhill','Uphill','Perpendicular to the track','Kinetic friction opposes slip relative to the surface.','Follow the motion at the contact.'),
+   reason:ask(1,'For motion downhill, why can a steeper ramp increase acceleration?','The downhill weight component grows and the normal force decreases.','The sled loses its mass.','Friction must always equal the full weight.','The components are mg sin θ and mg cos θ.','Resolve gravity parallel and perpendicular to the track.'),
+   controls:[ctrl('cal','Ramp A · measured acceleration (m/s²)',[4.4,4,3.6,3.2],'range'),
+     ctrl('noise','Ramp A · absolute error bound (m/s²)',[.16,.32,.48]),ctrl('obs','Ramp B · measured acceleration (m/s²)',[6.9,6.6,6.2,6.0],'range')],
+   trials:[trial('Use 4.4 on A with a 0.16 bound. Compare 6.9 on B.',{cal:0,noise:0,obs:0}),
+     trial('Test 6.6 on B with the same narrow bound.',{cal:0,noise:0,obs:1}),
+     trial('Use the larger 0.32 bound only on A.',{cal:0,noise:1,obs:1})],
+   experiment({cal,noise,obs}){
+     const reading=[4.4,4,3.6,3.2][cal],error=[.16,.32,.48][noise],held=[6.9,6.6,6.2,6][obs];
+     const mu=(6-reading)/8,delta=error/8,estimate=8-6*mu,tol=6*delta,ok=Math.abs(held-estimate)<=tol+.04+1e-10;
+     return {model:{mu,reading,held,estimate,tol,ok},rows:[['A · measured',fmt(reading)+' ± '+fmt(error)+' m/s²'],
+       ['Fitted μ',fmt(mu)+' ± '+fmt(delta)],['B · predicted',unitBand(estimate,tol)+' m/s²'],['B · measured',fmt(held)+' ± 0.04 m/s²'],
+       ['Overlap?',ok?'Yes':'No']],
+       note:'Both slopes use the same surfaces, already moving downhill. With g = 10 m/s², a = g(sin θ − μ cos θ). A has sin θ = 0.6, cos θ = 0.8. On B the two swap. Bounds are hard limits, not standard deviations.',
+       task:'A non-overlap challenges the shared friction model or its assumptions. Overlap alone cannot prove it.',ready:true};
+   },
+   story:(j,t)=>({cal:j===1?Math.floor(2*t):0,noise:j<3?0:1,obs:j<3?0:1}),
+   art({mu,reading,held,estimate,tol,ok},step,t,run){
+     const ramp=(x,s,c,label,a,col)=>{
+       const angle=Math.atan2(s,c)*180/Math.PI,u=22+34*t+21*a*t*t;
+       return `<g transform="translate(${x} 103) rotate(${angle})">${box(0,0,290,12,'#718aa4',ice,4)+
+         box(u,-33,57,31,'#ae6f2b',amber,5)+box(u+4,-30,49,5,'#f3c985','none',2)+
+         line(0,24,290,24,col,2)}</g>`+text(x+98,366,label,col,25);
+     };
+     return ramp(62,.6,.8,'A   '+fmt(reading),reading,teal)+ramp(450,.8,.6,'B   '+fmt(held),held,amber)+
+       text(272,124,'μ = '+fmt(mu),teal,25)+text(682,119,'B model',ice,22)+text(682,155,fmt(estimate)+' ± '+fmt(tol),white,23)+
+       text(400,417,run?'Acceleration (m/s²)   /   '+(ok?'intervals overlap':'intervals separate'):'Downhill acceleration    /    m/s²',ok?teal:amber,24);
+   },
+   guide:[num('For A, a = 6 − 8μ. Estimate μ when the reading is 4.4 m/s².',.2,'unitless','The acceleration loss 1.6 divided by 8 gives 0.2.','Subtract the measured value from six.'),
+     ask(1,'At μ = 0.20 ± 0.02, how wide is the uncertainty either side of B’s prediction 8 − 6μ?','0.12 m/s²','0.02 m/s²','0.16 m/s²','Multiply the coefficient bound by six.','Use the sensitivity of the validation ramp.')],
+   brief(i,defend){
+     const mu=(8+(7*i)%36)/100,bound=(1+(i%5))/100,A=defend?8:6,B=14-A;
+     const reading=A-B*mu,expected=B-A*mu,tol=A*bound,extra=(1+Math.floor(i/5)%7)/100;
+     const sign=i%2?-1:1,ok=(i+Number(defend))%3!==1;
+     const held=expected+sign*(tol+extra+(ok?-.02:.04));
+     return report(`Sled trial · positive downhill, continuous sliding, one unknown coefficient. Fit a = ${A} − ${B}μ from ${fmt(reading)} ± ${fmt(B*bound)} m/s². Test a = ${B} − ${A}μ against a separate ${fmt(held)} ± ${fmt(extra)} m/s². These are worst-case bounds. ${defend?'A colleague wants to refit after seeing the second run.':'Use the same surfaces on both slopes.'}`,
+       ask(i,'Which setup tests transfer?','Keep surfaces fixed. Fit only the first run.','Fit a new coefficient to each test reading.','Start at rest and use sliding friction to decide breakaway.','Transfer needs an independent case with the same contact model.','Which run must remain unseen during the fit?'),
+       ask(i+1,'How do you infer a coefficient interval?','Solve for μ at each calibration endpoint, reversing their order.','Copy the acceleration error into μ without conversion.','Use the two ramps’ mean reading.','Acceleration decreases as the coefficient grows.','Check the slope of the calibration equation.'),
+       num(defend?'Give the central acceleration forecast on the second ramp.':'Give the central estimate of μ.',defend?+fmt(expected):mu,defend?'m/s²':'unitless',`The fitted μ is ${fmt(mu)}. On the other slope the model gives ${fmt(expected)} m/s².`,'Isolate μ first, then use it on the new ramp if requested.'),
+       ask(i+2,'What is the allowed absolute difference between the predicted and measured centers?',fmt(tol+extra)+' m/s²',fmt(tol)+' m/s²',fmt(tol+extra+.1)+' m/s²','Propagate the coefficient half-width to the second ramp. Add the independent measurement bound for a worst-case comparison.','Two intervals can touch up to the sum of their half-widths.'),
+       ask(i+3,'Which record makes the trial reproducible?','Ramp geometry, contact surfaces, sign convention, raw readings and error bounds','The winning coefficient alone','Only trials where both ramps agree','Another group must be able to reproduce the fit and its test.','Include rejected runs and calibration conditions.'),
+       ask(i+4,'What does the validation say?',ok?'The ranges overlap. The data are compatible under these assumptions.':'The ranges are disjoint. Investigate the model and bounds.',ok?'The ranges are disjoint. Reject the fit.':'The intervals overlap, so retain the model provisionally.','The second run proves the coefficient is universally constant.',`The prediction range is ${unitBand(expected,tol)} and the observed range is ${unitBand(held,extra)} m/s².`,'Compare the central difference with the allowed difference.'));
+   }
+ });
+
+
+ // Fixed reservoir temperatures and a toy compressor map. COP is
+ // heat extracted per work input. At a specified load a COP can exceed one.
+ function cooler(load,cold,hot,eta){
+   const max=cold/(hot-cold),cop=eta*max,power=load/cop;
+   return {max,cop,power,reject:load+power};
+ }
+ record('U02-P02','Thermodynamics',{
+   title:'Cold room at dusk',clip:'cooler',
+   goal:'Compare two modeled refrigeration cycles as the heat load shifts. Check energy balance and measure their departure from the ideal limit.',
+   lines:['An observatory needs a cold room.','Daylight raises the heat entering it.','Two machines can remove that heat.','Which needs less work at night?'],
+   prediction:ask(0,'A refrigerator extracts 300 J using 100 J of work. Can this conserve energy?','Yes, if it rejects 400 J.','No, heat lifted can never exceed work.','Yes, if it rejects 200 J.','The warmed surroundings receive extracted heat plus work.','Draw the energy arrows into and out of a cyclic machine.'),
+   reason:ask(2,'Why does a warmer outdoor reservoir lower the ideal cooling performance at fixed cold temperature?','The temperature gap to lift heat across grows.','The machine can stop expelling heat.','The Kelvin temperature of the cold room must vanish.','The reversible cooling ratio is cold temperature divided by the temperature gap.','Hold the numerator fixed and change the gap.'),
+   controls:[ctrl('load','Heat entering the room (W)',[300,600,900,1200],'range'),ctrl('outside','Outdoor temperature (K)',[300,315,330]),ctrl('cycle','Compressor',['A · steady','B · load-sensitive'])],
+   trials:[trial('Test A at 300 W and 300 K outside.',{cycle:0,load:0,outside:0}),
+    trial('Compare B with no other change.',{cycle:1,load:0,outside:0}),
+    trial('Retest B at 1,200 W.',{cycle:1,load:3,outside:0}),
+    trial('Compare A under the same high load.',{cycle:0,load:3,outside:0})],
+   experiment({load,outside,cycle}){
+     const Q=300*(load+1),hot=300+15*outside,eta=cycle?[.7,.6,.45,.35][load]:.5;
+     const a=cooler(Q,270,hot,eta);
+     return {model:{...a,Q,hot,eta,cycle},rows:[['Cold reservoir','270 K'],['Outdoor air',hot+' K'],['Reversible COP',fmt(a.max)],
+       ['Actual COP',fmt(a.cop)],['Gap below ideal',Math.round(100*(1-eta))+'% of ideal COP'],
+       ['Electrical power',fmt(a.power)+' W'],['Heat rejected per second',fmt(a.reject)+' W']],
+       note:'COP = heat removed per second / input power. Ideal COP = Tcold / (Thot − Tcold) using kelvins. A runs at half the ideal. Model B uses fractions 0.70, 0.60, 0.45 and 0.35 as the load rises. Both meet each steady load. Ignore storage and transients.',
+       task:'Hold the temperatures and cooling duty fixed when comparing machines. Find a load that reverses the choice.',ready:true};
+   },
+   story:(j,t)=>({load:j===1?Math.floor(3*t):j===2?3:0,outside:j===1?1:0,cycle:j>1?1:0}),
+   art({Q,hot,eta,power,reject,cycle},step,t,run){
+     const pulse=(x,y,X,Y,c,n)=>line(x,y,X,Y,c,n)+dot(x+(X-x)*t,y+(Y-y)*t,8,c);
+     return box(27,119,169,145,'#0a3c65',ice)+text(111,173,'Cold room',ice,24)+text(111,222,'270 K',white,30)+
+       box(612,119,162,145,'#472438',amber)+text(693,173,'Outside',amber,24)+text(693,222,hot+' K',white,29)+
+       box(337,133,131,116,'#112b40',teal)+text(403,181,'Cycle '+(cycle?'B':'A'),teal,24)+text(403,221,Math.round(eta*100)+'%',white,28)+
+       pulse(202,193,329,193,ice,4+Q/100)+pulse(475,193,604,193,amber,4+reject/100)+pulse(403,361,403,259,teal,5+power/65)+
+       text(265,155,Q+' W',ice,21)+text(539,155,fmt(reject)+' W',amber,20)+text(422,319,'Work input',teal,23,'start')+
+       text(422,349,fmt(power)+' W',white,25,'start')+text(400,414,'Heat rejected = heat removed + work input',white,24);
+   },
+   guide:[num('At 270 K inside and 300 K outside, what is the reversible cooling COP?',9,'ratio','Divide 270 by the gap of 30 kelvins.','Use absolute temperatures.'),
+     ask(1,'At the same temperatures and 1,200 W of heat load, which needs less power?','A, with the higher COP at this load','B, since its low-load COP is higher','Both must use equal work to lift equal heat.','Half the reversible COP exceeds 35% of it.','Check the matching row in B’s load map.')],
+   brief(i,defend){
+     const T=240+(i%5)*10,gap=20+5*(i%4),hot=T+gap;
+     const rate=2+((i*7)%151),Q=T*rate,frac=defend?.4:.6;
+     const A=cooler(Q,T,hot,.5),B=cooler(Q,T,hot,frac),target=defend?B.reject:A.power;
+     return report(`Duty test · Hold a room at ${T} K against ${hot} K. Remove ${Q} watts of incoming heat in steady cyclic operation. A reaches 50% of the reversible cooling COP. B reaches 70% at standby load, but ${frac*100}% at this duty. COP = cooling rate / work rate. Ignore compressor transients.`,
+       ask(i,'What is a fair comparison?','Same heat removed per second and same pair of reservoir temperatures','Each machine at its favorite duty regardless of heat load','Equal rejection rates with different room temperatures','Changing either reservoir changes the ideal limit.','Which conditions belong to the room?'),
+       ask(i+1,'Which expression is the reversible cooling COP?',T+' / '+gap,hot+' / '+gap,gap+' / '+T,'The cold temperature goes above the temperature difference.','A heater would use a different numerator.'),
+       num(defend?'At this duty, what heat rate does B reject to the surroundings?':'At this duty, what electrical power does A need?',+target.toFixed(4),'W',`A draws ${fmt(A.power)} W. B draws ${fmt(B.power)} W and rejects ${fmt(B.reject)} W.`,'Use the fraction of the reversible COP at this duty. Divide heat load by COP. For rejection include the work.'),
+       ask(i+2,'How far below the ideal COP does B run relative to the ideal?',defend?'60%':'40%',defend?'40%':'60%','30%','The relative gap is one minus the applicable fraction.','Use the current duty in place of standby.'),
+       ask(i+3,'How would you test the load map?', 'Record temperatures, cooling rate and work rate after each load stabilizes.','Only time the startup at one load.','Infer power from the outside temperature alone.','Several controlled loads are needed to characterize a varying COP.','Separate steady operation from a transient.'),
+       ask(i+4,'Which recommendation fits the data?',defend?'A draws less power at this duty. Recheck at standby.':'B draws less power at this duty. Recheck if demand changes.',defend?'B must win because it excels at standby.':'A wins because its ratio stays constant.','A COP above one violates conservation of energy.','The larger cooling COP requires less electrical power for the same heat removal.','Compare the actual fractions at the stated load.'));
+   }
+ });
+
+
+ // Sinusoidal open-circuit induction and a calibrated one-pole readout.
+ const pickup=(k,f,fc)=>k*f/Math.hypot(1,f/fc);
+ record('U02-P03','Electromagnetism',{
+   title:'A signal in the coil',clip:'coil',
+   goal:'Fit the response of a pickup coil. Test whether a weaker high-frequency reading is consistent with the measuring circuit.',
+   lines:['This coil listens for magnetic changes.','A faster cycle raises the induced voltage.','Our reader can soften the signal.','How much should reach the display?'],
+   prediction:ask(0,'Hold the amplitude of a sinusoidal flux fixed. Double its frequency. What happens to the ideal peak voltage?','It doubles.','It halves.','It stays fixed.','Each cycle covers the same flux range in half the time.','Which quantity is differentiated?'),
+   reason:ask(1,'When is the magnitude of the induced voltage largest in this ideal sinusoid?','At a zero crossing of the flux','At the maximum positive flux','At the most negative flux','The flux changes fastest at its zero crossings.','Compare the slopes of the wave.'),
+   controls:[ctrl('freq','Signal frequency (Hz)',[0,9,12,16,24,48],'range'),ctrl('gain','Coil factor K (mV per Hz)',[2,3,4]),ctrl('readout','Reader',['Ideal','Filtered · cutoff 12 Hz'])],
+   trials:[trial('Read the ideal pickup at 9 Hz with K = 2.',{freq:1,gain:0,readout:0}),
+     trial('Keep that signal and enable the filtered reader.',{freq:1,gain:0,readout:1}),
+     trial('Keep the reader. Raise frequency to 16 Hz.',{freq:3,gain:0,readout:1})],
+   experiment({freq,gain,readout}){
+     const f=[0,9,12,16,24,48][freq],k=gain+2,source=k*f,atten=readout?1/Math.hypot(1,f/12):1;
+     const peak=source*atten;
+     return {model:{f,k,source,peak,readout},rows:[['Open-circuit peak',source+' mV'],['Magnitude ratio',fmt(atten)],['Reader peak',fmt(peak)+' mV'],
+       ['Peak difference',fmt(source-peak)+' mV'],['Reader lag',fmt(readout?Math.atan(f/12)*180/Math.PI:0)+'°']],
+       note:'The same sinusoidal flux amplitude drives each test. Ideal peak = Kf. The simulated reader multiplies by 1/√(1 + (f/12)²). Its cutoff is 12 Hz. The graph displays peak response across frequencies, separate from the oscillation in time.',
+       task:'Compare the shape of the response with and without filtering. Does doubling frequency always double the displayed peak?',ready:true};
+   },
+   story:(j,t)=>({freq:j===0?1:j===1?1+Math.round(3*t):j===2?4:3,gain:0,readout:j>=2?1:0}),
+   art({f,k,source,peak,readout},step,t,run){
+     const X=f=>371+f*7.54,Y=a=>341-a*236/(k*48);
+     const response=v=>readout?pickup(k,v,12):k*v;
+     return text(172,106,'Pickup',white,24)+text(371,95,'mV',ice,21)+
+       box(41,213,267,45,'#6985a1',white,14)+grid(11,i=>`<ellipse cx="${102+14*i}" cy="236" rx="26" ry="65" fill="none" stroke="${i%2?amber:'#ea9152'}" stroke-width="8"/>`)+
+       line(80,273,80,334,amber,5)+line(261,255,261,334,amber,5)+line(80,334,261,334,ice,3)+
+       dot(80+181*t,334,8,teal)+text(171,383,'K = '+k,amber,24)+
+       line(X(0),105,X(0),341)+line(X(0),341,X(48),341)+line(X(0),341,X(48),105,amber,4)+
+       grid(4,i=>text(X(16*i),379,i*16+' Hz',white,20))+
+       grid(48,i=>line(X(i),Y(response(i)),X(i+1),Y(response(i+1)),teal,3))+
+       dot(X(f),Y(source),8,amber)+dot(X(f),Y(peak),7,teal)+
+       text(211,429,'Source  '+source+' mV',amber,24)+text(571,429,'Reader  '+fmt(peak)+' mV',teal,24);
+   },
+   guide:[num('A 9 Hz input gives 14.4 mV through a reader with ratio 0.8. Find K.',2,'mV/Hz','Divide the reading by 9 × 0.8.','Undo the reader attenuation first.'),
+     ask(1,'At 16 Hz the same reader passes 60% of the peak. What does K = 2 predict?','19.2 mV','32 mV','14.4 mV','The ideal peak is 32 mV. The display passes 0.6 of it.','Combine frequency, coil factor and ratio.')],
+   brief(i,defend){
+     const n=1+i%17,k=1+((7*i)%29),fc=12*n,lo=9*n,hi=16*n;
+     const a=pickup(k,lo,fc),b=pickup(k,hi,fc),d=defend?.3:.6,tol=4*d/3+.2,ok=i%3===0;
+     const measured=b+(ok?tol/2:tol+.1)*(i%2?1:-1);
+     return report(`Bench log · fixed sinusoidal flux amplitude, open peak Kf. The calibrated filter passes 80% at ${lo} Hz and 60% at ${hi} Hz. Low reading ${fmt(a)} ± ${d} mV. High reading ${fmt(measured)} ± 0.2 mV. Fit K from the low point only. Treat frequencies and ratios as exact, errors bounded. ${defend?'Critique a claim that the coil itself must have saturated.':''}`,
+       ask(i,'Which control isolates frequency response?','Keep turns, geometry and flux amplitude fixed.','Reduce flux amplitude on the faster run.','Change the reader and coil together.','A change to coupling can mimic a change in frequency response.','Keep the coil factor fixed.'),
+       ask(i+1,'Which operation estimates K?',`Divide the low reading by 0.8 × ${lo}.`,`Multiply the low reading by 0.8 × ${lo}.`,'Use the high reading alone.','The displayed peak at the low frequency is K times frequency times transmission.','Check units after undoing attenuation.'),
+       num(defend?'Predict the central high reading from the fit.':'Estimate the central value of K.',defend?+fmt(b):k,defend?'mV':'mV/Hz',`Fit K = ${k} mV/Hz, then predict ${fmt(b)} mV at ${hi} Hz.`,'Undo the low-frequency loss. Apply the new ratio if predicting the high reading.'),
+       ask(i+2,'What absolute gap between prediction and high reading is allowed by the combined bounds?',fmt(tol)+' mV',fmt(tol-.2)+' mV',fmt(d)+' mV','The high forecast is 4/3 of the low reading. Scale its bound, then add the high measurement bound.','Compare (0.6 × high frequency) with (0.8 × low frequency).'),
+       ask(i+3,'Which follow-up best checks the filter model?','Sweep known signals through the same reader and retain raw and filtered peaks.','Measure one DC reading and assume every frequency behaves the same.','Discard readings with a large residual.','A calibration sweep separates reader response from coil behavior.','Isolate a single part of the chain.'),
+       ask(i+4,'What can the evidence support?',ok?'The ranges overlap. This model is consistent with the run.':'The mismatch exceeds the bound. Check coupling and reader calibration.',ok?'The model fails the measurement test.':'Both intervals overlap, so the fit passes.','The coil must have saturated. No other explanation is possible.',`The absolute residual is ${fmt(Math.abs(measured-b))} mV against a combined bound of ${fmt(tol)} mV.`,'A disagreement alone cannot isolate its cause.'));
+   }
+ });
+
+
+ // Resolution, seeing and detection are independent gates. The illustrative
+ // Gaussian line profile is not an exact circular-pupil point spread function.
+ const resolution=D=>126/D;
+ record('U02-P04','Optics',{
+   title:'Beside a brighter star',clip:'binary',
+   goal:'Select the smallest aperture that passes an observing rule. Retest the faint companion under independent blur and noise.',
+   lines:['Two stars lie close together.','One is much fainter than its neighbor.','A wider aperture narrows the pattern.','Can we trust a second exposure?'],
+   prediction:ask(0,'Does enlarging one recorded pixel reveal whether it contains one star or two?','No. It displays the same information.','Yes. Enough zoom restores all detail.','Yes, if the pixel is bright.','Display scaling cannot recover lost spatial information.','What changed in the measurement?'),
+   reason:ask(1,'Why increase the physical aperture at the same wavelength?','It narrows the diffraction scale and collects more light.','It removes all atmospheric blur.','It forces the companion to brighten relative to its neighbor.','A circular pupil has an angular scale proportional to wavelength divided by diameter.','Distinguish collection area from image enlargement.'),
+   controls:[ctrl('lens','Clear diameter (mm)',[75,100,150,200],'range'),ctrl('blur','Seeing scale (arcsec)',[.7,1.3,1.6]),
+     ctrl('noise','Background noise (counts RMS)',[8,16,32])],
+   trials:[trial('Check 75 mm on a steady night with noise 8.',{lens:0,blur:0,noise:0}),
+    trial('Increase to 150 mm. Keep the same exposure.',{lens:2,blur:0,noise:0}),
+    trial('Raise noise to 32 alone.',{lens:2,blur:0,noise:2}),
+    trial('Return noise to 8. Try seeing of 1.6.',{lens:2,blur:2,noise:0})],
+   experiment({lens,blur,noise}){
+     const D=[75,100,150,200][lens],seeing=[.7,1.3,1.6][blur],sigma=[8,16,32][noise],r=resolution(D);
+     const counts=48*(D/100)**2,snr=counts/sigma,pass=r<=1.2&&seeing<=1.2&&snr>=5;
+     return {model:{D,seeing,sigma,r,counts,snr,pass},rows:[['Separation','1.2 arcsec'],['Diffraction scale',fmt(r)+' arcsec'],['Seeing scale',seeing+' arcsec'],
+       ['Faint signal',counts+' counts'],['Signal / noise',fmt(snr)],['Follow-up?',pass?'Eligible':'Fails the screening rule']],
+       note:'At 500 nm use the rounded Rayleigh scale 126/D arcseconds, D in mm. Require each blur scale ≤ separation and a signal-to-noise ratio ≥ 5. The illustrative profile uses Gaussian widths and a 4 to 1 brightness ratio. This simplified background-noise test cannot certify a binary.',
+       task:'Vary only one limitation at a time. Could a longer exposure solve a seeing problem?',ready:true};
+   },
+   story:(j,t)=>({lens:j<2?0:j===2?Math.min(3,Math.floor(4*t)):2,blur:0,noise:j===3?2:0}),
+   art({D,r,seeing,counts,sigma,snr,pass},step,t,run){
+     const spread=Math.hypot(r,seeing)/2.355,x0=246,x1=246+1.2*126;
+     const trace=x=>Math.exp(-.5*((x-x0)/(126*spread))**2)+.25*Math.exp(-.5*((x-x1)/(126*spread))**2);
+     const limit=run?140:Math.ceil(140*(.35+.65*t));
+     return text(165,104,D+' mm',ice,24)+text(395,104,'Signal / noise  '+fmt(snr),white,22)+text(664,104,'Pair 1.2″',teal,24)+
+       grid(2,j=>line([x0,x1][j],133,[x0,x1][j],364,j?amber:ice,1.6))+
+       grid(120,i=>dot(54+(i*83)%692,350-Math.min(90,sigma/counts*40)*(.8+.63*Math.sin(i*17)),2,'#7596b6'))+
+       `<path d="${grid(limit+1,i=>(i?'L':'M')+(50+i*5)+' '+fmt(344-159*trace(50+5*i)))}" fill="none" stroke="${teal}" stroke-width="4"/>`+
+       line(44,354,752,354,ice,1)+text(399,389,'Sky position    /    illustrative intensity',white,22)+
+       text(400,429,run?(pass?'Retest this candidate':'Check blur and signal'):'Two source positions',pass?teal:amber,23);
+   },
+   guide:[num('At 150 mm, compute 126 / D. What is the diffraction scale?',.84,'arcsec','126 divided by 150 is 0.84.','Use millimeters for the denominator.'),
+     ask(1,'The seeing scale rises to 1.6 arcsec for a pair 1.2 arcsec apart. Which action addresses that gate?','Observe under steadier air.','Enlarge this same image.','Ignore seeing because the signal is strong.','Each blur scale must pass separately.','Which condition is atmospheric?')],
+   brief(i,defend){
+     const size=[90,105,126,140,180][i%5],factor=1+(11*i)%257;
+     // Rotate the limiting constraint independently of the return weather.
+     // In some fields the small lens resolves the pair but sees too few counts.
+     const variant=(i+(defend?3:0))%6,visit=(Math.floor(i/4)+2*i+(defend?1:0))%3;
+     const low=size/2,big=size*1.5,noise=2*factor;
+     const sep=resolution(size)*(variant===0||variant===3||variant===5?2:1);
+     const signal=[40,14,8,18,52,48][variant]*factor;
+     const diameter=[low,size,big].find(d=>resolution(d)<=sep&&signal*(d/size)**2>=5*noise);
+     const chosen=signal*(diameter/size)**2;
+     const seen=visit===1?sep+.2:sep-.1,again=visit===2?16*factor:noise;
+     return report(`Paired exposures · 500 nm, separation ${fmt(sep)} arcsec. For this screening rule require 126 / D ≤ separation, seeing ≤ separation and signal / noise ≥ 5. Choose the smallest passing diameter from ${low}, ${size}, ${big} mm. At the middle aperture signal = ${signal} counts and scales as D². First night seeing 0.5, noise ${noise}. Repeat at that chosen aperture with seeing ${fmt(seen)} and noise ${again}. Scales in arcsec, noise in counts. ${defend?'Evaluate the return visit independently.':''}`,
+       ask(i,'Which is the goal?','Minimize diameter subject to all first-night requirements.','Maximize digital zoom alone.','Treat the brightest peak as two resolved sources.','The rule sets two scale limits and one detection threshold.','Check each constraint independently.'),
+       ask(i+1,'Which scaling applies when diameter doubles?','Half the diffraction scale and four times the signal','Double the angular scale and twice the signal','The seeing scale is halved automatically.','Angular diffraction varies inversely with diameter. Collection area varies with its square.','Hold wavelength and exposure fixed.'),
+       num(defend?'What is the repeated signal-to-noise ratio at the chosen aperture?':'Which diameter is the smallest that qualifies on the first night?',defend?chosen/again:diameter,defend?'ratio':'mm',`At ${diameter} mm the diffraction scale is ${fmt(resolution(diameter))} arcsec. With ${chosen} counts the ratio is ${chosen/noise}, then ${fmt(chosen/again)}.`,'Test the apertures from smallest to largest. Scale the middle signal by the squared diameter ratio.'),
+       ask(i+2,'What can defeat a useful first exposure?','New seeing or background noise can independently cross a limit.','The first image fixes the atmospheric blur forever.','Brightness alone proves separation.','Image formation and statistical detection have distinct limits.','Re-evaluate each gate on the new data.'),
+       ask(i+3,'Which log supports a repeatable comparison?','Wavelength, aperture, exposure, sampling, seeing and noise','Only a cropped enlargement','Only the target name and magnification','A second team needs both optical and detection settings.','Record the atmospheric and detector conditions.'),
+       ask(i+4,'How does the second exposure fare?',seen>sep?'Seeing blocks it even with sufficient signal.':chosen/again<5?'Noise blocks it even with sufficient resolution.':'It passes the screening rule. Confirmation still needs evidence.',seen>sep?'Both angular scales pass.':'Atmospheric blur alone exceeds the separation.',chosen/again<5?'The signal passes the detection threshold.':'The two exposures establish the true orbit.','A failed observation is not proof that a companion is absent.','Reapply the same inequalities without changing the chosen diameter.'));
+   }
+ });
+
+
+ // First-order rates for circular orbits about a nonrotating spherical
+ // body. Set GM/(Rc²) to a teaching value of 7×10^-10 throughout.
+ function clocks(q,t){
+   const potential=7*(1-1/q)*t/10000,motion=-3.5*t/(10000*q);
+   return {potential,motion,net:potential+motion,q,t};
+ }
+ record('U02-P05','Relativity',{
+   title:'An orbital time check',clip:'satellite',
+   goal:'Compare a satellite clock with a reference clock on the ground. Use signed residuals to test universal time against two relativistic effects.',
+   lines:['Two clocks agree before launch.','Motion costs the orbiting clock time.','Weaker gravity lets it gain time.','Which effect wins in this orbit?'],
+   prediction:ask(0,'A moving clock at higher altitude is compared with a stationary surface clock. Is the sign obvious from altitude alone?','No, motion also affects the rate.','Yes, higher always means slower.','Yes, no other effect is possible.','A potential increase and a speed increase contribute opposite signs in this model.','Account for both location and speed.'),
+   reason:ask(1,'Why compare elapsed times after synchronized starts?','This removes an unknown initial offset.','It cancels every future rate difference.','It turns the satellite into a stationary clock.','A constant offset is different from an accumulated rate difference.','Separate a time difference at launch from a rate.'),
+   controls:[ctrl('radius','Orbit radius / body radius',[1.25,1.4,1.5,2,4],'range'),ctrl('duration','Comparison time (s)',[10000,20000,40000]),
+     ctrl('model','Clock model',['Universal time','Motion only','Gravity only','Both contributions'])],
+   trials:[trial('Start at 1.25 radii for 10,000 seconds. Use universal time.',{radius:0,duration:0,model:0}),
+    trial('Apply both effects at the same radius.',{radius:0,duration:0,model:3}),
+    trial('Compare at 1.5 radii.',{radius:2,duration:0,model:3}),
+    trial('Move to four radii. Keep both effects.',{radius:4,duration:0,model:3})],
+   experiment({radius,duration,model}){
+     const a=clocks([1.25,1.4,1.5,2,4][radius],[10000,20000,40000][duration]);
+     const result=[0,a.motion,a.potential,a.net][model];
+     return {model:{...a,model,result},rows:[['Convention','Satellite minus surface'],['Potential gain',fmt(a.potential)+' μs'],
+       ['Motion change',fmt(a.motion)+' μs'],['Selected forecast',fmt(result)+' μs'],['Both contributions',fmt(a.net)+' μs']],
+       note:'Ideal circular orbit around a nonrotating sphere. For radius ratio q, use a weak-field potential gain 7(1 − 1/q) and motion term −3.5/q, in microseconds per 10,000 s. Assume matched clocks and corrected signal delay. No rotation or eccentricity.',
+       task:'A zero net shift can hide two nonzero terms. Find their balance radius.',ready:true};
+   },
+   story:(j,t)=>({radius:[0,0,3,4][j],duration:0,model:j}),
+   art({potential,motion,net,q,t:seconds,model,result},step,t,run){
+     const radius=38*q,phi=-1.25+t*.69/q**1.5,cx=188,cy=245;
+     const bars=[['Potential',potential,ice],['Motion',motion,amber],['Combined',net,teal]];
+     return `<circle cx="188" cy="245" r="${radius}" fill="none" stroke="#7899b5" stroke-width="2"/>`+
+       dot(cx,cy,38,'#2874a4')+dot(cx+radius*Math.cos(phi),cy+radius*Math.sin(phi),9,white)+
+       text(cx,247,'R',white,21)+text(191,425,'r = '+q+' R',white,23)+
+       text(575,100,seconds+' seconds',ice,24)+line(530,125,530,376,white,1)+
+       grid(3,j=>{
+         const [label,v,col]=bars[j],y=171+78*j,width=v*8/(seconds/10000)*3;
+         return text(378,y-10,label,col,21,'start')+box(530+Math.min(width,0),y,Math.max(.8,Math.abs(width)),15,col,'none',3)+text(764,y-10,fmt(v)+' μs',white,21,'end');
+       })+text(574,418,['Universal','Motion','Gravity','Combined'][model]+'   '+fmt(result)+' μs',teal,22);
+   },
+   guide:[num('At four radii the gain is 5.25 μs and motion costs 0.875 μs. Find satellite minus ground.',4.375,'μs','Subtract 0.875 from 5.25.','Apply opposite signs.'),
+     ask(1,'At 1.5 radii the clocks agree to this order. Does this distinguish the two-effect model from universal time?','No. Observe at a radius with nonzero predicted net shift.','Yes, agreement disproves both effects.','Yes, one clock must be broken.','Both models predict zero net change at that radius.','Look for competing predictions that differ.')],
+   brief(i,defend){
+     const n=1+((13*i)%181),q=[1.25,1.4,2,4,1.5][i%5],z=clocks(q,n*(q===1.5?30000:10000));
+     // Some masked logs are generated from the null forecast. At 1.5 R
+     // the two forecasts coincide to first order at all durations.
+     const offset=(i%2?1:-1)*(1+(i%3))*.01;
+     const observed=(i%3===1?0:z.net)+offset,residual=observed-z.net;
+     const combined=Math.abs(residual)<=.04,zero=Math.abs(observed)<=.04;
+     const both=zero&&combined,first='Only the combined forecast',second='Only universal time',third='Both predictions lie inside the interval';
+     return report(`Masked synthetic clock log · model or zero-shift control, synchronized starts, corrected propagation, stationary ground. Radius ${q} R. Over ${z.t} s, the circular-orbit calculation gives a gravitational gain of ${fmt(z.potential)} μs and a speed penalty of ${fmt(-z.motion)} μs. Observed satellite minus ground = ${fmt(observed)} ± 0.04 μs. The universal-time forecast is zero. ${defend?'Evaluate the remaining discrepancy.':'Compare both models.'}`,
+       ask(i,'What do the observations compare?','Elapsed times since a common start with propagation delay removed','Raw arrival times without correcting path length','Only the satellite altitude','Different travel times could mimic a clock difference.','Separate signal travel from clock readings.'),
+       ask(i+1,'Choose the signed forecast for satellite minus ground.','Potential gain minus speed penalty','Add both positive magnitudes','Subtract twice the potential gain from zero','The two contributions oppose each other.','Which term slows an orbiting clock?'),
+       num(defend?'Find observed minus the combined forecast.':'Find the combined forecast.',+(defend?residual:z.net).toFixed(4),'μs',`The forecast is ${fmt(z.net)} μs. Subtracting it from the observation gives ${fmt(residual)} μs.`,'Combine the model terms before using the observation.'),
+       ask(i+2,'Which prediction lies inside the observed interval?',both?third:combined?first:second,combined&&!both?second:first,both?second:third,`Compare ${fmt(z.net)} and zero with [${fmt(observed-.04)}, ${fmt(observed+.04)}] μs.`,'Examine both ends of the observation interval.'),
+       ask(i+3,'What belongs in a reproducible test?','Orbit radius, speed, clock calibration, delay correction and duration','Only the latest arrival time','The sign without the reference convention','A repeat must reconstruct both model terms and what was actually observed.','Keep the start and reference explicit.'),
+       ask(i+4,'How far does this evidence reach?',both?'The forecasts are indistinguishable at this radius. Change the orbit.':zero?'This log favors zero. Check whether it came from a control.':defend?'It supports the combined prediction here. It cannot determine each contribution separately from their sum.':'It distinguishes the two proposed forecasts in this run.',both?'Longer observation at this radius must break the tie.':zero?'This single synthetic record disproves relativity.':defend?'One measured total determines two arbitrary contributions uniquely.':'The data favor universal time.','This calibration covers any real orbit without further corrections.',both?'Both models predict zero at the balance radius.':zero?'A masked synthetic control can be deliberately generated with no shift.':'Testing a sum is different from estimating its components independently.','Keep the synthetic origin and the two predictions in view.'));
+   }
+ });
+
+
+ function contrast(M,m,b){
+   return {M,m,b,v:(M-m)/(M+m),lo:Math.max(0,(M-m-2*b)/(M+m)),hi:Math.min(1,(M-m+2*b)/(M+m))};
+ }
+ record('U02-P06','Quantum Mechanics',{
+   title:'The missing bands',clip:'fringes',
+   goal:'Compare coherent and incoherent intensity predictions. Use bounded uncertainty to decide which fringe visibilities a measurement supports.',
+   lines:['A screen records one photon at a time.','Two possible paths can interfere.','Phase changes where the counts collect.','Could uncertainty hide the pattern?'],
+   prediction:ask(0,'Two indistinguishable alternatives reach the same detector coherently. What combines before the final probability?','Complex probability amplitudes','Two measured count totals only','Two paths as separate classical labels','The modulus squared of the sum contains a cross term.','Relative phase matters for a coherent sum.'),
+   reason:ask(1,'What can wash out the cross term over many exposures?','Randomizing relative phase uniformly','Doubling the controlled exposure time with stable phase','Renaming the paths','A complete phase average cancels the signed cross term.','Look for a change in relative phase.'),
+   controls:[ctrl('pattern','Expected visibility',['0 · incoherent','0.4 · partial','0.8 · partial','1 · ideal']),
+     ctrl('phase','Phase step in eighths of a turn',seq(9,i=>i),'range'),ctrl('unc','Absolute bound per extremum',[5,15,30])],
+   trials:[trial('Use the flat reference at phase zero and bound five.',{pattern:0,phase:0,unc:0}),
+    trial('Set visibility 0.4. Keep phase zero.',{pattern:1,phase:0,unc:0}),
+    trial('Turn the phase halfway. Compare the count.',{pattern:1,phase:4,unc:0}),
+    trial('Keep the half turn and raise the bound to 30.',{pattern:1,phase:4,unc:2})],
+   experiment({pattern,phase,unc}){
+     const V=[0,.4,.8,1][pattern],b=[5,15,30][unc],theta=phase*Math.PI/4;
+     const a=contrast(100*(1+V),100*(1-V),b);
+     // At a measured minimum of zero, negative rates are inadmissible.
+     const count=100*(1+V*Math.cos(theta));
+     return {model:{...a,theta,count},rows:[['Expected count here',fmt(count)],['Bright / dark',fmt(a.M)+' / '+fmt(a.m)],
+       ['Visibility',fmt(a.v)],['Compatible range',fmt(a.lo)+' to '+fmt(a.hi)],['Flat model',a.lo>0?'Outside this range':'Compatible']],
+       note:'Equal exposures. Expected counts = 100 × (1 + V cos φ). Visibility V = (bright − dark)/(bright + dark). Treat the known extrema as synthetic readings with separate hard error bounds. Counts stay nonnegative. A limited visibility can have several causes.',
+       task:'Sweep phase at fixed visibility. Change the bound separately. Do the same measurements still rule out a flat response?',ready:true};
+   },
+   story:(j,t)=>({pattern:j===0?0:j===1?3:1,phase:Math.floor(8*t),unc:j===3?2:0}),
+   art({v,theta,count,lo,hi},step,t,run){
+     const pi=Math.PI,X=a=>90+605*a/(2*pi),Y=z=>340-z*1.04;
+     const start=58-86*theta/(2*pi);
+     const ramp=grid(17,i=>{
+       const s=(1+v*Math.cos(i*pi/8))/2;
+       return `<stop offset="${i/16}" stop-color="rgb(${Math.round(63+191*s)},${Math.round(27+124*s)},${Math.round(45+64*s)})"/>`;
+     });
+     return `<defs><linearGradient id="bands" gradientUnits="userSpaceOnUse" x1="${start}" x2="${start+86}" spreadMethod="repeat">${ramp}</linearGradient></defs>`+box(58,81,688,34,'url(#bands)','none',0)+line(90,Y(0),695,Y(0),ice)+line(90,Y(0),90,Y(200),ice)+
+       grid(3,i=>text(50,Y(i*100)+8,100*i,white,19))+text(130,374,'0 turns',white,21)+text(671,374,'1 turn',white,21)+
+       line(90,Y(100),695,Y(100),amber,2)+
+       `<path d="${grid(97,i=>(i?'L':'M')+fmt(X(i*pi/48))+' '+fmt(Y(100*(1+v*Math.cos(i*pi/48)))))}" fill="none" stroke="${teal}" stroke-width="4"/>`+
+       dot(X(theta),Y(count),9,white)+text(400,416,run?'Compatible visibility   '+fmt(lo)+' to '+fmt(hi):'Expected counts as phase changes',teal,24);
+   },
+   guide:[num('The bright and dark readings are 140 and 60. Find the visibility as a fraction.',.4,'ratio','Divide the difference of 80 by the sum of 200.','Use the sum as the denominator.'),
+     ask(1,'With a bound of 30 on each, can both true readings be equal?','No. Even 110 exceeds 90.','Yes. Both could be 100.','Only if the bound doubles the visibility.','A flat response would require overlapping count intervals.','Compare the lowest bright and highest dark counts.')],
+   brief(i,defend){
+     const n=2+(19*i)%313,M=(i%2?8:6)*n,m=10*n-M,b=(i%3?1:2)*n;
+     const {v,lo,hi}=contrast(M,m,b),flat=lo===0,coh=hi>=.6&&lo<=.6;
+     return report(`Photon log · many repeats with equal exposure at known bright and dark phases. Counts ${M} and ${m}, each with independent hard error bound ±${b}. Assume nonnegative means and bright ≥ dark. Test a phase-stable model of visibility 0.6 and a flat model of visibility zero. Use V = (bright − dark)/(bright + dark). ${defend?'Defend an upper bound.':'Estimate the central contrast.'}`,
+       ask(i,'What must the comparison hold fixed?','Exposure, detector gain and optical alignment','Only the order of the two measurements','Only the frame number','Instrument changes could produce false contrast.','Check whether a count is on the same scale.'),
+       ask(i+1,'Which calculation can produce phase dependence?','Add coherent amplitudes and square the modulus.','Add phase-independent probabilities of mutually exclusive alternatives.','Drop the interference term entirely.','The cross term contains the relative phase.','Which operation keeps phase information?'),
+       num(defend?'Find the largest compatible visibility.':'Find the central visibility from the displayed pair.',+(defend?hi:v).toFixed(5),'ratio',`The central visibility is ${fmt(v)}. The allowed interval is ${fmt(lo)} to ${fmt(hi)}.`,'Visibility increases with the bright count and decreases with the dark count. Respect their bounds.'),
+       ask(i+2,'How do you obtain the smallest physical visibility?','Push the counts together, stopping at equality if possible.','Increase the bright count and decrease the dark count.','Add both bounds to the numerator only.','A negative contrast would reverse the assumed extrema.','Find the closest two admissible counts.'),
+       ask(i+3,'How can another group check the phase assumption?','Repeat a full phase sweep with equal durations and keep the raw counts.','Report only the brightest exposure.','Vary the detector gain at each phase.','A complete sweep tests the predicted form and identifies drift.','Avoid selecting only the strongest signal.'),
+       ask(i+4,'Which predictions remain compatible?',flat&&coh?'Both remain possible.':flat?'Only the flat prediction.':coh?'Only the 0.6 prediction.':'Neither of these two.',flat?'The flat model is excluded.':'A flat response remains possible.',coh?'The 0.6 prediction is excluded.':'The 0.6 prediction remains possible.',`Compare both hypotheses to [${fmt(lo)}, ${fmt(hi)}]. Compatibility alone cannot establish a unique mechanism.`,'Include a model on either endpoint of the interval.'));
+   }
+ });
+
 })(typeof window==='undefined'?globalThis:window);

@@ -7,6 +7,10 @@ const game=path.resolve(__dirname,'../../game');
 function gallery(){
  const markup=fs.readFileSync(path.join(game,'learn.html'),'utf8');
  const models=markup.match(/<script src="stem\/worlds\/[\w-]+\.js"><\/script>/g).filter(s=>!/\/(course|atlas)\.js/.test(s));
+ // A project can be screened while its planet is still under construction.
+ // Include only the roster metadata for materials already recorded locally.
+ const extra=require('../../docs/stem/catalog/curriculum.json').universes.flatMap(u=>u.planets)
+   .filter(p=>fs.existsSync(path.join(game,'films/worlds/'+p.id+'-PROJECT.m4a')));
  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Mira’s Cosmos · Project preview</title><link rel="icon" href="icons/logo.svg">
@@ -34,6 +38,9 @@ function gallery(){
  window.MCMiraVoice={get:()=>sound};
  window.MCField={volume:()=>1,stop(){}};
  voice.onclick=()=>{sound=!sound;voice.setAttribute('aria-pressed',String(sound));voice.textContent=sound?'Voice on':'Voice off';dispatchEvent(new Event('mc-mira-voice'))};
+ const published=new Set(CourseCatalog.map(p=>p.id));
+ const extras=${JSON.stringify(extra).replaceAll('<','\\u003c')};
+ for(const p of extras)if(!published.has(p.id)&&PlanetLessons[p.id+'-PROJECT']?.clip)CourseCatalog.push(p);
  const progress=CourseProgress.build();
  function show(){
    dispose?.();dispose=null;
@@ -52,7 +59,7 @@ function gallery(){
       '<p class="pc-intro">Play a 16-second film, test a prediction and defend your result. Leaving a project resets this preview. Your game progress stays untouched.</p>'+
       '<div class="pc-tiles">'+CourseCatalog.map(p=>{
         const m=PlanetLessons[p.id+'-PROJECT'];
-        return '<a class="pc-tile" href="#'+m.id+'"><img src="films/worlds/'+m.clip+'.jpg" alt=""><b aria-hidden="true">▷</b><div><small>'+E(p.name)+'</small><strong>'+E(m.title)+'</strong><p>'+E(m.goal)+'</p></div></a>';
+        return '<a class="pc-tile" href="#'+m.id+'"><img src="films/worlds/'+m.clip+'.jpg" alt=""><b aria-hidden="true">▷</b><div><small>'+E(p.name)+(published.has(p.id)?'':' · In development')+'</small><strong>'+E(m.title)+'</strong><p>'+E(m.goal)+'</p></div></a>';
       }).join('')+'</div></section>';
    }
    root.focus({preventScroll:true});scrollTo(0,0);

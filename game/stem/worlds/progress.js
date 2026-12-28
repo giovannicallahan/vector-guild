@@ -37,7 +37,10 @@
      const page=k=>{const m=sites.get(k)?.m;return m?journal.page(m):null};
      const needs=k=>sites.get(k)?.required.filter(r=>!page(r)?.mastered)||[];
      const unlocked=k=>sites.get(k)?.p===p&&!!sites.get(k).m&&!needs(k).length;
-     const stars=()=>lessons.filter(m=>m.id===project?journal.page(m).recalls:journal.page(m).mastered).length;
+     // The header updates on every control movement. Never reconstruct a
+     // default page for every untouched lesson on a slider tick.
+     let total;
+     const stars=()=>total??=(journal.last()?lessons.filter(m=>m.id===project?journal.page(m).recalls:journal.page(m).mastered).length:0);
      const capitals=()=>p.countries.filter(c=>page(c.id+'-CAP')?.mastered).length;
      const rank=()=>ranks[capitals()+Number(!!page(project)?.recalls)];
      const next=()=>locations.find(s=>unlocked(s.id)&&!page(s.id).mastered)||
@@ -47,7 +50,15 @@
        if(last&&journal.page(last).phase!=='done')return sites.get(last.id);
        return next();
      };
-     const db={...journal,act(m,event){return !!m&&unlocked(m.id)&&journal.act(m,event)}};
+     const db={...journal,act(m,event){
+       if(!m||!unlocked(m.id)||!journal.act(m,event))return false;
+       if(event.type==='check')total=undefined;
+       return true;
+     },restore(text){
+       if(!journal.restore(text))return false;
+       total=undefined;
+       return true;
+     }};
      return {...world,db,page,needs,unlocked,stars,capitals,rank,next,resume};
    }
    return {worlds,sites,open};

@@ -26,7 +26,12 @@
  const getTitle=d=>subject(d.subject).name+' / '+d.planet+' · Rank '+d.rank;
  const isEarned=d=>!!pages[d.id]?.discovery;
  function score(){
-   document.querySelector('.score').innerHTML='<i>★ '+(defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars())+'</i><span>'+legacyXP().toLocaleString('en-US')+' XP</span>';
+   const stars=defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars();
+   const xp=legacyXP(),target=document.querySelector('.score'),stamp=stars+'-'+xp;
+   if(target.dataset.total===stamp)return;
+   target.dataset.total=stamp;
+   target.setAttribute('aria-label','View achievements and progress · '+stars+' discovery stars'+(xp?' · '+xp+' classic XP':''));
+   target.innerHTML='<i>★ '+stars+'</i><span'+(xp?'':' hidden')+' title="Classic campaign XP">'+xp.toLocaleString('en-US')+' XP</span>';
  }
  function notify(msg=''){
    issue.textContent=msg||manual||S.db.issue()||book.issue()||notes.issue()||courses.issue()||'';
@@ -45,13 +50,14 @@
    const now=S.current(),isStats=!!now||(!resume&&!currentNew);
    const title=isStats?(now?S.title(now):'Statistics'):d?d.title:resume.title, href=isStats?(now?'#city/'+now:'#statistics'):d?path(d):resume.href;
    const worlds=roster.map(s=>{
+     const offered=courses.offered(s.id),extra=offered?' · '+offered+' planet course'+(offered===1?'':'s'):'';
      if(s.id.startsWith('U')){
        const a=field.active().filter(m=>field.universe(m).id===s.id),count=new Set(a.map(m=>field.planet(m).id)).size;
-       return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${count} planet${count===1?'':'s'} · ${a.length} stud${a.length===1?'y':'ies'}</small></a>`;
+       return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${count} planet${count===1?'':'s'} · ${a.length} stud${a.length===1?'y':'ies'}${extra}</small></a>`;
      }
      const studies=field.active().filter(m=>field.universe(m).legacy===s.id).length;
      const ranks=defs.filter(d=>d.subject===s.id),planetCount=R.planets(s.id).length+Number(s.id==='mathematics')+new Set(ranks.map(d=>d.planet)).size;
-     return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} core planet${planetCount===1?'':'s'} · ${studies} stud${studies===1?'y':'ies'}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
+     return `<a class="world" href="#subject/${s.id}">${planetMark(s.id)}<strong>${esc(s.name)}</strong><small>${planetCount} core planet${planetCount===1?'':'s'} · ${studies} stud${studies===1?'y':'ies'}${extra}${ranks.some(isEarned)?' · ★ '+ranks.filter(isEarned).length:''}</small></a>`;
    }).join('');
    update(`<div class="map-head"><div>${heading('Choose your universe','The subject map')}</div>
      <div class="tools map-tools"><button id="mc-intro" type="button">Replay intro</button><a class="option" href="#field">Field studies</a><a class="option" href="#curriculum">STEM guide</a><a class="option" href="#statistics-films">Statistics films</a><button id="cinema"><span aria-hidden="true">▷</span> Classic films</button></div></div>
@@ -147,11 +153,15 @@
    const totals=Object.values(legacy.realms).reduce((n,r)=>n+solved(r),0),meta=legacy.meta||{};
    const archived=Object.entries(legacy.realms).filter(([id])=>R.retired(id));
    const ach=Array.isArray(meta.ach)?meta.ach.filter(v=>typeof v==='string'):[];
-   update(heading('Your progress','Collection')+`<p>Earlier stars, XP and collection records stay on this device. Retired missions are kept out of search and review.</p>
-     <section class="paper"><h2>${legacyXP().toLocaleString('en-US')} XP · ${totals} missions solved</h2>
+   update(heading('Your progress','Collection')+`<p>Discoveries earn stars. The classic campaign keeps its own XP, stars and collection on this device.</p>
+     <section class="paper"><h2>Discovery stars</h2>
+     <p>${defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars()} new discovery stars</p>
+     <p>Planet courses · ${courses.stars()} &nbsp; / &nbsp; Statistics · ${S.stars()} &nbsp; / &nbsp; Field studies · ${field.stars(notes)} &nbsp; / &nbsp; Other lessons · ${defs.filter(isEarned).length}</p>
+     <a class="option" href="#notebook">Open notebook</a></section>
+     <section class="paper"><h2>Classic campaign</h2><p>${legacyXP().toLocaleString('en-US')} XP · ${totals} missions solved</p>
      <p>${count(meta.dust??meta.stardust)} Stardust · ${ach.length} achievements · ${Object.keys(meta.owned||{}).length} figures</p>
      ${ach.length?'<details><summary>Earned achievements</summary><p>'+ach.map(esc).join(' · ')+'</p></details>':''}
-     <p>${defs.filter(isEarned).length+S.stars()+field.stars(notes)+courses.stars()} new discovery stars</p><a class="option" href="#notebook">Open notebook</a></section>
+     </section>
      <section class="paper"><h2>Archived progress</h2><p>Voyager and the first-person expedition are retired. Their saved records are preserved.</p>
      ${archived.map(([id,r])=>'<p>'+esc(id==='kitchen'?'Kitchen Math':id)+' · '+solved(r)+' solved · '+count(r?.xp)+' XP</p>').join('')}</section><section class="paper" id="legacy-backup"></section>`);
    w.STEMBackup?.mount(root.querySelector('#legacy-backup'),route);

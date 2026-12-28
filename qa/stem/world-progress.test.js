@@ -158,3 +158,27 @@ test('Independent project keys from the displayed scenarios, including every cri
    }
  }
 });
+
+test('Score polling leaves idle journals alone and refreshes after credit or restoration',()=>{
+ let reads=0;
+ const watch={...R,open(...args){
+   const base=R.open(...args);
+   return {...base,page(m){reads++;return base.page(m)}};
+ }};
+ const roster=CourseProgress.build(CourseCatalog,PlanetLessons,watch);
+ const all=CourseCatalog.map(p=>roster.open(p.id,store()));
+ const total=()=>all.reduce((n,c)=>n+c.stars(),0);
+ assert.equal(total(),0);assert.equal(reads,0);
+ const c=all[0],target=c.lessons[0];
+ master(c,target);assert.equal(total(),1);
+ const before=reads;
+ for(let i=0;i<250;i++)assert.equal(total(),1);
+ assert.equal(reads,before);
+ const other=roster.open(c.p.id,store());
+ assert.equal(other.stars(),0);
+ assert.ok(other.db.restore(c.db.export()));
+ assert.equal(other.stars(),1);
+ assert.equal(other.db.lastAt(),c.db.lastAt());
+ assert.equal(other.db.restore('not valid'),false);
+ assert.equal(other.stars(),1);
+});

@@ -25,6 +25,10 @@ const manifest=site=>{
  return {version,files,hashes:Object.fromEntries(files.map((f,i)=>[f,hashes[i]])),name:'mathcosmos-'+version};
 };
 const old=manifest(older),next=manifest(root);
+// Optional: supply the reviewed worker digest to exercise a course-to-course
+// upgrade. The earlier baseline is still tested independently.
+const courseBase=process.env.STEM_COURSE_BASE_SHA;
+const priorBooks={};
 const worldMedia=next.files.filter(x=>/^films\/worlds\/.*\.(mp4|m4a)$/.test(x));
 const result={engine,profile,from:old.version,to:next.version,errors:[],external:[]};
 const oldServe=require(path.join(older,'qa/preview-site.js')),serve=require('../preview-site.js');
@@ -82,7 +86,16 @@ async function launch(offline){
 }
 async function oldInstall(){
  phase='original installation';
- if(mathUpgrade){
+ if(courseBase){
+   assert.ok(mathUpgrade&&/^[a-f0-9]{64}$/.test(courseBase));
+   assert.equal(hash(older,'sw.js'),courseBase);
+   const prior=old.files.filter(x=>/^films\/worlds\/.*\.(mp4|m4a)$/.test(x));
+   assert.ok(prior.length>=78);
+   for(const f of prior){
+     assert.ok(worldMedia.includes(f),f);
+     assert.equal(hash(root,f),hash(older,f),f);
+   }
+ }else if(mathUpgrade){
    assert.equal(hash(older,'sw.js'),'c9bc39be842bdfbbd276d284d5a449e1ba5508738337eaa4ea9d687498a25d63');
    assert.equal(old.version,'b85fde77fdef');
    assert.ok(worldMedia.length>=78);
@@ -119,6 +132,35 @@ async function oldInstall(){
  console.log('Old installed',result.old,result.installMs,'ms');
  if(!result.old.controller){await p.reload();await p.locator('.pinned').waitFor()}
  assert.ok(await p.evaluate(()=>!!navigator.serviceWorker.controller));
+ if(courseBase){
+   phase='grade synthetic journals in the previous course build';
+   Object.assign(priorBooks,await p.evaluate(()=>{
+     const roster=CourseProgress.build(),prior={};
+     for(const [i,p] of CourseCatalog.entries()){
+       const c=roster.open(p.id,localStorage);
+       const finish=(m,defend=false)=>{
+         const act=(type,fields={})=>{if(!c.db.act(m,{type,...fields}))throw Error(m.id+' '+type)};
+         const answer=()=>{
+           const qs=FieldRecords.task(m,c.page(m.id)).questions;
+           act('check',{answers:qs.map(q=>q.options?q.answer:String(q.number))});
+         };
+         act('predict',{idea:0,reason:0,confidence:1});
+         for(const t of m.trials)for(const [id,value] of Object.entries(t.values)){
+           if(c.page(m.id).values[id]!==value)act('set',{id,value});
+         }
+         act('guide');answer();act('next');answer();
+         if(defend){act('practice');answer()}
+         if(!c.page(m.id).mastered)throw Error('No mastery '+m.id);
+       };
+       if(i===0)for(const m of c.lessons)finish(m,m.id===c.project);
+       else finish(c.lessons[2]);
+       const n=i===0?25:1;
+       if(c.stars()!==n)throw Error(p.name+' missing stars');
+       prior[p.id]={stars:n,rank:c.rank(),raw:localStorage.getItem(CourseProgress.key(p.id))};
+     }
+     return prior;
+   }));
+ }
  await server.close();
  server=await serve(Number(new URL(base).port),watch);assert.equal(base,server.url);requests=[];
  return p;
@@ -337,7 +379,21 @@ async function checkCourses(){
  const planets=await p.evaluate(()=>CourseCatalog.map(p=>p.id));
  assert.equal(worldMedia.filter(f=>f.endsWith('.m4a')).length,planets.length*25);
  const saved={};
+ if(courseBase){
+   phase='verify saved independent evidence before any new course writes';
+   for(const [pid,book] of Object.entries(priorBooks)){
+     assert.ok(planets.includes(pid));
+     const evidence=await p.evaluate(id=>{
+       const c=CourseProgress.build().open(id,localStorage);
+       return {stars:c.stars(),rank:c.rank(),raw:localStorage.getItem(CourseProgress.key(id))};
+     },pid);
+     assert.deepEqual(evidence,book);
+   }
+   result.priorCourses=Object.keys(priorBooks).length;
+   console.log('PASS prior course journals, including a defended Scholar project',result.priorCourses);
+ }
  for(const pid of planets){
+   if(priorBooks[pid]?.stars===25){saved[pid]=priorBooks[pid].raw;continue}
    const lesson=pid+'-C01-T01';
    await p.goto(base+'index.html#study/'+lesson);
    await p.locator('[data-field="'+lesson+'"] .fl-play').waitFor();
@@ -362,6 +418,11 @@ async function checkCourses(){
  for(const pid of planets){
    assert.equal(await q.evaluate(k=>localStorage.getItem(CourseProgress.key(k)),pid),saved[pid]);
    await q.locator('a[href="#world/'+pid+'"]').first().tap();
+   if(priorBooks[pid]?.stars===25){
+     assert.match(await q.locator('.pc-rank').innerText(),/Scholar/);
+     await q.locator('.pc-crumbs a[href="#worlds"]').tap();
+     continue;
+   }
    await q.locator('.pc-overview .primary').tap();
    await q.locator('.fl-pin').waitFor();
    await q.locator('.pc-crumbs a[href="#worlds"]').tap();
