@@ -105,11 +105,15 @@ function system(canvas,targets){
      const [pw,ph]=fitPixels(renderer,width,height,detail,quality,false);
      if(canvas.width!==pw||canvas.height!==ph)renderer.setSize(pw,ph,false);
      camera.right=width;camera.top=h-top;camera.bottom=h-top-height;camera.updateProjectionMatrix();
+     // One new planet per frame. The others keep their stills until their turn.
+     let built=false;
      for(const [i,{x,y,d}] of layout.spots.entries()){
        let model=models.get(i);
        const visible=rect.top+y+d>0&&rect.top+y-d<w.innerHeight;
        if(!visible){if(model)model.object.visible=false;continue}
        if(!model){
+         if(built)continue;
+         built=true;
          model=w.MCPlanet.build(T,targets[i].index,targets[i].variant);
          models.set(i,model);scene.add(model.object);
        }
@@ -120,6 +124,8 @@ function system(canvas,targets){
      }
      renderer.render(scene,camera);
      models.forEach((m,i)=>targets[i].button.classList.toggle('mcs-rendered',m.object.visible));
+     // Building is not a sign of a slow GPU, so leave it out of the timing.
+     if(built)last=slow=0;
    }catch(e){destroy();return}
    wake();
  }

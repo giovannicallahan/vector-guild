@@ -668,7 +668,7 @@
         pin.hidden=false; pin.classList.toggle('sg-chosen',c===chosen&&!city);
         pin.style.transform='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
       }
-      g.font='bold 12px system-ui, sans-serif';
+      g.font='650 12px "Instrument Sans", sans-serif';
       for (const {pin:{pin,label,name,c},x,y} of visible) {
         if (pin.hidden) continue;
         const tw=Math.ceil(g.measureText(label).width)+24;

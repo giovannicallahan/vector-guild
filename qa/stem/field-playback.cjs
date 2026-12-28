@@ -82,6 +82,8 @@ async function run(){
     const noBus=process.env.STEM_EARLY_PAUSE==='native';
     report.early=process.env.STEM_EARLY_PAUSE||'off';
     p.setDefaultTimeout(6500);await p.addInitScript(probe,noBus);
+    // The soundtrack has its own test, tabs-sound.cjs. Every sound counted here belongs to the lesson.
+    await p.addInitScript(()=>localStorage.setItem('mathcosmos-radio',JSON.stringify({enabled:false})));
     const q=s=>p.locator(s).first(),tap=s=>q(s).tap(),text=s=>q(s).innerText();
     const shot=key=>p.screenshot({path:path.join(dest,key+'.png'),scale:'css'});
     const wait=ms=>p.waitForTimeout(ms);
@@ -103,7 +105,7 @@ async function run(){
     const level=(key,value)=>q('.mc-mix [name='+key+']').fill(String(value));
     const mixer=()=>p.evaluate(()=>{
       const panel=document.querySelector('.mc-mix');
-      return {width:panel.scrollWidth-panel.clientWidth,controls:[...panel.querySelectorAll('input')].map(el=>[el.labels[0].innerText,el.type==='range'?Number(el.value):el.checked]),
+      return {width:panel.scrollWidth-panel.clientWidth,controls:[...panel.querySelectorAll(':scope > label input')].map(el=>[el.labels[0].innerText,el.type==='range'?Number(el.value):el.checked]),
         links:panel.querySelectorAll('details a').length,open:panel.open};
     });
     const film='.mco-play',hint='frequency-hint',success='frequency-success',hear='[data-hear]';

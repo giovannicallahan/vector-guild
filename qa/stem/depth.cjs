@@ -198,13 +198,13 @@ const capture=async(label,size,baseline)=>{
    await page.evaluate(()=>CosmosDepth.setRoute('map'));
    await view('remount','core',false);
    if(!isMobile){
-     await page.evaluate(()=>localStorage.setItem('mathcosmos-display',JSON.stringify({detail:'high'})));
+     await page.evaluate(()=>{localStorage.setItem('mathcosmos-display',JSON.stringify({detail:'high'}));window.dispatchEvent(new StorageEvent('storage',{key:'mathcosmos-display'}))});
      await page.setViewportSize({width:2320,height:1160});
      await page.evaluate(()=>CosmosDepth.setRoute('statistics'));
      await page.waitForFunction(()=>document.querySelector('[data-cosmos-depth]')?.dataset.pixels==='7680');
      const hi=await view('large','math',false);
      assert.deepEqual(hi.info.decoded,[7680,4320]);
-     await page.evaluate(()=>{localStorage.setItem('mathcosmos-display',JSON.stringify({detail:'low'}));CosmosDepth.setRoute('statistics')});
+     await page.evaluate(()=>{localStorage.setItem('mathcosmos-display',JSON.stringify({detail:'low'}));window.dispatchEvent(new StorageEvent('storage',{key:'mathcosmos-display'}));CosmosDepth.setRoute('statistics')});
      await page.waitForFunction(()=>document.querySelector('[data-cosmos-depth]')?.dataset.pixels==='2880');
      const light=await view('light','math',false);
      assert.ok(light.buffer[0]*light.buffer[1]<=1050000);

@@ -1,4 +1,4 @@
-/* Only local field recordings. No frame loop or ambient track in space.
+/* Local field recordings, and the panel that also holds the soundtrack.
    Film events follow the visible video clock. A seek does not replay past cues. */
 (function(w,d){
  'use strict';
@@ -89,7 +89,7 @@
    const a=new Audio(path);
    const cancel=()=>{
      if(spoken?.audio!==a)return;
-     clearTimeout(timer);spoken=null;a.pause();
+     clearTimeout(timer);spoken=null;a.pause();w.VGRadio?.duck(false);
      w.MCNarration.release(cancel);button.textContent='Hear Mira';
    };
    const fail=err=>{
@@ -97,7 +97,7 @@
      cancel();
      if(err?.name!=='NotAllowedError'&&err?.name!=='SecurityError')retry();
    };
-   w.MCNarration.claim(cancel);
+   w.MCNarration.claim(cancel);w.VGRadio?.duck(true);
    if(active)stop();
    const timer=setTimeout(fail,4500);
    spoken={audio:a,target,cancel};
@@ -123,11 +123,11 @@
    else if(id==='build'||id==='reset')effect('switch');
  },true);
  const panel=d.createElement('dialog');panel.className='mc-mix';panel.setAttribute('aria-labelledby','mc-mix-title');
- panel.innerHTML='<div class="split"><h2 id="mc-mix-title">Sound</h2><form method="dialog"><button>Done</button></form></div>'+
+ panel.innerHTML='<div class="split"><h2 id="mc-mix-title">Sound</h2><form method="dialog"><button>Done</button></form></div><div class="mc-mix-music"></div>'+
    '<label><input type="checkbox" name="enabled"> Hear Mira</label>'+
    [['voice','Voice'],['effects','Equipment and cards'],['ambient','Dome and tracking drive']].map(([id,label])=>
      '<label>'+label+'<input type="range" min="0" max="100" step="1" name="'+id+'" value="'+Math.round(mix[id]*100)+'"></label>').join('')+
-   '<p>Space and study time are quiet. This lesson has no music.</p><button type="button" id="replay-bridge">Replay introduction</button><details><summary>Recording credits</summary></details>';
+   '<p>Music starts with your first tap and drops while Mira speaks.</p><button type="button" id="replay-bridge">Replay introduction</button><details><summary>Recording credits</summary></details>';
  const credits=panel.querySelector('details');
  for(const rec of w.MCFieldCredits){
    const p=d.createElement('p'),link=d.createElement('a'),lic=d.createElement('a');
@@ -136,6 +136,10 @@
    credits.append(p);
  }
  d.body.append(panel);
+ // The soundtrack has its own switches and saves them itself.
+ const music=panel.querySelector('.mc-mix-music');
+ w.VGRadio?.mount(music,{settings:true});
+ music.insertAdjacentHTML('beforeend',w.VGFeel?.settingsHTML?.()||'');w.VGFeel?.bindSettings?.(music);
  const enabled=panel.querySelector('[name=enabled]');
  enabled.onchange=()=>w.MCMiraVoice.set(enabled.checked);
  panel.querySelector('#replay-bridge').onclick=()=>{panel.close();w.MCArrival.play()};

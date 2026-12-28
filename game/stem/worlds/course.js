@@ -15,7 +15,7 @@
  const uOf=p=>w.STEMSyllabus.universes.find(u=>u.id===p.id.slice(0,3));
  const where=p=>href(route(p),p.name);
  const banner=p=>`<div class="eyebrow">${E(uOf(p).name)} &nbsp; / &nbsp; Planet ${p.id.slice(-2)}</div>`;
- const seal=p=>`<img class="pc-portrait" decoding="async" alt="" src="stem/worlds/portraits/${p.id}.webp">`;
+ const seal=p=>`<img class="pc-portrait${globe.look(p.id).surface===4?' pc-jets':''}" decoding="async" alt="" src="stem/worlds/portraits/${p.id}.webp">`;
  const gate=(course,site)=>{
    if(!site.m)return 'In production';
    if(!course.unlocked(site.id))return 'Locked';

@@ -408,10 +408,10 @@
        .gt-optics canvas:active{cursor:grabbing}
        .gt-optics canvas:focus-visible{outline:3px solid #8df8e4;outline-offset:-4px}
        .gt-optics:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 30px #02081363}
-       .gt-angles{font:600 .85rem/1.45 system-ui;font-variant-numeric:tabular-nums;text-align:center;color:#b6ebff;margin:.5rem 0}
+       .gt-angles{font:600 .85rem/1.45 "Instrument Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:center;color:#b6ebff;margin:.5rem 0}
        .gt-input,.gt-input span{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}
-       .gt-input button{font:600 1.18rem system-ui;min-width:44px;min-height:44px;padding:.3rem .5rem;line-height:1.15}
-       .gt-input button[data-gt=aim]{font:600 .88rem system-ui;min-width:8.7rem;color:#071c24;background:#91f3dc;border-color:#96f9d9}
+       .gt-input button{font:600 1.18rem "Instrument Sans",sans-serif;min-width:44px;min-height:44px;padding:.3rem .5rem;line-height:1.15}
+       .gt-input button[data-gt=aim]{font:600 .88rem "Instrument Sans",sans-serif;min-width:8.7rem;color:#071c24;background:#91f3dc;border-color:#96f9d9}
        .gt-input button:last-child[data-gt=home]{font-size:.93rem}
        .gt-caption{font-size:.9rem;line-height:1.42;margin:.5rem 0 0}
       </style>

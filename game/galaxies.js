@@ -137,7 +137,10 @@
     return {dpr,density};
   }
   function limitDensity(area){return limit(.28+area/9900000,.28,.58)}
-  function scene3D(canvas,T,renderer,images,sector,back){
+  // Uploading seven maps and seeding six star clouds in one task froze phones
+  // on every visit. Yield between the parts so that each frame stays short.
+  function* scene3D(T,renderer,images,sector){
+    let back=null;
     const scene=new T.Scene(), camera=new T.PerspectiveCamera(46,1,.1,30000);
     let w,h,z,spots,dpr,budget,chartGroup;
     const pixel={value:1},clock={value:0},distanceScale={value:1000};
@@ -157,7 +160,10 @@
     }
     function tex(name){
       const map=new T.Texture(images[name]);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
-      map.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());return map;
+      map.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());
+      // Bitmaps are decoded and flipped off the main thread.
+      if(images[name].close)map.flipY=false;
+      renderer.initTexture(map);images[name].close?.();return map;
     }
     const plate=tex('interstellar');
     const skymat=new T.MeshBasicMaterial({map:plate,depthWrite:false});
@@ -168,6 +174,7 @@
       skymat.color.setRGB(...(sector===1?[2.2,1.15,1.26]:[1.36,2.01,1.64]));
     }
     scene.add(sky);
+    yield;
     function cloud(array,material=stars){
       const shape=new T.BufferGeometry(), buffer=new T.InterleavedBuffer(array,8);
       const attr=(name,size,offset)=>shape.setAttribute(name,new T.InterleavedBufferAttribute(buffer,size,offset));
@@ -190,8 +197,10 @@
     }
     const flame=new T.DataTexture(kernel,128,128);
     flame.magFilter=T.LinearFilter;flame.needsUpdate=true;
-    const groups=sectors[sector].map(([name,tilt,roll,dist,rgb],i)=>{
+    const groups=[];
+    for(const [i,[name,tilt,roll,dist,rgb]] of sectors[sector].entries()){
       const group=new T.Group(),disc=new T.Group(),map=tex('galaxy-'+name);
+      yield;
       const gas=mist(map,.88), stream=cloud(starData(i,(i===0?14500:8500)*baseFactor,sector),starMaterial(true,i===2));
       const core=mist(flame,i===2 ? 0.50:.24);
       core.scale.setScalar(i===2 ? 0.44:.265);core.renderOrder=2;
@@ -213,8 +222,9 @@
         }));
         band.position.y=-.036;band.renderOrder=3;group.add(band);
       }
-      scene.add(group);return {group,disc,stream,gas,halo,tilt,roll,dist};
-    });
+      scene.add(group);groups.push({group,disc,stream,gas,halo,tilt,roll,dist});
+      yield;
+    }
     const fieldCount=8500*baseFactor,rand=rng(835+sector*93),field=new Float32Array(fieldCount*8);
     for(let i=0;i<field.length;i+=8){
       const depth=.12+rand()**.48*2.18;
@@ -342,8 +352,29 @@
       scene.traverse(o=>{if(o.material)items.add(o.material);if(o.material?.map)items.add(o.material.map);if(o.geometry)items.add(o.geometry)});
       items.forEach(o=>o.dispose());renderer.dispose();renderer.forceContextLoss?.();
     }
-    return {resize,render,destroy};
+    // Release the drawing buffer while the scene waits for the next visit.
+    function rest(){renderer.setPixelRatio(1);renderer.setSize(1,1,false)}
+    return {resize,render,destroy,rest,sky(plate){back=plate}};
   }
+  // Keep the last map's scene while another tab is open. Coming back to
+  // Explore then needs no decoding, seeding, uploads or shader compilation.
+  let parked=null,expiry=0;
+  function discard(){
+    root.clearTimeout(expiry);
+    parked?.view.destroy();parked=null;
+  }
+  function park(entry){
+    discard();parked=entry;
+    entry.view.sky(null);entry.view.rest();entry.canvas.remove();
+    expiry=root.setTimeout(discard,120000);
+  }
+  function unpark(sector){
+    if(parked?.sector!==sector||parked.renderer.getContext().isContextLost()){discard();return null}
+    root.clearTimeout(expiry);
+    const entry=parked;parked=null;return entry;
+  }
+  root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)discard()});
+  root.addEventListener?.('pagehide',discard);
   // Older WebViews may deny a WebGL context. Keep all five silhouettes,
   // flight and settings with a projection of the discs and a lighter sky.
   function projection(canvas,images,sector,back){
@@ -418,13 +449,20 @@
   function mount(canvas,sector=0){
     if(!canvas?.getContext)return null;
     const doc=canvas.ownerDocument,T=root.THREE;
-    let active=true,dead=false,ready=false,lost=false,handle=0,renderer,view;
+    const kept=unpark(sector);
+    if(kept){
+      kept.canvas.className=canvas.className;
+      canvas.replaceWith(kept.canvas);canvas=kept.canvas;
+    }
+    let active=true,dead=false,ready=!!kept,handle=0,renderer=kept?.renderer,view=kept?.view;
+    let building=0,retries=0;
     let size,nav,dirty=false,selected=-1,flight=null,now=0,t=0;
     const settings=()=>root.VGRadio?.display?.()||{
       reduced:!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,detail:'auto',constellations:true
     };
     let prefs=settings();
     const back=root.MCSkyfield?.mapPlate?.(canvas,sector,()=>{dirty=true;wake()});
+    view?.sky(back);
     const tilt={x:0,y:0},aim={x:0,y:0},focus=[0,0,0,0,0],images={};
     const listeners=[];
     function listen(host,name,fn){
@@ -433,11 +471,11 @@
     }
     function halt(){root.cancelAnimationFrame(handle);handle=0;now=0}
     function wake(){
-      if(!dead&&active&&!lost&&!doc.hidden&&ready&&size&&!handle)handle=root.requestAnimationFrame(frame);
+      if(!dead&&active&&!doc.hidden&&ready&&size&&!handle)handle=root.requestAnimationFrame(frame);
     }
     function frame(time){
       handle=0;
-      if(!active||dead||lost||doc.hidden)return;
+      if(!active||dead||doc.hidden)return;
       const dt=now?min(.07,(time-now)*.001):.016;
       if(!flight&&!dirty&&now&&dt<(prefs.detail==='low' ? 0.047:.029)){wake();return}
       now=time;
@@ -460,7 +498,7 @@
     function resize(w,h,spots){
       if(!w||!h||spots.length!==5||dead)return;
       size=[w,h,spots];back?.resize(w,h,prefs.detail);
-      if(ready&&!lost){view.resize(...size,prefs);wake()}
+      if(ready){view.resize(...size,prefs);wake()}
     }
     function pointer(e){
       if(flight||prefs.reduced||!size||e.pointerType==='touch')return;
@@ -474,9 +512,57 @@
     listen(hit,'pointerleave',()=>{aim.x=aim.y=0});
     listen(doc,'visibilitychange',()=>doc.hidden?halt():wake());
     listen(root,'mc-display',()=>{prefs=settings();if(size)resize(...size)});
-    listen(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true;halt()});
-    listen(canvas,'webglcontextrestored',()=>{lost=false;if(size)resize(...size)});
+    // Uploaded bitmaps are gone after a context loss. Start again on a clean
+    // canvas, then settle for the 2D projection if the GPU keeps failing.
+    function lost(e){
+      e.preventDefault();
+      if(dead||e.target!==canvas)return;
+      halt();root.cancelAnimationFrame(building);
+      ready=false;view=null;renderer=null;retries++;
+      const next=canvas.cloneNode(false);
+      delete next.dataset.renderer;
+      canvas.replaceWith(next);canvas=next;prepare();
+    }
     const keys=['interstellar',...sectors[sector].map(([name])=>'galaxy-'+name)];
+    function finish(next){
+      view=next;
+      if(!view)return;
+      canvas.dataset.renderer=renderer?'three':'canvas';
+      ready=true;
+      if(size)resize(...size);
+    }
+    const flat=()=>{renderer=null;finish(projection(canvas,images,sector,back))};
+    async function build(target){
+      let bitmaps=images;
+      if(root.createImageBitmap)try{
+        const decoded=await Promise.all(keys.map(k=>root.createImageBitmap(images[k],{imageOrientation:'flipY',premultiplyAlpha:'none'})));
+        bitmaps=Object.fromEntries(keys.map((k,i)=>[k,decoded[i]]));
+      }catch(e){/* The images themselves upload more slowly. */}
+      if(dead||target!==canvas)return;
+      try{
+        const opts={alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'};
+        const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
+        if(context)renderer=new T.WebGLRenderer({canvas,context,...opts});
+      }catch(e){renderer=null}
+      if(!renderer){flat();return}
+      canvas.addEventListener('webglcontextlost',lost);
+      const parts=scene3D(T,renderer,bitmaps,sector);
+      const step=()=>{
+        if(dead||target!==canvas)return;
+        const until=root.performance.now()+5;
+        let part;
+        do part=parts.next();while(!part.done&&root.performance.now()<until);
+        if(!part.done){building=root.requestAnimationFrame(step);return}
+        building=0;part.value.sky(back);finish(part.value);
+      };
+      building=root.requestAnimationFrame(step);
+    }
+    function prepare(){
+      if(T&&retries<3&&keys.every(k=>images[k])&&root.WebGLRenderingContext)build(canvas);
+      else flat();
+    }
+    if(kept)canvas.addEventListener('webglcontextlost',lost);
+    // A kept scene still needs its source images in case the context is lost.
     readDiscs(doc,sector).then(()=>dead?null:Promise.all(keys.map(name=>new Promise(resolve=>{
       const url=root.MCDiscs?.[name];
       if(!url){resolve();return}
@@ -484,21 +570,7 @@
       img.onload=()=>{images[name]=img;resolve()};
       img.onerror=()=>resolve();
       img.src=url;
-    })))).then(()=>{
-      if(dead)return;
-      if(T&&images.interstellar&&keys.every(k=>images[k])&&root.WebGLRenderingContext){
-        try{
-          const opts={alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'};
-          const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts);
-          if(context)renderer=new T.WebGLRenderer({canvas,context,...opts});
-        }catch(e){renderer=null}
-      }
-      view=renderer?scene3D(canvas,T,renderer,images,sector,back):projection(canvas,images,sector,back);
-      if(!view)return;
-      canvas.dataset.renderer=renderer?'three':'canvas';
-      ready=true;
-      if(size)resize(...size);
-    });
+    })))).then(()=>{if(!dead&&!ready&&!renderer)prepare()});
     return {
       resize,
       setView(next){nav=next;dirty=true;wake()},
@@ -507,7 +579,12 @@
       cancel(){selected=-1;flight=null;wake()},
       setActive(visible){active=visible;if(active)wake();else halt()},
       destroy(){
-        dead=true;halt();back?.destroy();listeners.forEach(f=>f());view?.destroy();view=null;
+        dead=true;halt();root.cancelAnimationFrame(building);back?.destroy();listeners.forEach(f=>f());
+        canvas.removeEventListener('webglcontextlost',lost);
+        if(ready&&renderer&&!doc.hidden&&!renderer.getContext().isContextLost())park({canvas,renderer,view,sector});
+        else if(view)view.destroy();
+        else if(renderer){renderer.dispose();renderer.forceContextLoss?.()}
+        view=renderer=null;
       }
     };
   }

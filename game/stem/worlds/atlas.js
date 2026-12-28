@@ -77,7 +77,9 @@
    view.addEventListener('click',turn);
    canvas.addEventListener('webglcontextlost',release);
    d.addEventListener('visibilitychange',request);
-   w.MCModels.needThree().then(T=>{
+   // Show the page and its portrait first, then spend the next task on the globe.
+   const painted=new Promise(resolve=>w.requestAnimationFrame(()=>w.setTimeout(resolve)));
+   painted.then(()=>dead?null:w.MCModels.needThree()).then(T=>{
      if(dead||!view.isConnected)return;
      const settings={alpha:true,antialias:!low,powerPreference:'low-power',preserveDrawingBuffer:false};
      const context=canvas.getContext('webgl2',settings)||canvas.getContext('webgl',settings);

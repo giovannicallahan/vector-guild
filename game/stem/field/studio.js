@@ -470,7 +470,10 @@ for reading in readings:
        const task=R.task(m,ps()),answers=task.questions.map((q,i)=>q.options?Number(v.get('q'+i)):v.get('q'+i));
        const bad=task.questions.findIndex((q,i)=>R.grade(q,answers[i])===null);
        if(bad!==-1){report('Enter a complete number for question '+(bad+1)+'.');form.elements['q'+bad].focus();return}
-       act({type:'check',answers});
+       if(act({type:'check',answers})){
+         const good=ps().checks.at(-1)?.passed;
+         w.VGFeel?.play(good?'right':'miss');w.VGFeel?.buzz(good?'right':'miss');
+       }
      }
    };
    draw();

@@ -36,6 +36,8 @@
 [data-cosmos-depth][data-motion=still] * {transition:none}
 @media (max-width:760px) {
  .cd-orbit {right:-7vw;top:70px;width:clamp(140px,42vw,188px)}
+ /* On a phone this planet sits behind the opening paragraph. */
+ [data-cosmos-depth]:is([data-view=work],[data-view=map]) .cd-orbit {opacity:.3}
  .cd-limb {left:35%;top:73%;width:clamp(490px,86vh,840px)}
  .cd-shade {background:linear-gradient(100deg,#02081d9e,transparent 90%),linear-gradient(0deg,#03081d6b,transparent 42%)}
 }

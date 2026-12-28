@@ -357,6 +357,10 @@
        n.dispatchEvent(new Event('input',{bubbles:true}));n.focus();return;
      }
      if(!dispatch(a))return;
+     if(type==='check'){
+       const good=!P.page(db.state(),id).run.wrong;
+       w.VGFeel?.play(good?'right':'miss');w.VGFeel?.buzz(good?'right':'miss');
+     }
      if(type==='next'||type==='practice'||type==='predict'){
        still=-1;film=false;
        if(location.hash.endsWith('/film'))history.replaceState(null,'',location.hash.slice(0,-5));

@@ -353,6 +353,9 @@
    visibleHash=location.hash||'#map';
    if(where==='map'||where==='subject')w.CosmosDepth.destroy();
    else w.CosmosDepth.setRoute(where==='menu'?'map':where,id);
+   // A subject brings its own playlist, as its galaxy does on the older map.
+   if(where==='map')w.VGRadio?.arrive(null);
+   else if(where==='subject')w.VGRadio?.arrive(({mathematics:'math',physics:'science',chemistry:'science',biology:'science',botany:'science',astronomy:'science','earth-science':'science',programming:'proof',ai:'proof',engineering:'math','data-science':'chance'})[id]||'quantum');
    document.body.dataset.location=where;
    document.body.toggleAttribute('data-observatory',where==='city'&&id==='frequency'&&w.StatProgress.open(S.db.state(),id));
    legacy=getLegacy();

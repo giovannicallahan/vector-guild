@@ -75,3 +75,9 @@ body:has(.mc-telescope[open]){overflow:hidden}
  body[data-observatory] [data-cosmos-depth]::after{animation:desk-appear .72s ease-out}
  @keyframes desk-appear{from{opacity:0}to{opacity:.92}}
 }
+/* The soundtrack player inside the sound panel. Mira keeps her one switch below it. */
+.mc-mix .mc-radio label{margin:0;flex-wrap:nowrap}
+.mc-mix .mc-radio .mcr-row:has([data-mcr-voice]){display:none}
+.mc-mix .mc-radio :is(.mcr-row,.mcr-level){justify-content:space-between}
+.mc-mix .mc-radio .mcr-row input{width:100%}
+.mc-mix .feel-switch{justify-content:start}

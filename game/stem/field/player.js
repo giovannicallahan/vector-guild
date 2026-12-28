@@ -59,9 +59,16 @@
    const silent=()=>!w.MCMiraVoice.get()||!w.MCField.volume();
    function sync(){
      track.volume=w.MCField.volume();track.muted=silent();
+     duck();
      if(!fail)message(silent()?'Mira is muted. Use Sound to hear the narration.':'');
    }
+   let ducked=false;
+   function duck(){
+     const on=playing&&!dead&&!fail&&!silent();
+     if(on!==ducked){ducked=on;w.VGRadio?.duck(on)}
+   }
    function controls(){
+     duck();
      play.textContent=playing?'Ⅱ Pause':time>=15.99?'↻ Replay':time>0?'▶ Resume':'▶ Play';
      play.setAttribute('aria-label',playing?'Pause film':time>=15.99?'Replay film':time>0?'Resume film':'Play film');
    }
@@ -133,7 +140,7 @@
    }
    function fallback(){
      if(dead||!playing||fail)return;
-     fail=true;clearTimeout(timer);track.pause();origin=performance.now()-time*1000;
+     fail=true;duck();clearTimeout(timer);track.pause();origin=performance.now()-time*1000;
      message('Voice unavailable. The film continues with captions. Pause and resume to retry.');
    }
    async function start(){

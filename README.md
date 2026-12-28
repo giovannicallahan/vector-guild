@@ -1,5 +1,11 @@
 # Mira’s Cosmos
 
+## 5.3.1 · Smoother tabs, with sound
+
+- Switching to Explore no longer rebuilds the galaxies, so phones keep their frame rate.
+- The soundtrack and the answer sounds now play on the learning pages. Music starts with the first tap, drops while Mira speaks, and has its own controls in the sound panel.
+- The Statistics map uses the game's own fonts, and planets with magnetic jets fade out before the edge of their frame.
+
 ## 5.3.0 · An easier start
 
 [Open the cosmos](https://mirascosmos.space/) · [Curriculum](https://mirascosmos.space/learn.html#menu) · [Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)

@@ -65,7 +65,7 @@
  .geo{gap:.85rem}
  .statistics .map-head{align-items:start;flex-wrap:wrap}
  .statistics .map-head .primary{width:100%}
- .statistics .rank{gap:.32rem;padding-inline:0}
+ .statistics .rank{gap:.32rem}
  .statistics .crumbs{font-size:.87rem;gap:.38rem}
 }
 @media(max-width:550px){
