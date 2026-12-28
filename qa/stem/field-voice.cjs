@@ -42,9 +42,17 @@ function boxes(buffer,kind){
   return matches;
 }
 const installed=fs.readdirSync(path.join(game,'films/field')).sort();
-const available=plates.filter(name=>installed.includes(name));
-assert.deepEqual(installed,index.map(id=>id+'.m4a').concat(available).sort());
-for(const name of available){
+const posters={
+  'orchard.jpg':'0daf6ca191a8b9b5bd3b40a4075795511479bee337ea0b37ce6fbc4f0553cbc3',
+  'pond.jpg':'961adf5a3783a50b8865efaeceb44376b53d117fda53b985e70f8f712836ce47'
+};
+assert.deepEqual(installed,index.map(id=>id+'.m4a').concat(plates,Object.keys(posters)).sort());
+for(const [name,hash] of Object.entries(posters)){
+  const src='films/field/'+name;
+  assert.equal(sha(bytes(src)),hash,name);
+  if(cache)assert.ok(cache.includes(src),name);
+}
+for(const name of plates){
   const handlers=['moov','trak','mdia','hdlr'].reduce((a,k)=>a.flatMap(b=>boxes(b,k)),[bytes('films/field/'+name)]);
   assert.deepEqual(handlers.map(b=>b.toString('ascii',8,12)),['vide'],name+' must contain only one video track');
   if(cache)assert.ok(cache.includes('films/field/'+name));

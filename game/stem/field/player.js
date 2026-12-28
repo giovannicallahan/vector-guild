@@ -143,6 +143,9 @@
    listen(d.querySelector('#mc-sound'),'click',pause);
    listen(reduced,'change',()=>{if(mode==='intro')render(true);else if(last)observe(...last)});
    if(shot){
+     // Android WebView otherwise paints its default play bitmap until
+     // the first play. Keep the same first frame as the silent local clip.
+     shot.poster='films/field/'+ref[0]+'.jpg';
      shot.muted=true;
      listen(shot,'loadeddata',filmPlate);
      listen(shot,'error',()=>{sourceOK=false;shot.style.opacity=0});

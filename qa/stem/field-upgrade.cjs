@@ -229,6 +229,16 @@ async function checkMedia(){
    await q.locator('[data-field="'+id+'"] .fl-play').waitFor();
    const plate=id==='M19'?'pond':id==='M16'?'orchard':null;
    const offset=id==='M16'?8:0,at=plate?offset+1.3:12.25;
+   if(plate){
+     // Android WebView can substitute a gray play bitmap without a poster.
+     // Decode the assigned first frame while the origin is still stopped.
+     const frame=await q.locator('video.fl-shot').evaluate(async v=>{
+       const img=new Image();img.src=v.poster;await img.decode();
+       return [new URL(v.poster).pathname.split('/').pop(),img.naturalWidth,img.naturalHeight,v.paused];
+     });
+     assert.deepEqual(frame,[plate+'.jpg',1280,720,true]);
+     console.log('PASS offline poster',id,...frame);
+   }
    // WebKit can defer decoding the first frame until a play gesture.
    await q.locator('.fl-controls input').evaluate((el,x)=>{
      el.value=x;el.dispatchEvent(new Event('input',{bubbles:true}));
