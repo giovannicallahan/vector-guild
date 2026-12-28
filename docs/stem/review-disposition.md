@@ -1,5 +1,7 @@
 # Statistics · Independent review disposition
 
+For follow-up results on player `092c64d1c`, see [the Statistics correction report](SWARM.md). The table below records the earlier review as received and the state at restoration. Both independent reviewer decisions remain unchanged.
+
 Both authorized read-only sessions requested changes on selected excerpts of `76e835367e4f224e353e918265f49e2ba91d1afd`. Neither session executed code, received a repository or examined personal data. No new reviewer session has been started for the restoration. The original files under `CosmosSTEM/reviews/full-statistics-76e835367` remain intact. The earlier pending forms document the time the archive was created.
 
 The status below reflects Codex's local reproduction and follow-up reading at `92d3e32`. It does not replace independent acceptance. See [the restoration results](RESTORATION.md) for runtime evidence and [WORK.md](WORK.md) for the single task queue.

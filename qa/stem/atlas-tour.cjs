@@ -11,7 +11,7 @@ function simulate({id,trial,begin,challenge}){
  const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
  const click=s=>{const b=$(s);if(!b||b.disabled)throw Error(id+' missing '+s+' · '+document.body.innerText.slice(-210));b.click()};
  const r=()=>StatProgress.page(StatisticsPlanet.db.state(),id).run;
- const caseData=StatProgress.config(id,r().i);
+ const caseData=StatProgress.question(id,r());
  const count=()=>Object.values(StatisticsPlanet.db.state().pages).filter(x=>x.earned).length;
  const before=count(),t=performance.now();
  const overflow=()=>document.documentElement.scrollWidth>innerWidth+2;

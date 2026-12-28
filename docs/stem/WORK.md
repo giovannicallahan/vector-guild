@@ -108,3 +108,28 @@ Player commit `92d3e32` on `stem/statistics-atlas`, worker `382fa2dd791d`. See [
 - [ ] Before further content, tackle unassisted retry evidence and broader review findings in isolated changes. Preserve all earned records. Establish distinct transfer material, avoid prior disclosure, make seed selection and reviewer trust explicit, and verify against independent solutions.
 - [ ] Address remaining file-picker, diagnostic, raw fragment, chart and input issues. Profile first-entry and rotation stutter on hardware, run retail Safari and screen-reader checks and confirm distribution rights.
 - [ ] Keep new reviewer material local pending separate approval of any further provider session. Do not reopen the 85-planet expansion, publish, sign for production or deploy at this checkpoint.
+
+## Statistics corrections and observatory realism · 27 December 2026
+
+Local work from `b80cd85` in the isolated Statistics worktree. Shared app and prior archives remain untouched. Use the existing Flow reference from `../observatory-shot` offline. No new provider session, purchases or publication.
+
+- [x] Lead · versioned assessment transfer, replay compatibility, numeric compaction, earlier-backup warning, route and review file handling, Genesis observatory scene, integration and evidence.
+- [x] solution_model · profile and reduce Android scene startup, rotation and repeat rendering stalls on the private local emulator.
+- [x] dilution_film · fresh constructions for all 30 practical missions, chart scaling and touch targets.
+- [x] subject_routes · independent capstone data, rehearsal evidence, study context and transparent local review wording.
+- [x] Run integrated desktop, narrow WebKit, offline, older-save, Android and numerical checks, record known limits and make a recoverable local checkpoint.
+
+Player `092c64d1c` and worker `77cf3adaa144` passed the [local correction checks](SWARM.md). No external acceptance is implied. The new handoff ZIP validated outside Git at `CosmosSTEM/Handoff-20261227`. Its curriculum matches the prior reference directory.
+
+## Linked cinema queue · 27 December 2026
+
+Development continues until the 15% remaining checkpoint or completion. Preserve the last verified build and all saves. Independent review comes before integration. The release condition applies to completed work only.
+
+| Owner | Assignment | Dependency | Acceptance and review |
+| --- | --- | --- | --- |
+| Lead | Verify packet, prototypes, teaching references and Frequency Tables route. Bind the shared cinema player to stable lesson IDs and the existing notebook. | Statistics checkpoint | Validate manifests, inspect both cuts and three demos, confirm prediction gates and fresh independent transfer. In progress. |
+| solution_model | Genesis pond environment, physical materials, camera, fallback and mobile budget | M19/M21 cues | Independent review of matched shots, resize, motion and disposal. In progress. |
+| dilution_film | Local Mira narration, cue alignment and provenance | Existing source workflow | Review decoded sound and timing, no competing narrator. In progress. |
+| subject_routes | Biology and Statistics experiment, data and independent evidence | M19/M21 records | Verify oxygen, intervals, means, ranges, reordered logs and missing data. In progress. |
+| Lead and cross-reviewers | Test two linked city visits, Android, accessibility, offline and save recovery | Reviewed work above | Full playable route, screenshot, recording and matched performance. Pending. |
+| Next available owners | Shared capacity, dated branch, optics, gear contact, linked transit, additional universes | Approved internal framework | Deterministic models, original assets, scientific verification and controls per subject. Pending. |

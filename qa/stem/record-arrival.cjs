@@ -108,6 +108,12 @@ async function run(){
  const rect=await page.locator('.gt-optics canvas').boundingBox();
  const read=()=>page.locator('.gt-angles').innerText();
  const firstView=await read();
+ if(process.env.MIRA_SLEW==='1'){
+   await click('[data-gt=aim]');
+   await page.waitForFunction(()=>document.querySelector('[data-gt=aim]').textContent==='Align telescope');
+   assert.match(await read(),/Bearing 27° · Tilt 34°/);
+   await hold(440);await shot('07-target');
+ }
  await page.mouse.move(rect.x+rect.width*.33,rect.y+rect.height*.64);await page.mouse.down();
  await page.mouse.move(rect.x+rect.width*.69,rect.y+rect.height*.48,{steps:68});
  await page.mouse.up();

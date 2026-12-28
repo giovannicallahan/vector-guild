@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observatory at dusk · Mira’s Cosmos</title>
+<link rel="icon" href="logo.svg">
+<style>
+@font-face{font-family:Space;src:url(space-grotesk-var.woff2)}@font-face{font-family:Instrument;src:url(instrument-sans-var.woff2)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#8af4de;--gold:#ffca88;--line:#364366;--soft:#bfcee6}
+body{margin:0;background:radial-gradient(1050px 620px at 80% 4%,#203865 0%,transparent 72%),#070d1d;color:#f6f9ff;font:17px/1.5 Instrument,system-ui,sans-serif}
+main,header,footer{width:min(1260px,91%);margin:auto}
+header,footer{display:flex;align-items:center;gap:.65em;padding:1.3em 0;border-bottom:1px solid var(--line);font:650 1em Space,system-ui}
+header img{width:38px}header small{margin-left:auto;font-size:.73em;letter-spacing:.12em;color:var(--mint)}
+h1,h2,strong{font-family:Space,system-ui,sans-serif}h1,h2{letter-spacing:-.045em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.8rem,5.3vw,5.4rem);margin:.22em 0}
+h2{font-size:clamp(1.85rem,3.5vw,3rem);margin:0 0 .7em}
+p{color:var(--soft);max-width:65ch;margin:1em 0}
+a{color:var(--mint);text-underline-offset:.23em}a:hover{color:white}a:focus-visible,video:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.etch{color:var(--gold);font:600 .8rem Space,system-ui;letter-spacing:.14em;text-transform:uppercase}
+section{margin:clamp(2rem,5vw,5rem) 0}
+.pair,.hero,.track{display:grid;gap:clamp(1.25rem,3vw,3rem);grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:center}.hero p{max-width:42ch}
+figure{margin:0;min-width:0}
+figure img,video{width:100%;display:block;border-radius:12px;background:#101932;border:1px solid #3e557b}
+figure img{height:auto}video{aspect-ratio:16/10;object-fit:contain;background:#030711}
+figcaption,.hint{color:var(--soft);margin-top:.75em;font-size:.94em}strong{color:white}
+.actions{display:flex;flex-wrap:wrap;gap:.8em;margin-top:1.55em}
+.actions a{font-weight:650;text-decoration:none;padding:.8em 1.05em;border-radius:30px;color:#e2f6ff;border:1px solid #8093b8}
+.actions a:first-child{background:var(--mint);border-color:var(--mint);color:#07111d}
+.actions a:hover{box-shadow:0 0 0 2px #fff}
+.track{align-items:center;grid-template-columns:minmax(0,260px) 1fr;max-width:940px;margin-inline:auto}
+dl{margin:1.5em 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 1.3em;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+dt,dd{margin:0;padding:.8em 0}dd{font:600 clamp(1.3rem,2.5vw,2rem) Space;color:var(--mint);text-align:right}
+footer{border-top:1px solid var(--line);border-bottom:0;flex-wrap:wrap;justify-content:space-between;font-size:.9rem;color:var(--soft);margin-bottom:2em}
+@media(max-width:850px){.hero,.pair{grid-template-columns:1fr}.hero p{max-width:unset}.track{grid-template-columns:minmax(0,185px) 1fr}}
+@media(max-width:650px){.track{grid-template-columns:1fr}.track figure{max-width:250px;margin:auto}body{font-size:16px}header small{font-size:.65em}.actions{gap:.5em}dl{gap:0 .5em}}
+</style></head>
+<body><header><img alt="" src="logo.svg"> Mira’s Cosmos <small>LOCAL PREVIEW</small></header>
+<main>
+<section class="hero">
+<div><span class="etch">Genesis Engine &nbsp; / &nbsp; Statistics</span>
+<h1>Observatory at dusk</h1>
+<p>Watch the slit in the dome follow the telescope across north. Drag to take over, or try the second target and see how the tube tilts independently of the roof.</p>
+<div class="actions"><a href="http://127.0.0.1:45355/tour.html?stage=telescope">Try the telescope ↗</a><a href="http://127.0.0.1:45354/learn.html#statistics">Play Statistics</a></div>
+<p class="hint">In the temporary demo, select <strong>Explore telescope in 3D</strong> and then <strong>Align telescope</strong>. Reduced motion jumps to the target. The Statistics link opens the local game with saves enabled.</p></div>
+<figure><a href="aim.png"><img src="aim.png" width="1440" height="932" alt="Genesis telescope aligned under the open dome with the twilight sky beyond"></a>
+<figcaption><strong>First target</strong> &nbsp; 27° bearing &nbsp;·&nbsp; 34° tilt &nbsp;·&nbsp; 4 seconds</figcaption></figure>
+</section>
+<section><h2>Same camera, two builds</h2>
+<div class="pair">
+<figure><a href="before.png"><img src="before.png" width="1440" height="932" alt="Earlier observatory at the initial bearing"></a><figcaption><strong>Before</strong> &nbsp; The original viewer at 319° bearing and 23° tilt.</figcaption></figure>
+<figure><a href="after.png"><img src="after.png" width="1440" height="932" alt="Reworked fork, slotted dome, cable runs and distant ridges at the same initial bearing"></a><figcaption><strong>After</strong> &nbsp; The model adds a tracking dome, cable runs, handrails and layers of mountain silhouettes.</figcaption></figure>
+</div></section>
+<section><h2>From reference to live 3D</h2>
+<div class="pair">
+<figure><video controls muted loop playsinline preload="metadata" src="Reference.mp4" aria-label="Google Flow silent observatory reference"></video><figcaption><strong>Google Flow</strong> &nbsp; The silent four-second shot guided the evening light and movement. All geometry in the viewer renders locally.</figcaption></figure>
+<figure><video controls playsinline preload="metadata" poster="arrival.png" src="Arrival.mp4" aria-label="Mira’s narrated arrival, frequency lesson and telescope demonstration"></video><figcaption><strong>Gameplay with Mira</strong> &nbsp; Hear the lesson, then watch the silent alignment at <a href="Arrival.mp4#t=38">0:38</a>. The angles demonstrate the mount and do not locate a real star.</figcaption></figure>
+</div></section>
+<section class="track">
+<figure><a href="phone.png"><img src="phone.png" width="320" height="700" alt="Telescope viewer controls in a narrow browser layout"></a><figcaption>320-pixel browser layout</figcaption></figure>
+<div><span class="etch">Android 16 &nbsp; / &nbsp; Emulator</span><h2>Moving around Statistics</h2>
+<p>The globe can keep its graphics context when moving straight between planet and country views. Across eight alternating cold starts, rotation showed the clearest improvement.</p>
+<dl><dt>Rotation to first draw</dt><dd>194 → 35 ms</dd><dt>Map transition</dt><dd>51 → 31 ms</dd></dl>
+<p class="hint">Medians on one emulator. Cold startup barely changed. Memory use rose by about 6.5 MB during short runs and receded at idle. A physical phone still needs testing.</p>
+</div></section>
+</main><footer><span>Mira’s Cosmos &nbsp; / &nbsp; Statistics</span><a href="http://127.0.0.1:45356/">Earlier Mira voice and visual comparisons ↗</a></footer>
+</body></html>

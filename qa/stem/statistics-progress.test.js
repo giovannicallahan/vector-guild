@@ -5,7 +5,7 @@ const plan=require('../../docs/stem/catalog/curriculum.json').universes[0].plane
 function tour(opts={}){
  let time=499,attempts=0,studied=0,s=P.blank(),events=[];
  const act=(id,type,args={})=>{
-   const event={id,type,...args,time:++time},after=P.reduce(s,event);
+   const event={id,type,...(opts.current&&['practice','next'].includes(type)?{edition:3}:{}),...args,time:++time},after=P.reduce(s,event);
    assert.notEqual(after,s,[id,type,JSON.stringify(args),s.pages[id]?.run.phase].join(' · '));
    s=after;events.push(event);
  };
@@ -13,8 +13,8 @@ function tour(opts={}){
  const run=id=>P.page(s,id).run;
  const answer=(id,key,value)=>act(id,'answer',{key,value});
  function solve(id,kind){
-   const i=run(id).i,q=P.config(id,i),spec=C[id],assisted=kind==='help';
-   act(id,'predict',{value:'unsure',edition:opts.original?1:2,...(opts.original?{}:{wording:2}),diagnostic:!!opts.diagnostic,rationale:'Check the comparison',confidence:'medium'});
+   const i=run(id).i,q=opts.current?P.question(id,run(id)):P.config(id,i),spec=C[id],assisted=kind==='help';
+   act(id,'predict',{value:'unsure',edition:opts.original?1:opts.current?3:2,...(opts.original?{}:{wording:2}),diagnostic:!!opts.diagnostic,rationale:'Check the comparison',confidence:'medium'});
    reject(id,'predict',{value:'agree'});reject(id,'check');
    if(assisted){act(id,'hint');act(id,'hint');reject(id,'hint')}
    if(spec.lab==='frequency'){
@@ -103,5 +103,5 @@ function tour(opts={}){
  if(!opts.quiet)console.log('PASS',opts,studied,'units',attempts,'assessments',events.length,'actions',raw.length,'chars. Scholar still requires defense.');
  return {s,events};
 }
-if(require.main===module){tour({original:true});tour();tour({fail:true});tour({diagnostic:true,practice:true})}
+if(require.main===module){tour({original:true});tour();tour({fail:true});tour({diagnostic:true,practice:true});tour({current:true,fail:true,practice:true,diagnostic:true})}
 module.exports=tour;

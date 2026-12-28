@@ -7,7 +7,10 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const engine=process.env.STEM_ENGINE||'chromium',driver=require(process.env.PLAYWRIGHT_PATH||'playwright')[engine];
-const root=path.resolve(__dirname,'../..'),older=path.resolve(root,'../review-runs/candidate.bGk9Yh/source');
+// Select a fresh extraction of the restored player to exercise same-voice
+// upgrades. Keep the old controller test for the pre-restoration snapshot.
+const previous=process.env.STEM_RESTORED_PATH;
+const root=path.resolve(__dirname,'../..'),older=path.resolve(root,previous||'../review-runs/candidate.bGk9Yh/source');
 const mixedOnly=process.env.STEM_MIXED_ONLY==='1';
 const out=fs.mkdtempSync(path.resolve(root,'../evidence/restore-offline-'+engine+'-'));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mira-restoration-'));
@@ -72,7 +75,7 @@ async function launch(offline){
 }
 async function oldInstall(){
  phase='original installation';
- assert.equal(sha(execFileSync('git',['show','76e8353:game/sw.js'],{cwd:root})),hash(older,'sw.js'));
+ assert.equal(sha(execFileSync('git',['show',(previous?'b80cd85':'76e8353')+':game/sw.js'],{cwd:root})),hash(older,'sw.js'));
  server=await oldServe(0,watch);base=server.url;
  const p=await launch(false);
  started=clock();
@@ -137,11 +140,12 @@ async function mixed(){
  },clip);
  result.mixed=x;
  console.log('Mixed page',x);
- assert.equal(x.current,hash(root,clip));assert.equal(x.actual,hash(older,clip));assert.notEqual(x.actual,x.current);
+ assert.equal(x.current,hash(root,clip));assert.equal(x.actual,hash(older,clip));
+ if(previous)assert.equal(x.actual,x.current);else assert.notEqual(x.actual,x.current);
  assert.deepEqual(await saveHashes(p),result.records);
  await p.screenshot({path:path.join(out,'mixed.png')});
  await p.close();
- return x.muted&&!!x.caption&&!!x.warning;
+ return previous?!x.muted&&!!x.caption&&!x.warning:x.muted&&!!x.caption&&!!x.warning;
 }
 async function run(){
  console.log(engine,out);
@@ -150,7 +154,7 @@ async function run(){
    if(!mixedOnly)await installNew(p);
    const passed=await mixed();
    if(!mixedOnly)await upgraded(p);
-   assert.ok(passed,'Earlier embedded voice was audible while using a new page');
+   assert.ok(passed,previous?'A matching recording was incorrectly blocked':'Earlier embedded voice was audible while using a new page');
    assert.deepEqual(result.errors,[]);assert.deepEqual(result.external,[]);
  }finally{
    result.lastPhase=phase;result.lastRequests=requests.slice(-8);
@@ -217,7 +221,7 @@ async function upgraded(p){
  result.rangeTests=list.length;result.rangeFailures=ranges;assert.deepEqual(ranges,[]);
  const critical=['films/statistics/frequency.webp','films/mira-verified.js',...list];
  const priorAAC=list.filter(f=>f.endsWith('.m4a')&&old.hashes[f]);
- assert.deepEqual(priorAAC,[]);
+ if(previous)assert.equal(priorAAC.length,8);else assert.deepEqual(priorAAC,[]);
  result.priorAAC=priorAAC;
  const approved=await q.evaluate(()=>({...MCMiraVerified,...MCMiraFeedback}));
  assert.equal(Object.keys(approved).length,108);

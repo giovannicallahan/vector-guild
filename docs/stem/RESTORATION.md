@@ -1,5 +1,7 @@
 # Mira’s Cosmos · Restoration review
 
+This record covers the earlier restoration. [See the next checkpoint](SWARM.md) for the tracking dome, Android atlas measurements, updated Statistics assessment evidence and current preview.
+
 **27 December 2026 · Local only · Player revision `92d3e3268b22c15436ca15c12e21ea2cd3589e1a` · Offline version `382fa2dd791d`**
 
 [Compare before and after](http://127.0.0.1:45356/) · [Try the telescope lesson](http://127.0.0.1:45355/tour.html?stage=telescope) · [Replay the bridge](http://127.0.0.1:45354/learn.html?intro=1#map) · [Resume Statistics](http://127.0.0.1:45354/learn.html#statistics)

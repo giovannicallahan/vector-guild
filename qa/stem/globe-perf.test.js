@@ -9,7 +9,7 @@ function fixture() {
   const w={performance,setTimeout,clearTimeout};
   // Inspect the unexported math in an in-memory copy. No production test API.
   Function('window',source.replace('w.StatisticsGlobe={mount};',
-    'w.probe={view,framing,places,location,make:pause=>buildTerrain(places,W,H,pause),colors:mapColors,set:data=>{terrain=data}};'))(w);
+    'w.probe={view,framing,places,location,mobileSide,viewport,offer,take,make:pause=>buildTerrain(places,W,H,pause),colors:mapColors,set:data=>{terrain=data}};'))(w);
   return w.probe;
 }
 const digests={
@@ -46,6 +46,40 @@ test('fallback can cancel before completing geometry',async()=>{
   let pauses=0;
   assert.equal(await f.make(async()=>{pauses++;return false}),null);
   assert.equal(pauses,1);
+});
+test('portrait, landscape and zoom preserve the full visible disc and exact integer sampling',()=>{
+  const f=fixture();
+  for(const width of [259,280,311,333,364,390,481,599,640,682,722,773,888,1200,1557]){
+    const height=Math.round(Math.min(456,Math.max(280,.63*width)));
+    const ratio=Math.min(2,1280/width);
+    const x=Math.round(width*ratio),y=Math.round(height*ratio);
+    for(const zoom of [1,1.05,1.1,1.75,2.1,3.35,5]){
+      const radius=Math.min(width,height)*.427*zoom*ratio;
+      const {bw,bh,left,top}=f.viewport(x,y,radius,f.mobileSide,f.mobileSide);
+      if(zoom===1){assert.equal(bw,736);assert.equal(bh,736)}
+      for(const [size,surface,pad] of [[x,bw,left],[y,bh,top]]){
+        assert.ok(Number.isInteger(pad));
+        const extent=Math.min(size/2,radius*1.031);
+        assert.ok(size/2+pad-extent>=0);
+        assert.ok(size/2+pad+extent<=surface);
+      }
+    }
+  }
+});
+test('only a synchronous handoff with matching progress can reuse one live GL surface',async()=>{
+  const f=fixture();
+  let lost=false,disposed=0,removed=0;
+  const canvas={remove(){removed++}},engine={context:{isContextLost:()=>lost},dispose(){disposed++}};
+  f.offer(canvas,engine,3);
+  assert.equal(f.take(4),undefined);
+  const next=f.take(3);
+  assert.equal(next.engine,engine);assert.equal(next.canvas,canvas);
+  assert.equal(f.take(3),undefined);await Promise.resolve();assert.equal(disposed,0);
+  f.offer(canvas,engine,3);
+  await Promise.resolve();assert.equal(f.take(3),undefined);assert.equal(disposed,1);
+  f.offer(canvas,engine,3);lost=true;
+  assert.equal(f.take(3),undefined);await Promise.resolve();assert.equal(disposed,2);
+  assert.equal(removed,3);
 });
 test('all countries project to their camera center and city markers stay on the visible sphere',()=>{
   const f=fixture();

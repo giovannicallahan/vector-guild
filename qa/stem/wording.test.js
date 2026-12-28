@@ -10,7 +10,7 @@ const script=name=>fs.readFileSync(require.resolve('../../game/stem/statistics/'
 function player(list){
   let journal=raw(list);
   const handlers={},root={querySelector:()=>null,addEventListener:(k,f)=>{handlers[k]=f}};
-  const w={addEventListener(){},removeEventListener(){},StatisticsAtlas,StatLessons,StatLabs,StatProgress:P,StatLessonSources,StatPractical,
+  const w={addEventListener(){},removeEventListener(){},StatisticsAtlas,StatLessons,StatLabs,StatProgress:P,StatLessonSources,StatPractical,StatPracticalRetry,
     MiraLab:{esc:String},StatPlots:{render:()=>''},location:{hash:'#city/mcmc'},
     localStorage:{getItem:()=>journal,setItem:(key,value)=>{assert.equal(key,P.KEY);journal=value}}};
   w.window=w;
@@ -47,8 +47,10 @@ test('An interrupted older case resumes with its original options, then the next
   assert.equal(next.saved().at(-1).wording,2);
   const resumed=player(next.saved());
   resumed.click({s:'set',index:'0',value:'1'});
-  assert.ok(resumed.html().includes('File B · A symmetric proposal gives'));
-  assert.ok(resumed.html().includes('The proposal terms cancel in the ratio.'));
+  assert.equal(next.saved().at(-1).edition,3);
+  assert.ok(resumed.html().includes('What happens on this Metropolis step?'));
+  assert.ok(!resumed.html().includes('File B ·'));
+  assert.ok(resumed.html().includes(P.config('mcmc',3,2,3).scene));
   assert.ok(resumed.api.notebook().includes('Accept the move with certainty.'));
 });
 test('Fresh MCMC assessment hides the solution until a correct check',()=>{
@@ -58,7 +60,14 @@ test('Fresh MCMC assessment hides the solution until a correct check',()=>{
   current.click({s:'set',index:'0',value:'1'});
   assert.ok(current.html().includes('Both directions have equal proposal density.'));
   assert.ok(!/certainty|probability is capped at one|verified-figure|always accepted/i.test(current.html()));
-  for(const [index,value] of ['2','1','3','2'].entries())assert.ok(current.api.db.act({id:'mcmc',type:'craft',index,value}));
+  const task=StatConstruction.get('mcmc',current.api.db.state().pages.mcmc.run);
+  // Each proposed Metropolis move restarts at the stated initial weight.
+  const weight=+task.prompt.match(/start at weight (\d+)/)[1];
+  assert.equal(task.kind,'multi');
+  for(const [index,item] of task.items.entries()){
+    const [,w,u]=item.match(/weight (\d+), u = ([.\d]+)/);
+    if(+u<Math.min(1,+w/weight))assert.ok(current.api.db.act({id:'mcmc',type:'craft',index}));
+  }
   for(const [key,value] of Object.entries({claim:0,evidence:0,number:'1'}))assert.ok(current.api.db.act({id:'mcmc',type:'answer',key,value}));
   current.click({s:'check'});
   assert.ok(current.html().includes('min(1, 1.6) = 1'));
