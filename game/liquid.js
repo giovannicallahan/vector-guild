@@ -46,18 +46,21 @@ void main(){
   c+=max(old,next)*m*(1.-m)*1.5*lively;
   gl_FragColor=vec4(c,1.);
 }`;
-let tool=null;
+let tool=null,tries=0;
 function build(){
   const canvas=w.document.createElement('canvas');
   const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
   if(!gl)return null;
+  // Without fine fractions the picture turns blocky. The plain stand-in is better.
+  const fail=()=>{gl.getExtension('WEBGL_lose_context')?.loseContext();tries=3;return null};
+  if(!gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision)return fail();
   const program=gl.createProgram();
   for(const [type,text] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
     const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);gl.attachShader(program,s);
   }
   gl.bindAttribLocation(program,0,'p');
   gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return fail();
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -89,9 +92,12 @@ function build(){
   };
 }
 function get(){
-  if(tool&&tool.gl.isContextLost())tool=null;
-  if(tool===null)try{tool=build()||false}catch(e){tool=false}
-  return tool||null;
+  if(tool?.gl.isContextLost())tool=null;
+  // A busy device can refuse once and agree later.
+  if(!tool&&tries<3)try{tool=build();if(!tool)tries++}catch(e){tries++}
+  return tool;
 }
-w.MCLiquid={get,ready:()=>!!tool&&!tool.gl.isContextLost()};
+// Free the graphics context while nobody is looking at the map.
+function drop(){tool?.gl.getExtension('WEBGL_lose_context')?.loseContext();tool=null}
+w.MCLiquid={get,drop,ready:()=>!!tool&&!tool.gl.isContextLost()};
 })(window);

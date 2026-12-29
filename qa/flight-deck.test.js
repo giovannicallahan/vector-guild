@@ -63,7 +63,7 @@ assert.equal(created,0);
 // The renderer and the first planet get a frame each.
 system.setActive(true);next(30);
 assert.equal(created,1);assert.equal(last,undefined);
-next(100);
+next(47);
 assert.equal(created,1);
 assert.ok(canvas.width*canvas.height<=1402000);
 assert.equal(last.scene.children.length,1);
@@ -93,7 +93,7 @@ const strip={style:{},parentElement:chart,getContext:()=>({}),
   addEventListener(){},removeEventListener(){},remove(){this.removed=true}};
 const rolling=w.MCFlightDeck.system(strip,targets);
 rolling.resize(390,{h:3000,spots:[{x:200,y:165,d:130},{x:98,y:1100,d:100}]});
-rolling.setActive(true);next(30);next(100);
+rolling.setActive(true);next(30);next(47);
 assert.ok(strip.width>900&&strip.width*strip.height<=3102000);
 assert.ok(parseFloat(strip.style.top)>0&&parseFloat(strip.style.height)<3000);
 assert.equal(parseFloat(strip.style.top)+last.camera.top-last.scene.children[0].position.y,1100);

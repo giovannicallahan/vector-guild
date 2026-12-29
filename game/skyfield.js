@@ -71,8 +71,11 @@
     canvas.before(holder);
     let loaded=false;
     const field=plate(holder,['core','applied','beyond'][sector]||'core',()=>{
-      loaded=true;canvas?.classList.add('mcs-composite');ready();
-      if(!holder.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)holder.animate?.([{opacity:0},{}],{duration:520,easing:'ease-out'});
+      const first=!loaded;
+      loaded=true;canvas?.classList.add('mcs-composite');ready?.();
+      const still=root.VGRadio?.display?.().reduced??root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      // Older WebViews need both ends of the fade.
+      if(first&&!still)holder.animate?.([{opacity:0},{opacity:root.getComputedStyle(holder).opacity}],{duration:520,easing:'ease-out'});
     });
     let previous='';
     return {
@@ -84,7 +87,7 @@
         if(k!==previous){holder.style.transform=k;previous=k}
       },
       // The canvas may be shown again before this sky has faded, so let go of it first.
-      release(){canvas?.classList.remove('mcs-composite');canvas=null},
+      release(){canvas?.classList.remove('mcs-composite');canvas=ready=null},
       destroy(){field.destroy();holder.remove();this.release()}
     };
   }

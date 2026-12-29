@@ -92,7 +92,7 @@ function system(canvas,targets){
        canvas.addEventListener('webglcontextlost',destroy);
        renderer.setClearColor(0,0);
        // The first planet waits for the next frame, so that neither is long.
-       wake();return;
+       last=0;wake();return;
      }
      const h=layout.h;
      // Keep a rolling strip behind the buttons. The CSS and camera offsets

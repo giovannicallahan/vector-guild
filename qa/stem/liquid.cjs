@@ -5,10 +5,18 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),preview=require('../preview-site.js');
 (async()=>{
  const s=await preview(),errors=[];
- const b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--mute-audio','--enable-unsafe-swiftshader']});
+ const b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--mute-audio','--enable-unsafe-swiftshader','--js-flags=--expose-gc']});
  try{
   const open=async(extra={})=>{
+   const {memory,...rest}=extra;extra=rest;
    const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block',...extra});
+   await c.addInitScript(memory=>{
+    if(memory)Object.defineProperty(Navigator.prototype,'deviceMemory',{get:()=>memory});
+    window.scenes=new Set();const g=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(k,...x){const r=g.call(this,k,...x);if(r&&/^webgl/.test(k)&&this.classList.contains('mcs-cosmos'))scenes.add(r);return r};
+    window.pictures=[];const d=Document.prototype.createElement;
+    Document.prototype.createElement=function(n,...x){const r=d.call(this,n,...x);if(n==='canvas')pictures.push(new WeakRef(r));return r};
+   },memory);
    const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
    await p.goto(s.url+'learn.html#map');await p.locator('.mcs-cosmos[data-renderer=three]').waitFor();
    await p.waitForFunction(()=>!document.querySelector('.mcs-early')&&document.querySelector('.mcs-composite'));
@@ -57,7 +65,35 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),preview=requ
    const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,o){return k==='webgl'&&o?.preserveDrawingBuffer?null:g.call(this,k,o)}});
   for(const i of [1,2,0]){await pick(r,i);await settled(r,i)}
   assert.equal(await r.evaluate(()=>MCLiquid.get()),null);
+  // On a first visit the scene is not ready yet: drag, rotate and pause during the change.
+  const slow=async()=>{const x=await open();await x.evaluate(()=>{const c=createImageBitmap;window.createImageBitmap=async(...a)=>{await new Promise(r=>setTimeout(r,260));return c(...a)}});return x};
+  const f=await slow(),shade=()=>f.evaluate(()=>{const e=document.querySelector('.mcs-early'),c=document.createElement('canvas');c.width=39;c.height=84;const x=c.getContext('2d');x.drawImage(e,0,0,39,84);return [e.width,e.height,[...x.getImageData(0,0,39,84).data].filter((v,i)=>i%4!==3)]});
+  await pick(f,1);await f.locator('.mcs-early').waitFor();await f.waitForTimeout(300);
+  const middle=await shade();assert.ok(await f.evaluate(()=>MCLiquid.ready()));assert.ok(middle[2].some(v=>v>90),'the change shows galaxies, not an empty sky');
+  await f.waitForTimeout(800);assert.equal(await f.locator('.mcs-cosmos[data-renderer]').count(),0,'still building');
+  const still=await shade();
+  await f.mouse.move(195,420);await f.mouse.down();await f.mouse.move(265,520,{steps:5});await f.mouse.up();await f.waitForTimeout(120);
+  const moved=await shade();assert.ok(moved[2].reduce((n,v,i)=>n+(Math.abs(v-still[2][i])>25),0)>60,'the stand-in follows a drag');
+  await f.setViewportSize({width:844,height:390});await f.waitForTimeout(250);
+  const wide=await shade();assert.ok(wide[0]>wide[1],'the stand-in follows a rotation');
+  await settled(f,1);await f.setViewportSize({width:390,height:844});
+  // A flight on a first visit shows at once when the scene is ready.
+  await pick(f,2);await f.waitForTimeout(200);await f.evaluate(()=>document.querySelector('.mcs-zone').closest('button').click());
+  await f.waitForFunction(()=>!document.querySelector('.mcs-atlas'));assert.equal(await f.locator('.mcs-early').count(),0);
+  // Small phones keep fewer scenes, and no picture outlives its change.
+  for(const [memory,most] of [[2,1],[4,2],[8,3]]){
+   const m=await open({memory});
+   for(const i of [1,2,0,1,2,0]){await pick(m,i);await settled(m,i)}
+   assert.equal(await m.evaluate(()=>[...scenes].filter(g=>!g.isContextLost()).length),most,memory+' GB');
+   await m.waitForTimeout(1300);
+   const kept=await m.evaluate(async()=>{for(let i=0;i<3;i++){gc();await new Promise(r=>setTimeout(r,60))}
+    return pictures.map(p=>p.deref()).filter(c=>c&&!c.isConnected&&!c.classList.contains('mcs-cosmos')&&c.width*c.height>200000).length});
+   assert.ok(kept<=1,kept+' old pictures kept');await m.close();
+  }
+  // The game's own reduced motion setting also stills the sky.
+  const n=await open();await n.evaluate(()=>{const d=VGRadio.display;VGRadio.display=()=>({...d(),reduced:true});window.fades=0;const a=Element.prototype.animate;Element.prototype.animate=function(...x){if(this.closest('.mcs-sky'))fades++;return a.apply(this,x)}});
+  await pick(n,1);await settled(n,1);assert.equal(await n.evaluate(()=>fades),0);
   assert.deepEqual(errors,[]);
-  console.log('Liquid change: orientation, first and repeat visits, quick taps, drag, leaving, entering, reduced motion and no spare context passed.');
+  console.log('Liquid change: orientation, first and repeat visits, quick taps, drag, leaving, entering, reduced motion, no spare context, slow builds, memory limits and cleanup passed.');
  }finally{await b.close();await s.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
