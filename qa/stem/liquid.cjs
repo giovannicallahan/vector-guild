@@ -69,6 +69,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),preview=requ
   const slow=async()=>{const x=await open();await x.evaluate(()=>{const c=createImageBitmap;window.createImageBitmap=async(...a)=>{await new Promise(r=>setTimeout(r,260));return c(...a)}});return x};
   const f=await slow(),shade=()=>f.evaluate(()=>{const e=document.querySelector('.mcs-early'),c=document.createElement('canvas');c.width=39;c.height=84;const x=c.getContext('2d');x.drawImage(e,0,0,39,84);return [e.width,e.height,[...x.getImageData(0,0,39,84).data].filter((v,i)=>i%4!==3)]});
   await pick(f,1);await f.locator('.mcs-early').waitFor();await f.waitForTimeout(300);
+  assert.equal(await f.evaluate(()=>getComputedStyle(document.querySelector('.mcs-zone')).backgroundImage),'none','no simple ovals behind the change');
   const middle=await shade();assert.ok(await f.evaluate(()=>MCLiquid.ready()));assert.ok(middle[2].some(v=>v>90),'the change shows galaxies, not an empty sky');
   await f.waitForTimeout(800);assert.equal(await f.locator('.mcs-cosmos[data-renderer]').count(),0,'still building');
   const still=await shade();
@@ -79,7 +80,25 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),preview=requ
   await settled(f,1);await f.setViewportSize({width:390,height:844});
   // A flight on a first visit shows at once when the scene is ready.
   await pick(f,2);await f.waitForTimeout(200);await f.evaluate(()=>document.querySelector('.mcs-zone').closest('button').click());
+  await f.waitForTimeout(150);const before=await shade();await f.waitForTimeout(500);const later=await shade();
+  assert.ok(later[2].reduce((n,v,i)=>n+(Math.abs(v-before[2][i])>25),0)>60,'the stand-in flies');
   await f.waitForFunction(()=>!document.querySelector('.mcs-atlas'));assert.equal(await f.locator('.mcs-early').count(),0);
+  // A pause holds the change, and it goes on afterwards.
+  const h=await open();await pick(h,1);await h.waitForTimeout(150);
+  await h.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});await h.waitForTimeout(1500);
+  assert.equal(await h.locator('.mcs-early').count(),1,'the change waits');
+  await h.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});await h.waitForTimeout(200);
+  assert.equal(await h.locator('.mcs-early').count(),1,'the change goes on from where it was');await settled(h,1);
+  // Three lost contexts end in the simple drawing, which has to be visible.
+  for(let i=0;i<3;i++){
+   await h.evaluate(()=>{const x=document.querySelector('.mcs-cosmos');x.old=1;(x.getContext('webgl2')||x.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext()});
+   await h.waitForFunction(()=>{const x=document.querySelector('.mcs-cosmos');return !x.old&&x.dataset.renderer&&!document.querySelector('.mcs-early')&&x.style.opacity===''});
+  }
+  assert.deepEqual(await h.evaluate(()=>{const x=document.querySelector('.mcs-cosmos');return [x.dataset.renderer,x.classList.contains('mcs-composite')]}),['canvas',true]);
+  // Reduced motion switched on during a first visit ends the flow.
+  const u=await slow();await pick(u,1);await u.waitForTimeout(200);
+  await u.evaluate(()=>{const d=VGRadio.display;VGRadio.display=()=>({...d(),reduced:true});dispatchEvent(new Event('mc-display'))});await u.waitForTimeout(200);
+  assert.equal(await u.evaluate(()=>document.querySelector('.mcs-early')===MCLiquid.get().canvas),false);await settled(u,1);
   // Small phones keep fewer scenes, and no picture outlives its change.
   for(const [memory,most] of [[2,1],[4,2],[8,3]]){
    const m=await open({memory});

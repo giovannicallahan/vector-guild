@@ -63,6 +63,9 @@ const out=process.env.STEM_EVIDENCE;
   // A phone call can pause only the narration. The film stops and the music returns.
   await p.locator('.fl-play').tap();
   await p.waitForFunction(v=>lastPlayed&&!lastPlayed.paused&&made.some(a=>/music\//.test(a.src)&&!a.paused&&a.volume<v*.4),loud);
+  // Leaving the Android app stops the narration too.
+  assert.ok(await p.evaluate(()=>{VGRadio.pause();const quiet=lastPlayed.paused;VGRadio.resume();return quiet}),'narration stops with the app');
+  await p.locator('.fl-play').tap();await p.waitForFunction(()=>!lastPlayed.paused);
   await p.evaluate(()=>lastPlayed.pause());
   await p.waitForFunction(v=>made.some(a=>/music\//.test(a.src)&&!a.paused&&a.volume>v*.9),loud);
   // The panel controls the soundtrack.

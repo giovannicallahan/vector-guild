@@ -469,7 +469,7 @@
       }
       ctx.restore();
     }
-    return {resize,render,destroy(){}};
+    return {resize,render,destroy(){},sky(plate){back=plate}};
   }
   // Android's local WebView allows a file image as a CSS background, but
   // rejects it as a WebGL texture. Each map supplies same-document data
@@ -523,27 +523,27 @@
       host?.addEventListener?.(name,fn,{passive:name!=='webglcontextlost'});
       listeners.push(()=>host?.removeEventListener?.(name,fn));
     }
-    function halt(){root.cancelAnimationFrame(handle);handle=0;now=0}
+    function halt(){root.cancelAnimationFrame(handle);handle=0;now=0;if(flight)flight.last=null;if(cover)cover.last=0}
     // Stand-in pictures cover the map from its first frame. They flow in like
     // a liquid, then fade into the live scene once it has drawn itself.
     function begin(){
       if(covering||cover||dead||!size||!back||!canvas.parentElement)return;
       if(ready&&prefs.reduced||!ready&&!sectors[sector].every(([name])=>small['galaxy-'+name]))return;
-      covering=true;canvas.style.opacity='0';
+      covering=true;canvas.style.opacity='0';canvas.dataset.covered='';
       root.requestAnimationFrame(()=>{
         covering=false;
-        if(dead||flight||ready&&gone()){reveal(true);return}
+        if(dead||ready&&(flight||gone())){old=null;reveal(true);return}
         endFade();
         const picture=doc.createElement('canvas'),stand=ready?null:projection(picture,small,sector,{loaded:true},true);
         const paint=()=>{
           const [w,h,spots]=size;
           if(!stand)return snapshot(doc,canvas,w,h);
-          stand.resize(w,h,spots,prefs);stand.render(0,{x:0,y:0},focus,null,nav);return picture;
+          stand.resize(w,h,spots,prefs);stand.render(0,{x:0,y:0},focus,prefs.reduced?null:flight,nav);return picture;
         };
         // The sky has its own layer. Leave it out of the picture.
         if(!stand){view.sky(LAYERED);draw(0);view.sky(back)}
         const [w,h]=size,after=paint(),liquid=prefs.reduced?null:root.MCLiquid?.get();
-        cover={node:after,after,paint,w,h,time:old?760:420,start:0,liquid};
+        cover={node:after,after,paint,w,h,time:old?760:420,elapsed:0,last:0,liquid};
         if(liquid){
           liquid.start(old?.w===w&&old.h===h?old.pic:null,after,w,h,places());
           liquid.draw(0);cover.node=liquid.canvas;
@@ -554,15 +554,24 @@
         cover.handle=root.requestAnimationFrame(pour);
       });
     }
+    function fly(time){
+      if(flight.last!==null)flight.elapsed+=max(0,time-flight.last);
+      flight.last=time;flight.progress=limit(flight.elapsed/flight.duration,0,1);
+    }
     const places=()=>(nav?.spots||size[2]).slice(0,5);
     function pour(time){
       if(!cover||!active||doc.hidden)return;
-      cover.start||=time;
-      if(cover.liquid?.gl.isContextLost()){
+      // A pause or a long frame holds the change. It never skips ahead.
+      if(cover.last)cover.elapsed+=max(0,min(50,time-cover.last));
+      cover.last=time;
+      if(cover.liquid&&(prefs.reduced||cover.liquid.gl.isContextLost())){
+        const {liquid}=cover;
         cover.node.replaceWith(cover.after);cover.node=cover.after;
-        cover.node.className='mcs-early';cover.liquid=null;
+        cover.node.className='mcs-early';cover.liquid=null;liquid.rest();
       }
-      const {liquid}=cover,p=liquid?min(1,(time-cover.start)/cover.time):1;
+      // The stand-in flies too, until the scene can take over.
+      if(flight){fly(time);cover.stale||=!ready}
+      const {liquid}=cover,p=liquid?min(1,cover.elapsed/cover.time):1;
       if(cover.stale){
         const [w,h]=size,next=cover.paint();
         if(liquid&&(cover.w!==w||cover.h!==h))liquid.start(null,next,w,h,places());
@@ -581,7 +590,7 @@
       last.fade.onfinish=null;last.fade.cancel();last.live.cancel();last.end();
     }
     function reveal(now=false){
-      canvas.style.opacity='';
+      canvas.style.opacity='';delete canvas.dataset.covered;
       const last=cover;cover=null;
       if(last){
         root.cancelAnimationFrame(last.handle);endFade();
@@ -622,7 +631,7 @@
       tilt.x=prefs.reduced?0:tilt.x+(aim.x+.34*Math.sin(t*.246)-tilt.x)*damp;
       tilt.y=prefs.reduced?0:tilt.y+(aim.y+.33*Math.sin(t*.159)-tilt.y)*damp;
       focus.forEach((f,i)=>focus[i]=prefs.reduced?0:f+((i===selected?1:0)-f)*damp);
-      if(flight)flight.progress=limit((time-flight.start)/flight.duration,0,1);
+      if(flight)fly(time);
       if(back?.loaded){
         const travel=prefs.reduced?0:ease(flight?.progress||0);
         const bounded=(v,d)=>Math.tanh((v||0)/d)*d*.018;
@@ -653,7 +662,7 @@
     listen(hit,'pointerdown',pointer);
     listen(hit,'pointerleave',()=>{aim.x=aim.y=0});
     listen(doc,'visibilitychange',()=>doc.hidden?halt():resume());
-    listen(root,'mc-display',()=>{prefs=settings();if(size)resize(...size)});
+    listen(root,'mc-display',()=>{prefs=settings();if(prefs.reduced)endFade();if(size)resize(...size)});
     // Uploaded bitmaps are gone after a context loss. Start again on a clean
     // canvas, then settle for the 2D projection if the GPU keeps failing.
     function lost(e){
@@ -663,7 +672,7 @@
       ready=false;view=null;renderer=null;retries++;
       const next=canvas.cloneNode(false);
       delete next.dataset.renderer;
-      canvas.replaceWith(next);canvas=next;shown=0;
+      canvas.replaceWith(next);canvas=next;shown=0;back?.attach(next);
       if(cover)reveal(true);
       endFade();begin();prepare();
     }
@@ -730,7 +739,7 @@
         wake();
       },
       focus(i){selected=i;wake()},
-      enter(index,duration){flight={index,duration,start:root.performance.now(),progress:0};if(cover&&ready)reveal(true);wake()},
+      enter(index,duration){flight={index,duration,last:root.performance.now(),elapsed:0,progress:0};if(cover&&ready)reveal(true);wake()},
       cancel(){selected=-1;flight=null;wake()},
       setActive(visible){active=visible;if(active)resume();else halt()},
       destroy(){

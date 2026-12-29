@@ -86,6 +86,7 @@
         const k='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+zoom.toFixed(4)+')';
         if(k!==previous){holder.style.transform=k;previous=k}
       },
+      attach(next){canvas=next;canvas.classList.toggle('mcs-composite',loaded)},
       // The canvas may be shown again before this sky has faded, so let go of it first.
       release(){canvas?.classList.remove('mcs-composite');canvas=ready=null},
       destroy(){field.destroy();holder.remove();this.release()}

@@ -68,7 +68,7 @@ body:is([data-location=map],[data-location=subject]) .mast nav svg{display:block
 .mc-sky-map .mcs-atlas:not([data-flying]) .mcs-hint{top:calc(var(--mc-heading) + 86px)}
 .mc-sky-map:has([data-adjusted],[data-flying]) .mc-picker,
 body:has(.mc-system[data-flying]) .mast{visibility:hidden}
-.mc-sky-map .mcs-atlas:not(:has(canvas[data-renderer])) .mcs-zone{
+.mc-sky-map .mcs-atlas:not(:has(canvas:is([data-renderer],[data-covered]))) .mcs-zone{
  transform:scaleY(.62) rotate(-20deg);border-radius:50%;background:radial-gradient(white 0%,var(--tint) 6%,transparent 58%),
  repeating-conic-gradient(transparent 0 25deg,#fff2 50deg,transparent 80deg)
 }

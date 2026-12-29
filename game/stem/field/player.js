@@ -228,7 +228,7 @@
    listen(track,'waiting',()=>{if(playing&&!fail){clearTimeout(timer);timer=setTimeout(fallback,3500)}});
    listen(track,'playing',()=>clearTimeout(timer));
    listen(w,'mc-mira-voice',sync);listen(w,'mc-field-mix',sync);
-   listen(w,'pagehide',pause);listen(d,'visibilitychange',()=>{if(d.hidden)pause()});
+   listen(w,'pagehide',pause);listen(w,'mc-away',pause);listen(d,'visibilitychange',()=>{if(d.hidden)pause()});
    listen(d.querySelector('#mc-sound'),'click',pause);
    listen(reduced,'change',()=>{if(mode==='intro')render(true);else if(last)observe(...last)});
    if(shot){

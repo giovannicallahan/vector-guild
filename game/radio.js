@@ -729,7 +729,8 @@
   W.VGRadio = {
     mount, cue, set, sync, next, display, arrive, back: () => close(true),
     get: () => ({...prefs, playing, track, title:songs[track]?.name || '', count:songs.length}),
-    pause() { away = true; silence(); },
+    // The Android app calls this when it is left. Narration listens for the event.
+    pause() { away = true; silence(); W.dispatchEvent?.(new W.Event('mc-away')); },
     resume() { away = false; },
     duck(active) {
       ducked = !!active;
