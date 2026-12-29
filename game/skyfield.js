@@ -71,17 +71,21 @@
     canvas.before(holder);
     let loaded=false;
     const field=plate(holder,['core','applied','beyond'][sector]||'core',()=>{
-      loaded=true;canvas.classList.add('mcs-composite');ready();
+      loaded=true;canvas?.classList.add('mcs-composite');ready();
+      if(!holder.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)holder.animate?.([{opacity:0},{}],{duration:520,easing:'ease-out'});
     });
     let previous='';
     return {
+      holder,
       get loaded(){return loaded},
       resize(w,h,detail){field.resize(w*1.08,h*1.08,detail)},
       position(x,y,zoom){
         const k='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+zoom.toFixed(4)+')';
         if(k!==previous){holder.style.transform=k;previous=k}
       },
-      destroy(){field.destroy();holder.remove();canvas.classList.remove('mcs-composite')}
+      // The canvas may be shown again before this sky has faded, so let go of it first.
+      release(){canvas?.classList.remove('mcs-composite');canvas=null},
+      destroy(){field.destroy();holder.remove();this.release()}
     };
   }
 

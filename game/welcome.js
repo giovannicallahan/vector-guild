@@ -250,6 +250,9 @@
       const range=document.createRange();range.selectNodeContents(word);
       const text=Math.max(range.getBoundingClientRect().width,wide>word.clientWidth?wide:0);
       if(room&&text>room)word.style.zoom=String(room/text);
+      // The launch button can grow over the line below it. The line returns in flight.
+      const line=find('.mcw-arrival'),a=line.getBoundingClientRect(),b=find('.mcw-audio').getBoundingClientRect();
+      line.classList.toggle('mcw-tight',a.top<b.bottom&&b.top<a.bottom&&a.left<b.right&&b.left<a.right);
     }
     requestAnimationFrame(fit);document.fonts?.ready.then(fit);
     w.addEventListener('resize',fit);

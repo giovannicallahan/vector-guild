@@ -232,7 +232,8 @@
 .mcs-atlas .mcs-distant{
  position:absolute;inset:-4%;pointer-events:none;overflow:hidden;opacity:.72;
 }
-.mcs-atlas .mcs-cosmos.mcs-composite{mix-blend-mode:screen}
+.mcs-atlas .mcs-cosmos.mcs-composite,.mcs-atlas .mcs-early{mix-blend-mode:screen}
+.mcs-atlas .mcs-sky .mcs-early{opacity:1;pointer-events:none}
 .mcs-depth .mcs-cloud,.mc-view .mc-deep{overflow:hidden}
 .mcs-sky .mcs-plate,.mc-view .mc-deep .mcs-plate{
  position:absolute;display:block;left:50%;top:50%;max-width:none;max-height:none;

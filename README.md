@@ -1,5 +1,9 @@
 # Mira’s Cosmos
 
+## 5.3.2 · Galaxies that flow
+
+Changing universe now melts one set of galaxies into the next, with no empty sky in between. Galaxies you have already opened stay ready, even after a quick look at another app. The first subject page opens more smoothly, the intro fits very large text, and padlocks no longer cover lesson numbers on the Statistics globe.
+
 ## 5.3.1 · Smoother tabs, with sound
 
 - Switching to Explore no longer rebuilds the galaxies, so phones keep their frame rate.

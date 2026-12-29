@@ -5,9 +5,13 @@
 'use strict';
 
 const width=512, height=256;
-let atlas;
+let atlas, work;
 function noisePixels() {
-  if (atlas) return atlas;
+  work ||= noiseSteps();
+  while (!atlas) work.next();
+  return atlas;
+}
+function* noiseSteps() {
   const size=width*height, data=new Uint8Array(size*4);
   let seed=812769;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>24);
@@ -24,6 +28,7 @@ function noisePixels() {
     for (let k=0;k<6;k++) {
       const step=64>>k, cols=width/step, rows=height/step, weight=spectra[c][k];
       for (let i=0;i<rows*cols;i++) corners[i]=random();
+      yield;
       const smooth=new Float32Array(step);
       for (let i=0;i<step;i++) { const t=i/step; smooth[i]=t*t*(3-2*t); }
       for (let y=0;y<height;y++) {
@@ -697,5 +702,12 @@ function build(T,index,variant=0) {
   tick(0);
   return {object,tick};
 }
+// Prepare the atlas while the page is idle, before the first planet needs it.
+function warm(left) {
+  work ||= noiseSteps();
+  do work.next(); while (!atlas && left?.timeRemaining()>8);
+  if (!atlas) root.requestIdleCallback(warm);
+}
+if (root.requestIdleCallback) root.addEventListener?.('load',()=>root.setTimeout(()=>root.requestIdleCallback(warm),1500),{once:true});
 root.MCPlanet={build};
 })(window);

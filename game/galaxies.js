@@ -356,28 +356,61 @@
     function rest(){renderer.setPixelRatio(1);renderer.setSize(1,1,false)}
     return {resize,render,destroy,rest,sky(plate){back=plate}};
   }
-  // Keep the last map's scene while another tab is open. Coming back to
-  // Explore then needs no decoding, seeding, uploads or shader compilation.
-  let parked=null,expiry=0;
+  // Keep the scenes of recent maps while another map or tab is open. Coming
+  // back needs no decoding, seeding, uploads or shader compilation.
+  const parked=new Map();
+  const memory=root.navigator?.deviceMemory||8,room=memory<=2?1:memory<=4?2:3;
+  let expiry=0,away=0;
+  function drop(sector){parked.get(sector)?.view.destroy();parked.delete(sector)}
   function discard(){
-    root.clearTimeout(expiry);
-    parked?.view.destroy();parked=null;
+    root.clearTimeout(expiry);root.clearTimeout(away);
+    for(const sector of [...parked.keys()])drop(sector);
   }
   function park(entry){
-    discard();parked=entry;
+    drop(entry.sector);parked.set(entry.sector,entry);
     entry.view.sky(null);entry.view.rest();entry.canvas.remove();
-    expiry=root.setTimeout(discard,120000);
+    while(parked.size>room)drop(parked.keys().next().value);
+    root.clearTimeout(expiry);expiry=root.setTimeout(discard,300000);
   }
   function unpark(sector){
-    if(parked?.sector!==sector||parked.renderer.getContext().isContextLost()){discard();return null}
-    root.clearTimeout(expiry);
-    const entry=parked;parked=null;return entry;
+    const entry=parked.get(sector);
+    if(entry?.renderer.getContext().isContextLost())drop(sector);
+    if(!parked.delete(sector))return null;
+    // One scene is about to be shown, so one fewer may wait.
+    while(parked.size>=room)drop(parked.keys().next().value);
+    return entry;
   }
-  root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)discard()});
+  // A quick look at another app keeps them. A long one frees the memory.
+  root.document?.addEventListener('visibilitychange',()=>{
+    root.clearTimeout(away);if(root.document.hidden)away=root.setTimeout(discard,30000);
+  });
   root.addEventListener?.('pagehide',discard);
   // Older WebViews may deny a WebGL context. Keep all five silhouettes,
   // flight and settings with a projection of the discs and a lighter sky.
-  function projection(canvas,images,sector,back){
+  // Small pictures of all the galaxies stand in until a scene is built.
+  const small={};
+  const previews=root.createImageBitmap&&root.MCGalaxyPreviews?Promise.all(Object.entries(root.MCGalaxyPreviews).map(async([name,url])=>{
+    try{small[name]=await root.createImageBitmap(blob(url))}catch(e){/* The sky stays empty a moment longer. */}
+  })):Promise.resolve();
+  function blob(url){
+    const [head,text]=url.split(','),raw=root.atob(text),bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    const type=head.slice(5).split(';')[0];
+    return new Blob([bytes],{type});
+  }
+  // The picture of a map that was just closed, and its sky.
+  let leaving=null;
+  function forget(){
+    if(!leaving)return;
+    root.clearTimeout(leaving.timer);leaving.back?.destroy();leaving=null;
+  }
+  function snapshot(doc,source,w,h){
+    const pic=doc.createElement('canvas'),scale=min(root.devicePixelRatio||1,2,Math.sqrt(900000/(w*h)));
+    pic.width=Math.max(1,Math.round(w*scale));pic.height=Math.max(1,Math.round(h*scale));
+    pic.getContext('2d',{alpha:false})?.drawImage(source,0,0,pic.width,pic.height);
+    return pic;
+  }
+  function projection(canvas,images,sector,back,still=false){
     const ctx=canvas.getContext('2d');
     if(!ctx)return null;
     let w,h,spots,settings,dpr;
@@ -403,14 +436,14 @@
         ctx.scale(zoom,zoom);ctx.translate(-p.x,-p.y);
       }
       ctx.globalCompositeOperation='lighter';ctx.fillStyle='#d3e3ff';
-      for(const [x,y,r,depth] of field){
+      if(!still)for(const [x,y,r,depth] of field){
         ctx.globalAlpha=.15+r*.35+.1*Math.sin(t+depth*30);
         ctx.fillRect(x*w+16*depth*sway.x,y*h+16*depth*sway.y,.5+r,.5+r);
       }
       if(settings.constellations){
         ctx.strokeStyle='#7295d3';ctx.lineWidth=.7;
-        chart(w,h,([x,y],[a,b])=>{ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()},
-          ([x,y])=>{ctx.globalAlpha=.92;ctx.beginPath();ctx.arc(x,y,1.65,0,TAU);ctx.fill()});
+        chart(w,h,([x,y],[a,b])=>{ctx.globalAlpha=still?.3:.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()},
+          ([x,y])=>{ctx.globalAlpha=still?.6:.92;ctx.beginPath();ctx.arc(x,y,still?.8:1.65,0,TAU);ctx.fill()});
       }
       for(const [i,[name,tilt,roll]] of sectors[sector].entries()){
         const k=min(4,i),{x,y,d}=layout[k],pic=images['galaxy-'+name];
@@ -463,6 +496,14 @@
     let prefs=settings();
     const back=root.MCSkyfield?.mapPlate?.(canvas,sector,()=>{dirty=true;wake()});
     view?.sky(back);
+    const old=leaving?.sector!==sector&&!prefs.reduced?leaving:null;
+    if(old){
+      // The old sky stays underneath until the new one has loaded.
+      root.clearTimeout(old.timer);leaving=null;
+      if(old.back&&back){canvas.parentElement.prepend(old.back.holder);root.setTimeout(()=>old.back.destroy(),1100)}
+      else old.back?.destroy();
+    }else forget();
+    let cover=null,covering=false,shown=0;
     const tilt={x:0,y:0},aim={x:0,y:0},focus=[0,0,0,0,0],images={};
     const listeners=[];
     function listen(host,name,fn){
@@ -470,9 +511,63 @@
       listeners.push(()=>host?.removeEventListener?.(name,fn));
     }
     function halt(){root.cancelAnimationFrame(handle);handle=0;now=0}
+    // Stand-in pictures cover the map from its first frame. They flow in like
+    // a liquid, then fade into the live scene once it has drawn itself.
+    function begin(){
+      if(covering||cover||dead||!size||!back||!canvas.parentElement)return;
+      if(ready&&prefs.reduced||!ready&&!sectors[sector].every(([name])=>small['galaxy-'+name]))return;
+      covering=true;canvas.style.opacity='0';
+      root.requestAnimationFrame(()=>{
+        covering=false;
+        if(dead||flight){reveal(true);return}
+        const [w,h,spots]=size;
+        const flat=doc.createElement('canvas'),stand=ready?null:projection(flat,small,sector,{loaded:true},true);
+        const paint=()=>{
+          if(!stand)return snapshot(doc,canvas,w,h);
+          stand.resize(w,h,spots,prefs);stand.render(0,{x:0,y:0},focus,null,nav);return flat;
+        };
+        if(!stand)draw(0);
+        const after=paint(),liquid=prefs.reduced?null:root.MCLiquid?.get();
+        cover={node:after,time:old?760:420,start:0,liquid,refresh(){const next=paint();liquid?.after(next)}};
+        if(liquid){
+          liquid.start(old?.w===w&&old.h===h?old.pic:null,after,w,h,(nav?.spots||spots).slice(0,5));
+          liquid.draw(0);cover.node=liquid.canvas;
+        }
+        cover.node.className='mcs-early';canvas.after(cover.node);
+        cover.handle=root.requestAnimationFrame(pour);
+      });
+    }
+    function pour(time){
+      if(!cover)return;
+      cover.start||=time;
+      const p=cover.liquid?min(1,(time-cover.start)/cover.time):1;
+      if(p<1||!cover.done)cover.liquid?.draw(p*p*(3-2*p));
+      cover.done=p===1;
+      if(cover.done&&ready){if(shown){reveal();return}wake()}
+      cover.handle=root.requestAnimationFrame(pour);
+    }
+    function reveal(now=false){
+      canvas.style.opacity='';
+      const last=cover;cover=null;
+      if(last){
+        root.cancelAnimationFrame(last.handle);
+        const end=()=>last.liquid?last.liquid.canvas.isConnected&&last.liquid.rest():last.node.remove();
+        if(now||prefs.reduced||!last.node.animate)end();
+        else{
+          canvas.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-in-out'});
+          last.fade=last.node.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-in-out',fill:'forwards'});
+          last.fade.onfinish=()=>{last.fade.cancel();end()};fading=last;
+        }
+      }
+      dirty=true;wake();
+    }
+    let fading=null;
     function wake(){
+      // The hidden scene draws one frame, then waits for its entrance.
+      if(cover&&shown||covering)return;
       if(!dead&&active&&!doc.hidden&&ready&&size&&!handle)handle=root.requestAnimationFrame(frame);
     }
+    function draw(time){view.render(time,tilt,focus,prefs.reduced?null:flight,nav)}
     function frame(time){
       handle=0;
       if(!active||dead||doc.hidden)return;
@@ -491,14 +586,17 @@
         back.position(tilt.x*size[0]*.009+bounded(nav?.dx,size[0]),tilt.y*size[1]*.009+bounded(nav?.dy,size[1]),
           1+.1*((nav?.zoom||1)-1)+.26*travel);
       }
-      view.render(t,tilt,focus,prefs.reduced?null:flight,nav);
+      draw(t);shown++;
       dirty=false;
       if(!prefs.reduced&&(!flight||flight.progress<1))wake();
     }
     function resize(w,h,spots){
       if(!w||!h||spots.length!==5||dead)return;
+      const first=!size;
       size=[w,h,spots];back?.resize(w,h,prefs.detail);
       if(ready){view.resize(...size,prefs);wake()}
+      if(first)begin();
+      else if(cover){if(ready)reveal(true);else cover.refresh()}
     }
     function pointer(e){
       if(flight||prefs.reduced||!size||e.pointerType==='touch')return;
@@ -521,7 +619,9 @@
       ready=false;view=null;renderer=null;retries++;
       const next=canvas.cloneNode(false);
       delete next.dataset.renderer;
-      canvas.replaceWith(next);canvas=next;prepare();
+      canvas.replaceWith(next);canvas=next;shown=0;
+      if(cover)reveal(true);
+      begin();prepare();
     }
     const keys=['interstellar',...sectors[sector].map(([name])=>'galaxy-'+name)];
     function finish(next){
@@ -529,7 +629,8 @@
       if(!view)return;
       canvas.dataset.renderer=renderer?'three':'canvas';
       ready=true;
-      if(size)resize(...size);
+      // Not resize(): that would cut a running morph short.
+      if(size){view.resize(...size,prefs);wake()}
     }
     const flat=()=>{renderer=null;finish(projection(canvas,images,sector,back))};
     async function build(target){
@@ -538,9 +639,7 @@
         const decoded=[];
         for(const k of keys){
           // Only a Blob is decoded off the main thread. An image element is decoded in this task.
-          const [head,text]=images[k].src.split(','),raw=root.atob(text),bytes=new Uint8Array(raw.length);
-          for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-          decoded.push(await root.createImageBitmap(new Blob([bytes],{type:head.slice(5).split(';')[0]}),{imageOrientation:'flipY',premultiplyAlpha:'none'}));
+          decoded.push(await root.createImageBitmap(blob(images[k].src),{imageOrientation:'flipY',premultiplyAlpha:'none'}));
           if(dead||target!==canvas){decoded.forEach(b=>b.close());return}
         }
         bitmaps=Object.fromEntries(keys.map((k,i)=>[k,decoded[i]]));
@@ -569,6 +668,7 @@
       else flat();
     }
     if(kept)canvas.addEventListener('webglcontextlost',lost);
+    else previews.then(()=>{if(!ready)begin()});
     // A kept scene still needs its source images in case the context is lost.
     readDiscs(doc,sector).then(()=>dead?null:Promise.all(keys.map(name=>new Promise(resolve=>{
       const url=root.MCDiscs?.[name];
@@ -580,13 +680,26 @@
     })))).then(()=>{if(!dead&&!ready&&!renderer)prepare()});
     return {
       resize,
-      setView(next){nav=next;dirty=true;wake()},
+      setView(next){
+        nav=next;dirty=true;
+        if(cover){if(ready)reveal(true);else cover.refresh()}
+        wake();
+      },
       focus(i){selected=i;wake()},
-      enter(index,duration){flight={index,duration,start:root.performance.now(),progress:0};wake()},
+      enter(index,duration){flight={index,duration,start:root.performance.now(),progress:0};if(cover&&ready)reveal(true);wake()},
       cancel(){selected=-1;flight=null;wake()},
       setActive(visible){active=visible;if(active)wake();else halt()},
       destroy(){
-        dead=true;halt();root.cancelAnimationFrame(building);back?.destroy();listeners.forEach(f=>f());
+        const keep=!prefs.reduced&&!flight&&!doc.hidden&&size&&back?.loaded&&(cover||ready&&renderer&&shown);
+        if(keep){
+          forget();back.release();
+          if(!cover)draw(t);
+          leaving={sector,w:size[0],h:size[1],back,pic:snapshot(doc,cover?cover.node:canvas,size[0],size[1]),timer:root.setTimeout(forget,500)};
+        }
+        dead=true;halt();root.cancelAnimationFrame(building);if(!keep)back?.destroy();listeners.forEach(f=>f());
+        fading?.fade?.cancel();
+        if(cover||fading){const last=cover||fading;root.cancelAnimationFrame(last.handle);last.liquid?.canvas.isConnected?last.liquid.rest():last.node.remove()}
+        cover=null;canvas.style.opacity='';
         canvas.removeEventListener('webglcontextlost',lost);
         if(ready&&renderer&&!doc.hidden&&!renderer.getContext().isContextLost())park({canvas,renderer,view,sector});
         else if(view)view.destroy();
