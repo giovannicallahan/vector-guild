@@ -89,7 +89,7 @@ function build(){
   };
 }
 function get(){
-  if(tool?.gl.isContextLost())tool=null;
+  if(tool&&tool.gl.isContextLost())tool=null;
   if(tool===null)try{tool=build()||false}catch(e){tool=false}
   return tool||null;
 }

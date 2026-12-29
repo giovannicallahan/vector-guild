@@ -519,7 +519,7 @@
       covering=true;canvas.style.opacity='0';
       root.requestAnimationFrame(()=>{
         covering=false;
-        if(dead||flight){reveal(true);return}
+        if(dead||flight||ready&&gone()){reveal(true);return}
         const [w,h,spots]=size;
         const flat=doc.createElement('canvas'),stand=ready?null:projection(flat,small,sector,{loaded:true},true);
         const paint=()=>{
@@ -567,7 +567,12 @@
       if(cover&&shown||covering)return;
       if(!dead&&active&&!doc.hidden&&ready&&size&&!handle)handle=root.requestAnimationFrame(frame);
     }
-    function draw(time){view.render(time,tilt,focus,prefs.reduced?null:flight,nav)}
+    // The GPU can be gone a moment before the page is told. Three.js throws then.
+    const gone=()=>!!renderer&&renderer.getContext().isContextLost();
+    function draw(time){
+      if(gone())return false;
+      view.render(time,tilt,focus,prefs.reduced?null:flight,nav);return true;
+    }
     function frame(time){
       handle=0;
       if(!active||dead||doc.hidden)return;
@@ -586,7 +591,8 @@
         back.position(tilt.x*size[0]*.009+bounded(nav?.dx,size[0]),tilt.y*size[1]*.009+bounded(nav?.dy,size[1]),
           1+.1*((nav?.zoom||1)-1)+.26*travel);
       }
-      draw(t);shown++;
+      if(!draw(t))return;
+      shown++;
       dirty=false;
       if(!prefs.reduced&&(!flight||flight.progress<1))wake();
     }
@@ -690,7 +696,7 @@
       cancel(){selected=-1;flight=null;wake()},
       setActive(visible){active=visible;if(active)wake();else halt()},
       destroy(){
-        const keep=!prefs.reduced&&!flight&&!doc.hidden&&size&&back?.loaded&&(cover||ready&&renderer&&shown);
+        const keep=!prefs.reduced&&!flight&&!doc.hidden&&size&&back?.loaded&&(cover||ready&&renderer&&shown&&!gone());
         if(keep){
           forget();back.release();
           if(!cover)draw(t);

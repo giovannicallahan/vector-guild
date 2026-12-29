@@ -51,7 +51,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright'),preview=requ
   const q=await open({reducedMotion:'reduce'});
   await q.evaluate(()=>{window.flowed=0;const g=MCLiquid.get;MCLiquid.get=()=>{flowed++;return g()}});
   await pick(q,1);await settled(q,1);assert.equal(await q.evaluate(()=>flowed),0);
+  // A device that refuses the morph its own context still shows the next galaxies, every time.
+  const r=await open();
+  await r.evaluate(()=>{const c=MCLiquid.get().gl.getExtension('WEBGL_lose_context');c.loseContext();
+   const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,o){return k==='webgl'&&o?.preserveDrawingBuffer?null:g.call(this,k,o)}});
+  for(const i of [1,2,0]){await pick(r,i);await settled(r,i)}
+  assert.equal(await r.evaluate(()=>MCLiquid.get()),null);
   assert.deepEqual(errors,[]);
-  console.log('Liquid change: orientation, first and repeat visits, quick taps, drag, leaving, entering and reduced motion passed.');
+  console.log('Liquid change: orientation, first and repeat visits, quick taps, drag, leaving, entering, reduced motion and no spare context passed.');
  }finally{await b.close();await s.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
