@@ -562,7 +562,7 @@
     function pour(time){
       if(!cover||!active||doc.hidden)return;
       // A pause or a long frame holds the change. It never skips ahead.
-      if(cover.last)cover.elapsed+=max(0,min(50,time-cover.last));
+      if(cover.last)cover.elapsed+=max(0,min(100,time-cover.last));
       cover.last=time;
       if(cover.liquid&&(prefs.reduced||cover.liquid.gl.isContextLost())){
         const {liquid}=cover;

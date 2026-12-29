@@ -730,7 +730,7 @@
     mount, cue, set, sync, next, display, arrive, back: () => close(true),
     get: () => ({...prefs, playing, track, title:songs[track]?.name || '', count:songs.length}),
     // The Android app calls this when it is left. Narration listens for the event.
-    pause() { away = true; silence(); W.dispatchEvent?.(new W.Event('mc-away')); },
+    pause() { away = true; silence(); if (W.CustomEvent) W.dispatchEvent(new W.CustomEvent('mc-away', {detail:null})); },
     resume() { away = false; },
     duck(active) {
       ducked = !!active;
