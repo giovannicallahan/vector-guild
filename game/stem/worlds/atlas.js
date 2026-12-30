@@ -10,9 +10,38 @@
    [13,'creative','#87ffdc'],[14,'surveyor','#ffc6dc']
  ];
  function look(id){
+   // Statistics already uses Earth in the selector. Give Arithmetic its
+   // own crystal grid without reassigning any later course's terrain.
+   if(id==='U01-P02')return {surface:11,portrait:'digital',color:'#ffb4df',variant:6};
    const n=w.STEMSyllabus.universes.flatMap(u=>u.planets).findIndex(p=>p.id===id)-1;
    const [surface,portrait,color]=looks[(n+looks.length)%looks.length];
    return {surface,portrait,color,variant:Math.max(0,Math.floor(n/looks.length))};
+ }
+ // Landmarks belong to the host's worlds. The renderer sees only a
+ // camera seed, a tint and a type of distant structure.
+ const sites={
+   U01:'domes', U02:'dishes', U03:'spires', U04:'woods', U05:'woods',
+   U06:'masts', U07:'domes', U08:'masts', U09:'dishes', U10:'turbines',
+   U11:'spires', U12:'masts', U13:'domes', U14:'dishes', U15:'masts'
+ };
+ const landmarks={
+   'U01-P01':'dishes','U01-P04':'spires','U01-P07':'turbines',
+   'U02-P02':'turbines','U02-P03':'masts','U02-P04':'domes',
+   'U03-P06':'woods','U04-P01':'domes','U04-P04':'domes',
+   'U05-P02':'domes','U06-P01':'domes','U06-P10':'dishes',
+   'U07-P04':'dishes','U08-P02':'domes','U09-P01':'spires',
+   'U10-P03':'spires','U10-P04':'dishes','U11-P02':'turbines',
+   'U11-P04':'woods','U12-P01':'dishes','U15-P02':'dishes'
+ };
+ function vista(id){
+   const group=w.STEMSyllabus.universes.find(u=>u.id===id?.slice(0,3));
+   if(!group?.planets.some(p=>p.id===id))return;
+   const first=id===w.STEMSyllabus.firstPlanet;
+   const {color,surface}=first?{color:'#75fada',surface:0}:look(id);
+   const seed=Number(id.slice(1,3))*101+Number(id.slice(-2));
+   return {id,seed,tint:color,style:landmarks[id]||sites[group.id],
+     source:first?'orbit/math.webp':'stem/worlds/portraits/'+id+'.webp',
+     ringed:[1,8,9,14].includes(surface),focus:.54+(seed*47%10)*.013};
  }
  // Use the same projection and epoch when baking the no-WebGL portrait.
  function cameraFor(T,surface){
@@ -102,5 +131,5 @@
      d.removeEventListener('visibilitychange',request);
    };
  }
- w.CourseGlobe={look,mount,cameraFor};
+ w.CourseGlobe={look,mount,cameraFor,vista};
 })(window,document);

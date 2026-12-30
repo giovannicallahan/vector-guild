@@ -659,11 +659,13 @@
    guide:[N('A one-meter pendulum takes about two seconds per cycle. Estimate the period at four meters with unchanged gravity.',4,'s','The square root of four doubles the period.','Scale the given approximation.')],
    transfer:i=>pendulum(i,false),advanced:i=>pendulum(i,true),
    paint({intro,k,u,m}){
-     const L=intro?k<2?1:4:m.L,g=intro?10:m.g,theta=Math.PI/18*Math.cos((intro?(k%2+u)*2:1)*Math.sqrt(g/L)),r=70*L;
+     // Each length gets two four-second cues, starting at rest on the right.
+     const L=intro?k<2?1:4:m.L,g=intro?10:m.g,t=intro?(k%2+u)*4:1;
+     const theta=Math.PI/18*Math.cos(t*Math.sqrt(g/L)),r=70*L;
      const b=[400+r*Math.sin(theta),68+r*Math.cos(theta)];
      return panel(234,35,332,29,edge,'@metal')+line([400,69],[400,383],edge,3,'7 7')+
        line([400,68],b,white,5)+point([400,68])+bob(b,22)+label(157,184,L+' m',aqua)+
-       label(638,181,'g = '+g,amber)+label(400,424,intro?'Free swing':'At 1 s  ·  T ≈ '+two(m.T)+' s');
+       label(638,181,'g = '+g+' m/s²',amber)+label(400,424,intro?'From release · '+t.toFixed(1)+' s':'At 1 s  ·  T ≈ '+two(m.T)+' s');
    }
  });
  // x'' + b x' + 4x = 0, x(0)=1, v(0)=0.

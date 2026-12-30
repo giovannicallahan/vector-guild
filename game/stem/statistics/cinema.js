@@ -4,7 +4,7 @@
  const A=w.StatisticsAtlas,E=w.MiraLab.esc,films=w.StatisticsFilms;
  let query='',group='',last='';
  const link=(hash,label,cls='option')=>'<a class="'+cls+'" href="#'+E(hash)+'">'+E(label)+'</a>';
- const top=()=>'<div class="crumbs">'+link('menu','‹ Curriculum','')+' / '+link('statistics','Statistics','')+'</div>';
+ const top=()=>'<div class="crumbs">'+link('menu','‹ Planet list','')+' / '+link('statistics','Statistics','')+'</div>';
  function mount(root,id){
    let dead=false,dispose;
    const x=A.city(id),film=x&&films[id];

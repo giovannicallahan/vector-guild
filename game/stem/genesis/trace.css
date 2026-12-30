@@ -1,0 +1,112 @@
+.twin-lab {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: #e8f4ff;
+  overflow-wrap: anywhere;
+  --twin-ink: #92f6eb;
+  --twin-a: #ffce83;
+  --twin-b: #debaff;
+}
+.twin-lab .twin-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: .8rem }
+.twin-lab .twin-scope { overflow: hidden }
+.twin-lab .twin-tabs, .twin-lab .twin-tools, .twin-lab .twin-values div,
+.twin-lab .twin-dial, .twin-lab .twin-log label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .32rem .5rem;
+  flex-wrap: wrap;
+}
+.twin-lab .twin-tabs { padding: .6rem .65rem .35rem }
+.twin-lab .twin-tabs button {
+  flex: 1 1 4rem;
+  padding-inline: .22rem;
+  border-color: #637fa1;
+  color: #d1e6ff;
+  background: #18344f;
+}
+.twin-lab .twin-tabs button[aria-pressed=true] { color: #08263a; background: var(--twin-ink); border-color: white }
+.twin-lab .twin-status { text-align: center; padding: .35rem .5rem; color: #c4def7; font-size: .92rem }
+.twin-lab .twin-plot {
+  background:
+    radial-gradient(ellipse at 25% 20%,#1a57715c,transparent 62%),
+    repeating-linear-gradient(0deg,transparent 0 4px,#1529425c 4px 5px),
+    #061329;
+  border-block: 1px solid #557ea8;
+}
+.twin-lab .twin-plot svg { width: 100%; height: auto; display: block }
+.twin-lab .twin-values { padding: .4rem .8rem }
+.twin-lab .twin-values div { padding: .32rem .12rem }
+.twin-lab .twin-values div+div { border-top: 1px solid #304362 }
+.twin-lab .twin-values div:first-child { color: #b9cce4; font-size: .92rem }
+.twin-lab .twin-values div:nth-child(3) { color: var(--twin-ink) }
+.twin-lab .twin-values div:nth-child(4),
+.twin-lab .twin-dial:has(.twin-a,.twin-b) span { color: var(--twin-a) }
+.twin-lab .twin-values div:nth-child(5),
+.twin-lab .twin-dial:has(.twin-c,.twin-d) span { color: var(--twin-b) }
+.twin-lab .twin-result:not(:empty) { padding: .68rem .9rem; color: #ffe0ae; background: #312739 }
+.twin-lab[data-phase=matched] .twin-result { background: #0d3543; color: #a2ffdf }
+.twin-lab .twin-build h2 { margin: 0; font: 650 1.4rem/1.18 var(--heading,system-ui) }
+.twin-lab .twin-build p { margin: .55rem 0; line-height: 1.45 }
+.twin-lab .twin-dial { padding-top: .4rem; font-weight: 600 }
+.twin-lab .twin-dial:nth-of-type(odd) { margin-top: .55rem; padding-top: .6rem; border-top: 1px solid #3c5874 }
+.twin-lab .twin-dial > div {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  text-align: center;
+  background: #05152a;
+  border-radius: .72rem;
+  flex: 1 1 10rem;
+}
+.twin-lab .twin-dial span { flex: 1 1 5.6rem }
+.twin-lab .twin-dial output { font: 650 1.12rem/1.25 var(--heading,system-ui); color: white }
+.twin-lab .twin-dial button {
+  font-size: 1.4rem;
+  padding: .1rem;
+  background: #233e58;
+  border: 1px solid #7695ad;
+  color: white;
+  width: max(44px,1.8rem);
+  touch-action: manipulation;
+}
+.twin-lab .twin-build .twin-tools { margin-top: .5rem }
+.twin-lab .twin-tools button, .twin-lab .twin-tools summary { color: #c5e4ff; font-size: .94rem }
+.twin-lab .twin-tools summary { padding: .62rem .1rem; min-height: 44px; cursor: pointer }
+.twin-lab .twin-tools details[open] { width: 100% }
+.twin-lab summary:focus-visible { outline: 3px solid #ffe49d; outline-offset: 2px }
+.twin-lab .twin-help:not(:empty) { padding: .32rem .7rem; color: var(--twin-a); border-left: 3px solid currentColor }
+.twin-lab .twin-log { margin: 0; padding: .5rem .8rem }
+.twin-lab .twin-log label { max-width: 100% }
+.twin-lab .twin-log select {
+  font: inherit;
+  border: 1px solid #7695ad;
+  border-radius: .65rem;
+  background: #08192c;
+  color: white;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .38rem;
+}
+.twin-lab .twin-past:not(:empty) { margin-top: .44rem }
+.twin-lab button[aria-disabled=true] { opacity: .58; cursor: default }
+@container (min-width: 43rem) {
+  .twin-lab .twin-grid { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 1rem }
+  .twin-lab .twin-build { grid-column: 2; grid-row: 1 / 3 }
+  .twin-lab .twin-log { grid-column: 1 }
+}
+@container (max-width: 19rem) {
+  .twin-lab .twin-build { padding: .65rem }
+  .twin-lab .twin-values { padding-inline: .5rem }
+  .twin-lab .twin-dial button { width: 44px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .twin-lab[data-phase=matched] .twin-plot circle[r="18"] { animation: twin-glimpse .5s ease-out }
+}
+@keyframes twin-glimpse { from { opacity: .2; transform: scale(.6) } }
+@media (forced-colors:active) {
+  .twin-lab .twin-plot svg { forced-color-adjust: none; background: #09162b }
+  .twin-lab button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px }
+  .twin-lab button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}

@@ -28,13 +28,29 @@
      dialogs.disconnect();d.removeEventListener('visibilitychange',visibility);clear();
    };
  }
- function map(main,first=null){
+ // Record an animated departure on the user's click. Browser Back can
+ // then cancel even the first flight without leaving this page. The entry
+ // already names the destination, so Forward works after cancellation.
+ function depart(id){
+   const oldURL=location.href;
+   try{w.history.pushState(null,'','#subject/'+id)}catch{return}
+   const newURL=location.href;
+   return landed=>{
+     if(location.href!==newURL)return;
+     if(!landed){w.history.back();return}
+     // pushState leaves rendering to us. Deliver the route only on arrival.
+     w.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL}));
+   };
+ }
+ function map(main,first=null,strip=''){
    main.innerHTML='<section class="mc-sky-map" aria-label="Learning universes">'+
      '<header class="mc-picker"><h1>Choose a universe</h1>'+
      '<div class="mc-sectors" role="group" aria-label="Galaxy sectors">'+
      w.MCSectors.pages.map((name,i)=>'<button type="button" data-sector="'+i+'">'+name+'</button>').join('')+
      '</div></header><div class="mc-chart"></div>'+
-     (first?'<a class="mc-first" href="'+first.href+'"><img src="'+first.art+'" alt="" width="52" height="52"><span><small>New here?</small><strong>Start with one short lesson</strong></span><b>Start</b></a>':'')+'</section>';
+     // The strip and the prompt share one foot, so neither can cover the other.
+     (strip?'<div class="mv-foot">'+strip:'')+
+     (first?'<a class="mc-first" href="'+first.href+'"><img src="'+first.art+'" alt="" width="52" height="52"><span><small>New here?</small><strong>Start with one short lesson</strong></span><b>Start</b></a>':'')+(strip?'</div>':'')+'</section>';
    const host=main.querySelector('.mc-chart'),tabs=main.querySelectorAll('[data-sector]');
    // Android's largest text sizes outgrow the strip kept for this prompt.
    // Drop its picture and small line first, then fit the words.
@@ -60,13 +76,13 @@
      const nodes=groups.slice(offset,offset+5).map((u,i)=>({
        id:key(u),title:u.name,tint:w.MCSectors.colours[offset+i]
      }));
-     scene(host,{atlasView:views[n],sector:n,nodes,index:-1,select:id=>{location.hash='subject/'+id}});
+     scene(host,{atlasView:views[n],sector:n,nodes,index:-1,depart,select:id=>{location.hash='subject/'+id}});
    }
    tabs.forEach((b,i)=>{b.onclick=()=>{if(i!==sector)show(i)}});
    show(sector);
    return watch();
  }
- function system(host,u,courses,stats){
+ function system(host,u,courses,stats,open=()=>false){
    const index=groups.indexOf(u);
    sector=Math.floor(index/5);
    const art=['math','chance','science','proof','quantum',...w.MCSectors.galaxies.map(g=>g[0])];
@@ -74,11 +90,14 @@
    const atlas=w.StatisticsAtlas;
    const nodes=u.planets.map((p,j)=>{
      const course=courses.get(p.id);
-     const {theme,variant}=w.MCSectors.appearance(index,j);
+     // The list and surface view use the course seed, as does its approach.
+     // The Statistics observatory keeps its original Earth and survey satellite.
+     const look=p.id!==first&&w.CourseGlobe?.look(p.id);
+     const {theme,variant}=look?{theme:look.surface,variant:look.variant}:w.MCSectors.appearance(index,j);
      const locked=!!courses.pending(p.id)||(!course&&p.id!==first);
      const progress=locked?0:p.id===first?stats.stars()/(atlas.cities.length+atlas.countries.length):
        course.stars()/course.locations.length;
-     return {id:p.id,title:p.name,locked,progress,art:art[theme],variant};
+     return {id:p.id,title:p.name,locked,open:open(p.id),progress,art:art[theme],variant,portrait:look?'stem/worlds/portraits/'+p.id+'.webp':null};
    });
    scene(host,{nodes,index,select(id){
      if(!nodes.some(n=>n.id===id&&!n.locked)||courses.pending(id))return;

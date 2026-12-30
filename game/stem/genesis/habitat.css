@@ -1,0 +1,72 @@
+/* A fixed camera above a separate instrument strip. Text can grow without
+   changing the projection or covering the experiment. */
+.gh-habitat {
+  width: 100%;
+  container-type: inline-size;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #081529;
+  color: #f1f7ff;
+  font-variant-numeric: tabular-nums;
+}
+.gh-habitat canvas {
+  display: block;
+  width: 100%;
+  height: clamp(174px, 61cqw, 350px);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 51% 52%, transparent 51%, #04132646 94%),
+    linear-gradient(transparent 46%, #08172c3b 63%, #081529 97%),
+    url("dome.webp") center 26% / cover no-repeat,
+    radial-gradient(ellipse at 55% 60%, #536d94, #081529);
+}
+.gh-habitat .gh-readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: .54rem 2.2% .76rem;
+  background: linear-gradient(116deg, #8edaff09, transparent 38%), linear-gradient(#09152a, #102439);
+  box-shadow: inset 0 -1px #a5d9fd17;
+  color: #c2d7ed;
+  font-size: .85rem;
+  line-height: 1.28;
+}
+.gh-habitat[data-kind=sensor] .gh-readings {
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.24fr) minmax(0, 1fr);
+}
+.gh-habitat .gh-readings div {
+  text-align: center;
+  padding: 0 .18em;
+  overflow-wrap: anywhere;
+}
+.gh-habitat .gh-readings div + div { border-left: 1px solid #86b8ea42 }
+.gh-habitat .gh-readings b {
+  display: block;
+  margin-top: .12em;
+  font: 670 clamp(.97rem, 4cqw, 1.3rem)/1.24 var(--heading, system-ui);
+  font-variant-numeric: tabular-nums;
+  color: #f6f9ff;
+}
+.gh-habitat .gh-readings div:last-child b { color: #87f6e2 }
+.gh-habitat[data-kind=snapshot] .gh-readings div:first-child b { color: #ffe29c }
+.gh-habitat[data-blocked=true] .gh-readings div:last-child b { color: #ffcd83 }
+@container (max-width: 33rem) {
+  .gh-habitat[data-long=true] .gh-readings { grid-template-columns: minmax(0, 1fr) }
+  .gh-habitat[data-long=true] .gh-readings div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .25em;
+    padding: .25em 4%;
+  }
+  .gh-habitat[data-long=true] .gh-readings div + div { border-left: 0; border-top: 1px solid #86b8ea42 }
+}
+@container (max-width: 16rem) {
+  .gh-habitat[data-kind] .gh-readings { grid-template-columns: minmax(0, 1fr) }
+  .gh-habitat .gh-readings div { padding: .2em 3% }
+  .gh-habitat .gh-readings div + div { border-left: 0; border-top: 1px solid #86b8ea42 }
+  .gh-habitat .gh-readings b { display: inline-block; margin-left: .55em }
+}
+@media (max-height: 530px) {
+  .gh-habitat canvas { height: clamp(164px, 46svh, 225px) }
+}

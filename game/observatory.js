@@ -251,14 +251,14 @@
     const controller=()=>w.navigator?.serviceWorker?.controller;
     const needsCheck=()=>!!controller()&&!!w.MCMiraVerified?.[r.src];
     let matched=w.MCNarration.approved(r)&&!needsCheck(),checking=false,verification;
-    let muted=false;
-    const quiet=()=>!matched||muted||w.MCMiraVoice.get()===false;
+    let muted=false,captionFrame=0;
+    const settings=document.querySelector('#mc-sound');
+    const globallyMuted=()=>!w.MCMiraVoice.get()||w.MCField?.volume?.()===0;
+    const quiet=()=>!matched||muted||globallyMuted();
     const play=btn('▶ Play','mco-play',toggle);
     const mute=btn('','mco-voice',()=>{
       if(!matched){verify();return}
-      if(!w.MCMiraVoice.get()){
-        message.hidden=false;message.textContent='Mira is muted. Enable Hear Mira in sound settings to listen.';return;
-      }
+      if(globallyMuted()){settings?.click();return}
       muted=!muted;video.muted=quiet();update();
     });
     const rate=btn('1×','mco-speed',()=>{
@@ -284,6 +284,7 @@
     timeline.append(seek,time);bar.append(play,mute,rate,captions);
     video.playsInline=true;video.preload='metadata';video.poster=r.poster;
     video.setAttribute('aria-label',r.title);
+    video.volume=w.MCField?.volume?.()??1;
     video.defaultMuted=video.muted=quiet();
     screen.append(video);stage.append(screen,sub,timeline,bar,message,transcript);
     function jump(to){
@@ -292,7 +293,7 @@
       catch{fail();return false}
     }
     function stop(){
-      ++attempt;clearTimeout(timer);
+      ++attempt;clearTimeout(timer);cancelAnimationFrame(captionFrame);captionFrame=0;
       video.pause();w.MCNarration.release(stop);
       if(ducked){ducked=false;w.VGRadio?.duck(false)}
     }
@@ -305,10 +306,25 @@
       const duck=running&&!video.muted;
       if(ducked!==duck){ducked=duck;w.VGRadio?.duck(duck)}
       play.textContent=unavailable?'Retry film':denied&&!video.muted?'Hear Mira':video.ended?'↻ Replay':running?'Ⅱ Pause':'▶ Play';
-      mute.textContent=checking?'Checking…':!matched?'Retry voice':video.muted?'Unmute':'Mute';
-      mute.setAttribute('aria-label',checking?'Checking recording':!matched?'Retry Mira recording':video.muted?'Unmute narration':'Mute narration');
+      const global=matched&&globallyMuted();
+      mute.disabled=checking||(global&&!settings);
+      mute.textContent=checking?'Checking…':!matched?'Retry voice':global?(settings?'Sound':'Muted'):video.muted?'Unmute':'Mute';
+      mute.setAttribute('aria-label',checking?'Checking recording':!matched?'Retry Mira recording':global?
+        (settings?'Open sound settings for narration':'Narration muted in settings'):video.muted?'Unmute narration':'Mute narration');
       time.textContent=clock(t)+' / '+clock(r.seconds);
       seek.value=t;
+      caption(t);
+      if(running&&!captionFrame)captionFrame=requestAnimationFrame(syncCaption);
+    }
+    // A media timeupdate can arrive a full word late. Poll only the cue
+    // boundary while playing. The controls still update on media events.
+    function syncCaption(){
+      captionFrame=0;
+      if(dead||video.paused||video.ended)return;
+      caption(video.currentTime);
+      captionFrame=requestAnimationFrame(syncCaption);
+    }
+    function caption(t){
       let next=0;
       while(next+1<r.cues.length&&r.cues[next+1][0]<=t)next++;
       if(index===next)return;
@@ -327,10 +343,10 @@
       if(dead)return;
       checking=mute.disabled=false;
       matched=ok;
-      if(!ok)unfinished(true);
+      if(!ok){if(!unavailable)unfinished(true)}
       else{
-        if(!denied&&!unavailable)message.hidden=true;
-        video.defaultMuted=video.muted=quiet();
+        video.defaultMuted=quiet();
+        preference();
       }
       update();
     }
@@ -356,7 +372,7 @@
       if(dead||unavailable||document.hidden)return;
       if(video.ended&&!jump(0))return;
       denied=false;
-      if(matched)message.hidden=true;
+      notice();
       const serial=++attempt;
       w.MCNarration.claim(stop);
       function refused(e){
@@ -374,31 +390,44 @@
       if(unavailable){
         unavailable=false;
         for(const el of [rate,seek,...lines.children])el.disabled=false;
+        message.hidden=true;message.textContent='';
+        if(!matched&&!checking)verify();
         video.src=r.src;video.load();update();
       }
       if(video.paused||video.ended)startPlaying();
       else{stop();update()}
     }
     function visibility(){if(document.hidden)stop()}
+    function notice(){
+      if(unavailable||denied)return;
+      if(!matched)return;
+      message.hidden=!globallyMuted();
+      if(message.hidden)message.textContent='';
+      if(!message.hidden)message.textContent=!w.MCMiraVoice.get()?
+        'Mira is muted. Enable her voice in sound settings.':'Voice volume is zero. Raise it in Sound to hear Mira.';
+    }
     function preference(){
+      video.volume=w.MCField?.volume?.()??1;
       video.muted=quiet();
-      if(!video.muted&&matched&&!unavailable&&!denied)message.hidden=true;
+      notice();
       update();
     }
-    function started(){clearTimeout(timer);if(!dead&&!video.paused){w.MCNarration.claim(stop);update()}}
+    function started(){clearTimeout(timer);if(!dead&&!video.paused){w.MCNarration.claim(stop);notice();update()}}
     video.onclick=toggle;
     for(const name of ['play','pause','ended','timeupdate','seeking','seeked','volumechange'])video.addEventListener(name,update);
     video.addEventListener('playing',started);video.addEventListener('waiting',waiting);
     video.onerror=fail;
     document.addEventListener('visibilitychange',visibility);
     w.addEventListener('mc-mira-voice',preference);
-    video.src=r.src;update();
+    w.addEventListener('mc-field-mix',preference);
+    video.src=r.src;notice();update();
     if(!matched)verify();
     if(playNow)startPlaying();
     return ()=>{
       dead=true;verification?.abort();stop();
       document.removeEventListener('visibilitychange',visibility);
       w.removeEventListener('mc-mira-voice',preference);
+      w.removeEventListener('mc-field-mix',preference);
       video.onerror=video.onclick=null;
       video.removeEventListener('playing',started);video.removeEventListener('waiting',waiting);
       for(const name of ['play','pause','ended','timeupdate','seeking','seeked','volumechange'])video.removeEventListener(name,update);

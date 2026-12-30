@@ -196,3 +196,7 @@ thead th{font-size:.83rem;color:#b9cfe8}
 .mast nav a{flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
 .story img{aspect-ratio:16/9;object-fit:contain}
 @media (max-width:1040px){.map-head{flex-wrap:wrap}}
+#discovery-backup .actions{display:flex;gap:.75rem;flex-wrap:wrap}
+#discovery-backup .actions button{max-width:100%;overflow-wrap:anywhere;min-height:46px}
+#discovery-backup [role=status]{scroll-margin-block:6rem}
+#discovery-backup [role=status]:empty{display:none}

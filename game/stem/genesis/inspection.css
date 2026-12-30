@@ -1,0 +1,147 @@
+.si-lab {
+  container-type: inline-size;
+  max-width: 46rem;
+  margin: .7rem auto;
+  color: #f2fbff;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.si-lab:not([data-mode=ready]) {
+  background: #09192d;
+  border: 1px solid #365977;
+  border-radius: 1rem;
+}
+.si-lab [hidden] { display: none !important }
+.si-lab :is(button, select, summary, input) {
+  min-height: 46px;
+  min-width: 44px;
+  max-width: 100%;
+  width: auto;
+  font-size: .93rem;
+  line-height: 1.3;
+  padding: .45rem .62rem;
+  white-space: normal;
+  border-radius: .75rem;
+}
+.si-lab :is(button, select) { border: 1px solid #4a7090; color: #e9f6ff; background: #132d46 }
+.si-lab :is(button, select, summary, input):focus-visible { outline: 3px solid #ffda8f; outline-offset: 2px }
+.si-lab button:enabled:hover { background-color: #215271; border-color: #84dfd7 }
+.si-lab button[data-inspect=open] { width: 100%; color: #94fae5; border-color: #539899 }
+.si-title, .si-rule, .si-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.si-title { padding: .42rem .75rem; background: #0c2137; border-radius: inherit }
+.si-title strong { font: 650 1.05rem/1.25 var(--heading, system-ui) }
+.si-title button { background: transparent; border-color: transparent; color: #afeae6 }
+.si-stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: auto;
+  width: 100%;
+  height: clamp(210px, 86cqw, 376px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 46% 98%, #467ca50d 29%, #081827c9 80%),
+    radial-gradient(ellipse at 30% 38%, #43759f 0, #265073 37%, #1d3756 67%, #13213b);
+}
+.si-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#9bd7ed40 1px, transparent 1px) center / 21px 21px;
+  mask-image: linear-gradient(#000, transparent 90%);
+}
+.si-stage canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: pan-y pinch-zoom; cursor: grab }
+.si-stage canvas:active { cursor: grabbing }
+.si-lab[data-mode=loading] .si-stage::after { content: "Preparing the model…" }
+.si-tile { position: absolute; aspect-ratio: 1; height: 100%; max-height: 100cqw; overflow: hidden }
+.si-tile img { display: block; width: 500%; max-width: none; height: 300%; object-fit: fill }
+.si-readings {
+  display: grid;
+  grid-template-columns: 1.34fr 1fr 1fr;
+  padding: .55rem .25rem .65rem;
+  background: linear-gradient(#0e2945, #10263b);
+  color: #c3d9ef;
+  text-align: center;
+  font-size: .84rem;
+  line-height: 1.3;
+}
+.si-readings > div { padding: .08rem .15rem }
+.si-readings > div + div { border-left: 1px solid #37556e }
+.si-readings b { display: block; margin-top: .1rem; color: #f5faff; font: 650 1.05rem/1.3 var(--heading, system-ui) }
+.si-readings [data-si-height] { color: #ffe1a5 }
+.si-lab[data-low=true] [data-si-height] { color: #ffad8a }
+.si-controls { display: grid; gap: .42rem; padding: .6rem .7rem .3rem }
+.si-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; align-items: center; gap: .38rem }
+.si-row button { padding: .16rem; min-width: 0; font-size: 1.32rem; line-height: 1 }
+.si-lab .si-row button svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.si-row [data-inspect=right] svg { transform: scaleX(-1) }
+.si-row [data-inspect=front] { font-size: .91rem; line-height: 1.25; color: #b8f6ed }
+.si-row input[type=range] {
+  display: block;
+  accent-color: #83f4df;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: .25rem;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+.si-rule { font-size: .92rem; color: #ccdef2 }
+.si-lab .si-rule select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  padding-right: 1.65em;
+  min-height: 46px;
+  background:
+    linear-gradient(45deg, transparent 48%, #b7e9e1 51%) right .92em center / .38em .38em no-repeat,
+    linear-gradient(-45deg, transparent 48%, #b7e9e1 51%) right .55em center / .38em .38em no-repeat,
+    #132d46;
+}
+.si-actions button { flex: 1 1 5rem; align-self: stretch }
+.si-lab .si-actions [data-inspect=run] {
+  flex-grow: 1.6;
+  color: #052538;
+  background: linear-gradient(108deg, #94f6dc, #73dbf9);
+  border-color: #8bebff;
+  font-weight: 700;
+}
+.si-status, .si-controls p { font-size: .9rem; line-height: 1.42; color: #cfdfef; margin: .15rem 0 }
+.si-controls details { margin: 0; border: none; padding: 0; background: transparent }
+.si-controls summary { padding: .6rem 0; color: #96f0df; cursor: pointer }
+.si-controls pre { margin: 0 0 .3rem; white-space: pre-wrap; overflow-wrap: anywhere; background: #061123; padding: .6rem; color: #b3f2e7; font: .85rem/1.4 monospace }
+.si-mode { color: #ffe1a5; font-size: .86rem }
+.si-mode:empty { display: none }
+@container (max-width: 15.5rem) {
+  .si-readings { grid-template-columns: 1fr; text-align: left; padding-inline: .58rem }
+  .si-readings > div { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .15em }
+  .si-readings > div + div { border-left: 0; border-top: 1px solid #37556e }
+  .si-readings b { margin: .1rem 0; font-size: .94rem }
+  .si-controls { padding-inline: .45rem }
+  .si-row { gap: 5px }
+  .si-row button { font-size: min(1.32rem, 29px) }
+  .si-rule select { flex-grow: 1 }
+}
+@media (max-height: 500px) {
+  .si-stage { height: clamp(176px, 56svh, 240px) }
+}

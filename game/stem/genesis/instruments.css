@@ -1,0 +1,178 @@
+/* Live cards above the readings. Change a source or a program independently. */
+.py54.instruments {
+  --signal: #8af8dd;
+  --glass: #102c3a;
+  --rim: #558c9c;
+  --copper: #ffda99;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.instruments[data-room=observatory] { --signal: #a7d9ff; --glass: #192847; --rim: #617fb1 }
+.instruments .py-scene { overflow: hidden; container-type: inline-size }
+.instruments .py-visual { position: static }
+.instruments .ins-roof {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem 6%;
+  background:
+    linear-gradient(90deg,#0a203732 5%,#0c1b31cc 47%,#0c1b31ef),
+    url("dome.webp") center 38% / cover no-repeat;
+}
+.instruments[data-room=observatory] .ins-roof {
+  background:
+    linear-gradient(90deg,#0a174545 5%,#141935ec 76%),
+    url("dome.webp") center 11% / cover no-repeat;
+}
+.instruments .ins-roof span {
+  width: min(32cqw, 142px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  background: url("sprig.webp") 0 0 / 500% 300% no-repeat;
+  filter: drop-shadow(0 6px 4px #01112288);
+}
+.instruments .ins-roof strong {
+  font: 650 clamp(1.05rem, 5cqw, 1.8rem)/1.13 var(--heading,system-ui);
+  letter-spacing: -.025em;
+  color: #f9fcff;
+  text-wrap: balance;
+}
+.instruments .ins-deck {
+  padding: .85rem 4% 1rem;
+  background: linear-gradient(115deg,var(--glass),#0c1b33 83%);
+  border-top: 1px solid var(--rim);
+}
+.instruments .ins-caption {
+  color: #daebff;
+  font-size: .95rem;
+  line-height: 1.35;
+  text-align: center;
+  margin-bottom: .75rem;
+}
+.instruments .ins-cards, .instruments .ins-tiles, .instruments .ins-ports {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  min-width: 0;
+}
+.instruments .py-controls .ins-card {
+  flex: 1 1 3.25rem;
+  display: grid;
+  gap: .25rem;
+  padding: .75rem .3rem;
+  background: linear-gradient(165deg,#224b62,#11223d);
+  border: 1px solid var(--rim);
+  border-top: 3px solid var(--signal);
+  box-shadow: 0 4px #05111f;
+  color: #f6fbff;
+  text-align: center;
+  align-content: center;
+  justify-content: stretch;
+  grid-template-columns: minmax(0,1fr);
+}
+.instruments .ins-card span, .instruments .ins-tiles span {
+  color: #c4dff7;
+  font-size: .9rem;
+  font-weight: 500;
+}
+.instruments .ins-card b, .instruments .ins-tiles b {
+  font: 650 clamp(1.05rem, 4.5cqw, 1.5rem)/1.25 var(--heading,system-ui);
+  font-variant-numeric: tabular-nums;
+}
+.instruments .ins-card .ins-level {
+  display: block;
+  margin: .35rem .2rem 0;
+  height: 5px;
+  border-radius: 3px;
+  background: #040e19;
+}
+.instruments .ins-level i { display: block; height: 100%; background: var(--signal); border-radius: 3px }
+.instruments .py-controls .ins-card:is([data-pick=flip],[data-pick=dark],[data-pick=sample],[data-instrument=missing]) {
+  border-top-color: var(--copper);
+  background: linear-gradient(165deg,#493e49,#15233e);
+}
+.instruments .ins-card[data-pick=dark] i i { background: var(--copper) }
+.instruments .py-controls .ins-card[data-pick=feed] { flex-grow: 2.3 }
+.instruments .ins-wires { display: block; width: 100%; height: 44px }
+.instruments .ins-ports span {
+  flex: 1 1 4rem;
+  color: var(--signal);
+  font: 600 .96rem/1.5 ui-monospace,monospace;
+  text-align: center;
+  padding: .35rem .25rem;
+  background: #07162c;
+  border-radius: 8px;
+}
+.instruments[data-desk="C04-T03"] .ins-ports { margin-top: .8rem }
+.instruments .ins-film {
+  display: flex;
+  gap: 1%;
+  height: 2.3rem;
+  margin-top: 1rem;
+  padding-block: .3rem;
+  border-block: 3px dotted var(--rim);
+}
+.instruments .ins-film i { flex: 1; border-radius: 2px; background: #020d1a }
+.instruments .ins-film i.lit { background: linear-gradient(#fdf3cd,#ffa868) }
+.instruments .ins-camera {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin-top: .6rem;
+  color: var(--signal);
+}
+.instruments .ins-camera .ins-cards { flex: 1 }
+.instruments .ins-data { background: #071528; padding: .75rem 4%; text-align: center }
+.instruments .ins-tiles { margin-bottom: .65rem }
+.instruments .ins-tiles > div { flex: 1 1 3rem; min-width: 0 }
+.instruments .ins-tiles b { display: block; margin-top: .15rem; color: var(--signal) }
+.instruments .ins-detail { font-size: .93rem; line-height: 1.46; color: #d7e9fd }
+.instruments .ins-switches { display: grid; gap: .38rem }
+.py54.instruments .ins-switches button {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  text-align: left;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  padding: .45rem .65rem;
+  color: #dcefff;
+  font-weight: 500;
+  font-size: .96rem;
+}
+.instruments .ins-switches b { color: var(--signal); margin-left: auto }
+.instruments .ins-switches span:last-child { color: var(--signal); font-size: 1.2rem }
+.py54.instruments .py-controls :is(.ins-switches button,.ins-card):hover { background: #315575 }
+.py54.instruments .py-controls .ins-card:active { transform: translateY(2px); box-shadow: 0 2px #04111c }
+.py54.instruments pre.ins-code {
+  padding: .72rem;
+  font-size: .94rem;
+  border-radius: 12px;
+  background: #061327;
+  border-left: 3px solid var(--rim);
+  margin: .7rem 0 0;
+}
+.instruments .ins-feedback:not(:empty) { margin-top: .75rem; line-height: 1.42; color: var(--copper) }
+.instruments[data-state=success] .ins-feedback { color: var(--mint) }
+.instruments[data-state=success] .py-scene { border-color: var(--mint) }
+.instruments .py-report b { color: var(--mint); display: block }
+.instruments .py-report li div { color: var(--copper) }
+.instruments .ins-old { border-top: 1px solid var(--edge); padding: .65rem .4rem; line-height: 1.4 }
+.instruments .ins-old pre { font-size: .9rem }
+@container (max-width: 45rem) {
+  .py54.instruments .py-grid { display: flex; flex-direction: column; gap: .65rem }
+  .py54.instruments .py-visual { display: contents }
+  .py54.instruments :is(.py-scene,.py-panel,.py-log) { width: 100% }
+  .py54.instruments .py-log { order: 3 }
+}
+@container (max-width: 19rem) {
+  .instruments .ins-cards { gap: .24rem }
+  .instruments .py-controls .ins-card { padding-inline: .13rem; flex-basis: 2.8rem }
+  .instruments .py-controls .ins-card b { font-size: .99rem }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .instruments[data-state=success] .ins-roof span { animation: ins-hop .55s ease-out }
+  @keyframes ins-hop { 42% { transform: translateY(-5%) rotate(3deg) } }
+}

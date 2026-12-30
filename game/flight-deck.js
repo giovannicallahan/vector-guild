@@ -8,6 +8,31 @@ const scale=[1.00,.77,.97,.88,.73];
 for (const [description,,factor] of w.MCSectors?.terrain||[]){
  label.push(description);scale.push(factor);
 }
+// Pace drawing only. The scenes keep their own wall clocks for flight,
+// playback and rotation. Preserve deadline overshoot on 90/120/144 Hz panels.
+function cadence(){
+ const compact=w.matchMedia?.('(pointer: coarse), (max-width: 720px), (max-height: 440px)');
+ const nav=w.navigator;
+ const limited=nav?.deviceMemory<=4||nav?.hardwareConcurrency<=4||nav?.connection?.saveData;
+ let due=0,rate=0,last=0,frames=0,spent=0,retry=0;
+ return function ready(now,preferred,conservative,force=false){
+   const fps=limited||compact?.matches||now<retry?conservative:preferred;
+   const step=1000/fps,dt=now-last;
+   if(!force&&fps===rate&&now+1<due)return false;
+   // Base pressure on drawn intervals, excluding pauses and initial builds.
+   // Retry after five seconds if a sustained slowdown reduced the rate.
+   if(!force&&rate===60&&fps===60&&dt>0&&dt<250){
+     spent+=Math.min(50,dt);
+     if(++frames===36){
+       if(spent>36*22)retry=now+5000;
+       frames=spent=0;
+     }
+   }else frames=spent=0;
+   due=(force||rate!==fps||now>=due+step?now:due)+step;
+   last=now;rate=fps;
+   return true;
+ };
+}
 function lights(T,scene){
  const key=new T.DirectionalLight(0xfff4df,2.28);key.position.set(-5,4,2);
  const rim=new T.DirectionalLight(0x91c7ff,1.25);rim.position.set(2,1,-4);
@@ -55,7 +80,8 @@ function system(canvas,targets){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(0,1,1,0,1,900);
  camera.position.z=400;
  const models=new Map(),chart=canvas.parentElement||canvas;
- let margin=0,quality=1,detail;
+ const map=canvas.closest?.('.mc-system'),ready=cadence();
+ let margin=0,quality=1,detail,pose;
  let renderer,layout,width,raf=0,time=0,last=0,paused=true,dead=false,slow=0;
  function destroy(){
    if(dead)return;
@@ -72,7 +98,10 @@ function system(canvas,targets){
  function frame(now){
    raf=0;
    if(dead||paused)return;
-   if(last&&now-last<58){wake();return}
+   // The selector rotates slowly at rest. During approach redraw its
+   // planets in step with the flight overlay until the destination opens.
+   const flying=!!map?.dataset.flying;
+   if(!ready(now,flying?60:30,flying?30:15,!last)){wake();return}
    const requested=w.VGRadio?.display?.().detail||'auto';
    if(detail!==requested){detail=requested;quality=1;slow=0}
    // Degrade resolution before falling back to posters on a slow GPU.
@@ -100,13 +129,16 @@ function system(canvas,targets){
      // between frames. Overscan includes the widest rings and polar jets.
      const height=Math.min(h,w.innerHeight+2*margin);
      const top=Math.max(0,Math.min(h-height,Math.round(-rect.top)-margin));
-     if(canvas.style){
-       canvas.style.top=top+'px';
-       canvas.style.height=height+'px';
+     if(!pose||pose.top!==top||pose.height!==height||pose.width!==width||pose.h!==h){
+       pose={top,height,width,h};
+       if(canvas.style){
+         canvas.style.top=top+'px';
+         canvas.style.height=height+'px';
+       }
+       camera.right=width;camera.top=h-top;camera.bottom=h-top-height;camera.updateProjectionMatrix();
      }
      const [pw,ph]=fitPixels(renderer,width,height,detail,quality,false);
      if(canvas.width!==pw||canvas.height!==ph)renderer.setSize(pw,ph,false);
-     camera.right=width;camera.top=h-top;camera.bottom=h-top-height;camera.updateProjectionMatrix();
      // One new planet per frame. The others keep their stills until their turn.
      let built=false;
      for(const [i,{x,y,d}] of layout.spots.entries()){
@@ -116,7 +148,8 @@ function system(canvas,targets){
        if(!model){
          if(built)continue;
          built=true;
-         model=w.MCPlanet.build(T,targets[i].index,targets[i].variant);
+         const {index,variant,button}=targets[i];
+         model=w.MCPlanet.build(T,index,variant,{dormant:button.dataset?.station==='dark'});
          models.set(i,model);scene.add(model.object);
        }
        model.object.visible=true;
@@ -288,5 +321,5 @@ function mount(parent,worlds,initial,variant=0,systemIndex=initial,planetName=''
    }
  };
 }
-w.MCFlightDeck={mount,lights,system,dispose};
+w.MCFlightDeck={mount,lights,system,dispose,cadence};
 })(window);

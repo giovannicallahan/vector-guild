@@ -1,0 +1,88 @@
+.obs541 {
+  container-type: inline-size;
+  display: grid;
+  gap: .75rem;
+  margin-block: 1rem;
+  padding: clamp(.65rem, 2vw, 1.15rem);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 95% 0, #21416988, transparent 65%), #0a172b;
+  overflow-wrap: anywhere;
+}
+.obs541 h3,
+.obs541 .obs-switch,
+.obs541 .obs-picks button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25em .6em;
+}
+.obs541 h3 { font-size: 1.2rem; line-height: 1.25 }
+.obs541 h3 small { color: var(--gold); font: 600 .9rem/1.35 var(--heading) }
+.obs541 p { color: #d6e5fa; line-height: 1.4 }
+.obs541 table { font-size: 1rem; color: var(--ink) }
+.obs541 th, .obs541 td { padding: .35em .18em; vertical-align: top }
+.obs541 thead th { font-weight: 600; color: var(--pale); font-size: .9em }
+.obs541 tbody th { text-align: left; font-weight: 600; line-height: 1.8 }
+.obs541 time {
+  display: inline-block;
+  padding-inline: .42em;
+  margin-block: .08em;
+  line-height: 1.64;
+  color: #b5f5ff;
+  background: #1c3553;
+  border-radius: .4em;
+}
+.obs541 .obs-orb {
+  position: relative;
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  margin: 0 .68em 0 .3em;
+  vertical-align: -.13em;
+  box-shadow: inset -.18em -.18em .28em #09163391, inset .09em .08em .18em #fff7;
+}
+.obs541 [data-orb="Moon"] {
+  background: radial-gradient(circle at 40% 30%, #abb8cb 13%, transparent 14%),
+    radial-gradient(circle at 62% 65%, #99a8bf 17%, transparent 18%), #e2edff;
+}
+.obs541 [data-orb="Mars"] { background: radial-gradient(ellipse at 60% 40%, #c65936 22%, #ff9164 28%) }
+.obs541 [data-orb="Jupiter"] {
+  background: repeating-linear-gradient(9deg, #fcd5a5 0 16%, #af674b 17% 26%, #fff3d8 27% 37%);
+}
+.obs541 [data-orb="Saturn"] { background: #ffce7c }
+.obs541 [data-orb="Saturn"]::after {
+  content: "";
+  position: absolute;
+  inset: 32% -32%;
+  border: .11em solid #ffe0ad;
+  border-top-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-22deg);
+}
+.obs541 .obs-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .45rem;
+}
+.obs541 button { min-height: 46px; padding: .55rem .7rem; font-size: 1rem }
+.obs541 .obs-picks button { justify-content: center; row-gap: 0 }
+.obs541 .obs-switch button { flex: 1 1 7rem }
+.obs541 button[data-obs-next] { background: var(--cyan); color: #082535; font-weight: 700 }
+.obs541 .obs-result strong { display: block; color: var(--cyan); font-size: 1.15rem; margin: .25em 0 }
+.obs541 [role="status"] { color: var(--cyan); font-weight: 600; margin-bottom: .25em }
+.obs541 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+@container (max-width: 29rem) {
+  .obs541 .obs-picks { grid-template-columns: minmax(0, 1fr) }
+  .obs541 .obs-picks button { justify-content: space-evenly }
+}
+@container (max-width: 12em) {
+  .obs541 .obs-orb { display: none }
+  .obs541 time { padding-inline: .08em }
+  .obs541 th, .obs541 td { padding-inline: .04em }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obs541 button { transition: none; animation: none }
+}

@@ -364,7 +364,7 @@ mk({
   guidance: [
    { prompt: `The curve y = ${curve} meets the top line y = ${n(H)}. What is x there? That is the top limit of x.`, answer: [s], explanation: `${curve} = ${n(H)} gives x² = ${n(s * s)}, so x = ${n(s)}.` },
    { prompt: `Read the region sideways: for each y from 0 to ${n(H)}, x runs from 0 to ${root}. Integrate the thickness with respect to x, then with respect to y. How many litres is that?`, answer: [V], explanation: `The inner integral is ${n(k)}y ÷ ${n(2 * c)}. The integral of y from 0 to ${n(H)} is ${n(H * H)} ÷ 2, so ${n(k)} × ${n(H * H)} ÷ ${n(4 * c)} = ${n(V)} litres.` },
-   { prompt: `With y inside, at x = ${n(x1)} the inner integral starts on the curve. What is y there?`, answer: [y1], explanation: `y = ${curve.replace('x²', n(x1) + '²')} = ${n(y1)}, and it runs up to ${n(H)}.` }
+   { prompt: `With y inside, at x = ${n(x1)} the inner integral starts on the curve. What is y there?`, answer: [y1], explanation: `y = ${c === 1 ? '' : n(c) + ' × '}${n(x1)}² = ${n(y1)}, and it runs up to ${n(H)}.` }
   ] }; }
 });
 

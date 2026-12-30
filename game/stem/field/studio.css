@@ -10,6 +10,7 @@
 .fl-heading h1,.fl-directory h1{font:650 clamp(1.75rem,3.2vw,2.88rem)/1.05 var(--heading);letter-spacing:-.05em;margin:.27em 0 0;text-wrap:balance}
 .fl-steps{gap:.4rem;flex-wrap:wrap}
 .fl-steps span{font-size:.78rem;color:#c3d0e1;padding:.55em .7em;border-top:2px solid #60728c88}
+.fl-steps [aria-current=step]{font-weight:750}
 .fl-steps [data-lit=true]{border-color:var(--water);color:var(--water)}
 .fl-grid{display:grid;grid-template-columns:minmax(0,1.54fr) minmax(19rem,1fr);align-items:start;gap:clamp(.85rem,2vw,1.65rem)}
 .fl-work,.fl-movie,.fl-data,.fl-chart,.fl-place,.fl-card,.fl-banner{border-radius:20px;border:1px solid #719bb46b;background:linear-gradient(150deg,#122841ee,#081425eb 75%);box-shadow:0 14px 40px #0003}
@@ -49,7 +50,8 @@
 .fl-form legend{font-weight:650;line-height:1.35;display:block;padding:0 0 .6rem;width:100%}
 .fl-option{display:flex;align-items:center;min-height:46px;gap:.7rem;padding:.58rem .72rem;background:#06122580;border-radius:12px;border:1px solid #5d80aa70;color:#dbe9fa;cursor:pointer;line-height:1.32;font-size:.94rem}
 .fl-option+.fl-option{margin-top:.37rem}
-.fl-option:hover,.fl-option:has(:checked){color:#f4ffff;background:#173c49;border-color:var(--water)}
+.fl-option:hover{border-color:#97b9dc}
+.fl-option:has(:checked){color:#f4ffff;background:#173c49;border-color:var(--water)}
 .fl-option:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
 .fl-option input{appearance:auto;accent-color:var(--water);min-height:0;width:18px;height:18px;flex:0 0 auto;margin:0;padding:0}
 .fl .primary:disabled{opacity:.65}.fl .primary{width:100%;margin-top:1rem;text-align:center;min-height:48px}
@@ -57,6 +59,9 @@
 .fl p.fl-warning,.fl p.fl-error,.fl p.fl-clue{color:#ffda94;font-size:.94rem}
 .fl .fl-warning{padding:0 1rem}
 .fl p.fl-error:empty{display:none}
+.fl p.fl-invalid{font-weight:650;line-height:1.35;margin:.15rem 0 .6rem}
+.fl :is(.fl-number input[aria-invalid],.fl-option:has([aria-invalid])){border-color:#ffbd68}
+.fl .fl-number input[aria-invalid]:focus{outline:3px solid #ffda94;outline-offset:2px}
 .fl p.fl-good,.fl-response strong{color:var(--water)}
 .fl-number,.fl-slider>div{display:flex;gap:.7rem;align-items:center}
 .fl-number{gap:.42rem;flex-wrap:wrap}
@@ -75,6 +80,24 @@
 .fl-tape button[data-cursor=true]{box-shadow:0 0 0 2px var(--water)}
 .fl-python pre{overflow:auto;white-space:pre-wrap;font:500 .85rem/1.5 monospace;color:var(--water)}
 .fl-slider output{float:right;color:var(--water);font-weight:650}
+.fl-minima{container-type:inline-size}
+.fl-minima dl{display:grid;grid-template-columns:repeat(3,1fr);gap:.25rem .5rem;margin:.35rem 0 0;font-size:.86rem;font-variant-numeric:tabular-nums}
+.fl-minima dl>div{padding:.13rem 0;border-bottom:2px solid var(--edge);color:var(--muted);text-align:center}
+.fl-minima dd{margin:0;font-weight:650}
+.fl-minima [aria-current=true]{color:var(--water);border-bottom:3px double currentColor}
+.fl[data-field=M09] .fl-response{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:.6rem}
+.fl[data-field=M09] .fl-instruction{flex-basis:100%;margin-bottom:0}
+@container (max-width:13.75rem){
+ .fl-minima dl{grid-template-columns:1fr}
+ .fl-minima dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:.4rem}
+ .fl-minima dd{margin-inline-start:auto}
+}
+/* Keep the dip and its labels above the dock in the two-column experiment.
+   Reserve the 16:9 scene, scroll margin, key and padding. */
+@media(min-width:831px){
+ .fl[data-field=M09] .fl-facts{container-type:inline-size}
+ .fl[data-field=M09] .fl-chart svg{max-height:max(10rem,100svh - var(--mv-dock,0px) - 56.25cqw - 10rem)}
+}
 .fl-slider button{width:44px;padding:0;font-size:1.35rem}
 .fl-tools{gap:.45rem;flex-wrap:wrap;margin-top:.7rem}
 .fl-revisit{justify-content:space-between}
@@ -83,7 +106,18 @@
 .fl-instruction{display:grid}
 .fl-instruction>span{grid-area:1/1;min-width:0}
 .fl-response [aria-hidden=true]{visibility:hidden;pointer-events:none;user-select:none}
+.fl p.fl-need,.statistics p.fl-need{margin:.6rem 0 0;color:#ffda94;font-size:.94rem;line-height:1.4}
+.fl p#fl-step{grid-column:1/-1;margin:.6rem 0;scroll-margin-block:6rem;font-weight:650}
+.fl p#fl-step:has(+.fl-instrument){padding-inline:clamp(.6rem,2vw,1.15rem)}
+:is([aria-describedby=fl-step],[aria-describedby=stat-step]):focus{outline:3px solid var(--gold);outline-offset:3px}
 .fl-model summary{padding-left:0}
+/* The star that has just been earned, on its way to the header count. */
+.fl-star,.fl-tally{position:fixed;z-index:30;pointer-events:none;color:var(--gold);font:700 1.6rem/1 var(--heading)}
+.fl-star{translate:-50% -50%;text-shadow:0 0 1rem #ffd58299}
+.fl-tally{top:calc(env(safe-area-inset-top) + .75rem);right:calc(env(safe-area-inset-right) + .75rem);padding:.55rem .8rem;font-size:1.05rem;border:1px solid var(--gold);border-radius:1.5rem;background:#0b182d}
+.fl-said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+p.fl-news{margin:.7rem 0;color:var(--gold);font-weight:650;line-height:1.4}
+:is(.fl,.statistics) p.fl-news{color:var(--gold)}
 .fl-chart,.fl-place,.fl-data{margin-top:.6rem}
 .fl-place p,.fl-place small{display:block;margin:.3rem 1rem 1rem}
 .fl-chart{background:#07172ae8;padding:.6rem}
@@ -173,3 +207,50 @@ html:has(.fl-viewer[open]){overflow:hidden}
 @media (pointer:coarse){
  .fl-over:has(>svg),.fl-window>div:has(>svg){transform:translateZ(0);contain:paint}
 }
+
+/* A comparison is useful when its alternatives remain visible. */
+.fl .fl-switch {padding:.5rem 0;border:0;min-width:0;margin:0}
+.fl-switch legend {color:#c9e5fc;font-weight:650;padding:0}
+.fl-switch div {display:flex;flex-wrap:wrap;gap:.4rem}
+.fl .fl-switch button {display:block;flex:1 0 4.6rem;min-width:auto;max-width:100%;min-height:46px;white-space:normal;overflow-wrap:break-word;line-height:1.28}
+.fl .fl-switch [aria-pressed="true"] {color:#062033;background:#8beedd;border:2px solid #e4fffa;font-weight:750}
+.fl .fl-switch [aria-pressed="true"]::before {content:"✓ "}
+.fl-touch summary,.fl-example summary {padding:.65rem 0;min-height:44px;cursor:pointer;color:#92f0df}
+.fl .fl-touch,.statistics .fl-touch {margin:.35rem 0;padding:0;min-width:0}
+.fl-touch .py-pad {grid-template-columns:repeat(auto-fit,minmax(min(100%,46px),1fr))}
+.fl-touch .py-pad button {min-width:0;min-height:46px;padding:.25rem}
+.statistics .work-cell .fl-touch {flex:1 0 100%}
+.statistics .work-cell .fl-touch button {width:100%}
+
+/* The live diagram keeps its own controls beside the evidence on phones.
+   A horizontal instrument leaves vertical page scrolling to the browser. */
+.fl-stage[data-instrument]{cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.fl-stage[data-instrument=y]{touch-action:pan-x pinch-zoom;cursor:ns-resize}
+.fl-stage[data-instrument]:active{cursor:grabbing}
+.fl-visual:has(.fl-instrument){scroll-margin-block-start:.75rem}
+.fl-exact summary{padding-inline:0}
+.fl-instrument{display:grid;gap:.55rem;padding:.75rem clamp(.6rem,2vw,1.15rem) .9rem;border-top:1px solid var(--edge);background:#0a1f34;font-size:.94rem;line-height:1.35}
+.fl-instrument p,.fl-instrument output{margin:0;line-height:1.35}
+.fl-instrument output{font-weight:600;color:#ffdb98;font-variant-numeric:tabular-nums}
+.fl-instrument .fl-picks{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:.4rem}
+.fl-instrument button{padding:.36rem .2rem;min-height:44px;min-width:0;line-height:1.2;font-size:.95rem;touch-action:manipulation;overflow-wrap:anywhere}
+.fl-instrument button[aria-pressed=true]{color:#062033;background:#8beedd;border-color:#e4fffa;box-shadow:inset 0 -4px #48b4b1;font-weight:750}
+.fl-instrument button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fl-instrument button[aria-disabled=true]{color:#adc1db;border-style:dashed;cursor:default}
+.fl-instrument :is(button,[role=status],summary){scroll-margin-block-end:calc(var(--mv-dock,0px) + .75rem)}
+.fl-instrument summary{padding:.65rem 0;color:var(--water)}
+.fl-instrument details p{margin-block:.5rem 0}
+@media(forced-colors:active){.fl-instrument button[aria-pressed=true]{border:4px double Highlight}}
+
+.fl-outcome section{padding-inline-start:.9rem;border-inline-start:3px solid var(--water)}
+.fl-outcome section+section{margin-top:1rem}
+.fl-outcome [data-result=miss]{border-color:#ffbd68}
+.fl-outcome [data-result=miss] strong{color:#ffda94}
+.fl-outcome [data-result=match] strong{color:var(--water)}
+.fl .fl-outcome p{font-size:.95rem;line-height:1.38}
+.fl-movie>.fl-settings{margin:0;padding:.7rem .8rem 1rem;background:#0a1f34;border-top:1px solid var(--edge)}
+.fl-movie>.fl-settings :is(button,select,input){scroll-margin-block-end:calc(var(--mv-dock,0px) + .75rem)}
+.fl-visual:has(.fl-movie>.fl-settings){scroll-margin-block-start:.75rem}
+
+.fl-quick{display:none}
+.fl-movie>.fl-settings .fl-quick{display:block;grid-column:1/-1;margin:.1rem 0 0}

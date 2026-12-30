@@ -163,7 +163,7 @@
       const i=buttons.indexOf(e.target);
       if(!view||i<0||points.size||!enabled()||controls.hidden||!e.target.matches(':focus-visible'))return;
       const {w,h,insets}=box,p=project(view,view.spots[i],w,h);
-      if(p.x<52||p.x>w-52||p.y<insets.top||p.y>h-insets.bottom-48)
+      if(e.target.hasAttribute('data-clipped')||p.x<52||p.x>w-52||p.y<insets.top||p.y>h-insets.bottom-48)
         update(frame(view,p,{x:w/2,y:h/2},1,w,h));
     }
     listen(map,'pointerdown',down);

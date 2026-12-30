@@ -40,7 +40,9 @@
      await Promise.all(files.map(script));
      if(current!==session)return;
      clearTimeout(current.timer);
-     current.ctrl=w.MCWelcome.create(el,{finish:close});
+     current.ctrl=w.MCWelcome.create(el,{finish:close,
+       // Mira does not say this, so it is a note beside her words, not a caption.
+       story:'Mira is reopening a network of observatories. Your first star on a planet reopens its station.'});
      current.ctrl.show();
      el.querySelector('.mcw-audio')?.focus({preventScroll:true});
    }catch{if(current===session)close()}

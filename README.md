@@ -1,5 +1,20 @@
 # Mira’s Cosmos
 
+## 5.4.1 · Applied Discovery
+
+[Play Mira’s Cosmos](https://mirascosmos.space/) · [Get the latest signed Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
+
+Start in Sprig’s greenhouse. Share a tank between four beds, try the same dose with six and see which plants receive water. Make a prediction, build a Python rule and try it with fresh readings. Python runs on the device.
+
+- Explore 86 planets across 15 universes, including 18 newly opened planets and nine project defenses.
+- Use Star Atlas to continue an investigation, Field Lab to try a different input and Field Journal to revisit evidence.
+- Download packs in Settings for offline study. All 2,125 world films now have narration. Captions remain available when muted.
+- After an interrupted Python trial, look above the scene for a recovery offer. Restore brings back available work without running or grading it. Dismiss removes the interrupted copy.
+
+Keep a backup before switching browsers or devices. Use **Back up or restore save** from the original installation first. Web and Android progress live in separate storage.
+
+## Earlier releases
+
 ## 5.3.2 · Galaxies that flow
 
 Changing universe now melts one set of galaxies into the next, with no empty sky in between. Galaxies you have already opened stay ready, even after a quick look at another app. The first subject page opens more smoothly, the intro fits very large text, and padlocks no longer cover lesson numbers on the Statistics globe.

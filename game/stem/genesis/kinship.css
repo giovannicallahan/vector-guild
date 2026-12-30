@@ -1,0 +1,122 @@
+.kn-house {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  color: #eef5ff;
+  line-height: 1.42;
+  --kn-stone: #ffdfaa;
+  --kn-ridge: #9eefff;
+}
+.kn-house [hidden] { display: none !important }
+.kn-house .kn-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+  gap: .7rem;
+}
+.kn-house .kn-scene { overflow: hidden }
+.kn-house :is(.kn-head,.kn-key,.kn-group > div,.kn-tools,.kn-log label) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .42rem;
+}
+.kn-house .kn-head {
+  color: var(--kn-ridge);
+  background: #11243e;
+  padding: .58rem .86rem;
+}
+.kn-house .kn-head strong { color: var(--kn-stone) }
+.kn-house .kn-art {
+  background:
+    radial-gradient(ellipse at 87% 47%, #4c3d42, transparent 56%),
+    linear-gradient(112deg,#162f4a,#071729 63%);
+}
+.kn-house .kn-art svg { display: block; width: 100%; height: auto }
+@media (prefers-reduced-motion:no-preference) {
+  .kn-house .kn-play .kn-mark { animation: kn-trace .68s ease-out }
+  @keyframes kn-trace {
+    from { opacity: .25; transform: scale(.46) }
+    65% { opacity: 1; transform: scale(1.24) }
+    to { transform: scale(1) }
+  }
+}
+.kn-house .kn-key {
+  padding: .56rem .85rem;
+  background: #09182a;
+  color: var(--kn-stone);
+  font-size: .98rem;
+}
+.kn-house .kn-key span:last-child { color: var(--kn-ridge) }
+.kn-house .kn-result { padding: .78rem .9rem }
+.kn-house[data-phase=revise] .kn-result { background: #352638; color: #ffddba }
+.kn-house[data-phase=repaired] .kn-result { background: #113945; color: #c4ffdc }
+.kn-house .kn-panel h2 { margin: 0; font: 650 1.36rem/1.19 var(--heading,system-ui); text-wrap: balance }
+.kn-house .kn-panel p { margin: .48rem 0 .6rem }
+.kn-house .kn-group {
+  border-top: 1px solid var(--edge,#46657d);
+  padding-top: .6rem;
+  margin-top: .62rem;
+  color: var(--kn-stone);
+}
+.kn-house .kn-group > div { margin-top: .38rem; align-items: stretch }
+.kn-house .kn-group button {
+  flex: 1 1 3.4em;
+  min-height: 44px;
+  min-width: 44px;
+  padding: .38rem .16rem;
+  font-size: 1rem;
+  color: white;
+  background: #203e5b;
+  border: 1px solid #7695ac;
+}
+.kn-house .kn-claim button {
+  flex-basis: 100%;
+  padding: .49rem .5rem;
+  justify-content: start;
+  text-align: left;
+}
+.kn-house .kn-group button[aria-pressed=true] {
+  background: #ffdfaa;
+  color: #302014;
+  border-color: white;
+  box-shadow: inset 0 -4px #d9964c;
+}
+.kn-house .kn-pick:not(:empty) { display: block; margin-top: .38rem; color: var(--kn-ridge) }
+.kn-house button[aria-disabled=true] { opacity: .64; cursor: default }
+.kn-house .kn-tools { margin-top: .38rem }
+.kn-house .kn-tools button,.kn-house summary { color: #d1e9ff; font-size: .97rem }
+.kn-house details { max-width: 100%; color: #c4dcef }
+.kn-house summary { padding: .68rem .1rem; min-height: 44px; cursor: pointer }
+.kn-house summary:focus-visible { outline: 3px solid #ffe49d; outline-offset: 2px }
+.kn-house .kn-hint:not(:empty) {
+  border-left: 3px solid currentColor;
+  padding: .27rem .66rem;
+  color: var(--kn-stone);
+}
+.kn-house .kn-log { margin: 0; padding: .17rem .82rem .74rem }
+.kn-house .kn-log label { max-width: 100%; color: #c4dcef }
+.kn-house .kn-log select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .35rem;
+  color: white;
+  background: #0c1f32;
+  border-color: #87a8c3;
+  font: inherit;
+}
+.kn-house .kn-past { margin-top: .38rem }
+@container (min-width: 43rem) {
+  .kn-house .kn-grid { grid-template-columns: minmax(0,1.32fr) minmax(0,1fr); gap: 1rem }
+  .kn-house .kn-panel { grid-column: 2; grid-row: 1 / 3 }
+  .kn-house .kn-log { grid-column: 1 }
+}
+@container (max-width: 17rem) {
+  .kn-house .kn-panel { padding-inline: .5rem }
+  .kn-house .kn-group:not(.kn-claim) button { flex-basis: 40% }
+}
+@media (forced-colors:active) {
+  .kn-house .kn-art { forced-color-adjust: none; background: #112438 }
+  .kn-house .kn-group button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px }
+  .kn-house button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}

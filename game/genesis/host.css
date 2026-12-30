@@ -1,0 +1,10 @@
+.mira-ui .mv-intro.ge-horizon{
+ position:relative; isolation:isolate; overflow:hidden; padding:clamp(.9rem,3vw,1.75rem);
+ min-height:clamp(9.8rem,20vw,14.5rem); background:#08132a; border-radius:1.35rem;
+ border:1px solid #91cfff38; margin-block-end:1rem; text-shadow:0 1px 8px #031121;
+}
+.ge-horizon .genesis-sky{z-index:-2}
+.ge-horizon:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#07172be6 0%,#07172b95 32%,transparent 72%);z-index:-1}
+.mira-ui .mv-intro.ge-horizon>div:last-child{align-self:flex-end;justify-content:flex-start}
+.mira-ui .mv-intro.ge-horizon a{padding-inline:.85rem;border-radius:1.5rem;color:#ddf4ff;font-weight:600;background:#0d2038e8;border:1px solid #88cff76b}
+@media(max-width:550px){.mira-ui .mv-intro.ge-horizon {flex-direction:column;align-items:flex-start;min-height:11rem}.mira-ui .mv-intro.ge-horizon>div:last-child{align-self:stretch;gap:.45rem}}

@@ -1,0 +1,156 @@
+/* Weather instruments share the greenhouse shell. The scene is decorative,
+   with the complete live reading in ordinary text immediately below it. */
+.py54.climate {
+  --sky: #9cdafa;
+  --sun: #ffda94;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.climate .py-visual { position: static }
+.climate .py-scene { overflow: hidden; container-type: inline-size }
+.climate .climate-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(6cqw, 40px);
+  height: clamp(124px, 44cqw, 268px);
+  background:
+    linear-gradient(#0e1f390d 40%, #09172bf7 100%),
+    url("dome.webp") center 36% / cover no-repeat,
+    radial-gradient(ellipse at 48% 55%, #456388, #09172b);
+}
+.climate .climate-sprig {
+  flex: 0 0 auto;
+  width: min(36cqw, 220px);
+  aspect-ratio: 1;
+  background: url("sprig.webp") 0 0 / 500% 300% no-repeat;
+  filter: drop-shadow(0 8px 8px #041023b3);
+}
+.climate .climate-instrument {
+  display: flex;
+  width: min(47cqw, 296px);
+  border: 2px solid #83bce699;
+  border-radius: 12%;
+  background: linear-gradient(140deg,#142f4bf5,#061323f5);
+  box-shadow: inset 0 2px 2px #aeebff55, 0 6px 0 #061122d9, 0 14px 20px #021124aa;
+}
+.climate[data-state=success] .climate-instrument {
+  border-color: var(--mint);
+  box-shadow: 0 0 28px #65ffe775;
+}
+.climate .climate-instrument svg { width: 100%; height: auto; display: block }
+.climate .climate-reading {
+  background: linear-gradient(#09172b, #10233a);
+  color: #c9e0f6;
+  line-height: 1.45;
+  text-align: center;
+  font-size: .95rem;
+  padding: .35rem .7rem .85rem;
+}
+.climate .climate-reading strong {
+  display: block;
+  color: var(--mint);
+  font: 650 clamp(1rem, 4cqw, 1.35rem)/1.35 var(--heading,system-ui);
+}
+.climate .climate-strip {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin: .5rem 0 .2rem;
+}
+.climate .climate-strip span {
+  display: grid;
+  place-content: center;
+  min-width: 1.55em;
+  height: 1.8em;
+  font-size: clamp(.82rem, 3cqw, 1.1rem);
+  border: 1px solid #3d5b77;
+  color: #a8c3da;
+  border-radius: .32em;
+}
+.climate .climate-strip .lit { color: #092337; background: var(--mint); font-weight: 700 }
+.climate .climate-strip .edge { border: 2px solid var(--sun); box-shadow: 0 2px var(--sun) }
+.climate .py-panel { container-type: inline-size }
+.climate .climate-dials { margin-bottom: .65rem; color: #d7edff }
+.climate .climate-dials > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4em;
+  padding-block: .15rem;
+  border-bottom: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+.climate .climate-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.climate .climate-pair output {
+  min-width: 3em;
+  font-size: 1.03rem;
+  font-weight: 650;
+  text-align: center;
+  color: white;
+}
+.py54.climate .py-controls .climate-pair button {
+  background: #203b55;
+  color: var(--mint);
+  font-size: 1.3rem;
+  padding: .2rem;
+}
+.py54.climate .py-controls button[aria-disabled=true] { opacity: .6; cursor: default }
+.climate .climate-program {
+  padding: .6rem;
+  background: #061426;
+  border-radius: 13px;
+  border: 1px solid var(--edge);
+}
+.climate .climate-code {
+  margin-top: .45rem;
+  color: #d0ffed;
+  font: 500 .97rem/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+.py54.climate .py-controls .climate-code button {
+  display: inline-block;
+  font: inherit;
+  min-width: min(100%, 44px);
+  vertical-align: middle;
+  line-height: 1.35;
+  padding: .35em .55em;
+  margin-block: .15em;
+  border-radius: .6em;
+  background: #224971;
+  border: 1px solid #659bcd;
+  color: #e9f7ff;
+  overflow-wrap: anywhere;
+}
+.py54.climate .py-controls :is(.climate-code,.climate-pair) button:hover { background: #36658e }
+.climate .climate-proof { border-top: 1px solid var(--edge); margin-top: .4rem; padding-top: .35rem; color: var(--sky) }
+.climate .climate-feedback:not(:empty) { padding-top: .65rem; color: var(--sun); line-height: 1.42 }
+.climate[data-state=success] .climate-feedback { color: var(--mint) }
+.climate .py-report b { display: block; color: var(--mint) }
+.climate .py-report li div { color: var(--sun) }
+.climate .climate-past { padding: .6rem; border-top: 1px solid var(--edge); line-height: 1.4 }
+.climate .climate-past pre { font-size: .91rem }
+@container (max-width: 45rem) {
+  .py54.climate .py-grid { display: flex; flex-direction: column; gap: .65rem }
+  .py54.climate .py-visual { display: contents }
+  .py54.climate :is(.py-scene,.py-log,.py-panel) { width: 100% }
+  .py54.climate .py-log { order: 3 }
+}
+@container (max-width: 17rem) {
+  .climate .climate-code { font-size: .91rem }
+  .climate .climate-program { padding-inline: .4rem }
+  .climate .climate-dials > div { font-size: .9rem; gap: .1rem }
+  .climate .climate-pair output { min-width: 2.6em; font-size: .96rem }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .climate[data-state=success] .climate-sprig { animation: climate-lift .7s ease-out }
+  @keyframes climate-lift { 45% { transform: translateY(-5%) rotate(-3deg) } }
+}

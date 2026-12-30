@@ -13,7 +13,12 @@
 .cd-plate img { position:absolute;top:50%;left:50%;max-width:none;object-fit:cover }
 .cd-stars { inset:-36px;width:calc(100% + 72px);height:calc(100% + 72px) }
 .cd-planet { display:block;height:auto;aspect-ratio:1;max-width:none }
+.cd-planet[hidden] {display:none}
 .cd-orbit { width:clamp(170px,21vmax,410px);right:-3.6vmax;top:6%;opacity:.88 }
+/* Reserve room for the travel control inside the centered chapter header. */
+[data-cosmos-depth][data-view=atlas] .cd-orbit {
+ width:min(13vw,180px);right:max(17.5rem + 4vw,50vw - 210px);top:60px;
+}
 .cd-limb { width:clamp(520px,77vmax,1250px);left:55%;top:71% }
 .cd-shade {
  inset:0;
@@ -41,7 +46,63 @@
  .cd-limb {left:35%;top:73%;width:clamp(490px,86vh,840px)}
  .cd-shade {background:linear-gradient(100deg,#02081d9e,transparent 90%),linear-gradient(0deg,#03081d6b,transparent 42%)}
 }
+@media (max-width:840px) {
+ /* The travel control now occupies its own row. Leave the heading clear at large type sizes. */
+ [data-cosmos-depth][data-view=atlas] .cd-orbit {
+  width:clamp(48px,100vw - 17rem,min(20vw,90px));right:2vw;top:56px;opacity:.72;
+ }
+}
 @media (prefers-reduced-motion:reduce) {
  [data-cosmos-depth] * {transition:none!important}
 }
 @media print { [data-cosmos-depth] {display:none} }
+
+/* The planet remains in sight when the camera descends to its station.
+   Limit the bright sky to the gap between the lesson name and its steps.
+   These layers never take layout space, input or scroll focus. */
+.cd-horizon {
+ inset:0 -16px auto;
+ width:calc(100% + 32px);
+ height:var(--cd-height);
+ opacity:0;
+}
+[data-cosmos-depth][data-world] .cd-limb {visibility:hidden}
+[data-cosmos-depth][data-world] .cd-orbit {
+ --diameter:clamp(155px,15.5vw,226px);
+ width:var(--diameter);
+ left:calc(var(--cd-focus) - var(--diameter) * .5);
+ top:calc(var(--cd-height) * .49 - var(--diameter) * .5);
+ -webkit-mask-image:linear-gradient(black 65%,transparent 84%);
+ mask-image:linear-gradient(black 65%,transparent 84%);
+}
+[data-cosmos-depth][data-world][data-ringed] .cd-orbit {--diameter:clamp(190px,20vw,296px)}
+[data-cosmos-depth][data-world][data-view=overview] .cd-orbit {opacity:0}
+.mira-ui body[data-mv=lab] [data-cosmos-depth][data-world] {opacity:.85}
+.mira-ui body[data-mv=lab] [data-cosmos-depth][data-world] .cd-orbit {opacity:.89}
+[data-cosmos-depth][data-world][data-view=work] .cd-horizon {opacity:1}
+[data-cosmos-depth][data-world][data-view=work] .cd-shade {
+ background:
+  linear-gradient(90deg,#030819d9,#0308199c 31%,#03081922 56%,#03081999 77%,#030819da),
+  linear-gradient(#04091dc2,transparent 66px,transparent 144px,#050a1bd6 233px);
+}
+[data-cosmos-depth][data-world][data-motion=move] .cd-horizon {
+ transition:transform .84s cubic-bezier(.22,.72,.12,1),opacity .64s ease-out;
+}
+[data-cosmos-depth][data-world] ~ main :is(.py-heading,.fl-heading,.crumbs) {
+ text-shadow:0 1px 4px #010617,0 2px 9px #010617;
+}
+@media(max-width:710px){
+ [data-cosmos-depth][data-world] .cd-orbit {--diameter:137px}
+ [data-cosmos-depth][data-world][data-ringed] .cd-orbit {--diameter:169px}
+ [data-cosmos-depth][data-world][data-view=work] .cd-shade {
+   background:
+     linear-gradient(90deg,#030819dd,#030819a1 48%,#03081963 81%,#03081982),
+     linear-gradient(#04091dd9,transparent 62px,#050a1b39 136px,#050a1bd9 206px);
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ [data-cosmos-depth][data-world] .cd-horizon {transition:none}
+}
+@media(forced-colors:active){
+ [data-cosmos-depth][data-world] .cd-horizon {visibility:hidden}
+}

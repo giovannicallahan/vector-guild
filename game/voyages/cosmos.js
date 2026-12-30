@@ -663,7 +663,7 @@
         Q(`The semimajor axis is ${a+b} units. The closest point is ${b} units from the Sun. How far away is the farthest point?`,'Distance (units)',2*a+b,
           `2 × ${a+b} − ${b}`,ellipse(a)),
         Q(`A perihelion of ${b} units and an aphelion of ${b+2*a} units mark the near and far ends. How far is the Sun from the center of the orbit?`,'Offset (units)',a,
-          `(${b+2*a} − ${b}) ÷ 2 − ${b}`,ellipse(a))
+          `(${b+2*a} − ${b}) ÷ 2`,ellipse(a))
       ]),
     L('Measure the stretch','For an ellipse, eccentricity equals the focus offset divided by the semimajor axis. Give the ratio as a percentage.',
       (a,b,c)=>[

@@ -1,0 +1,14 @@
+.expedition .nf .py-visual{position:static}
+.nf .py-scene{overflow:hidden;font-variant-numeric:tabular-nums}
+.nf .py-scene svg{display:block;width:100%;background:linear-gradient(145deg,#153957b0,#0e2035e8),url("dome.webp") center / cover}
+.nf .py-scene>div:last-child{padding:1rem}
+.nf .nf-controls>button:not(.py-main),.nf .py-row button{border-color:#597d99;background:#1a3651;margin:.15rem;min-height:46px}
+.nf .nf-controls>button[disabled],.nf .py-row button[disabled]{opacity:.6}
+.nf .nf-controls pre{padding:.8rem;background:#071326;border-radius:12px}
+.nf .nf-out,.nf .py-log{overflow-wrap:anywhere}
+.nf .nf-lights{aspect-ratio:1.65;display:flex;align-items:end;padding:1rem 5%;gap:1%;background:linear-gradient(to bottom,#06192722,#0717245c),url("dome.webp") center / cover}
+.nf .nf-lights i{display:block;flex:1;height:60%;max-width:33%;margin:0 auto;background:linear-gradient(to bottom,#8cfed6aa,transparent),url("basil.webp") center bottom / contain no-repeat;clip-path:polygon(14% 3%,86% 3%,100% 95%,50% 100%,0 95%);filter:brightness(calc(.45 + var(--on)*.8));border-top:6px solid #d4ffcd;border-radius:6px}
+.nf .py-controls small{display:block;margin:.5rem 0;color:#c3d5f0}
+.nf summary,.expedition .ex-case summary{cursor:pointer;padding-block:.75rem;min-height:44px}
+.nf .py-grid{align-items:start}
+.nf .py-scene,.nf .nf-lights{min-width:0}

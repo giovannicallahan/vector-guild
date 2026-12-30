@@ -28,16 +28,19 @@
       return image;
     });
   }
-  function bounds(width,count,available=Infinity) {
+  // `word` is the widest single word of enlarged labels. A column is never
+  // narrower than it, so names wrap only between words.
+  function bounds(width,count,available=Infinity,word=0) {
     const short=available<485&&width>=555;
-    const cols=Math.max(1,Math.min(count,width>=900||short?4:width>=565?3:2));
+    const cols=Math.max(1,Math.min(count,width>=900||short?4:width>=565?3:2,
+      word?Math.floor(width/(word+12)):Infinity));
     // A fixed handset ceiling leaves a desktop planet only a few
     // percent of a large screen. Budget from the shorter axis so a wide,
     // shallow window can still fit three rows without excessive scrolling.
     const maxCell=Number.isFinite(available)?clamp(available*.29,245,1160):245;
     const cell=Math.min(width/cols,maxCell);
     const unit=short?Math.min(cell,Math.max(110,available-126)):cell;
-    const label=Math.min(cell*.915,width/cols-12);
+    const label=Math.min(Math.max(cell*.915,word),width/cols-12);
     return {cols,unit,label};
   }
 
@@ -65,6 +68,35 @@
       const center=clamp(cy*available,low+protectedHeight,high-protectedHeight);
       const y=insets.top+center-heights[i]*.5;
       return {x,y,d,hit,half:d*.4};
+    });
+    return {spots,h};
+  }
+
+  // Enlarged names can outgrow the five staggered regions.
+  function fits(w,h,insets,{spots},widths,heights){
+    const boxes=[];
+    return spots.every((p,i)=>{
+      const half=widths[i]/2,t=p.y+p.half;
+      const x=clamp(p.x,insets.left+half,w-insets.right-half);
+      const box={l:x-half,r:x+half,t,b:t+heights[i]};
+      const ok=widths[i]<=p.hit&&Math.abs(x-p.x)<=Math.min(widths[i]/3,(p.hit-widths[i])/2)&&
+        box.b<=h-insets.bottom-2&&!boxes.some(b=>b.r+4>box.l&&box.r+4>b.l&&b.b+4>box.t&&box.b+4>b.t);
+      boxes.push(box);
+      return ok;
+    });
+  }
+
+  // The fallback is an even grid with as many columns as the widest name allows.
+  function grid(w,h,insets,widths,heights){
+    const width=w-insets.left-insets.right,count=heights.length;
+    const cols=clamp(Math.floor(width/(Math.max(...widths)+12)),1,count);
+    const rows=Math.ceil(count/cols),cell=width/cols;
+    const row=(h-insets.top-insets.bottom)/rows;
+    const spots=heights.map((height,i)=>{
+      const line=Math.floor(i/cols),n=Math.min(cols,count-line*cols);
+      const d=clamp((row-height-8)/.8,1,cell*.8);
+      return {x:insets.left+width/2+(i%cols-(n-1)/2)*cell,
+        y:insets.top+row*line+(row-height)/2,d,hit:cell,half:d*.4};
     });
     return {spots,h};
   }
@@ -124,7 +156,7 @@
     return `<g class="mcs-arcs">${svg}</g>`;
   }
 
-  function mount(host,{nodes,index=-1,select,paused=false,atlasView={},sector=0}) {
+  function mount(host,{nodes,index=-1,select,depart,paused=false,atlasView={},sector=0}) {
     const doc=host.ownerDocument;
     const home=index===-1&&nodes.length===5;
     const create=(tag,cls,parent)=>{
@@ -157,12 +189,13 @@
       button.type='button';
       button.dataset.planet=node.id;
       button.dataset.musicStart=home?node.id:'';
-      button.setAttribute('aria-label',node.title+(p===1?', complete':p?`, ${Math.min(99,Math.max(1,Math.round(p*100)))}% complete`:''));
+      button.setAttribute('aria-label',node.title+(node.open?', station reopened':'')+(p===1?', complete':p?`, ${Math.min(99,Math.max(1,Math.round(p*100)))}% complete`:''));
       if(node.locked){
         button.disabled=true;
         button.setAttribute('aria-disabled','true');
         button.setAttribute('aria-label',node.title+', Coming soon');
       }
+      if(!home&&!node.locked)button.dataset.station=node.open?'open':'dark';
       if(home){
         button.style.setProperty('--tint',node.tint);
         const zone=create('span','mcs-zone',button);
@@ -177,11 +210,11 @@
         const globe=create('span','mcs-globe',button);
         globe.setAttribute('aria-hidden','true');
         const body=create('img','mcs-body',globe);
-        body.src=`orbit/${art}.webp`;
+        body.src=node.portrait||`orbit/${art}.webp`;
         body.alt='';body.draggable=false;
-        body.style.width=(100/artSize[art])+'%';
+        body.style.width=((node.portrait?110:100)/artSize[art])+'%';
         globe.style.setProperty('--mcs-phase',-i*1.23+'s');
-        if(repeat){
+        if(repeat&&!node.portrait){
           const angle=repeat*137.51;
           body.style.filter=`hue-rotate(${angle}deg) saturate(${repeat%2?.82:1.21})`;
           body.style.transform='translate(-50%,-50%) rotate('+(repeat%2?17:-13)+'deg)';
@@ -196,6 +229,7 @@
       const name=create('span','mcs-name',button);
       name.textContent=node.title;
       if(node.locked)create('span','mcs-locked',name).textContent='Coming soon';
+      if(node.open)create('span','mcs-open',name).textContent='Reopened';
       return {button,name,index:Object.keys(artSize).indexOf(art),variant:repeat};
     });
     let course,wake,ship;
@@ -213,24 +247,35 @@
     status.setAttribute('role','status');
     let active=true,layout,flight=null,raf=0,arrivalFrame=0;
     const heading=home?null:host.previousElementSibling;
+    const large=()=>Number(doc.documentElement?.dataset?.mvScale)>100;
     let prevWidth=0,prevHeight=0,prevHeader=0,prevDpr=0,cooldown=0;
-    const camera=home?root.MCAtlasView?.mount(map,targets.map(t=>t.button),
-      ()=>active&&!flight&&!paused,project,atlasView):null;
-    function project(view,{w,h,insets,heights}){
+    let camera,compact=false;
+    const learningAtlas=home&&doc.documentElement?.classList?.contains('mira-ui')&&
+      host.parentElement?.classList.contains('mc-sky-map');
+    function project(view,{w,h,insets,heights,widths}){
+      const visible=[],gutter=Math.min(10,w*.018);
+      const left=insets.left+gutter,right=w-insets.right-gutter;
       view.spots.forEach((p,i)=>{
         const {button,name}=targets[i],{x,y}=root.MCAtlasView.project(view,p,w,h);
         const half=p.half*view.zoom;
         button.style.left=x+'px';
         button.style.top=(y-half)+'px';
-        button.style.width=Math.min(p.hit*view.zoom,Math.max(p.hit,w*.66))+'px';
+        const hit=Math.min(p.hit*view.zoom,Math.max(p.hit,w*.66));
+        button.style.width=hit+'px';
         button.style.setProperty('--mcs-d',p.d*view.zoom+'px');
-        // At high zoom the disc can fill the screen. Keep the name of a
-        // visible core above the dock, even when its outer arms extend past it.
-        const limit=h-insets.bottom-heights[i];
-        const shift=y<=limit?Math.min(0,limit-y-half):0;
-        name.style.transform=shift?'translateY('+shift+'px)':'';
-        button.toggleAttribute('data-clipped',y+half<insets.top-4||
-          y>limit+4||x<32||x>w-32);
+        // Move only the label. Its core must stay under the middle two
+        // thirds of the text and the whole name inside its own hit target.
+        const width=Math.min(widths[i],hit),height=heights[i];
+        const cx=clamp(x,left+width/2,right-width/2);
+        const top=Math.min(y+half,h-insets.bottom-height-2);
+        const dx=cx-x,dy=top-(y+half);
+        const box={l:cx-width/2,r:cx+width/2,t:top,b:top+height};
+        const clipped=top<insets.top||top<y||width>right-left||
+          Math.abs(dx)>Math.min(width/3,(hit-width)/2)||
+          visible.some(b=>b.r+4>box.l&&box.r+4>b.l&&b.b+4>box.t&&box.b+4>b.t);
+        if(!clipped)visible.push(box);
+        name.style.transform=dx||dy?'translate('+dx+'px,'+dy+'px)':'';
+        button.toggleAttribute('data-clipped',clipped);
       });
       galaxies?.setView?.(view);
     }
@@ -265,27 +310,86 @@
       planets?.setActive(!paused);
     }
     function arrange(force=false) {
-      const w=map.clientWidth,h=home?map.clientHeight:root.innerHeight;
+      // Short systems should end above the fixed navigation bar. Long
+      // ones still use their full scrollable height and minimum hit areas.
+      const dock=home?null:doc.querySelector('.mira-dock')?.getBoundingClientRect();
+      const w=learningAtlas?host.parentElement.clientWidth:map.clientWidth,h=home?(compact?root.innerHeight:map.clientHeight):
+        dock?.height&&dock.top>0?Math.min(root.innerHeight,dock.top):root.innerHeight;
       const header=heading?.offsetHeight||0,dpr=root.devicePixelRatio||1;
       if(!active||!w||!force&&w===prevWidth&&h===prevHeight&&header===prevHeader&&dpr===prevDpr)return;
       prevWidth=w;prevHeight=h;prevHeader=header;prevDpr=dpr;
       if(home){
+        // Keep the full map when there is space for its three rows and
+        // controls. At smaller sizes the buttons form a native scrolling list.
+        const scale=Number(doc.documentElement?.dataset?.mvScale||100)/100;
+        const list=!!learningAtlas&&w<=600*scale&&h<=520*scale;
+        if(compact!==list){
+          compact=list;
+          map.classList.toggle('mcs-list',compact);
+          // The compact chart scrolls. Keep the lesson and due review ahead
+          // of its rows in both reading and keyboard order, including on rotation.
+          const foot=host.parentElement.querySelector('.mv-foot');
+          if(foot){
+            const focus=doc.activeElement;
+            if(compact)host.before(foot);else host.after(foot);
+            if(foot.contains(focus))focus.focus({preventScroll:true});
+          }
+          galaxies?.setActive(!paused&&!compact);
+        }
+        if(compact){
+          camera?.destroy();camera=null;
+          map.removeAttribute('data-adjusted');
+          map.removeAttribute('data-zoom');
+          map.removeAttribute('aria-description');
+          for(const {button,name} of targets){
+            button.removeAttribute('data-clipped');
+            button.style.left=button.style.top=button.style.width=name.style.transform='';
+          }
+          return;
+        }
+        camera??=root.MCAtlasView?.mount(map,targets.map(t=>t.button),
+          ()=>active&&!flight&&!paused,project,atlasView);
         const css=root.getComputedStyle(map);
         const insets={top:parseFloat(css.paddingTop),bottom:parseFloat(css.paddingBottom),
           left:parseFloat(css.paddingLeft),right:parseFloat(css.paddingRight)};
-        const measure=heights=>atlas(w,h,insets,heights);
+        // Larger headings reach further down than the CSS padding allows for.
+        const picker=large()&&host.previousElementSibling;
+        if(picker)insets.top=Math.max(insets.top,
+          picker.getBoundingClientRect().bottom-map.getBoundingClientRect().top+8);
+        let measure=heights=>atlas(w,h,insets,heights);
         const widths=measure(nodes.map(()=>0));
         targets.forEach(({button},i)=>{button.style.width=widths.spots[i].hit+'px'});
         const heights=targets.map(t=>t.name.offsetHeight);
         layout=measure(heights);
+        if(large()){
+          targets.forEach(({name})=>{name.style.maxWidth='none'});
+          const natural=targets.map(({name})=>Math.ceil(name.getBoundingClientRect().width));
+          targets.forEach(({name})=>{name.style.maxWidth=''});
+          if(!fits(w,h,insets,layout,natural,heights)){
+            measure=tall=>grid(w,h,insets,natural,tall);
+            layout=measure(heights);
+            targets.forEach(({button},i)=>{button.style.width=layout.spots[i].hit+'px'});
+          }
+        }
         prepareSky(w,h);
         if(camera){
           const {left,top}=map.getBoundingClientRect();
-          camera.resize(layout.spots,{w,h,insets,heights,left,top});
+          // Batch the intrinsic widths here. A narrow label can unwrap
+          // while zooming. Never force a layout read inside project().
+          targets.forEach(({name})=>{name.style.maxWidth='none'});
+          const natural=targets.map(({name})=>Math.ceil(name.getBoundingClientRect().width));
+          targets.forEach(({name})=>{name.style.maxWidth=''});
+          camera.resize(layout.spots,{w,h,insets,heights,widths:natural,left,top});
           return;
         }
       }else{
-        const {cols,unit,label}=bounds(w,nodes.length,h-header);
+        let word=0;
+        if(large()){
+          targets.forEach(({name})=>{name.style.width='min-content'});
+          word=Math.max(...targets.map(({name})=>name.offsetWidth));
+          targets.forEach(({name})=>{name.style.width=''});
+        }
+        const {cols,unit,label}=bounds(w,nodes.length,h-header,word);
         map.dataset.columns=cols;
         map.style.setProperty('--mcs-ship',clamp(Math.min(w*.29,unit*.82),88,Math.max(144,unit*.57))+'px');
         targets.forEach(({button})=>{button.style.width=label+'px'});
@@ -362,20 +466,22 @@
     }
     function finish(){
       if(!active||!flight||paused)return;
-      const id=nodes[flight.i].id;
+      const id=nodes[flight.i].id,arrive=flight.arrive;
       cooldown=Date.now()+340;
       if(!still()&&flight.elapsed>=duration)root.VGRadio?.cue?.('dock');
       reset();
-      select(id);
+      if(arrive)arrive(true);else select(id);
     }
     function start(i){
       if(!active||flight||paused||nodes[i]?.locked||Date.now()<cooldown)return;
+      if(compact)return select(nodes[i].id);
       if(!layout)arrange(true);
       if(!layout)return;
       camera?.stop();
       if(home)prepareArrival(atlasView,sector*5+i);
       flight={i,elapsed:0,last:null};
       if(still())return finish();
+      flight.arrive=depart?.(nodes[i].id);
       map.dataset.flying=nodes[i].id;
       targets[i].button.classList.add('mcs-destination');
       status.textContent='Flying to '+nodes[i].title;
@@ -400,7 +506,13 @@
       }
       const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0],ArrowLeft:[-1,0]};
       const dir=directions[e.key],i=targets.findIndex(t=>t.button===e.target);
-      if(!dir||i<0||!layout||flight)return;
+      if(!dir||i<0||flight)return;
+      if(compact){
+        const next=targets[i+dir[0]+dir[1]];
+        if(next){e.preventDefault();next.button.focus()}
+        return;
+      }
+      if(!layout)return;
       const spots=camera?.spots||layout.spots,p=spots[i];
       let best=-1,minimum=Infinity;
       spots.forEach(({x,y},j)=>{
@@ -416,9 +528,10 @@
     function back(){
       if(!active||paused)return false;
       if(!flight)return camera?.reset()||false;
+      const arrive=flight.arrive;
       galaxies?.cancel?.();
       if(home)root.VGRadio?.arrive?.(null);
-      reset();return true;
+      reset();arrive?.(false);return true;
     }
     function pause(value){
       if(!active||paused===!!value)return;
@@ -426,7 +539,7 @@
       if(paused)camera?.stop();
       map.classList.toggle('mcs-paused',paused);
       if(home&&!paused&&!galaxies)arrange(true);
-      galaxies?.setActive(!paused);
+      galaxies?.setActive(!paused&&!compact);
       field?.pause(paused);
       if(!home&&layout)preparePlanets();
       if(!flight)return;
@@ -441,6 +554,10 @@
     }
     const resize=()=>arrange();
     const observer=root.ResizeObserver?new root.ResizeObserver(resize):null;
+    // Settings changes the text size without resizing the map.
+    const sizing=root.MutationObserver&&doc.documentElement?
+      new root.MutationObserver(()=>arrange(true)):null;
+    sizing?.observe(doc.documentElement,{attributes:true,attributeFilter:['data-mv-scale']});
     function destroy(){
       if(!active)return;
       active=false;
@@ -453,6 +570,7 @@
       root.removeEventListener('mc-display',preferences);
       reduced?.removeEventListener?.('change',preferences);
       observer?.disconnect();
+      sizing?.disconnect();
       root.removeEventListener('resize',resize);
       map.removeEventListener('click',click);
       map.removeEventListener('keydown',key);
@@ -465,10 +583,12 @@
     root.addEventListener('resize',resize);
     observer?.observe(map);
     if(heading)observer?.observe(heading);
+    const dock=!home&&doc.querySelector('.mira-dock');
+    if(dock)observer?.observe(dock);
     arrange(true);
     doc.fonts?.ready.then(()=>{if(active)arrange(true);});
     return {destroy,pause,back};
   }
   root.MCSystemMap={mount};
-  if(typeof module!=='undefined'&&module.exports)module.exports={bounds,system,atlas,paths};
+  if(typeof module!=='undefined'&&module.exports)module.exports={bounds,system,atlas,fits,grid,paths};
 })(typeof window==='undefined'?globalThis:window);

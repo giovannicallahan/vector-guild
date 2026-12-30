@@ -4,6 +4,34 @@
 (function(w){
  'use strict';
  const exercises={
+   'U12-P01':[
+    [2,'A log has one line per habitat per morning. What is one observation?','A habitat on one morning','All habitats combined','The whole month','The pair of keys identifies one reading.'],
+    [2,'Five devices send one record each hour. What can identify one row?','Device and hour','Hour alone','Battery level alone','Different devices can send at the same hour.']
+   ],
+   'U06-P05':[
+    [3,'An R vector marks an unobserved height with NA. What does it mean?','No height recorded','Exactly zero','The sample mean','Missing and measured zero imply different information.'],
+    [3,'Which R test marks missing values in x?','is.na(x)','x == 0','length(x)','is.na returns a logical mask, one result per element.']
+   ],
+   'U12-P03':[
+    [3,'Mean drift is 7 in group A and 4 in B. What is the A minus B contrast?','3','−3','11','Subtract the reference group in the named order.'],
+    [3,'A shift costs 9 before repair and 5 after. What is after minus before?','−4','4','14','The earlier cost is the reference.']
+   ],
+   'U13-P01':[
+    [1,'Two identical disks look different on contrasting backgrounds. What stayed fixed?','Physical disk values','Every surrounding pixel','The reported appearance','A report can change while the target itself is constant.'],
+    [1,'Which measure describes the physical tone?','Frequency in hertz','A pleasantness rating','Confidence in a judgment','Frequency is a stimulus property. The other measures are reports.']
+   ],
+   'U13-P02':[
+    [1,'Find a striped circle. What counts as a hit?','Selecting a striped circle','Selecting any striped shape','Selecting a plain circle','The search rule requires both features.'],
+    [1,'The rule is to signal only a rising tone. What is the target?','A rising tone','Any loud tone','The most frequent tone','The task defines the target, independently of salience.']
+   ],
+   'U13-P04':[
+    [2,'An operator selects route A and arrives ten minutes late. Which item is the outcome?','The late arrival','Route B on the menu','The choice of A','The result follows the choice.'],
+    [2,'A rover chooses a scan and receives a cloudy image. Which is the observed consequence?','The cloudy image','The available scan modes','The planned route','Keep alternatives and observed results separate.']
+   ],
+   'U14-P01':[
+    [3,'Which result challenges a claim that every probe lasts 12 hours or more?','One verified 9-hour lifetime','A 13-hour lifetime','A missing log','A measured counterexample can refute a universal prediction.'],
+    [3,'Which forecast can one timed observation test?','The beacon returns within six minutes','The beacon is wonderful','The beacon may return someday','A specific deadline permits a contrary observation.']
+   ],
    // The city number is within the opening country of each contributing field.
    'U01-P01':[
     [1,'One row records the color, source and date of one sample. What is the observational unit?','A sample','A color','A date','Each sample contributes a row. Color and date are variables.'],

@@ -1,0 +1,144 @@
+/* Keep the greenhouse and the controls in the same reading order as lesson 1.
+   Size the controls from their panel so text enlargement works in either column. */
+.py54.stn {
+  --key: #1b3954;
+  --rim: #7295b5;
+  overflow-wrap: anywhere;
+}
+.stn .py-heading h1 { text-wrap: balance }
+.stn .crumbs a { min-width: 44px }
+.stn .py-controls { container-type: inline-size }
+.stn :is(button, summary, textarea, input, a) { scroll-margin-block: .6rem }
+.stn :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+.stn .py-guide p { color: #e6f1ff }
+.stn .st-sensors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin-bottom: .75rem;
+}
+.stn .st-dial { text-align: center }
+.stn .st-dial > span, .stn .st-group > span {
+  display: block;
+  font-weight: 600;
+  font-size: .92rem;
+  line-height: 1.35;
+  color: #c9def4;
+  margin-bottom: .32rem;
+}
+.stn .st-dial > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 13px;
+  background: #07162a;
+}
+.stn .st-dial strong {
+  color: #fff;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.stn .py-controls .st-dial button,
+.stn .py-controls .st-options button {
+  border-color: var(--rim);
+  background: var(--key);
+  color: #f1f8ff;
+  padding: .32rem;
+  border-radius: 10px;
+}
+.stn .py-controls .st-dial button {
+  padding: 0;
+  width: max(44px, 1.9rem);
+  font: 550 1.37rem/1.1 var(--heading);
+  color: #bdf8ff;
+}
+.stn .py-box {
+  padding: clamp(8px, 3cqw, 14px);
+  border: 1px solid #5274988f;
+  background: #08192e;
+}
+.stn .py-box pre { margin: 0; color: #b6f9dc; font-size: .95rem }
+.stn .st-group { margin-top: .7rem }
+.stn .st-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .42rem;
+}
+.stn .st-options button {
+  flex: 1 1 0;
+  font-size: .95rem;
+}
+.stn .st-options:has(> :nth-child(4)) button { flex-basis: auto }
+.stn .py-controls .st-options button:enabled:hover,
+.stn .py-controls .st-dial button:enabled:hover {
+  background: #274e72;
+  border-color: #ccedff;
+}
+.stn .py-controls button[aria-pressed=true],
+.stn .py-controls button[aria-pressed=true]:enabled:hover {
+  border-color: #87f6e2;
+  background: #144550;
+  color: #aaffe9;
+  box-shadow: inset 0 -3px #87f6e2;
+}
+.stn .py-controls .py-row { gap: .18rem .42rem; justify-content: space-evenly }
+.stn .py-note { padding-block: .7rem }
+.stn textarea { padding: .45rem; min-height: 7em; resize: vertical }
+.stn .py-report summary { padding-inline: .5rem }
+.stn .py-report ol { margin: .4rem 0; padding-left: 1.75em }
+.stn .py-report li + li { padding-top: .55rem; border-top: 1px solid var(--edge) }
+.stn .py-report button { margin-block: .22rem; min-width: 44px; color: var(--mint) }
+.stn .py-log:empty { display: none }
+
+@container (max-width: 25rem) {
+  .stn .st-options:has(> :nth-child(4)) button { flex-basis: 42% }
+}
+@container (max-width: 14.5rem) {
+  .stn .st-options button { flex-basis: auto }
+}
+@container (max-width: 11rem) {
+  .stn .st-options { flex-direction: column }
+  .stn .py-box .st-options button { flex: none }
+  .stn .py-box pre { letter-spacing: -.025em }
+}
+@container (max-width: max(276px, 15.5rem)) {
+  .stn .st-sensors { grid-template-columns: minmax(0, 1fr) }
+  .stn .st-dial {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem;
+  }
+  .stn .st-dial > span { margin: 0; flex: 1 0 4.1rem; max-width: 100% }
+  .stn .st-dial > div { flex: 1 1 max(142px, 7.5rem) }
+}
+@media (max-width: 430px) {
+  .py54.stn .py-grid .py-panel { padding-inline: clamp(9px, 3vw, 13px) }
+}
+@media (max-width: 365px) {
+  .stn .crumbs { gap: .24rem; font-size: .85rem }
+  .stn .crumbs a + a::before { margin-right: .24rem }
+}
+@media (min-width: 781px) {
+  .py54.stn .py-grid { grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr) }
+}
+@media (forced-colors: active) {
+  .stn .py-controls button[aria-pressed=true] {
+    border: 3px double Highlight;
+    text-decoration: underline;
+  }
+}
+.stn .st-card{border:1px solid var(--edge);padding:1.2em;border-radius:18px;background:linear-gradient(130deg,#153552,#071728);color:#b5e6ff}
+.stn .st-card div{display:flex;gap:.6em;flex-wrap:wrap;margin-top:.75em}
+.stn .st-card b{padding:.8em;border-radius:.5em;border:1px dashed #6f9fba;background:#102441;color:#a3f5df;font:600 1.25rem ui-monospace,monospace}
+.stn .py-scene[hidden],.stn .st-card[hidden]{display:none}
+@media(max-width:780px){.stn .st-card{display:none}}
+.expedition .ex-site,.expedition .ex-case{min-width:0;overflow-wrap:anywhere}
+.expedition .ex-next,.expedition .ex-case{max-width:46rem;margin-inline:auto;scroll-margin-block:1rem}
+.expedition .ex-next:empty{display:none}
+.expedition .ex-case .fl-form fieldset{min-width:0}
+.expedition .ex-case .fl-form legend{white-space:normal;max-width:100%}
+.expedition button:focus-visible{outline:3px solid #ffde99;outline-offset:2px}
+.expedition .ex-python{max-width:46rem;margin:auto;padding:.5rem;text-align:center}
+.expedition .ex-python div:has(pre){text-align:left;background:#0a192e;padding:.85rem;border:1px solid #466078;border-radius:1rem}
+.expedition .ex-case .py-pad button{min-width:44px}

@@ -40,6 +40,8 @@ body:has(.cu-hero) [data-cosmos-depth] .cd-orbit{opacity:0}
 .cu-planets{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:1.3rem .4rem}
 .cu-planet{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);font:600 .95rem/1.25 var(--heading);border-radius:14px;overflow-wrap:anywhere}
 .cu-planet img{width:84px;height:84px;object-fit:contain;margin-bottom:.5rem;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.cu-planet[data-planet="U01-P01"]{position:relative}
+.cu-planet[data-planet="U01-P01"]::after{content:'';position:absolute;top:-5px;left:50%;width:44px;height:44px;pointer-events:none;background:center/contain no-repeat url(../orbit/surveyor.webp)}
 .cu-planet:hover img{transform:scale(1.09)}
 .cu-planet:hover span{color:var(--cyan)}
 .cu-planet small{color:var(--gold);font:600 .82rem/1.3 "Instrument Sans",sans-serif;margin-top:.2rem}

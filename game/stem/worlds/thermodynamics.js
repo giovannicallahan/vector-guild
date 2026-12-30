@@ -437,7 +437,7 @@
      const f=2+i%3,T=225+i,n=i%4+2;
      return specimen('A vessel contains '+n+' mol at '+T+' K. Gas flows out until a fraction 1/'+f+' of the original amount remains. The volume and absolute pressure are restored to their original values. Assume ideal behavior.',
        number('What final temperature is required?',f*T,'K','With PV fixed, nT is constant.','Find the factor compensating for the smaller amount.'),
-       number('How much gas left? Round to 0.01 if needed.',n*(1-1/f),'mol','Subtract the remaining amount from the initial amount.','The fraction refers to what remains.',.00501));
+       number('How many moles escaped? Round to 0.01 if needed.',n*(1-1/f),'mol','Subtract the remaining amount from the initial amount.','The fraction refers to what remains.',.00501));
    }
  });
  const clamp=x=>Math.max(0,Math.min(1,x));

@@ -18,11 +18,15 @@
  };
  const open=(s,id)=>!!C[id]&&!!country(id)&&needs(s,id).length===0;
  const skills=()=>[...A.cities.map(x=>x.id),...A.countries.map(x=>cap(x.id))];
+ // From R10 on, a chapter test counts toward Master once it is passed again
+ // on a later day. Earlier stars have no mark and count as they are.
+ const chapters=14;
+ const settled=s=>Array.from({length:chapters},(_,i)=>s.pages[cap(i+1)]).filter(p=>p?.earned&&(!p.spaced||p.review>0)).length;
  function ranks(s){
    const achieved=Array.from({length:15},(_,i)=>done(s,i+1)),out=[];
    for(let i=0;i<A.ranks.length;i++){
      const [name,n,task]=A.ranks[i];
-     const ok=i===5?achieved.slice(10,13).some(Boolean):i===7?achieved[14]&&s.project?.status==='defended':achieved[n-1];
+     const ok=i===5?achieved.slice(10,13).some(Boolean):i===7?achieved[14]&&s.project?.status==='defended':i===6?achieved[n-1]&&(settled(s)===chapters||achieved[14]):achieved[n-1];
      if(!ok)break;
      out.push(name);
    }
@@ -98,7 +102,9 @@
  function readings(q){return T.frequency([...q.records].map(x=>x==='?'?null:x),q.labels)}
  function labReady(id,r){
    if(C[id].lab==='frequency')return r.i===0?r.lab.restored:r.lab.bars;
-   return r.lab.changed;
+   // Old saves may lack the observation flag. Their original checks replay
+   // as recorded and their displayed reading can be used without a fake edit.
+   return !!r.observing||r.lab.changed;
  }
  function change(id,r,a){
    const q=question(id,r),b=r.lab,spec=C[id];
@@ -145,6 +151,7 @@
  }
  function reduce(s,a){
    if(!a||typeof a.type!=='string')return s;
+   if(a.spacing!==undefined&&(a.spacing!==1||a.type!=='check'||!isCap(a.id)))return s;
    if(a.type==='camera'){
      const z=a.value;
      if(!z||![z.lon,z.lat,z.zoom].every(Number.isFinite)||Math.abs(z.lat)>90||Math.abs(z.lon)>3600||z.zoom<=0||z.zoom>100)return s;
@@ -170,6 +177,13 @@
      return {...s,current:id,region:country(id).id,pages:{...s.pages,[id]:b}};
    }
    if(a.type==='visit'&&(!s.pages[id]||s.current!==id))return save(r);
+   if(id==='cases'&&a.type==='ledger-open'&&p.earned&&r.phase==='done'&&!r.ledger&&w.ObservationLedger){
+     return save({i:0,phase:'ledger',ledger:[],hint:0,assisted:false,reviewing:true});
+   }
+   if(id==='cases'&&(r.ledger||a.type==='ledger'||a.type==='ledger-next')){
+     const next=w.LedgerProgress?.change(s,a,p,date);
+     return next?{...s,current:id,region:country(id).id,pages:{...s.pages,[id]:next}}:s;
+   }
    if(a.type==='practice'&&p.earned&&r.phase==='done'){
      const next=(a.edition===3||r.edition===3)?p.evidence.reduce((n,x)=>Math.max(n,x.case),s.restored?.[id]??0)+1:1+(r.i%(C[id].cases.length-1));
      return save({...start(id,next),reviewing:true});
@@ -178,14 +192,15 @@
      const next=(a.edition===3||r.edition===3)&&r.i?Math.max(r.i,s.restored?.[id]??0)+1:r.i+1;
      return save({...start(id,next),diagnostic:r.diagnostic});
    }
-   if(a.type==='predict'&&r.phase==='predict'&&['agree','disagree','unsure'].includes(a.value)){
+   if(a.type==='predict'&&r.phase==='predict'&&['agree','disagree','unsure','skip'].includes(a.value)){
      const edition=a.edition===undefined?1:a.edition;
      if(![1,2,3].includes(edition)||p.evidence.some(x=>x.edition>edition))return s;
-     return save({...r,pred:a.value,wording:a.wording===2?2:1,edition,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
+     return save({...r,...(a.observing===true?{observing:true}:{}),pred:a.value,wording:a.wording===2?2:1,edition,confidence:['low','medium','high'].includes(a.confidence)?a.confidence:'unspecified',
        rationale:typeof a.rationale==='string'?a.rationale.slice(0,220):'',phase:'lab',diagnostic:a.diagnostic===true});
    }
    if(r.phase!=='lab')return s;
    const q=question(id,r);
+   if(a.type==='observe'&&C[id].lab!=='frequency'&&!labReady(id,r))return save({...r,observing:true});
    if(a.type==='craft'&&w.StatConstruction&&labReady(id,r)){
      const edited=w.StatConstruction.update(id,r,a);return edited===r?s:save(edited);
    }
@@ -212,7 +227,7 @@
      }
      const earnedNow=r.i>0&&!supported&&b.evidence.some(x=>x.case===0&&x.correct);
      if(earnedNow&&id==='capital15')return save({...r,phase:'portfolio'});
-     if(earnedNow){b.earned=true;b.due=date+DAY}
+     if(earnedNow){b.earned=true;b.due=date+DAY;if(a.spacing)b.spaced=true}
      return save({...r,phase:earnedNow?'done':'passed'});
    }
    const updated=change(id,r,a);
@@ -257,7 +272,9 @@
    }
    return {state:()=>state,issue:()=>warning,locked:()=>locked,export:()=>locked?raw:JSON.stringify(doc),
      act(a){
-       const e={...a,time:Date.now()},next=reduce(state,e);if(next===state)return false;
+       if(Object.hasOwn(a,'spacing'))return false;
+       const e={...a,time:Date.now()};if(e.type==='check'&&isCap(e.id))e.spacing=1;
+       const next=reduce(state,e);if(next===state)return false;
        const list=doc.events.slice(),last=list.at(-1);
        // Toggle, classify and order actions keep their full interaction history.
        const field=e.type==='answer'&&e.key==='number'?'number':
@@ -316,5 +333,5 @@
      }
    };
  }
- w.StatProgress={blank,reduce,config,question,check,readings,labReady,open,page,earned,done,needs,cap,isCap,ranks,country,connect,replay,skills,KEY};
+ w.StatProgress={blank,reduce,config,question,check,readings,labReady,open,page,earned,done,needs,cap,isCap,ranks,settled,country,connect,replay,skills,KEY};
 })(globalThis);

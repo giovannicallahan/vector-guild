@@ -123,3 +123,8 @@ body:is([data-location=study],[data-location=dossier]) .issue[data-visible]{posi
 .pc-compact strong{font-size:1.15rem}
 #pending-matches{margin-bottom:.7rem}
 .pc .pc-lock .pc-badge{font-size:1rem}
+
+/* Enlarged planet names move under the picture before a word would split. */
+html.mira-ui:not([data-mv-scale="100"]) .pc-tile{flex-wrap:wrap}
+html.mira-ui:not([data-mv-scale="100"]) .pc-tile>div{flex:1 1 0;min-width:min-content}
+html.mira-ui:not([data-mv-scale="100"]) .pc-tile :is(div,p){overflow-wrap:break-word}

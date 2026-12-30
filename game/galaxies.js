@@ -201,7 +201,7 @@
     for(const [i,[name,tilt,roll,dist,rgb]] of sectors[sector].entries()){
       const group=new T.Group(),disc=new T.Group(),map=tex('galaxy-'+name);
       yield;
-      const gas=mist(map,.88), stream=cloud(starData(i,(i===0?14500:8500)*baseFactor,sector),starMaterial(true,i===2));
+      const gas=mist(map,.88), stream=cloud((root.GenesisStars?.starData||starData)(i,(i===0?14500:8500)*baseFactor,sector),starMaterial(true,i===2));
       const core=mist(flame,i===2 ? 0.50:.24);
       core.scale.setScalar(i===2 ? 0.44:.265);core.renderOrder=2;
       if(i===1||i===3||i===5)core.material.color.setRGB(.67,.9,1.25);
@@ -276,7 +276,7 @@
     }
     function resize(width,height,layout,settings){
       w=width;h=height;spots=layout;
-      const cap=particleBudget(w,h,root.devicePixelRatio,settings.detail,maxSize);
+      const cap=(root.GenesisStars?.particleBudget||particleBudget)(w,h,root.devicePixelRatio,settings.detail,maxSize);
       budget=cap.density;dpr=cap.dpr;
       spaceStars.uniforms.strength.value=1/Math.sqrt(max(1,budget*baseFactor));
       renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
@@ -473,20 +473,24 @@
   }
   // Android's local WebView allows a file image as a CSS background, but
   // rejects it as a WebGL texture. Each map supplies same-document data
-  // URLs, just like Core. Only load the additional maps on the first visit.
+  // URLs, just like Core. Load the maps on the first visit that draws them.
   const loading=new Map();
-  function readDiscs(doc,sector){
-    if(!sector||sectors[sector].every(([name])=>root.MCDiscs?.['galaxy-'+name]))return Promise.resolve();
-    if(!loading.has(sector)){
+  function bundle(doc,src){
+    if(!loading.has(src)){
       const pending=new Promise(resolve=>{
         const script=doc.createElement('script');
-        script.src='orbit/discs-'+sector+'.js';
+        script.src=src;
         script.onload=script.onerror=()=>{script.remove();resolve()};
         doc.head.appendChild(script);
-      }).finally(()=>loading.delete(sector));
-      loading.set(sector,pending);
+      }).finally(()=>loading.delete(src));
+      loading.set(src,pending);
     }
-    return loading.get(sector);
+    return loading.get(src);
+  }
+  // The shared backdrop comes first, since the other sectors add to its list.
+  async function readDiscs(doc,sector){
+    if(!root.MCDiscs)await bundle(doc,'stellar-maps.js');
+    if(sector&&root.MCDiscs&&!sectors[sector].every(([name])=>root.MCDiscs['galaxy-'+name]))await bundle(doc,'orbit/discs-'+sector+'.js');
   }
   function mount(canvas,sector=0){
     if(!canvas?.getContext)return null;
@@ -499,6 +503,9 @@
     let active=true,dead=false,ready=!!kept,handle=0,renderer=kept?.renderer,view=kept?.view;
     let building=0,retries=0;
     let size,nav,dirty=false,selected=-1,flight=null,now=0,t=0;
+    const due=root.MCFlightDeck?.cadence?.();
+    let movingUntil=0;
+    function interact(){movingUntil=root.performance.now()+1200}
     const settings=()=>root.VGRadio?.display?.()||{
       reduced:!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,detail:'auto',constellations:true
     };
@@ -624,7 +631,13 @@
       handle=0;
       if(!active||dead||doc.hidden)return;
       const dt=now?min(.07,(time-now)*.001):.016;
-      if(!flight&&!dirty&&now&&dt<(prefs.detail==='low' ? 0.047:.029)){wake();return}
+      // Let parallax and focus settle at the active rate. Spend fewer
+      // frames on slow background rotation when the map has been idle.
+      const base=prefs.detail==='low'?20:30;
+      const fast=renderer&&base===30&&(flight||time<movingUntil);
+      const paint=due ? due(time,fast?60:base,base,!now||prefs.reduced)
+        : flight||dirty||!now||dt>=(base===20 ? .047 : .029);
+      if(!paint){wake();return}
       now=time;
       if(!prefs.reduced)t+=dt;
       const damp=1-Math.exp(-dt*6);
@@ -653,6 +666,7 @@
     }
     function pointer(e){
       if(flight||prefs.reduced||!size||e.pointerType==='touch')return;
+      interact();
       const r=canvas.getBoundingClientRect();
       aim.x=limit((e.clientX-r.left)/r.width*2-1,-1,1);
       aim.y=limit(1-(e.clientY-r.top)/r.height*2,-1,1);
@@ -660,7 +674,7 @@
     const hit=canvas.parentElement?.parentElement;
     listen(hit,'pointermove',pointer);
     listen(hit,'pointerdown',pointer);
-    listen(hit,'pointerleave',()=>{aim.x=aim.y=0});
+    listen(hit,'pointerleave',()=>{aim.x=aim.y=0;interact()});
     listen(doc,'visibilitychange',()=>doc.hidden?halt():resume());
     listen(root,'mc-display',()=>{prefs=settings();if(prefs.reduced)endFade();if(size)resize(...size)});
     // Uploaded bitmaps are gone after a context loss. Start again on a clean
@@ -734,11 +748,11 @@
     return {
       resize,
       setView(next){
-        nav=next;dirty=true;
+        nav=next;dirty=true;interact();
         if(cover){if(ready)reveal(true);else cover.stale=true}
         wake();
       },
-      focus(i){selected=i;wake()},
+      focus(i){selected=i;interact();wake()},
       enter(index,duration){flight={index,duration,last:root.performance.now(),elapsed:0,progress:0};if(cover&&ready)reveal(true);wake()},
       cancel(){selected=-1;flight=null;wake()},
       setActive(visible){active=visible;if(active)resume();else halt()},

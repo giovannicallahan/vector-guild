@@ -90,6 +90,8 @@ body:has(.mc-system[data-flying]) .mast{visibility:hidden}
 .mc-star-system .mcs-planet{scroll-margin-bottom:calc(var(--nav-height) + 12px)}
 .mc-directory{padding:2rem 0 calc(3rem + var(--nav-height));overflow-wrap:anywhere}
 .mc-directory .catalog,.mc-directory h2{margin-block:1.2rem}
+/* Leave room for whole words beside the progress mark at large text sizes. */
+.mc-directory .course{padding-inline:min(1.28rem,5vw);gap:min(.8rem,3vw)}
 body[data-location=subject] main.wrap{background:linear-gradient(#050a17,#09182c)}
 body:is([data-location=map],[data-location=subject]) .issue[data-visible]{bottom:var(--nav-height)}
 @media(max-width:520px){

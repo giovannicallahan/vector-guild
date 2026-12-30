@@ -64,10 +64,13 @@ void main() {
   gl_Position=projectionMatrix*pos;
 }`;
 
+// The independent launch screen can still draw its legacy material without
+// loading the lesson renderer. Runtime shader code stays in the private bundle.
+const optics=root.GenesisOrb;
 const shared=`
 uniform sampler2D atlas;
 uniform vec4 terrainSeed;
-uniform float time;
+uniform float time, exposure;
 varying vec3 vPoint, vEye, vN, vSun, vLocalSun;
 varying vec2 vUV;
 vec4 tex(vec2 u) {return texture2D(atlas,u+terrainSeed.xy);}
@@ -81,9 +84,11 @@ mat2 spin(float a) {
 }
 /* Return unwrapped map coordinates to avoid a mip seam at the date line. */
 vec2 cyclone(vec2 uv, vec2 center, float radius, float angle, float aspect) {
-  vec2 scale=vec2(2.,aspect), p=(uv-center)*scale;
+  vec2 scale=vec2(2.,aspect), p=uv-center;
+  p.x-=floor(p.x+.5);
+  p*=scale;
   float r=length(p)/radius;
-  return center+(spin(angle*max(0.,1.-r)*max(0.,1.-r))*p)/scale;
+  return uv+((spin(angle*max(0.,1.-r)*max(0.,1.-r))*p)-p)/scale;
 }
 `;
 
@@ -102,6 +107,14 @@ float belt(float r) {
    drivers without derivatives keep the artist's original line widths. */
 const terrain=`
 uniform float closeDetail;
+${optics?.glsl||''}
+vec4 weather(vec3 p,vec2 uv,vec2 frequency,vec2 shift) {
+  ${optics?'return orbField(atlas,p,uv,frequency,shift+terrainSeed.xy);':
+           'return tex(uv*frequency+shift);'}
+}
+float capWeight(vec3 p) {
+  ${optics?'return orbCap(p);':'return 0.;'}
+}
 float pixelSpan(float x) {
 #ifdef MC_PLANET_DERIVATIVES
   return fwidth(x);
@@ -160,9 +173,14 @@ float relief(vec3 p,float h,float viewAngle,float daylight) {
 
 const rock=`
   vec2 u=vUV+vec2(.05,.14)+.075*terrainSeed.zw*p.xy*p.z;
+  ${optics?`
+  vec2 offset=terrainSeed.xy+.06*terrainSeed.zw*p.xy*p.z;
+  vec4 a=orbStrata(atlas,p,1.,offset);
+  vec4 b=orbStrata(atlas,p,3.,offset+.074*a.gb);
+  vec4 c=orbStrata(atlas,p,8.,offset+.048*b.gb);`:`
   vec4 a=tex(u);
   vec4 b=tex(u*3.+a.gb*.074);
-  vec4 c=tex(u*8.+b.gb*.048);
+  vec4 c=tex(u*8.+b.gb*.048);`}
   float fine=grain(p);
   float height=a.r+.30*(b.g-.5)+.18*(a.b-.5)+.16*(c.b-.5)+.075*fine+.026*terrainSeed.w;
   float grit=c.b+b.b+a.b-1.5+.84*fine;
@@ -187,8 +205,8 @@ const surfaces=[
   vec3 base=mix(mix(water,soil,land),vec3(.89,.96,1.),snow);
   vec2 drift=vUV+vec2(time*.0016+.38,.18);
   vec2 wind=cyclone(drift,vec2(.62,.61)+.065*terrainSeed.zw,.19,4.8,1.);
-  vec4 w=tex(wind*2.+.046*tex(wind*3.).gb);
-  vec4 haze=tex(wind*6.+.08*w.gb);
+  vec4 w=weather(p,wind,vec2(2.),.046*weather(p,wind,vec2(3.),vec2(0.)).gb);
+  vec4 haze=weather(p,wind,vec2(6.),.08*w.gb);
   float cloud=smoothstep(.44,.76,w.g+.45*(haze.g-.5)+.38*(w.b-.5)+.2*(haze.b-.5));
   cloud*=.96-.63*snow;
   float glint=pow(max(0.,dot(N,normalize(E+L))),68.);
@@ -214,9 +232,9 @@ const surfaces=[
   vec2 local=(u-storm)*vec2(2.,1.64);
   float dist=length(local);
   vec2 v=cyclone(u,storm,.199,-7.9,1.60);
-  vec4 a=tex(v*vec2(2.,7.)+vec2(.001*time,0.));
-  vec4 b=tex(v*vec2(4.,14.)+a.gb*.11);
-  float w=v.y+.007*sin(v.x*37.7)+.029*(a.g-.5)+.017*(b.g-.5)+.008*(b.b-.5);
+  vec4 a=weather(p,v,vec2(2.,7.),vec2(.001*time,0.));
+  vec4 b=weather(p,v,vec2(4.,14.),a.gb*.11);
+  float w=v.y+.007*sin(v.x*37.699112)*(1.-capWeight(p))+.029*(a.g-.5)+.017*(b.g-.5)+.008*(b.b-.5);
   float dw=pixelSpan(w);
   float cloud=wave(w*91.,dw*91.)*.27+wave(w*178.+1.3,dw*178.)*.12+
               wave(w*261.,dw*261.)*.095+cos(w*32.)*.24;
@@ -230,9 +248,7 @@ const surfaces=[
   eye+=vec3(.25,.23,.22)*wave(d*231.+a.g*3.,pixelSpan(d)*231.)*.28;
   base=mix(base,eye,1.-smoothstep(.08,.105,d));
   base+=vec3(.11,.11,.17)*(b.g+a.b+b.b-1.5);
-  float t=-p.y/max(.02,vLocalSun.y);
-  float shade=step(0.,t)*belt(length(p+t*vLocalSun));
-  col=base*light*(1.-.62*shade)+vec3(.056,.017,.091)*(1.-daylight);
+  col=base*light+vec3(.056,.017,.091)*(1.-daylight);
   `,
 
   /* Science. Iron plateaus and lava lakes, incandescent fault lines, ash
@@ -256,7 +272,7 @@ const surfaces=[
     lava+=hill(d,.78,.12)*.43+(1.-smoothstep(.0,.51,d))*.86;
   }
   rust+=vec3(1.,.72,.55)*(rim+grit*.42);
-  vec4 ash=tex(vUV*vec2(2.,5.)+vec2(time*.002,0.)+b.gb*.08);
+  vec4 ash=weather(p,vUV,vec2(2.,5.),vec2(time*.002,0.)+b.gb*.08);
   float haze=smoothstep(.54,.82,ash.g+(ash.b-.5)*.3);
   vec3 base=mix(rust,vec3(1.,.68,.42),haze*.36);
   col=base*light+vec3(.064,.008,.02)*(1.-daylight);
@@ -297,9 +313,9 @@ const surfaces=[
   `
   vec2 u=vUV;
   u.x+=sin(9.*p.y+time*.39)*.020;
-  vec4 a=tex(u+vec2(.004*time,0.));
-  vec4 b=tex(u*3.+a.gb*.18-vec2(.009*time,0.));
-  vec4 c=tex(u*7.+b.gb*.064);
+  vec4 a=weather(p,u,vec2(1.),vec2(.004*time,0.));
+  vec4 b=weather(p,u,vec2(3.),a.gb*.18-vec2(.009*time,0.));
+  vec4 c=weather(p,u,vec2(7.),b.gb*.064);
   float energy=a.g*.55+b.g*.29+c.g*.16;
   float strand=ridge(energy-.5,.069,pixelSpan(energy));
   float thread=b.r+.12*(c.g-.5);
@@ -327,7 +343,7 @@ const surfaces=[
   float salt=1.-smoothstep(.24,.29,desert);
   sand=mix(sand,vec3(.18,.6,.74),salt);
   light+=(1.-salt)*relief(p,height,dot(N,E),daylight);
-  vec4 vapour=tex(vUV*vec2(3.,9.)+vec2(.006*time,0.)+b.rg*.1);
+  vec4 vapour=weather(p,vUV,vec2(3.,9.),vec2(.006*time,0.)+b.rg*.1);
   float wisps=smoothstep(.49,.86,vapour.g+.20*a.b-.1);
   col=mix(sand,vec3(1.,.90,.78),.52*wisps)*light;
   col+=vec3(.094,.036,.033)*(1.-daylight);
@@ -353,6 +369,7 @@ const surfaces=[
   col=base*light*(1.-line*.88)+vec3(.47,.84,1.)*flash;
   col+=vec3(.13,.81,1.)*traces*(1.-.72*daylight);
   col+=vec3(1.,.72,.25)*beacon*(.62+.28*sin(time+q.y));
+  ${optics?'col=mix(col,orbPort(p,vec3(.52,.37,.32),mu,grit),capWeight(p));':''}
   `,
 
   // Ocean, shallows and cloud banks with two rotating eyes.
@@ -362,8 +379,8 @@ const surfaces=[
   sea+=.13*grit;
   vec2 uv=cyclone(vUV,vec2(.203,.63)+.062*terrainSeed.zw,.22,7.3+.34*sin(.21*time),1.23);
   uv=cyclone(uv,vec2(.39,.42)-.054*terrainSeed.wz,.18,-8.,1.5);
-  vec4 f=tex(uv*vec2(4.,8.)+vec2(.004*time,0.));
-  float front=tex(uv*vec2(10.,14.)+f.gb*.18).g;
+  vec4 f=weather(p,uv,vec2(4.,8.),vec2(.004*time,0.));
+  float front=weather(p,uv,vec2(10.,14.),f.gb*.18).g;
   float opacity=smoothstep(.425,.69,.6*f.g+.22*front+.18*f.b);
   float polar=smoothstep(.88,.99,abs(p.y)+.10*(c.g-.5));
   float flash=pow(max(0.,dot(reflect(-L,N),E)),66.);
@@ -375,8 +392,8 @@ const surfaces=[
   // Narrow cloud ribbons pulled into a whirlpool below a pearl ring.
   `
   vec2 v=cyclone(vUV,vec2(.28,.48)+.12*terrainSeed.zw,.22,6.6,1.33);
-  vec4 a=tex(v*vec2(2.,9.)+vec2(.004*time,0.));
-  vec4 b=tex(v*vec2(4.,11.)+a.rg*.12);
+  vec4 a=weather(p,v,vec2(2.,9.),vec2(.004*time,0.));
+  vec4 b=weather(p,v,vec2(4.,11.),a.rg*.12);
   float band=v.y+.026*(b.g-.5)+.040*(a.g-.5);
   float db=pixelSpan(band);
   float zonal=.46+.29*sin(43.*band)+.13*wave(107.*band,107.*db)+.11*wave(230.*band,230.*db);
@@ -400,8 +417,8 @@ const surfaces=[
   `
   vec2 uv=cyclone(vUV,vec2(.216,.62)+.052*terrainSeed.zw,.30,-5.6,1.42);
   uv=cyclone(uv,vec2(.42,.43)-.085*terrainSeed.wz,.2,8.,1.38);
-  vec4 a=tex(uv*2.+vec2(.004*time,0.));
-  vec4 b=tex(uv*3.+a.gb*.19);
+  vec4 a=weather(p,uv,vec2(2.),vec2(.004*time,0.));
+  vec4 b=weather(p,uv,vec2(3.),a.gb*.19);
   float st=uv.y+.043*(a.g-.5)+.07*(b.g-.5);
   vec3 paint=.51+.4*cos(vec3(1.4,3.,.1)+26.*st+3.*b.r);
   float ds=pixelSpan(st);
@@ -421,9 +438,10 @@ const surfaces=[
   float level=mix(.5,tileData(site).b,smoothstep(0.,max(.0001,.7*pixel),min(edge,grid)));
   vec3 crystal=mix(vec3(.05,.05,.27),vec3(.28,.67,1.),smoothstep(.25,.76,level));
   float line=stripe(min(edge,grid),.043,pixel,.124);
-  float pulse=pow(max(0.,cos(time*1.2-q.y*.68+q.x*.53)),5.);
+  float pulse=pow(max(0.,cos(time*1.2-q.y*.68+q.x*.52359878)),5.);
   col=crystal*(light+.23)+vec3(.026,.02,.14);
   col+=vec3(.32,.89,1.)*line*(.18+.8*pulse);
+  ${optics?'col=mix(col,orbPort(p,vec3(.23,.5,.75),mu,grit),capWeight(p));':''}
   `,
 
   // Boreal valleys and mist rising over the lakes.
@@ -435,7 +453,7 @@ const surfaces=[
   vec3 shore=mix(vec3(.013,.18,.29),vec3(.06,.64,.57),smoothstep(.29,.44,height));
   vec3 peak=mix(vec3(.47,.35,.23),vec3(.91,.94,.87),smoothstep(.63,.72,height+abs(p.y)*.052));
   vec3 ground=mix(mix(shore,leaves,forest),peak,high);
-  float fog=smoothstep(.50,.83,tex(vUV*vec2(4.,11.)+vec2(.004*time,0.)+a.gr*.12).g);
+  float fog=smoothstep(.50,.83,weather(p,vUV,vec2(4.,11.),vec2(.004*time,0.)+a.gr*.12).g);
   col=mix(ground+grit*.11,vec3(.77,.92,.93),fog*.62)*light;
   col+=vec3(.024,.094,.102)*(1.-daylight);
   `,
@@ -457,7 +475,7 @@ const surfaces=[
     float radius=.12+.21*cell.b;
     float edge=length(q)/radius;
     float pixel=gridSpan(vUV*tiles)/radius;
-    regolith+=smoothstep(.39,.59,cell.g)*(ridge(edge-1.,.18,pixel)*(.18-.41*q.y)-.25*ridge(edge,1.,pixel));
+    regolith+=(1.-capWeight(p))*smoothstep(.39,.59,cell.g)*(ridge(edge-1.,.18,pixel)*(.18-.41*q.y)-.25*ridge(edge,1.,pixel));
   }
   col=regolith*light+vec3(.08,.044,.04)*(1.-daylight);
   `,
@@ -472,7 +490,7 @@ const surfaces=[
   light+=polar*relief(p,height,dot(N,E),daylight);
   float w=.09*sin(18.85*vUV.x+time*.48);
   float m=abs(band)+w;
-  float curtains=hill(m,.59,.12)*(.5+.6*tex(vUV*vec2(17.,3.)+time*.003).b);
+  float curtains=hill(m,.59,.12)*(.5+.6*weather(p,vUV,vec2(17.,3.),vec2(time*.003)).b);
   col=frozen*light+vec3(.053,.86,.61)*curtains*(1.-daylight*.71);
   col+=vec3(.19,.16,.77)*hill(m,.72,.115)*(1.-daylight);
   `
@@ -484,23 +502,41 @@ const skyColors=[
   [1.,.35,.73], [.31,.61,1.], [.64,.98,.67], [.86,.75,.61], [.23,.77,1.]
 ];
 function ground(index) {
-  return shared + terrain + (index===1?rings:'') + `
+  const ringed=[1,8,9,14].includes(index);
+  return shared + terrain + (ringed?rings:'') + `
 uniform vec3 sky;
 uniform mat3 hue;
 void main() {
   vec3 N=normalize(vN), E=isOrthographic?vec3(0.,0.,1.):normalize(vEye), L=normalize(vSun), p=normalize(vPoint);
   float mu=dot(N,L);
   float daylight=smoothstep(-.19,.18,mu);
-  float light=.085+.94*sqrt(max(mu,0.))+.10*daylight;
+  float light=${optics?'orbDiffuse(mu)':'.085+.94*sqrt(max(mu,0.))+.10*daylight'};
   vec3 col;
   {
     ${surfaces[index]}
   }
+  ${ringed?`
+  // Intersect the ray toward the sun with the ring's own equatorial
+  // plane. Soft edges and an incidence term handle grazing light.
+  float sy=vLocalSun.y;
+  float t=-p.y/((sy<0.?-1.:1.)*max(.003,abs(sy)));
+  float radial=length(p+t*vLocalSun);
+  float shadow=belt(radial)*smoothstep(${index===14?'1.48':'1.13'},${index===14?'1.50':'1.16'},radial)
+               *(1.-smoothstep(${index===9?'1.39,1.41':'1.68,1.70'},radial));
+  col*=1.-.55*shadow*step(0.,t)*smoothstep(.01,.12,abs(sy))*daylight;`:''}
+  ${optics?`
+  col=orbAir(col,sky,mu,dot(N,E),${index===4?'1.':'0.'});`:`
   float rim=1.-sat(dot(N,E));
   float exposed=${index===4?'.92':'.18+.88*smoothstep(-.31,.43,mu)'};
   col+=sky*(.26*rim*rim+.83*pow(rim,5.))*exposed;
   col+=vec3(.73,.89,1.)*pow(rim,10.)*.61*exposed;
-  gl_FragColor=vec4(hue*clamp(col,0.,1.),1.);
+  `}
+  vec3 rgb=hue*clamp(col,0.,1.);
+  // Gamut compression gives a hue-shifted sea or rock a visible dark side.
+  float floorRGB=min(0.,min(rgb.r,min(rgb.g,rgb.b)));
+  float luma=dot(clamp(col,0.,1.),vec3(.213,.715,.072));
+  rgb=mix(vec3(luma),rgb,luma/max(.00001,luma-floorRGB));
+  gl_FragColor=vec4(rgb*exposure,1.);
 }`;
 }
 
@@ -517,7 +553,8 @@ void main(){
 }`;
 const haloFragment=`
 uniform vec3 sky;
-uniform float strength;
+uniform float strength, exposure;
+uniform mat3 hue;
 varying vec3 ray, center, sun;
 void main(){
   vec3 dir=isOrthographic ? vec3(0.,0.,-1.) : normalize(ray);
@@ -525,7 +562,7 @@ void main(){
   float d=max(0.,length(closest)-1.);
   float light=.22+.78*smoothstep(-.48,.37,dot(sun,normalize(closest)));
   float a=exp(-d*28.)*(.83+.14*exp(-d*48.))*(1.-smoothstep(.085,.13,d));
-  gl_FragColor=vec4(sky+vec3(.42,.44,.31)*exp(-d*102.),a*mix(light,1.,strength));
+  gl_FragColor=vec4(exposure*(hue*sky+vec3(.42,.44,.31)*exp(-d*102.)),a*mix(light,1.,strength));
 }`;
 
 const dust=shared+rings+`
@@ -538,15 +575,22 @@ void main() {
   float lit=dot(vPoint,vLocalSun)<0. ? shadow : 1.;
   vec3 dust=mix(vec3(.79,.45,.48),vec3(1.,.90,.77),scattered+.28*hill(r,1.44,.15));
   dust=mix(dust,vec3(.69,.54,.83),smoothstep(1.52,1.69,r));
-  gl_FragColor=vec4(dust*(.21+.79*lit)*threads,gap*threads*.92);
+  gl_FragColor=vec4(exposure*dust*(.21+.79*lit)*threads,gap*threads*.92);
 }`;
 
 const moon=shared+`
+${optics?.glsl||''}
 void main(){
-  float light=.11+.90*sqrt(max(dot(normalize(vN),vSun),0.));
-  vec4 a=tex(vUV), b=tex(vUV*2.+a.gb*.07);
+  float mu=dot(normalize(vN),vSun);
+  ${optics?`
+  float light=orbDiffuse(mu);
+  vec3 p=normalize(vPoint);
+  vec4 a=orbStrata(atlas,p,1.,terrainSeed.xy);
+  vec4 b=orbStrata(atlas,p,2.,terrainSeed.xy+a.gb*.07);`:`
+  float light=.11+.90*sqrt(max(mu,0.));
+  vec4 a=tex(vUV), b=tex(vUV*2.+a.gb*.07);`}
   vec3 stone=mix(vec3(.22,.37,.44),vec3(.97,.99,.88),a.r+.14*(b.g-.5)+.35*(a.b-.5));
-  gl_FragColor=vec4(light*stone,1.);
+  gl_FragColor=vec4(exposure*light*stone,1.);
 }`;
 
 /* One mesh for the magnetic loops and the two polar plumes. Each strip
@@ -592,7 +636,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }`;
 const fieldFragment=`
-uniform float time;
+uniform float time,exposure;
 varying vec2 strip;
 void main() {
   bool jet=strip.y>1.;
@@ -601,7 +645,7 @@ void main() {
   float wave=.68+.32*sin(t*13.-2.*time);
   float alpha=jet?(1.-t)*.83:.74*smoothstep(0.,.12,t)*(1.-smoothstep(.84,1.,t));
   vec3 color=mix(vec3(.45,.09,.98),vec3(.52,.90,1.),jet?.85:.5*core+.39*wave);
-  gl_FragColor=vec4(color,alpha*core*wave);
+  gl_FragColor=vec4(color*exposure,alpha*core*wave);
 }`;
 
 // Preserve luminance in the same way as CSS hue-rotate on the offline
@@ -641,7 +685,7 @@ function prepareTerrain(T,material) {
     this.uniforms.closeDetail.value=T.MathUtils.smoothstep(diameter,160,500);
   };
 }
-function build(T,index,variant=0) {
+function build(T,index,variant=0,options={}) {
   if (!Number.isInteger(index) || index<0 || index>=surfaces.length) index=0;
   const object=new T.Group(), axis=new T.Group();
   object.add(axis);
@@ -654,7 +698,7 @@ function build(T,index,variant=0) {
   map.minFilter=T.LinearMipmapLinearFilter;
   map.generateMipmaps=true;
   map.needsUpdate=true;
-  const uniforms={atlas:{value:map},time:{value:0},hue:{value:palette(T,variant*137.51*Math.PI/180)},
+  const uniforms={atlas:{value:map},exposure:{value:options.dormant ? .84 : 1},time:{value:0},hue:{value:palette(T,variant*137.51*Math.PI/180)},
     terrainSeed:{value:terrainSeed(T,index,variant)},closeDetail:{value:0},
     sky:{value:new T.Vector3(...skyColors[index])},strength:{value:index===4?1:0}};
   function mesh(geometry, fragmentShader, options, vertexShader=vertex) {

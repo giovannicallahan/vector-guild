@@ -43,8 +43,10 @@
    label(x,y-6,key,B,21)+label(x,y+25,v,c,28);
  const pair=(a,u,b,v,p)=>field(a,u)+field(b,v,500,235,218,A)+tick(420,177,160,p,V);
  const cycle=(c)=>Number.isSafeInteger(c)&&c>=0?c%180:0;
+ const lessonId=k=>'U06-P01-C0'+String(k)[0]+'-'+(k%10===4?'CAP':'T0'+k%10);
+ const observations={};
  function lesson(k,title,goal,cues,predict,justify,settings,seq,note,task,sim,guide,generate){
-   const id='U06-P01-C0'+String(k)[0]+'-'+(k%10===4?'CAP':'T0'+k%10);
+   const id=lessonId(k);
    const controls=settings.map((c,j)=>({...c,id:'abcd'[j]})),lines=cues.split('|');
    const values=indices=>Object.fromEntries(indices.map((n,j)=>[controls[j].id,n]));
    const trials=seq.slice(1).map(ns=>({values:values(ns),label:ns.map((n,j)=>controls[j].label+' '+controls[j].options[n]).join(' · ')}));
@@ -60,7 +62,8 @@
      experiment(values){
        const args=read(values),d=sim(...args,1);
        const rows=d.lines.map((s,j)=>['Line '+(j+1),s]).concat(d.rows.map(([s,v])=>[s,String(v)]));
-       return {rows,note,task,ready:true,model:{args}};
+       const finding=observations[k]?.(Object.fromEntries(rows));
+       return {rows,note:finding?note+' '+task:note,task:finding||task,ready:true,model:{args}};
      },
      draw({mode='intro',values={},time=0,motion=true}={}){
        const intro=mode==='intro',t=Number.isFinite(time)?Math.min(15.999,Math.max(time,0)):0,j=Math.floor(t/4);
@@ -120,7 +123,7 @@
  const cursor=step('Step','0','1','2','3');
  const axisNote='The gold letters give the heading after each executed instruction, beginning with the initial E. The cyan and violet traces track x and y, slightly offset where values coincide. Each table row records the exact state. ';
 
- lesson(11,'A turn in place','Step through a route in order. Link each function call to a change in the rover’s state.',
+ lesson(11,'The Last Two Beds','Use names, values and arithmetic to give each bed an equal share as the tank and bed count change.',
   'The rover begins facing east.|Follow the first highlighted instruction.|Watch its nose at the corner.|How did the coordinates change?',
   make('What does left() do to this east-facing rover?', 'It faces north in place.','It moves one square west.','It travels north immediately.','A left quarter turn from east points north.'),
   make('Why can swapping two calls change the destination?', 'The next move uses the current heading.','Python sorts command names.','A turn always moves one square.','Calls run in order and each sees the state left by earlier calls.'),
@@ -705,5 +708,414 @@
     return work('One program stores list(range('+n+')). Another creates a generator expression over the same range. The caller sums each source once.'+(r?' It then calls sum a second time on each same source.':' Count only output items retained for replay after the pass.'),
       count(r?'Second sum of the list?':'Items retained for replay by the list?',r?n*(n-1)/2:n,r?'coordinate units':'items','range starts at zero and excludes its stop. A list retains every element.'),
       value(r?'Second sum of the same generator?':'Output items retained for replay by the exhausted generator?',0,'An exhausted generator offers no remaining output and does not cache a replay list.'),memoryQ(i));
+  });
+
+ // Applied cases are separate from the original question generators. Replaying
+ // an older journal must still present exactly its original questions and keys.
+ function investigate(k,hint,worked,observe,generate){
+   const m=bank[lessonId(k)];
+   m.support={hint,worked};
+   if(observe)observations[k]=observe;
+   m.investigation=(i,review=false)=>generate(cycle(i),review);
+ }
+ // Carry the reason for each wrong choice through option shuffling.
+ function choose(i,ask,key,[b,whyB],[c,whyC],why,clue){
+   const q=Q(i,ask,String(key),String(b),String(c),why,clue);
+   q.diagnosis=q.options.map(s=>s===String(b)?whyB:s===String(c)?whyC:why);
+   return q;
+ }
+
+ // C01 · Numbers, names and an allocation that survives changed readings.
+ investigate(11,
+  'Mira asks you to check the unit. Does your result describe one share or the whole supply?',
+  'A spool holds 15 m. Five equal cuts of 3 m use all 15 m. A shorter 10 m spool makes five cuts of 2 m. Both pass the same check, length per cut × cuts = length available.',
+  null,
+  (i,review)=>{
+    const pairs=i+3,cut=2*pairs+1,extras=review?3:0,n=review?4:2;
+    const total=cut+extras;
+    return work(`A tailor has ${total} m of ribbon.${review?' Set aside 3 m for a border.':''} Use the ${review?'remaining':'full'} length for ${n} equal sashes. Fractions of a meter are allowed.`,
+      choose(i,'How many meters go into one sash?',cut/n,
+        [Math.floor(cut/n),'Whole meters would leave a usable piece.'],[cut,'This covers all the sashes together.'],
+        `${cut/n} m on each of ${n} sashes uses ${cut} m.`, 'Check a proposed cut by laying the sashes end to end.'),
+      choose(i+2,'Next time twice as many sashes must fit the same usable length. How long is each in meters?',cut/(2*n),
+        [cut/n,'The old length would need another spool.'],[cut*2/n,'Longer cuts would use more ribbon for each sash.'],
+        `Each of the first pieces splits into two, giving ${cut/(2*n)} m apiece.`,'Pair the new pieces. What must one pair replace?'));
+  });
+
+ investigate(12,
+  'Look at x before the multiplication. Does it stand for a count or a label?',
+  'For tag = "03", print(tag * 2) writes 0303. For count = int(tag), print(count * 2) writes 6. Converting drops the leading zero because the result is an integer.',
+  t=>`out is ${t.out} (${t.Type}). ${t.Type==='str'?'Pin the text, then convert x. Does the same multiplier still copy digits?':'Compare with a quoted input. Which line decides what * does?'}`,
+  (i,review)=>{
+    const n=i+12,k=2+i%2,s=(review?'0':'')+n;
+    return work(`A seed packet carries the text tag "${s}". The printer runs tag = "${s}" and then print(tag * ${k}). A second screen needs the number of seeds in ${k} such packets.`,
+      choose(i,'What characters appear on the printer?',s.repeat(k),
+        [n*k,'Multiplication of counts requires conversion first.'],['"'+s.repeat(k)+'"','Quote marks delimit the text in source. print writes the contents.'],
+        `The ${s.length} characters repeat ${k} times. The printer writes ${s.repeat(k)}.`,'Distinguish the text itself from the marks used to write it in code.'),
+      choose(i+1,`Which expression computes the seed count ${n*k} as an integer?`,`int(tag) * ${k}`,
+        [`int(tag * ${k})`,'Here the printer has repeated the digits before conversion.'],[`str(${n*k})`,'This would produce another text label.'],
+        `Convert "${s}" once to get the integer ${n}. Then multiply by the packet count.`,'At the moment * runs, check the type on its left.'));
+  });
+
+ investigate(13,
+  'A name records a value when its assignment runs. Which name appears on the left of the last line?',
+  'With x = 10 and saved = x, both names refer to 10. Then x = x - 2 evaluates 10 - 2 and binds x to 8. print(saved) still writes 10.',
+  t=>`x is ${t.x}. ${t.saved==='Unbound'?'No line has set saved yet. Advance one line.':t.x===t.saved?'Pin this pair. Which name will the third line change?':`saved remains ${t.saved}. Find the last line that wrote to it.`}`,
+  (i,review)=>{
+    const n=i+7,h=2+i%3,x=n+h,z=review?x+n:x;
+    return work(`A greenhouse counts new shoots. Run these lines in order. shoots = ${n}, early = shoots, shoots = shoots + ${h}${review?', shoots = shoots + early':''}, print(early, shoots).`,
+      choose(i,'Which pair appears on the console?',`${n} ${z}`,
+        [`${z} ${z}`,'Only the name on the left gets the new count.'],[`${n} ${n}`,'The assignment to shoots uses the old count and adds to it.'],
+        `early kept ${n}. The updated value of shoots is ${z}.`,'Underline the last assignment to each name.'),
+      choose(i+1,'Which expression gives the increase since the first count?', 'shoots - early',
+        ['early - shoots','This reverses the order of the readings.'],['shoots = early','That would overwrite the final reading.'],
+        `The increase is ${z} - ${n} = ${z-n}.`,'Subtract the starting value from the ending value.'));
+  });
+
+ investigate(14,
+  'Treat each night as a fresh run. Which figures can the scheduling desk change?',
+  'On a different schedule, a 25-minute window loses 5 minutes to setup. Five 4-minute exposures then fill it. For ten targets each exposure lasts 2 minutes. The setup time comes out only once.',
+  t=>{
+    const states=Object.keys(t).filter(k=>k.startsWith('After ')),j=states.length-1;
+    return j?`Step ${j} ends at ${t[states[j]]}. Compare with ${t[states[j-1]]}. Did ${t['Line '+j]} change position, heading or neither?`:'No command has run. Move one step, then turn. What changed?';
+  },
+  (i,review)=>{
+    const setup=review?5:0,usable=review?6*i+33:4*i+22,total=usable+setup,n=4,m=8,first=usable/n,last=usable/m;
+    const available=review?'(minutes - 5)':'minutes';
+    return work(`The telescope has ${total} minutes tonight and ${n} targets. Tomorrow it has the same time and ${m} targets.${review?' Each night, reserve 5 minutes once for setup.':''} Every target on a given night gets equal time. Use every available minute. The scheduler reads minutes and targets anew each night.`,
+      choose(i,'Which pair gives the minutes per target tonight and tomorrow?',`${first} then ${last}`,
+        [`${first} then ${first}`,'The second schedule would run beyond closing.'],[`${last} then ${first}`,'The busier night has the longer exposures in this pair.'],
+        `${n} × ${first} and ${m} × ${last} each account for ${usable} minutes.`,'Check whether each proposed schedule fits its window exactly.'),
+      choose(i+1,'Which line keeps working when either input changes?',`slot = ${available} / targets`,
+        [`slot = ${available} / 4`,'The schedule still assumes four targets.'],[`slot = targets / ${available}`,'This quantity is in targets per minute.'],
+        'A slot is a duration. Multiplying it by the current target count recovers all the observing time.','What unit does each proposed line produce?'),
+      choose(i+2,`A rival scheduler always uses ${usable} / targets. Which night would expose the fault?`,`${total+4} minutes, 4 targets`,
+        [`${total} minutes, 6 targets`,'This changes the target count while leaving the fixed time correct.'],[`${total} minutes, 12 targets`,'A larger target list still uses the original time budget.'],
+        `With ${total+4} minutes, ${usable+4} minutes are available. The rival still schedules ${usable}.`,'Find a test that changes the quantity the rival has frozen.'));
+  });
+
+ // C02 · A weather station needs a decision at the boundary and a finite run.
+ investigate(21,
+  'Cover the second comparison. Could either value of that comparison still change the result?',
+  'With cloud = 3, cloud < 3 is False. In cloud < 3 and ready(), Python can stop there. In cloud < 3 or ready(), it has to call ready().',
+  t=>`The first test is ${t['x < 3']}. Python ${t['Second test'].toLowerCase()} the second test and got ${t.go}. Switch only the operator. Is the second check still needed?`,
+  (i,r)=>{
+    const limit=i+6,wind=limit+i%3-1,first=wind<limit,power=i%2,skip=r?first:!first,truth=r?first||!!power:first&&!!power;
+    return work(`A weather logger reads wind = ${wind}, limit = ${limit}, power = ${power}. Its ${r?'backup':'normal'} mode runs go = (wind < limit) ${r?'or':'and'} (power > 0).`,
+      choose(i,'What is the signed margin limit - wind?',limit-wind,
+        [limit-wind+1,'Including the threshold itself adds an extra unit.'],[limit-wind-1,'A strict test changes acceptance, not the measured difference.'],
+        `The margin is ${limit} - ${wind}. Equality gives no room below the limit.`,'Compute the difference before checking power.'),
+      choose(i+1,'Which entry belongs in the execution log?',`${truth?'True':'False'}, power ${skip?'skipped':'checked'}`,
+        [`${truth?'True':'False'}, power ${skip?'checked':'skipped'}`,'The result fits. Revisit whether wind settled it on its own.'],
+        [`${truth?'False':'True'}, power ${skip?'skipped':'checked'}`,'The checks are in the right order. Recombine their truth values.'],
+        `The wind test is ${first?'True':'False'}. With ${r?'or':'and'}, Python ${skip?'already has its answer':'must also check power'}.`,
+        'Read from left to right and stop as soon as the result is certain.'));
+  });
+
+ investigate(22,
+  'Read each indentation level. Where does the choice between branches end?',
+  'When x = 7, if x <= 7 selects the first block. If it adds two, x becomes 9. A later unindented x -= 1 runs either way and leaves 8.',
+  t=>`Python chose ${t.Branch}. x ended at ${t['Final x']}. Pin the result and switch the comparison. Which starting position makes that matter?`,
+  (i,r)=>{
+    const n=i+4,offset=r?2:0,a=n-1+offset,b=n+1+offset;
+    return work(`A rain gauge starts at x = ${n}. If x < ${n}, run x += 1. Otherwise run x -= 1.${r?' After the branch, run x += 2 in either case.':''} A technician proposes changing < to <=.`,
+      choose(i,'What are the final readings with the old and proposed tests?',`${a} then ${b}`,
+        [`${b} then ${a}`,'Check which symbol accepts equality.'],[`${a} then ${a}`,'One test can take the upper branch at the threshold.'],
+        `Equality selects else with < and if with <=.${r?' Both readings then increase by two.':''}`,'Pick one indented block per run.'),
+      choose(i+2,'Which starting reading distinguishes the two tests?',n,
+        [n-1,'Both tests accept this lower reading.'],[n+1,'Both tests reject this higher reading.'],
+        'Only equality separates the two branches.','Find a value that belongs to one accepted set and falls outside the other.'));
+  });
+
+ investigate(23,
+  'Write the first reading time. Advance by the step while the next time stays below the stop.',
+  'range(2, 9, 3) visits 2, 5 and 8. The next tick would be 11, so this schedule collects three samples.',
+  t=>`The log has ${t.Iterations} readings. The last j is ${t['Last j']}. Keep the stop fixed and change the start. Which reading disappears?`,
+  (i,r)=>{
+    const step=r?3:2,first=i+1,n=3+i%4,stop=first+n*step-(r?1:0),last=first+(n-1)*step;
+    return work(`A balloon takes one temperature reading at each minute listed by range(${first}, ${stop}, ${step}). The third argument is the spacing in minutes.`,
+      choose(i,'When does the last reading arrive?',last,
+        [stop,'The stop is outside the range.'],[last+1,'This minute falls between scheduled ticks.'],
+        `${last} is reachable from ${first} in steps of ${step}. Another step reaches or crosses ${stop}.`,'Count forward from the start by the spacing.'),
+      choose(i+2,'How many readings are transmitted?',n,
+        [n+1,'The first excluded tick cannot transmit.'],[n-1,'Include the sample at the starting minute.'],
+        `The ${n-1} gaps connect ${n} observations.`,'Count samples and gaps separately.'));
+  });
+
+ investigate(24,
+  'Compare the first rejected reading with the last accepted one. What is the guard doing at equality?',
+  'From 4 with a goal of 6, while x < 6 plus x += 1 visits 5 and 6. The test at 6 fails. If an update jumps by two, check the distance to the goal before assuming an exact stop.',
+  t=>`The target was ${t.Goal}. After ${t['Body runs']} updates the gap is ${Number(t.Goal)-Number(t['Final x'])}. ${t.Goal===t['Final x']?'Try a different target.':'Which test let the final update through?'}`,
+  (i,r)=>{
+    const start=i+2,step=r?2:1,n=3+i%3,goal=start+n*step;
+    return work(`The station must stop at tick ${goal}. It starts at x = ${start}. The loop runs while x <= ${goal} and adds ${step} to x each time. The patch changes <= to <.${r?' A second trial starts one tick later.':''}`,
+      choose(i,'Where does the original loop stop on the first trial?',goal+step,
+        [goal,'The original test still accepts equality.'],[goal-step,'The next update is still allowed below the target.'],
+        `At ${goal}, the old guard permits one more update of ${step}.`,'Try the old guard with x exactly at the target.'),
+      choose(i+1,'How many updates does the patch perform from the original start?',n,
+        [n+1,'The unsuccessful guard test performs no update.'],[n-1,'Count the update that first reaches the target.'],
+        `${start} plus ${n} updates of ${step} reaches ${goal}.`,'Count advances rather than guard checks.'),
+      r?choose(i+2,'Does the patch still stop exactly if the start moves one tick later?',`No, it reaches ${goal+1}.`,
+        [`Yes, it reaches ${goal}.`,'This start leaves an odd gap for an even step.'],['No, it runs forever.','A positive step eventually makes the guard fail.'],
+        'The strict test prevents a move at equality. A final two-tick step can still cross the target.','List the reachable ticks on the second trial.'):
+      choose(i+2,'What proves that the patched loop finishes?', 'Each update shrinks a positive whole-number gap by one.',
+        ['The loop checks its condition once.','The guard is checked again before every update.'],['The target is positive.','A positive target would still allow a stalled counter.'],
+        'The gap reaches zero after a finite number of updates.','What quantity gets smaller on every pass?'));
+  });
+
+ // C03 · Positions preserve observations. Keys identify sensors or packets.
+ investigate(31,
+  'Count positions from zero on the left or from minus one on the right. Which end just changed?',
+  'With [6, 9], index 1 and index -1 both select 9. Append 0. Index 1 still gives 9, but index -1 now gives 0.',
+  t=>`Index ${t['Index used']} points to position ${t['Position from zero']} and reads ${t.x}. Pin it, change the list length and compare again.`,
+  (i,r)=>{
+    const n=i+6,last=r?n+3:0,idx=r?-2:-1,read=r?0:n,after=r?n:last;
+    return work(`A sensor log starts as [${n+1}, 0, ${n}]. A new reading arrives with log.append(${last}). Both zero and repeated values are valid.`,
+      choose(i,`What does log[${idx}] read before and after the append?`,`${read} then ${after}`,
+        [`${read} then ${read}`,'A negative index is relative to the current end.'],[`${after} then ${read}`,'Read the shorter log first.'],
+        `The positions from zero are ${3+idx} before and ${4+idx} afterward.`,'Mark the final item as -1 in each version.'),
+      choose(i+2,`Which index from zero still selects the original ${n}?`,2,
+        [3,'This is the newly appended position.'],[1,'Position 1 contains the zero reading.'],
+        `The item ${n} remains third, at index 2.`,'Appending leaves earlier positions intact.'));
+  });
+
+ investigate(32,
+  'A display of zero could be a reading or a fallback. Check whether the key exists.',
+  'Given d = {"W": 0}, d.get("W", 0) and d.get("E", 0) both produce zero. Only "W" in d is True. Reading E leaves the dictionary size at one.',
+  t=>`${t['Line 3']} gives ${t.v}. ${t.C==='Missing'&&t.v==='0'?'This zero came from the fallback.':'Check the stored entry.'} The dictionary still has ${t['Stored keys']} ${t['Stored keys']==='1'?'key':'keys'}.`,
+  (i,r)=>{
+    const n=i+7,k=r?'B':'A',absent=r?'A':'B';
+    return work(`The sensor map begins as d = {"${k}": 0, "C": ${n}}. Update d["C"] = ${n+2}. The display now reads d.get("A", 0) and d.get("B", 0). Both show 0.`,
+      choose(i,'Which sensor really reported zero?',k,
+        [absent,'That key is missing. The display supplied a default.'],['Both','A fallback can make an absent reading look measured.'],
+        `Only ${k} has a stored zero. Membership in d distinguishes the missing reading.`,'Compare the displayed keys with the keys actually written.'),
+      choose(i+1,'What does d contain after both reads?',`2 keys, C = ${n+2}`,
+        [`3 keys, C = ${n+2}`,'get does not insert the missing key.'],[`2 keys, C = ${n}`,'Assigning to C replaces its earlier value.'],
+        `C now maps to ${n+2}. The update reuses its key and both lookups leave the map intact.`,'Count assignments to new keys separately from updates.'));
+  });
+
+ investigate(33,
+  'Keep one tally for the total and another for how many readings contributed.',
+  'In [3, 0, 3], both threes count. The sum is 6 and all three readings contribute, giving a mean of 2. Ignoring zero keeps the sum but changes the mean.',
+  t=>t.x==='Unbound'?'The total is zero before the first reading. Advance once.':`After ${t['Items processed']} readings, x is ${t.x} and the sum is ${t.total}. Which of those keeps the earlier readings?`,
+  (i,r)=>{
+    const n=3*(i+2),h=r?n/3:0,total=2*n+h,seen=r?4:3;
+    return work(`Independent sensors report [${n}, 0, ${n}${r?', '+h:''}]. Every position is a new measurement. One loop adds each reading to total. Another counts a reading only when it is nonzero.`,
+      choose(i,'Which sum and sample count belong in the mean?',`${total} over ${seen}`,
+        [`${total} over ${seen-1}`,'The zero contributes to the number of measurements.'],[`${total-n} over ${seen-1}`,'Two sensors can genuinely agree. Neither report is a duplicate packet.'],
+        `All ${seen} positions count. The repeated value contributes twice to ${total}.`,'Give every position one tally, even when the sum stays still.'),
+      choose(i+1,'How does counting only nonzero values affect the reported mean?','It makes the mean too large.',
+        ['It makes the mean too small.','The positive numerator stays fixed while the divisor gets smaller.'],['It has no effect.','The total stays the same, but the denominator changes.'],
+        'Excluding a real zero divides the same positive sum among fewer samples.','Compare what the two loops do on the second reading.'));
+  });
+
+ investigate(34,
+  'Identify a packet by its ID. Agree on a rule for repeated IDs before counting. Test for a missing value separately.',
+  'Packets P = 0, Q = None, R = 6, P = 0 contain three IDs. Keep the latest reading per ID. Q is missing. The two measured values average 3.',
+  t=>`${t.Processed} stops, ${t.Keys} distinct cells. ${Number(t.Processed)>Number(t.Keys)?'A repeated key adds a visit. Find its count.':'Check the key count when a stop repeats.'}`,
+  (i,r)=>{
+    const a=i+4,b=a+2,latest=r?a+4:a,mean=(latest+b)/3;
+    return work(`The packet log, in order, reads A = ${a}, B = None, C = 0, D = ${b}, A = ${latest}. Keep the latest value per ID. None means missing. Report a mean using every measured ID.${r?' The last A corrects the first one.':''}`,
+      choose(i,'Which observations belong in the mean?',`A = ${latest}, C = 0, D = ${b}`,
+        [`A = ${a}, A = ${latest}, C = 0, D = ${b}`,'Both A packets refer to the same ID.'],[`A = ${latest}, D = ${b}`,'C has a measured zero. It belongs in the count.'],
+        `Updating A leaves four keys. Only B lacks a value, so three measured IDs remain.`,'Write one current entry per ID before filtering.'),
+      choose(i+1,'Which calculation should the report show?',`${latest+b} / 3`,
+        [`${latest+b} / 4`,'That includes B in the denominator.'],[`${latest+b+a} / 4`,'That counts two A packets toward the mean.'],
+        `The measured sum is ${latest+b}. There are three contributing IDs${Number.isInteger(mean)?', so the mean is '+mean:''}.`,'Compare the number of measured IDs with the number of stored keys.'),
+      choose(i+2,'Which filter keeps the right values from the updated map?','if value is not None',
+        ['if value','Both zero and None would fail this test.'],['if value != 0','This loses the real zero and still accepts None.'],
+        'Testing for None explicitly retains a measured zero.','Try each filter once with None and once with 0.'));
+  });
+
+ // C04 · Calibrate a detector, then reuse the routine for another instrument.
+ investigate(41,
+  'Match each value to the parameter in the same position. Which value will be subtracted?',
+  'For gap(end, start), gap(9, 4) gives 5. Reversing the call gives 4 - 9, or -5. The function body stayed the same.',
+  t=>`end received ${t.end} and start received ${t.start}. The signed gap is ${t.d}. Reverse the arguments and check the sign.`,
+  (i,r)=>{
+    const raw=i+9,bias=r?raw+3:2+i%3,d=raw-bias;
+    return work(`A detector reports ${raw} counts. Its dark reference is ${bias}. The function correct(signal, dark) returns signal - dark. The technician writes correct(${bias}, ${raw}).`,
+      choose(i,'What does that call actually return?',-d,
+        [d,'That order would give the intended calibration. Check the actual first argument.'],[raw+bias,'The function subtracts the second argument.'],
+        `signal receives ${bias} and dark receives ${raw}. Their difference is ${-d}.`,'Bind the arguments in the order written.'),
+      choose(i+1,'Which call subtracts the reference from the detector reading?',`correct(${raw}, ${bias})`,
+        [`correct(${bias}, ${raw})`,'The reference would be treated as the signal.'],[`correct(${raw}, ${raw})`,'This subtracts the reading from itself.'],
+        `The corrected value is ${d}. A negative value is possible when the reference is larger.`,'Use the role of each number, regardless of its size.'));
+  });
+
+ investigate(42,
+  'Give the console and the caller separate columns. Which statement writes to each?',
+  'A function runs print(7), then return 5. Calling y = f() writes 7 and binds y to 5. Without the return line, y receives None.',
+  t=>`The console ${t.Printed==='–'?'is empty':'shows '+t.Printed}. The caller received ${t.y}. Choose another body and compare both channels.`,
+  (i,r)=>{
+    const raw=i+9,out=raw-3;
+    return work(`A function computes v = ${raw} - 3. It runs print(v)${r?' and then return v + 1':' and reaches the end without a return statement'}. The script runs y = read().`,
+      choose(i,'Which pair gives the printed number and the value of y?',`${out} and ${r?out+1:'None'}`,
+        [`${out} and ${out}`,'Displaying v does not send that value back to the caller.'],[`No output and ${out}`,'The print statement runs before the function ends.'],
+        `The console shows ${out}. ${r?'The explicit return supplies '+(out+1)+'.':'Falling off the end supplies None.'}`,'Read the output line and the exit from the function separately.'),
+      choose(i+2,'The new script needs y to hold v and the console to stay quiet. What replaces the lines after the calculation?', 'return v',
+        ['print(v)','The console would still show the value.'],['return print(v)','Calling print writes output and supplies None.'],
+        'Returning v lets the caller store it without a console message.','Test both requirements with a caller that assigns the result.'));
+  });
+
+ investigate(43,
+  'Find the destination of the call. Which name in the outer script receives its answer?',
+  'With raw = 20, corrected = trim(raw) can bind corrected to 18 while raw stays 20. Calling raw = trim(raw) would also change the outer name.',
+  t=>`The call received ${t.Argument} and returned ${t.Returned} to ${t.Destination}. Outer x is ${t['Outer x']}. Switch the destination and check again.`,
+  (i,r)=>{
+    const n=i+10,k=2+i%4,v=n-k;
+    return work(`Start with x = ${n}. Inside trim(x), the function runs x -= ${k} and returns x. Outside, run ${r?'x = trim(x), then y = trim(x)':'y = trim(x), then z = trim(x)'}.`,
+      choose(i,'Which pair ends up in the outer x and y?',`${r?v:n} and ${r?v-k:v}`,
+        [`${v-k} and ${v-k}`,'A local assignment does not automatically update the outer x.'],[`${n} and ${v-k}`,'Check whether the second call receives a changed value and where it stores the result.'],
+        `The first call returns ${v} into ${r?'x':'y'}. The second call reads x as ${r?v:n}.`,'Track the target on the left of each outer assignment.'),
+      choose(i+1,'A new observer wants both the original reading and one correction. Which single call preserves both from the start?', 'fixed = trim(x)',
+        ['x = trim(x)','That replaces the outer reading.'],['trim(x)','This computes a correction and drops the returned value.'],
+        'Two names let the observer compare the input with the returned result.','Which assignment leaves x alone and saves a result?'));
+  });
+
+ investigate(44,
+  'A reusable routine needs an input for every reading that can vary. Try changing only the reference value.',
+  'For a sensor that reads 4 too high, fix(raw, bias) can return raw - bias. The calls fix(10, 4) and fix(10, 1) give 6 and 9. A fixed subtraction of 4 fails on the second instrument.',
+  t=>`${t.Version} ran ${t['Turns executed']} turns. Position is ${t.Position}, heading ${t.Heading}. Change only the version. Does the helper preserve both results?`,
+  (i,r)=>{
+    const n=i+10,k=r?3:2,a=2*(i%3+1),b=r?-2:a+3;
+    return work(`The observatory uses calibrated(raw, dark, gain). Subtract the dark reference before multiplying by gain. A and B both read ${n}. Their references are ${a} and ${b}, respectively. Both gains are ${k}.${r?' The signed reference on B corrects a low reading.':''}`,
+      choose(i,'Which body lets the caller reuse the calibration?', 'return (raw - dark) * gain',
+        ['return raw - dark * gain','Multiplication would apply only to the reference.'],['print((raw - dark) * gain)','This displays a value but gives the caller None.'],
+        'Parentheses group the subtraction. return makes the calibrated signal available to later steps.','Check the arithmetic order and then the output channel.'),
+      choose(i+1,'Which corrected pair belongs to A and B?',`${(n-a)*k} and ${(n-b)*k}`,
+        [`${(n-a)*k} and ${(n-a)*k}`,'The second call reused the first reference.'],[`${n-a*k} and ${n-b*k}`,'These values multiply only the reference by the gain.'],
+        `For A, (${n} - ${a}) × ${k} = ${(n-a)*k}. For B, (${n} - ${b}) × ${k} = ${(n-b)*k}.`,'Evaluate the same body twice with fresh arguments.'),
+      choose(i+2,'Which experiment isolates a mistaken fixed gain?', 'Repeat A with only its gain doubled.',
+        ['Repeat A with only its dark reference changed.','This tests the reference while keeping the gain fixed.'],['Repeat both original calls.','An unchanged gain cannot expose that fixed value.'],
+        'A fixed gain would miss the expected doubling of the corrected signal.','Change one suspected input at a time.'));
+  });
+
+ // C05 · Local rows are invented strings, never a file opened on the device.
+ investigate(51,
+  'Trace the try block in order. At which operation does the first failure occur?',
+  'int("bad") raises ValueError before division starts. int("0") succeeds, but 6 // 0 raises ZeroDivisionError. Separate handlers can report a bad field and an empty batch accurately.',
+  t=>t.Raised==='None'?`Division succeeded with x = ${t.x}. Change the divisor to zero. Did the handler run?`:`${t.Raised} was raised. ${t.x==='Unbound'?'x never received a result. Check the exception named after except.':'The handler supplied '+t.x+'. Compare it with an ordinary result.'}`,
+  (i,r)=>{
+    const n=i+7,k=2+i%3,bad=r?'?':'0';
+    return work(`From two local records, field is first "${k}" and then "${bad}". Each fresh run tries x = ${n*k+1} // int(field). Only ZeroDivisionError is caught, setting x = -1. A nonnumeric field raises ValueError during conversion.`,
+      choose(i,'What does the first record assign to x?',n,
+        [n+1,'Floor division discards the remainder for these positive inputs.'],[-1,'A positive divisor cannot trigger this handler.'],
+        `${n*k+1} contains ${n} full groups of ${k} with one left over.`,'Count only complete groups.'),
+      choose(i+1,'What happens on the second record?',r?'Uncaught ValueError':'x = -1',
+        [r?'x = -1':'Uncaught ValueError',r?'The handler catches division by zero only.':'A digit zero converts successfully. The next operation fails.'],['x = 0','A failed conversion or division cannot assign an ordinary quotient.'],
+        r?'Conversion fails before Python reaches division.':'The conversion yields zero. The division fails and the matching handler supplies -1.','Identify the first operation that cannot finish.'));
+  });
+
+ investigate(52,
+  'What name did the import bind? What type of value comes from the local data row?',
+  'After import math as m, m.isqrt(int("15")) gives 3. The conversion turns a text field into an integer. Nine cells make the square and six are left.',
+  t=>`${t.Function} gives side ${t.k} with ${t.Unused} unused. Switch imports and check which part of the call changes.`,
+  (i,r)=>{
+    const n=i+4,left=1+i%4,area=n*n+left,name=r?'isqrt':'m.isqrt';
+    return work(`The local CSV row is "camera,${area}". csv.reader gives row = ["camera", "${area}"]. Only ${r?'from math import isqrt':'import math as m'} has been run for the math tools. Fit the largest whole square into row[1] cells.`,
+      choose(i,'Which expression returns an integer side?',`${name}(int(row[1]))`,
+        [`${name}(row[1])`,'The field is still text. isqrt expects an integer.'],['math.isqrt(int(row[1]))','This import never bound the name math.'],
+        `The imported name reaches isqrt. Converting the field supplies the integer ${area}.`,'Read the import and the quote marks around the field.'),
+      choose(i+2,'What side and spare cell count should the repair log show?',`${n} and ${left}`,
+        [`${n+1} and 0`,'The next larger square needs more cells than this row supplies.'],[`${n} and 0`,'Some cells lie outside the complete square.'],
+        `${n} × ${n} uses ${n*n} of ${area} cells. The rest are spare.`,'Compare two neighboring squares with the available area.'));
+  });
+
+ investigate(53,
+  'Choose the expected value from the requirement. Then ask which input would make the proposed code disagree.',
+  'A cap of 8 must turn 9 into 8. Testing only 7 misses a version that always returns its input. assert cap(9) == 8 catches that version.',
+  t=>`Required ${t.Expected}, observed ${t.Actual}. ${t.Test==='Failed'?'The extra step breaks the contract. Repair the step and retest.':'The check passed. Try another input before trusting the step.'}`,
+  (i,r)=>{
+    const n=i+8,x=r?n-1:n+1,other=r?n+2:n-2;
+    return work(`A repair routine must ${r?'raise every reading below':'lower every reading above'} ${n} to ${n} and leave others unchanged. The faulty routine returns x for every input. A test at ${other} passes. Assertions are enabled.`,
+      choose(i,'Which requirement-based test exposes the defect?',`assert fix(${x}) == ${n}`,
+        [`assert fix(${n}) == ${n}`,'The faulty routine agrees at the boundary itself.'],[`assert fix(${x}) == fix(${x})`,'A deterministic wrong return value still equals itself.'],
+        `The contract changes ${x} to ${n}. Returning ${x} violates it.`,'Choose a case that needs a changed output.'),
+      choose(i+1,'Which repair also preserves the passing case?',`Return ${n} when x ${r?'<':'>'} ${n}. Otherwise return x.`,
+        [`Always return ${n}.`,'That would change a valid reading in the original test.'],[`Return x ${r?'+':'-'} 1 for every input.`,'A one-unit adjustment changes values on the protected side too.'],
+        'The comparison confines the adjustment to readings on the wrong side of the limit.','Rerun the old check as well as the new one.'));
+  });
+
+ investigate(54,
+  'Separate an empty log from a zero reading. Where is the earliest point that can distinguish them?',
+  'A local log ["6", "0"] ends in the measured integer 0. An empty log [] has no last field. Guard the empty list first, then convert its final field only on a nonempty run.',
+  t=>`Route ${t.Route} needs ${t.Expected} and produced ${t.Observed}. ${t.Result==='Fail'?'Try a guard before the lookup.':'Compare the empty route and the real zero endpoint with this same version.'}`,
+  (i,r)=>{
+    const n=i+7,bad=r?'?':'0';
+    return work(`Local logs hold text fields. last(rows) must give None on [], the final integer on valid rows and "bad" for a nonnumeric final field. The draft directly returns int(rows[-1]). Test [], ["${n}", "${bad}"] and ["${n}"].`,
+      choose(i,'How does the unguarded draft fail?',r?'IndexError, then ValueError, then success':'IndexError, then two successes',
+        [r?'IndexError, then two successes':'IndexError, then ValueError, then success',r?'The question mark cannot be converted to an integer.':'The text "0" is a valid integer field.'],['Three successful conversions','The empty list fails even before conversion.'],
+        'The first lookup has no endpoint. Only an invalid field at an existing endpoint can fail conversion.','Check the lookup first, then the conversion.'),
+      choose(i+1,'Which repair meets all three requirements?', 'Return None for an empty list. Catch ValueError on the final conversion and return "bad".',
+        ['Return None whenever the converted number is zero.','This discards a measured coordinate.'],['On any error, return None.','This makes a damaged row indistinguishable from an empty file.'],
+        'A guard handles absence. A narrow handler preserves the difference between invalid data and a real zero.','Separate an absent field from a field that fails conversion.'),
+      choose(i+2,`Which test exposes a patch that reads the first valid field instead of the last?`,`["${n}", "0"] must give 0.`,
+        [`["${n}"] must give ${n}.`,'The first and final entries coincide in a one-item list.'],['[] must give None.','This tests the guard without selecting an item.'],
+        `A first-item patch returns ${n} when the correct endpoint is 0.`,'Choose two different valid endpoints.'));
+  });
+
+ // C06 · Object identity, demand, costs and a mission design defense.
+ investigate(61,
+  'Draw a dot for each Rover() call. Each name points to a dot. Which dot receives the write?',
+  'After a = Rover(), a.x = 3, b = a, writing b.x = 6 changes what a.x reads too. Rebinding b to a new Rover() later leaves the first object at 6.',
+  t=>`${t.Instances} ${t.Instances==='1'?'instance':'instances'}. a.x reads ${t['a.x']}, b.x reads ${t['b.x']}. Change the binding and trace the write again.`,
+  (i,r)=>{
+    const n=i+6,v=n+3;
+    return work(`A simple class Rover stores a coordinate. Run a = Rover(), a.x = ${n}, b = a, b.x = ${v}.${r?' Now run b = Rover(), b.x = 0.':''} A technician says the first rover stayed at its starting point.`,
+      choose(i,'What do a.x and b.x read now?',`${v} and ${r?0:v}`,
+        [`${n} and ${r?0:v}`,'b shared the first object when that coordinate was written.'],[r?'0 and 0':`${v} and ${n}`,r?'Rebinding b leaves a pointing to the first object.':'Both names still select the same attribute.'],
+        `The first update changed the shared object to ${v}. ${r?'The later Rover() creates a separate object for b.':'Both names still refer to it.'}`,'Track which object b names at the moment of each write.'),
+      choose(i+1,'Before any motion, which line saves just the initial integer coordinate?', 'start = a.x',
+        ['start = a','This keeps a reference to the rover itself.'],['start = Rover()','This makes a new rover with no coordinate yet.'],
+        'The integer remains available after a later assignment to a.x.','Decide whether the log needs an object or a value.'));
+  });
+
+ investigate(62,
+  'Record every successful request, including a zero. When is the generator first out of values?',
+  'If g yields 5 and then 0, three calls to next(g, None) give 5, 0, None. The second call is real data. To replay from the start, create a fresh generator.',
+  t=>`Request ${t.Requests} gives ${t['Latest value']}. There are ${t['Values left']} values left. Compare the last successful request with the next one.`,
+  (i,r)=>{
+    const n=i+3;
+    return work(`A single generator yields ${n}, 0, ${n+1} in order, then finishes. The caller uses next(g, None) four times.${r?' Before the third request it replaces g with a fresh copy of the same generator.':''}`,
+      choose(i,'What do the third and fourth requests give?',r?`${n} and 0`:`${n+1} and None`,
+        [r?`${n+1} and None`:`${n} and 0`,r?'The third request starts a fresh producer.':'The existing generator resumes after zero.'],['None and None','Yielding zero does not exhaust this sequence.'],
+        r?'The replacement producer starts at its first item.':'The third value is the final yield. Only the next request gets the default.','Number the requests separately for each producer.'),
+      choose(i+2,'Which test accepts every real reading in this stream?', 'value is not None',
+        ['value > 0','This rejects the real zero and comparing None with an integer raises TypeError.'],['bool(value)','A genuine zero is false in a Boolean context.'],
+        'The stream never yields None, so the caller can reserve it for exhaustion.','Try your test on both 0 and None.'));
+  });
+
+ investigate(63,
+  'Group the profile by function. Multiply calls by time per call before comparing workloads.',
+  'Ten scans at 2 ms use 20 ms of self time. Four draws at 6 ms use 24 ms. Doubling only the scan count shifts the larger total to scan.',
+  t=>`For ${t.Steps} steps, scan shows ${t.scan} and draw shows ${t.draw} (${t.Measure}). Change just the readout. Does the ranking hold?`,
+  (i,r)=>{
+    const n=i+4,scan=2*n,draw=3*n;
+    return work(`On a fixed synthetic run, scan takes ${scan} calls at 1 ms each. draw takes ${n} calls at 3 ms each. These are self times. The next workload ${r?'halves the scan count and leaves draw unchanged':'doubles the scan count and leaves draw unchanged'}. Per-call costs stay fixed.`,
+      choose(i,'How much self time do the two routines use together on the original run?',`${scan+draw} ms`,
+        [`${scan+n} ms`,'That adds the invocation counts as if all calls cost the same.'],[`${scan} ms`,'This accounts for scan alone.'],
+        `${scan} ms for scan and ${draw} ms for draw add up to ${scan+draw} ms.`,'Total each routine in milliseconds first.'),
+      choose(i+1,'Which routine uses more self time on the new workload, and by how much?',r?`draw by ${2*n} ms`:`scan by ${n} ms`,
+        [r?`scan by ${2*n} ms`:`draw by ${n} ms`,'The gap has the right size. Check which total is larger after the change.'],['They tie.','Only the scan count changed. Compare its new total with all draw calls.'],
+        `The second run assigns ${r?n:4*n} ms to scan and ${draw} ms to draw.`,'Keep draw fixed and adjust only the number of scans.'));
+  });
+
+ investigate(64,
+  'Count how many times each item must be available. Can the producer be recreated? What would that cost?',
+  'A replayable route of 12 cells can be stored once for 12 visits or regenerated for two passes and 24 visits. A one-time sensor feed instead needs a saved copy for exact replay.',
+  t=>`Pass ${t.Pass} on the ${t.Source.toLowerCase()} gives ${t.Total}. The source keeps ${t['Items retained']} route items. Compare with another pass on the same source.`,
+  (i,r)=>{
+    const n=i+12,rate=2+i%3;
+    return work(`Mission control receives ${n} positions at ${rate} ms per produced item. It needs one sum now and an exact second pass later. ${r?'The feed cannot be regenerated. Storage now fits the full route.':'Only one position can be retained at a time. The deterministic feed can restart from a saved seed.'} Ignore storage overhead, seed size, arithmetic and readback costs.`,
+      choose(i,'Which design meets both constraints?',r?'Collect the feed in a list once and replay the list.':'Create a fresh generator from the saved seed for each pass.',
+        [r?'Restart the original feed after the first sum.':'Collect the entire feed in a list.',r?'The live source never sends these items again.':'The list would exceed the one-position allowance.'],['Call sum twice on one generator.','The first sum consumes all the items. A second sum on that object sees none.'],
+        r?'A stored list keeps every observation for the second pass.':'Regenerating from the same seed reproduces the positions within the retention limit.','Check both the storage budget and whether a producer can restart.'),
+      choose(i+1,'What is the total production time for that design?',`${n*rate*(r?1:2)} ms`,
+        [`${n*rate*(r?2:1)} ms`,r?'A stored list needs no second production run.':'Recreating the stream incurs production cost again.'],['0 ms','Reading even one fresh item has a cost.'],
+        `${r?'One run':'Two runs'} of ${n} items at ${rate} ms each costs ${n*rate*(r?1:2)} ms.`,'Count fresh item productions, excluding playback.'),
+      choose(i+2,'How would you challenge a claim that matching totals prove identical replays?', 'Swap two distinct positions and compare the totals.',
+        ['Rerun the sum on the same list.','An unchanged total tests repeatability of the sum only.'],['Count how many positions arrived.','A different order can have the same length.'],
+        'Swapping two positions changes the route without changing the sum. An ordered trace distinguishes them.','Look for a change that the total cannot detect.'));
   });
 })(typeof window==='undefined'?globalThis:window);

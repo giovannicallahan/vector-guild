@@ -191,7 +191,7 @@
  registry.M19={
    id:'M19',city:'U04-P01-C04-T03',title:'Before sunrise',subject:'Biology',
    goal:'Explain how light and respiration affect a pond’s dissolved oxygen.',
-   prediction:choice('At sunset the probe reads 8 mg/L. Where do you expect it to be at dawn?',['Higher','About the same','Lower'],2,
+   prediction:choice('At sunset (18:00), the probe read 8 mg/L. What do you expect at dawn?',['Higher','About the same','Lower'],2,
      'The model spends oxygen in the dark while light-driven production stops.','Follow the two oxygen flows.'),
    reason:choice('Which idea would you test first?',['Oxygen use stops at night.','Oxygen use continues without light.','The clock controls oxygen use.'],1,
      'Cells can keep using oxygen to release energy from food in darkness.','Think about fish and plants after sunset.'),

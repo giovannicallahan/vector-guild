@@ -1,0 +1,135 @@
+.rg-bay {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+  color: #ebf3ff;
+  --root-water: #8feaff;
+  --root-vapor: #ffda93;
+}
+.rg-bay .rg-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .65rem;
+  align-items: start;
+}
+.rg-bay .rg-window { overflow: hidden }
+.rg-bay .rg-head, .rg-bay .rg-readings, .rg-bay .rg-tools, .rg-bay .rg-feed, .rg-bay .rg-log label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.rg-bay .rg-head {
+  padding: .6rem .9rem;
+  background: #0c2237;
+  color: #b6d6ec;
+  font-size: .94rem;
+}
+.rg-bay .rg-head strong { color: #b7ffa4; font-size: 1.04rem }
+.rg-bay .rg-art {
+  position: relative;
+  background:
+    linear-gradient(#10274166,#0d384c55 58%,#0d293ce6 75%),
+    url("dome.webp") center 38% / cover no-repeat,
+    radial-gradient(ellipse at 40% 48%,#275777,#09172b);
+}
+.rg-bay .rg-art svg { display: block; width: 100%; height: auto }
+.rg-bay .rg-sprig {
+  position: absolute;
+  width: 23%;
+  aspect-ratio: 1;
+  right: 1.5%;
+  bottom: 5%;
+  background: url("sprig.webp") 0 0 / 500% 300% no-repeat;
+  filter: drop-shadow(0 5px 4px #041023a8);
+}
+.rg-bay .rg-blade { transform: rotate(var(--tilt)) }
+.rg-bay .rg-water { transform: scaleY(var(--water)) }
+@media (prefers-reduced-motion:no-preference) {
+  .rg-bay .rg-play .rg-water { animation: rg-drain .95s ease-out }
+  .rg-bay .rg-play .rg-blade { animation: rg-lift 1.3s .1s ease-in-out backwards }
+  @keyframes rg-drain { from { transform: scaleY(1) } }
+  @keyframes rg-lift { from { transform: rotate(0deg) } }
+}
+.rg-bay .rg-readings {
+  padding: .54rem;
+  background: #091b2c;
+  color: var(--root-water);
+  font-size: .95rem;
+  text-align: center;
+}
+.rg-bay .rg-readings span { flex: 1 1 7em }
+.rg-bay .rg-readings span:nth-child(2) { color: #b7ffa4 }
+.rg-bay .rg-readings span:last-child { color: var(--root-vapor) }
+.rg-bay .rg-readings b { display: block; color: white }
+.rg-bay .rg-feedback { padding: .75rem .94rem }
+.rg-bay[data-phase=short] .rg-feedback { color: #ffdbaf; background: #35293a }
+.rg-bay[data-phase=rescued] .rg-feedback { color: #bcffdb; background: #0d3940 }
+.rg-bay .rg-panel h2 { font: 650 1.38rem/1.18 var(--heading,system-ui); margin: 0; text-wrap: balance }
+.rg-bay .rg-panel p { margin: .5rem 0 }
+.rg-bay .rg-feed, .rg-bay .rg-air { border-top: 1px solid var(--edge); padding-top: .65rem; margin-top: .7rem }
+.rg-bay .rg-feed { color: var(--root-water) }
+.rg-bay .rg-feed > div {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  background: #061a2b;
+  border-radius: .76rem;
+  flex: 1 0 min(9.6rem,100%);
+}
+.rg-bay .rg-feed output { font-size: 1.16rem; font-weight: 650; color: white }
+.rg-bay .rg-feed button, .rg-bay .rg-air button {
+  border: 1px solid #728ca1;
+  color: white;
+  background: #203a53;
+  padding: .38rem;
+}
+.rg-bay .rg-feed button { font-size: 1.42rem; padding: 0; width: max(44px,2rem) }
+.rg-bay .rg-air { color: var(--root-vapor) }
+.rg-bay .rg-air > div { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .42rem }
+.rg-bay .rg-air button { flex: 1 0 4em; flex-direction: column; gap: .1rem; font-size: 1rem }
+.rg-bay .rg-air span { font-size: .91rem; color: var(--root-vapor) }
+.rg-bay .rg-air button[aria-pressed=true] {
+  background: #ffe5b8;
+  color: #2e1f19;
+  border-color: white;
+  box-shadow: inset 0 -4px #da923c;
+}
+.rg-bay .rg-air button[aria-pressed=true] span { color: inherit }
+.rg-bay .rg-tools { margin-top: .4rem }
+.rg-bay .rg-tools button, .rg-bay summary { color: #cde5ff; font-size: .96rem }
+.rg-bay details { max-width: 100%; color: #c4d9eb }
+.rg-bay summary { min-height: 44px; padding-block: .68rem; cursor: pointer }
+.rg-bay .rg-hint:not(:empty) { color: var(--root-vapor); border-left: 3px solid currentColor; padding: .34rem .72rem }
+.rg-bay .rg-log { margin: 0; padding: .3rem .85rem .75rem }
+.rg-bay .rg-log label { max-width: 100%; color: #bfd4e9 }
+.rg-bay .rg-log select {
+  padding: .4rem;
+  min-height: 44px;
+  max-width: 100%;
+  background: #0a1a2a;
+  border-color: #738fab;
+  color: white;
+  font-size: .95rem;
+}
+.rg-bay .rg-past { margin-top: .4rem }
+.rg-bay .rg-delta:not(:empty) { margin-top: .4rem; color: var(--root-water) }
+.rg-bay button[aria-disabled=true] { opacity: .6; cursor: default }
+.rg-bay summary:focus-visible { outline: 3px solid #ffde99; outline-offset: 2px }
+@container (min-width: 43rem) {
+  .rg-bay .rg-grid { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 1rem }
+  .rg-bay .rg-panel { grid-column: 2; grid-row: 1 / 3 }
+  .rg-bay .rg-log { grid-column: 1 }
+}
+@container (max-width: 24rem) {
+  .rg-bay .rg-readings { text-align: left }
+  .rg-bay .rg-readings span { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .24rem }
+}
+@media (forced-colors:active) {
+  .rg-bay .rg-art svg { forced-color-adjust: none; background: #103145 }
+  .rg-bay .rg-air button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px }
+  .rg-bay button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}

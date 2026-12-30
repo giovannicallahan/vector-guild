@@ -9,11 +9,12 @@
   const clipStart=2.8;
   const duration=5800,prelude=3200;
 
-  function create(dialog,{finish,bridgeOnly=false}) {
+  function create(dialog,{finish,bridgeOnly=false,story=''}) {
     const reduce=w.matchMedia('(prefers-reduced-motion: reduce)');
     const display=()=>w.VGRadio?.display?.()||{};
     const reduced=()=>reduce.matches||!!display().reduced;
     const effects=()=>w.VGFeel?.get?.().sound!==false;
+    const ready=w.MCFlightDeck?.cadence?.();
     dialog.classList.add('mc-welcome','mc-cinema');
     dialog.removeAttribute('aria-labelledby');
     dialog.setAttribute('aria-label','Welcome to Mira’s Cosmos');
@@ -40,7 +41,7 @@
         <div class="mcw-feed"><img src="mira.jpg" alt="Mira, your navigator"></div>
         <div class="mcw-script">
           <div class="mc-label"><i aria-hidden="true"></i> <span class="mcw-status" role="status">Incoming transmission</span></div>
-          <div class="mcw-copy" aria-live="polite"><h2 id="mc-greeting">${hello}</h2><p>${line}</p></div>
+          <div class="mcw-copy" aria-live="polite"><h2 id="mc-greeting">${hello}</h2><p>${line}</p>${story?`<p class="mcw-story">${story}</p>`:''}</div>
           <button type="button" class="mc-land" data-quiet>Explore the universes <span aria-hidden="true">→</span></button>
         </div>
       </section>`}`;
@@ -54,7 +55,7 @@
     let alive=true,open=false,raf=0,scene=null,start=0,last=0,cut=0;
     let speaking=false,video=null,source='',serial=0,timer=0;
     const valid=()=>alive && open && dialog.open;
-    const voiceEnabled=()=>w.MCMiraVoice?.get()!==false;
+    const voiceEnabled=()=>w.MCMiraVoice?.get()!==false&&w.MCField?.volume?.()!==0;
     const status=find('.mcw-status');
     function finishNow() {
       if (!valid()) return;
@@ -85,6 +86,10 @@
     function play(silent=false) {
       if (!valid()) return;
       if (speaking) {quiet();return}
+      if (!silent&&!voiceEnabled()) {
+        status.textContent='Mira is muted. Check Sound after the introduction.';
+        return;
+      }
       if (video) quiet();
       transmit(false);
       speaking=!silent;
@@ -98,6 +103,7 @@
       }
       const clip=video=document.createElement('video');
       clip.playsInline=true;clip.defaultMuted=silent;clip.muted=silent;
+      clip.volume=w.MCField?.volume?.()??1;
       clip.poster='mira.jpg';
       clip.setAttribute('aria-label','A message from Mira');
       clip.disablePictureInPicture=true;
@@ -179,7 +185,10 @@
       if (takeoff===null && now-start>=prelude) launch(now);
       const elapsed=takeoff===null?0:Math.max(0,now-takeoff);
       if (elapsed>=duration) {transmit();return}
-      if (!document.hidden && now-last>31) {
+      // Throttle the live bridge only. Contact and its recorded greeting
+      // remain on their original clocks, including when frames are skipped.
+      const rate=scene&&display().detail!=='low'?60:30;
+      if (!document.hidden && (ready?ready(now,rate,30,!last):now-last>31)) {
         const delta=last?now-last:0;
         last=now;
         progress.style.transform='scaleX('+(elapsed/duration)+')';
@@ -257,6 +266,7 @@
     requestAnimationFrame(fit);document.fonts?.ready.then(fit);
     w.addEventListener('resize',fit);
     w.addEventListener('mc-mira-voice',mute);
+    w.addEventListener('mc-field-mix',mute);
     w.addEventListener('pagehide',stop);
     document.addEventListener('visibilitychange',hide);
     reduce.addEventListener?.('change',preference);
@@ -265,6 +275,7 @@
       alive=false;stop();
       w.removeEventListener('resize',fit);
       w.removeEventListener('mc-mira-voice',mute);
+      w.removeEventListener('mc-field-mix',mute);
       w.removeEventListener('pagehide',stop);
       document.removeEventListener('visibilitychange',hide);
       reduce.removeEventListener?.('change',preference);

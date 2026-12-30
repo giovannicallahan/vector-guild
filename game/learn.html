@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="application-version" content="5.3.2">
+  <meta name="application-version" content="5.4.1">
   <meta name="theme-color" content="#080e20">
   <title>Mira’s Cosmos · Universes</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -19,10 +19,16 @@
   <link rel="stylesheet" href="stem/rosenbridge.css">
   <link rel="stylesheet" href="stem/field/studio.css">
   <link rel="stylesheet" href="stem/worlds/course.css">
+  <link rel="stylesheet" href="stem/worlds/edition-lesson.css">
   <link rel="stylesheet" href="stem/curriculum.css">
   <link rel="stylesheet" href="system-map.css">
   <link rel="stylesheet" href="radio.css">
   <link rel="stylesheet" href="stem/navigation.css">
+  <link rel="stylesheet" href="stem/genesis/labs.css">
+  <link rel="stylesheet" href="stem/applications/mission.css">
+  <link rel="stylesheet" href="stem/interface/views.css">
+  <link rel="stylesheet" href="genesis/host.css">
+  <link rel="stylesheet" href="stem/echo/echo.css">
   <script src="stem/entry.js"></script>
 </head>
 <body>
@@ -31,7 +37,7 @@
     <a class="brand" href="#map"><img src="icons/logo.svg" alt="" height="36" width="36">Mira’s Cosmos</a>
     <nav aria-label="Main" data-music-start>
       <a href="#map"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M8 15C10 8 15 3 21 3c0 6-5 11-12 13ZM7 11H3l5-5h5m0 11v4l5-5v-5M6 16l-3 3m5-1-3 3M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Explore</a>
-      <a href="#menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></svg>Curriculum</a>
+      <a href="#menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></svg>Planet list</a>
       <a href="#notebook"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 3v18m4-12h4m-4 4h3"/></svg>Progress</a>
     </nav>
     <button id="mc-sound" type="button" aria-haspopup="dialog" aria-label="Music and sound" title="Music and sound"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg></button>
@@ -40,6 +46,9 @@
   <main id="content" class="wrap" tabindex="-1" data-music-start></main>
   <div class="wrap issue" id="issue" role="status"></div>
   <noscript>Mira’s Cosmos needs JavaScript to show the universe map.</noscript>
+  <!-- Keep one ordered source list for the website, installed copy and QA.
+       An inert template stops the browser requesting the whole catalog at once. -->
+  <template id="lesson-scripts">
   <script src="feel.js"></script>
   <script src="music/tracks.js"></script>
   <script src="radio.js"></script>
@@ -85,16 +94,21 @@
   <script src="stem/statistics/project.js"></script>
   <script src="stem/statistics/project-view.js"></script>
   <script src="genesis/experiments/statistics-globe.js"></script>
-  <script src="genesis/experiments/observatory-telescope.js"></script>
+  <script src="genesis/private/runtime.js"></script>
+  <script src="genesis/host.js"></script>
   <script src="stem/statistics/transfer-early.js"></script>
   <script src="stem/statistics/transfer-inference.js"></script>
   <script src="stem/statistics/transfer-research.js"></script>
+  <script src="stem/genesis/observations.js"></script>
+  <script src="stem/genesis/ledger.js"></script>
+  <script src="stem/statistics/ledger-progress.js"></script>
   <script src="stem/statistics/progress.js"></script>
   <script src="stem/statistics/ui.js"></script>
   <script src="stem/statistics/cinema.js"></script>
   <script src="genesis/host/checkpoint.js"></script>
   <script src="save-store.js"></script>
   <script src="stem/legacy-backup.js"></script>
+  <script src="stem/discovery-backup.js"></script>
   <script src="sectors.js"></script>
   <script src="skyfield.js"></script>
   <script src="stem/cosmos-depth.js"></script>
@@ -102,14 +116,13 @@
   <script src="stem/observatory-sound.js"></script>
   <script src="stem/arrival.js"></script>
   <script src="stem/field/records.js"></script>
+  <script src="stem/field/transfer-probes.js"></script>
   <script src="stem/field/pond.js"></script>
   <script src="stem/field/mechanisms.js"></script>
   <script src="stem/field/laboratory.js"></script>
   <script src="stem/field/evidence.js"></script>
   <script src="stem/field/systems.js"></script>
   <script src="stem/field/voice.js"></script>
-  <script src="genesis/experiments/pond.js"></script>
-  <script src="genesis/experiments/field-mechanics.js"></script>
   <script src="genesis/experiments/field-instruments.js"></script>
   <script src="genesis/experiments/field-laboratory.js"></script>
   <script src="genesis/experiments/field-evidence.js"></script>
@@ -118,11 +131,11 @@
   <script src="stem/field/player.js"></script>
   <script src="stem/field/locations.js"></script>
   <script src="stem/field/feedback.js"></script>
+  <script src="stem/field/prediction-prompts.js"></script>
   <script src="stem/field/studio.js"></script>
   <script src="shell/vendor/three.min.js"></script>
   <script src="planet.js"></script>
   <script src="flight-deck.js"></script>
-  <script src="stellar-maps.js"></script>
   <script src="orbit/previews.js"></script>
   <script src="liquid.js"></script>
   <script src="galaxies.js"></script>
@@ -130,6 +143,12 @@
   <script src="system-map.js"></script>
   <script src="stem/navigation.js"></script>
   <script src="stem/worlds/catalog.js"></script>
+  <script src="stem/field/collection-audit.js"></script>
+  <script src="stem/worlds/index.js"></script>
+  <!-- Lesson files. worlds/planets.js loads those of a planet when it is opened
+       or has saved progress. Run tools/stem/planet-index.cjs after a change. -->
+  <template id="planet-scripts">
+  <script src="stem/worlds/workshop.js"></script>
   <script src="stem/worlds/arithmetic.js"></script>
   <script src="stem/worlds/algebra.js"></script>
   <script src="stem/worlds/geometry.js"></script>
@@ -181,6 +200,12 @@
   <script src="stem/worlds/reinforcement-learning.js"></script>
   <script src="stem/worlds/neuroanatomy.js"></script>
   <script src="stem/worlds/cellular-neuroscience.js"></script>
+  <script src="stem/worlds/ion-bench.js"></script>
+  <script src="stem/worlds/edition-lesson.js"></script>
+  <script src="stem/worlds/edition-neuron.js"></script>
+  <script src="stem/worlds/cellular-neuroscience-course.js"></script>
+  <script src="stem/worlds/cellular-neuroscience-cells.js"></script>
+  <script src="stem/worlds/cellular-neuroscience-signals.js"></script>
   <script src="stem/worlds/cognitive-neuroscience.js"></script>
   <script src="stem/worlds/computational-neuroscience.js"></script>
   <script src="stem/worlds/planetary-science.js"></script>
@@ -197,12 +222,148 @@
   <script src="stem/worlds/meteorology.js"></script>
   <script src="stem/worlds/oceanography.js"></script>
   <script src="stem/worlds/environmental-science.js"></script>
+  <script src="stem/worlds/data-collection.js"></script>
+  <script src="stem/worlds/data-visualization.js"></script>
+  <script src="stem/worlds/statistical-modeling.js"></script>
+  <script src="stem/worlds/big-data.js"></script>
+  <script src="stem/worlds/predictive-analytics.js"></script>
+  <script src="stem/worlds/data-defenses.js"></script>
+  <script src="stem/worlds/perception.js"></script>
+  <script src="stem/worlds/attention.js"></script>
+  <script src="stem/worlds/memory.js"></script>
+  <script src="stem/worlds/decision-making.js"></script>
+  <script src="stem/worlds/cognitive-labs.js"></script>
+  <script src="stem/worlds/cognition-defenses.js"></script>
+  <script src="stem/worlds/computational-cognition.js"></script>
+  <script src="stem/worlds/research-methods.js"></script>
+  <script src="stem/worlds/experimental-design.js"></script>
+  <script src="stem/worlds/psychometrics.js"></script>
+  <script src="stem/worlds/reproducibility.js"></script>
+  <script src="stem/worlds/electronics.js"></script>
+  <script src="stem/worlds/networking.js"></script>
+  <script src="stem/worlds/operating-systems.js"></script>
+  <script src="stem/worlds/cybersecurity-fundamentals.js"></script>
   <script src="stem/worlds/projects.js"></script>
+  </template>
   <script src="stem/worlds/progress.js"></script>
+  <script src="stem/worlds/planets.js"></script>
+  <script src="stem/genesis/allocation.js"></script>
+  <script src="stem/genesis/greenhouse.js"></script>
+  <script src="stem/genesis/runtime.js"></script>
+  <script src="stem/genesis/sprig.js"></script>
+  <script src="stem/genesis/rover.js"></script>
+  <script src="stem/genesis/docking.js"></script>
+  <script src="stem/genesis/vector-mission.js"></script>
+  <script src="stem/genesis/signal.js"></script>
+  <script src="stem/genesis/lift.js"></script>
+  <script src="stem/genesis/structure.js"></script>
+  <script src="stem/genesis/orbit.js"></script>
+  <script src="stem/genesis/roots.js"></script>
+  <script src="stem/genesis/bond-map.js"></script>
+  <script src="stem/genesis/kinship.js"></script>
+  <script src="stem/genesis/pixels.js"></script>
+  <script src="stem/genesis/turning.js"></script>
+  <script src="stem/genesis/practice.js"></script>
+  <script src="stem/genesis/lesson.js"></script>
+  <script src="stem/genesis/habitat.js"></script>
+  <script src="stem/genesis/stations.js"></script>
+  <script src="stem/genesis/station-ui.js"></script>
+  <script src="stem/genesis/climate.js"></script>
+  <script src="stem/genesis/instruments.js"></script>
+  <script src="stem/genesis/maintenance.js"></script>
+  <script src="stem/genesis/facility.js"></script>
+  <script src="stem/genesis/inspection.js"></script>
+  <script src="stem/genesis/pathways.js"></script>
+  <script src="stem/genesis/cognition.js"></script>
+  <script src="stem/genesis/relay.js"></script>
+  <script src="stem/genesis/transit.js"></script>
+  <script src="stem/genesis/trace.js"></script>
+  <script src="stem/genesis/data-projects.js"></script>
+  <script src="stem/genesis/rover-path.js"></script>
+  <script src="stem/genesis/recovery.js"></script>
+  <script src="stem/applications/chemistry.js"></script>
+  <script src="stem/applications/life.js"></script>
+  <script src="stem/applications/botany.js"></script>
+  <script src="stem/applications/computing.js"></script>
+  <script src="stem/applications/mission.js"></script>
+  <script src="stem/genesis/expeditions.js"></script>
   <script src="stem/worlds/bridges.js"></script>
   <script src="stem/worlds/atlas.js"></script>
   <script src="stem/worlds/course.js"></script>
+  <script src="stem/interface/journal.js"></script>
+  <script src="stem/interface/views.js"></script>
+  <script src="stem/echo/log.js"></script>
+  <script src="stem/echo/echo.js"></script>
   <script src="stem/cosmos.js"></script>
   <script src="install.js"></script>
+  </template>
+  <script>
+  (function(){
+    'use strict';
+    if(window.MiraSTEMEnabled===false)return;
+    const list=document.getElementById('lesson-scripts');
+    const modules=Array.from(list.content.querySelectorAll('script[src]'),s=>s.getAttribute('src'));
+    list.remove();
+    // Warm a small window of the same URLs, but insert just one executable
+    // script at a time. Even an early dependency can retry in its own slot.
+    const hints=[];
+    let index=0,ahead=1,planets=false;
+    function unavailable(){
+      for(const hint of hints)hint?.remove();
+      const message=document.createElement('p'),retry=document.createElement('button');
+      message.setAttribute('role','alert');
+      message.textContent='Some lesson files could not load. Your saved progress is unchanged.';
+      retry.type='button';retry.className='primary';retry.textContent='Try again';
+      // A retry is not a music opt-in. Keep it out of the document-level
+      // gesture handlers that would start audio and save preferences.
+      function recover(event){
+        if(event.target!==retry)return;
+        event.stopPropagation();
+        if(event.type==='click')location.reload();
+      }
+      window.addEventListener('keydown',recover,true);
+      window.addEventListener('click',recover,true);
+      document.getElementById('content').replaceChildren(message,retry);
+      retry.focus();
+    }
+    function load(parent,src,done,retry=true){
+      const s=document.createElement('script');
+      s.async=false;
+      s.src=src;
+      s.onload=s.onerror=event=>{
+        s.onload=s.onerror=null;
+        if(event.type==='load')return done();
+        if(retry)return load(parent,src,done,false);
+        // The optional website installer runs after the game has started.
+        if(src!=='install.js')unavailable();
+      };
+      parent.appendChild(s);
+    }
+    function next(){
+      if(window.MiraSTEMEnabled===false||index===modules.length)return;
+      if(window.MiraSTEMEnabled!==true)return unavailable();
+      const src=modules[index];
+      // Star totals need the lessons of every planet with saved work.
+      if(src==='stem/cosmos.js'&&!planets)return window.PlanetFiles.start().then(()=>{planets=true;next()},unavailable);
+      // Never open a session with an unavailable or substitute journal.
+      if(src==='stem/cosmos.js'&&(typeof window.MiraNotebook?.open!=='function'||
+        typeof window.MiraNotebook?.openFields!=='function'||!window.StatisticsPlanet?.db))return unavailable();
+      load(document.body,src,()=>{
+        hints[index]?.remove();
+        index++;
+        if(src==='stem/worlds/planets.js')window.PlanetFiles.start().catch(()=>{});
+        next();
+      });
+      while(ahead<modules.length&&ahead<index+8){
+        const hint=document.createElement('link');
+        hint.rel='preload';hint.as='script';hint.href=modules[ahead];
+        hints[ahead++]=hint;
+        document.head.appendChild(hint);
+      }
+    }
+    if(window.MiraSTEMEnabled===undefined)load(document.head,'stem/entry.js',next,false);
+    else next();
+  })();
+  </script>
 </body>
 </html>

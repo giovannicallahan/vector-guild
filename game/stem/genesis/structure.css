@@ -1,0 +1,143 @@
+/* Signal arm, with the same focus treatment as the other Genesis controls. */
+.st-rig {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  --st-handle: #90f8e9;
+  --st-light: #ffcf83;
+}
+.st-rig .st-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .75rem;
+  align-items: start;
+}
+.st-rig .st-scene { overflow: hidden }
+.st-rig .st-art {
+  background: radial-gradient(ellipse at 63% 90%, #97614e, #263e61 44%, #0a1b32 86%);
+}
+.st-rig .st-art svg { display: block; width: 100%; height: auto }
+.st-rig .st-top, .st-rig .st-readings, .st-rig .st-direction, .st-rig .st-row, .st-rig .st-row label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem;
+}
+.st-rig .st-top, .st-rig .st-readings {
+  background: #081a2f;
+  color: #cfdef3;
+  font-size: .94rem;
+  padding: .55rem .85rem;
+}
+.st-rig .st-top { border-bottom: 1px solid var(--edge) }
+.st-rig .st-top b { color: var(--st-light) }
+.st-rig .st-readings {
+  text-align: center;
+  border-top: 1px solid var(--edge);
+  padding-inline: .35rem;
+}
+.st-rig .st-readings span { flex: 1 1 5em }
+.st-rig .st-readings span:first-child { color: var(--st-handle) }
+.st-rig .st-readings span:nth-child(2) { color: var(--st-light) }
+.st-rig .st-readings b { display: block; font-size: 1.04rem; color: #fff }
+.st-rig .st-caption {
+  background: #081a2f;
+  color: #bed5f0;
+  font-size: .9rem;
+  padding: 0 .6rem .52rem;
+  text-align: center;
+}
+.st-rig .st-result { text-align: center; padding: .7rem .9rem; color: #e0eeff }
+.st-rig[data-phase=caught] .st-result { color: #ffe0bf; background: #362639 }
+.st-rig[data-phase=level] .st-result { background: #0e3440 }
+.st-rig[data-phase=level] .st-top b, .st-rig[data-phase=level] .st-result { color: var(--st-handle) }
+.st-rig .st-console { container-type: inline-size }
+.st-rig .st-console h2 { font: 650 1.4rem/1.2 var(--heading,system-ui); margin: 0 }
+.st-rig .st-console p { margin: .45rem 0 .65rem; line-height: 1.42 }
+.st-rig .st-dial {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .28rem;
+  color: #dcecff;
+  margin-bottom: .6rem;
+}
+.st-rig .st-dial span { flex: 1 1 7em }
+.st-rig .st-dial > div {
+  flex: 1 1 max(148px,8rem);
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  border-radius: .76rem;
+  background: #07192c;
+  text-align: center;
+}
+.st-rig .st-dial output { font: 650 1.16rem/1.3 var(--heading,system-ui); color: #fff }
+.st-rig .st-dial button, .st-rig .st-direction button {
+  background: #203e59;
+  border: 1px solid #6887a7;
+  color: #e0f5ff;
+}
+.st-rig .st-dial button {
+  font-size: 1.44rem;
+  padding: .16rem;
+  width: max(44px,1.9rem);
+}
+.st-rig .st-direction button { flex: 1 1 4em; padding: .36rem }
+.st-rig .st-direction button[aria-pressed=true] {
+  color: var(--st-handle);
+  border: 2px solid currentColor;
+  background: #17434d;
+}
+.st-rig button[aria-disabled=true] { opacity: .52; cursor: default }
+.st-rig .st-row { margin-top: .25rem }
+.st-rig .st-row button, .st-rig .st-row summary { color: #cae4ff; font-size: .94rem }
+.st-rig .st-row summary { padding: .68rem .4rem; min-height: 44px; cursor: pointer }
+.st-rig .st-row details[open] { width: 100%; color: #ccdef5; font-size: .94rem }
+.st-rig .st-row summary:focus-visible { outline: 3px solid #ffe49d; outline-offset: 2px }
+.st-rig .st-hint:not(:empty) {
+  color: #ffe0ab;
+  border-left: 3px solid var(--st-light);
+  padding: .2rem .65rem;
+}
+.st-rig .st-log { padding: .3rem .82rem .74rem; margin: 0; color: #d2e7ff }
+.st-rig .st-log label { max-width: 100% }
+.st-rig .st-log select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #6786a5;
+  border-radius: .62rem;
+  background: #081a2f;
+  color: #e5f3ff;
+  font: inherit;
+  padding: .45rem .33rem;
+  text-align: left;
+}
+.st-rig .st-last { margin-top: .45rem }
+.st-rig .st-change { color: var(--st-handle); margin-top: .32rem }
+@container (min-width: 42rem) {
+  .st-rig .st-grid { grid-template-columns: minmax(0,1.36fr) minmax(0,1fr); gap: 1rem }
+  .st-rig .st-scene { grid-column: 1 }
+  .st-rig .st-console { grid-column: 2; grid-row: 1 / 3 }
+  .st-rig .st-log { grid-column: 1 }
+}
+@container (max-width: 21.5rem) {
+  .st-rig .st-console { padding: .75rem }
+}
+@container (max-width: 16rem) {
+  .st-rig .st-readings span { flex-basis: 100%; display: flex; justify-content: space-around; flex-wrap: wrap }
+}
+@container (max-width: 12rem) {
+  .st-rig .st-direction button { flex-basis: 100% }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-rig .st-light { animation: st-switch-on .45s ease-out }
+}
+@keyframes st-switch-on { from { opacity: .15 } to { opacity: 1 } }
+@media (forced-colors: active) {
+  .st-rig .st-art svg { forced-color-adjust: none; background-color: #081a2f }
+  .st-rig .st-direction button[aria-pressed=true] { outline: 2px solid Highlight }
+  .st-rig button[aria-disabled=true] { opacity: 1; color: GrayText }
+}

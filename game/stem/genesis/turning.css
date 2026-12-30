@@ -1,0 +1,99 @@
+.tw-lab {
+  container-type: inline-size;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  --tw-mint: #96ffe4;
+  --tw-amber: #ffd796;
+}
+.tw-lab .tw-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: .74rem }
+.tw-lab .tw-view { overflow: hidden }
+.tw-lab .tw-chart { background: radial-gradient(ellipse at 34% 30%,#145269,#0d3853 52%,#081c39) }
+.tw-lab .tw-chart svg { display: block; width: 100%; height: auto }
+.tw-lab .tw-head, .tw-lab .tw-key, .tw-lab .tw-row, .tw-lab label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .38rem;
+}
+.tw-lab .tw-head, .tw-lab .tw-key {
+  background: #081b31;
+  padding: .6rem .85rem;
+  color: #deedff;
+  font-size: .95rem;
+}
+.tw-lab .tw-key { justify-content: space-evenly }
+.tw-lab .tw-head b, .tw-lab .tw-key span:first-child { color: var(--tw-amber) }
+.tw-lab .tw-key span:nth-child(2) { color: var(--tw-mint) }
+.tw-lab .tw-status { text-align: center; line-height: 1.4; padding: .72rem .9rem; color: #e2f1ff }
+.tw-lab[data-phase=miss] .tw-status { background: #34243a; color: #ffdcc0 }
+.tw-lab[data-phase=caught] .tw-status { background: #0d3542; color: var(--tw-mint) }
+.tw-lab .tw-controls { container-type: inline-size }
+.tw-lab .tw-controls h2 { margin: 0; font: 650 1.38rem/1.2 var(--heading,system-ui) }
+.tw-lab .tw-controls p { margin: .4rem 0; line-height: 1.42 }
+.tw-lab .tw-controls .tw-rule { font-size: .95rem; color: #cfe3fa }
+.tw-lab .tw-row { margin-top: .36rem }
+.tw-lab .tw-row:not(.tw-help) button,
+.tw-lab .tw-shift button, .tw-lab .tw-controls [data-tw=rotate] {
+  flex: 1 1 5em;
+  background: #1d3956;
+  color: #e7f1ff;
+  border: 1px solid #688bac;
+  padding: .34rem;
+}
+.tw-lab .tw-controls [data-tw=rotate] { width: 100%; margin-top: .36rem }
+.tw-lab .tw-controls .tw-row button[aria-pressed=true] {
+  border: 2px solid currentColor;
+  color: var(--tw-mint);
+  background: #144550;
+}
+.tw-lab .tw-label { font-size: .95rem; margin: .58rem 0 .24rem; color: #d6e7fc }
+.tw-lab .tw-shift {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  text-align: center;
+  border-radius: .74rem;
+  background: #07182c;
+}
+.tw-lab .tw-shift output { color: white; font: 650 1.1rem/1.3 var(--heading,system-ui) }
+.tw-lab .tw-shift button { width: max(44px,1.88rem); font-size: 1.42rem; padding: .12rem }
+.tw-lab button[aria-disabled=true] { opacity: .5; cursor: default }
+.tw-lab summary, .tw-lab .tw-help button { font-size: .94rem; color: #c6e4ff }
+.tw-lab summary { min-height: 44px; min-width: 44px; padding: .68rem .26rem; cursor: pointer }
+.tw-lab summary:focus-visible { outline: 3px solid #ffe49d; outline-offset: 2px }
+.tw-lab details[open] { width: 100%; color: #cadef5; font-size: .94rem }
+.tw-lab .tw-hint:not(:empty) { padding: .3rem .65rem; border-left: 3px solid var(--tw-amber); color: #ffe0ac }
+.tw-lab .tw-log { margin: 0; padding: .25rem .82rem .74rem; font-size: .94rem; color: #dcecff }
+.tw-lab label { max-width: 100% }
+.tw-lab select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #6e8eaf;
+  border-radius: .65rem;
+  background: #081a30;
+  text-align: left;
+  font: inherit;
+  color: #e7f4ff;
+  padding: .42rem .3rem;
+}
+.tw-lab .tw-last { margin-top: .46rem }
+.tw-lab .tw-change { color: var(--tw-mint); margin-top: .28rem }
+@container (min-width: 43rem) {
+  .tw-lab .tw-grid { grid-template-columns: minmax(0,1.33fr) minmax(0,1fr); gap: 1rem }
+  .tw-lab .tw-view { grid-column: 1 }
+  .tw-lab .tw-controls { grid-column: 2; grid-row: 1 / 3 }
+  .tw-lab .tw-log { grid-column: 1 }
+}
+@container (max-width: 21rem) {
+  .tw-lab .tw-controls { padding: .72rem }
+}
+@container (max-width: 15rem) {
+  .tw-lab .tw-controls .tw-row:not(.tw-help) button { flex-basis: 100% }
+}
+@media (forced-colors:active) {
+  .tw-lab .tw-chart svg { forced-color-adjust: none; background: #09233a }
+  .tw-lab .tw-controls .tw-row button[aria-pressed=true] { outline: 2px solid Highlight }
+  .tw-lab button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}

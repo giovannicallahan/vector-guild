@@ -19,7 +19,7 @@ Object.assign(window.EXPERIMENTS, {
   return E('Predict the rover’s speed, in m/s to 1 decimal place.', `v_s = 343 × (${n(fa)} − 440) ÷ (${n(fa)} + 440) = 343 × ${n(fa - 440)} ÷ ${n(fa + 440)} ≈ ${n(v1)} m/s, and the siren’s own frequency is about ${n(fs)} Hz.`, [['Rover speed (m/s)', v1], ['Siren’s own frequency (Hz)', fs]]); },
  /* Vacuum wavelength 500 + 10t nm into crown glass, n = 1.52: the wavelength inside, to 1 decimal. */
  q24: t => { t = T(t); const lam = 500 + 10 * t, li = Math.round(lam / 1.52 * 10) / 10;
-  return E('Predict the wavelength inside the glass, in nanometres to 1 decimal place.', `The frequency stays the same and the speed drops by the factor n = 1.52, so λ inside = ${n(lam)} ÷ 1.52 ≈ ${n(li)} nm. The speed in the glass is 3.00 ÷ 1.52 ≈ 1.974 × 10⁸ m/s.`, [['Wavelength inside (nm)', li], ['Speed in glass (10⁸ m/s)', 1.974]]); },
+  return E('Predict the wavelength inside the glass, in nanometres to 1 decimal place.', `The frequency stays the same and the speed drops by the factor n = 1.52, so λ inside = ${n(lam)} ÷ 1.52 ≈ ${n(li)} nm. The speed in the glass is 3.00 × 10⁸ ÷ 1.52 ≈ 1.974 × 10⁸ m/s.`, [['Wavelength inside (nm)', li], ['Speed in glass (10⁸ m/s)', 1.974]]); },
  /* Air into fresh water at 0.55 + 0.04t rad (0.15 to 0.95): the refracted angle, to 3 decimals. */
  q25: t => { t = T(t); const a = Math.round((0.55 + 0.04 * t) * 100) / 100, s = Math.sin(a) / 1.333, b = Math.round(Math.asin(s) * 1000) / 1000;
   return E('Predict the refracted angle from the normal, in radians to 3 decimal places.', `sin θ₂ = 1.00 × sin ${n(a)} ÷ 1.333 ≈ ${n(s)}, so θ₂ = arcsin(${n(s)}) ≈ ${n(b)} rad, smaller than ${n(a)} rad: the ray bends towards the normal.`, [['Refracted angle (rad)', b], ['Incident angle (rad)', a]]); },

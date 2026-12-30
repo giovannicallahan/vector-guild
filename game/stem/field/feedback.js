@@ -4,6 +4,11 @@
  'use strict';
  // First lessons carry a note for every wrong choice: mission, then option text.
  const notes={
+  'U12-P01-C01-T01':{'It ensures a survey has no missing stations.':'A threshold defines a decision. Missing coverage still needs an audit.','It guarantees every station will qualify.':'A fixed rule may exclude stations. It prevents changing the rule to favor a result.'},
+  'U12-P02-C01-T01':{'Larger symbols for the preferred result':'Symbol size can emphasize a result without changing the measured position.','Different hidden origins for each row':'A shift in the origin changes where the same value lands. Trace a shared tick through both rows.'},
+  'U13-P01-C01-T01':{'Right':'The right code is 125. Compare the tens digit of each stored value before interpreting its surround.','Equal':'The disks may look similar. Check the recorded codes separately.'},
+  'U13-P02-C01-T01':{'The most frequent mark':'Frequency can distract you. Targets may be rare. Match the search rule.','Whichever mark is largest':'Size grabs attention even when the instructions specify a different feature.'},
+  'U13-P03-C01-T01':{'A false alarm.':'A false alarm is a later recognition mistake. Here a learner is forming an association.','A delayed test.':'The nickname is created during study. No recall interval has elapsed.'},
   'U01-P02-C01-T01':{'No one looked.':'If no one looked, the count is missing. Zero needs a search that finished.','The scanner was off.':'A scanner that is off records nothing at all, so the count stays unknown.'},
   'U01-P04-C01-T01':{'The ray AB alone':'A ray keeps its starting point. This one starts at 0 and heads toward 6, away from −2.','All three':'The segment stops at its two ends, and the ray only runs one way. Test each at −2.'},
   'U01-P05-C01-T01':{'Clockwise always adds angle.':'Clockwise turns subtract angle here. Look for another turn that ends on the same ray.','A half turn restores direction.':'A half turn points the opposite way. Which turn brings the ray back to itself?'},
@@ -43,7 +48,7 @@
  const near=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
  // A lesson reuses its option words in later cases with different facts, so a
  // note belongs only to the guided question it was written for.
- const guided=(m,q)=>[].concat(m.guide).some(g=>g.ask===q.ask);
+ const guided=(m,q)=>[].concat(m.guide||[]).some(g=>g.ask===q.ask);
  function number(target,raw){
    const v=+String(raw).trim().replace(/^−/,'-');
    if(!Number.isFinite(v)||near(v,target))return '';
@@ -63,5 +68,22 @@
    if(!q.options)return number(q.number,value);
    return guided(m,q)&&notes[m.id]?.[q.options[value]]||'That choice does not fit the evidence.';
  }
- w.FieldFeedback=Object.freeze({explain,number,notes});
+ // Explain the learner's particular claim as well as the evidence that
+ // supports the corrected choice. Option text survives display order changes.
+ const predictionNotes={
+   'U15-P02-C01-T01':{
+     'The tray':'The tray relays a closed note. Art opens it.',
+     'The sending desk':'The sender writes the note. Its address names the reader.',
+     'It receives no notes':'The note does reach the tray. The tray sends it on unopened.',
+     'It is in the middle of the room':'Moving the tray to a different spot would leave its job unchanged.'
+   },
+   'U13-P03-C01-T01':{
+     'Delayed recall.':'Recall comes later. The viewer is still looking at the pictures.',
+     'Counting later misses.':'Nobody has taken the test yet.',
+     'Viewing always guarantees recall.':'Some viewers missed details they had seen.',
+     'All details are tested equally.':'An outline question can leave a story link untested.'
+   }
+ };
+ const prediction=(m,q,i)=>predictionNotes[m.id]?.[q.options[i]];
+ w.FieldFeedback=Object.freeze({explain,number,notes,prediction});
 })(window);

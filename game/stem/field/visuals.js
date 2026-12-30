@@ -66,7 +66,10 @@
    }
    const index=mode==='intro'?0:values.time;
    const read=data.series[0].data[index];
-   let html=tag(data.labels[index]+'   ·   '+read+' mg/L','fl-left');
+   // The film holds the first sample as the sky darkens. Only the
+   // experiment takes a new reading when the probe clock advances.
+   const stamp=mode==='intro'&&t>=4?'Sunset log':data.labels[index];
+   let html=tag(stamp+'   ·   '+read+' mg/L','fl-left');
    if((mode==='intro'&&t>=3.4)||mode==='experiment'){
      // The ridge blocks the last sunlight at 7.4 s. The workshop starts
      // at the final sunlit observation, then samples in the dark.
@@ -107,18 +110,39 @@
    const layer=stage.querySelector('.fl-over');
    const reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
    const scene=pond(m.id)?w.GenesisPond?.mount(stage):mechanical(m.id)?w.GenesisMechanics?.mount(stage,m.id):laboratory(m.id)?w.GenesisLaboratory?.mount(stage,m.id):null;
-   let previous='',lastTime=-1;
+   // Only lift the cadence for active procedural 3D shots. SVG, video and
+   // reduced-motion frames retain their existing clocks and cue boundaries.
+   const live=!!scene&&(pond(m.id)||mechanical(m.id));
+   const mobile=live&&(w.matchMedia('(pointer:coarse)').matches||w.navigator?.connection?.saveData);
+   // Delay only the moving 3D pose by at most 25 ms. An audio decoder can
+   // repeat a reading for one frame, then advance by more than one frame.
+   // Labels, controls, captions, and recorded data keep the source time.
+   const pose=live&&!mobile?w.GenesisCore?.presentationClock?.():null;
+   let previous='',lastTime=-1,lastRender=-Infinity;
    function set(time,mode,values,data,force=false,covered=false){
      const motion=!reduced.matches;
      const t=motion?minmax(time,0,16):4*cue(time)+3.6;
      const i=Math.floor(t*24);
-     if(!force&&lastTime===i&&mode==='intro')return;
+     let visual=t;
+     if(live&&motion&&mode==='intro'&&!covered&&t<16){
+       // Use the presentation clock. Sampling wall time here includes
+       // unrelated work earlier in the frame and can drop the next draw.
+       const now=w.document?.timeline?.currentTime??w.performance.now();
+       if(!force&&lastTime>=0&&Math.floor(lastTime/96)===cue(t)&&now-lastRender<(mobile?29:12))return;
+       lastRender=now;
+       if(force)pose?.reset();
+       else if(pose)visual=pose.sample(t,now,cue(t));
+     }else{
+       pose?.reset();
+       if(!force&&lastTime===i&&mode==='intro')return;
+     }
      lastTime=i;
      const params={time:t,mode,night:m.id==='M19'?values.time/4:m.id==='M21'?0.95:0,motion,values};
      // Time is absolute. The first uncovered frame is reproducible even
      // after many skipped renders. Keep text and announcements in sync.
-     if(!covered||force)scene?.set(params);
-     const html=m.draw&&m.lines?m.draw({...params,data}):draw(m.id,params,data);
+     if(!covered||force)scene?.set(visual===t?params:{...params,time:visual});
+     const html=mode==='experiment'&&data?.instrumentSVG||(
+       m.draw&&m.lines?m.draw({...params,data}):draw(m.id,params,data));
      if(html!==previous){layer.innerHTML=html;previous=html}
    }
    return {set,dispose(){scene?.dispose();layer.replaceChildren()}};

@@ -244,6 +244,7 @@
    return (segment(u)+r*r*segment(z))/Math.PI;
  }
  const stages=['Approach','Closest','Departure'];
+ const transitPaths=['Miss','Grazing','Centered'],offsets=[1.2,1,0];
  lesson({
    id:'M09',city:'U09-P01-C06-T01',title:'The invisible orbit',subject:'Astronomy',
    goal:'Test when an orbit produces a visible dip from a particular direction.',
@@ -251,17 +252,22 @@
      'Shallower','Equal','Deeper','Only part of the silhouette covers the bright disk.','Compare the overlapping areas.'),
    reason:pick(0,'What feature of the view would you measure?','How much of the star the planet covers','The number of labels','The size of the plot window',
      'At uniform brightness, blocked area sets the dip.','Look along the observer’s line of sight.'),
-   controls:[control('sight','Projected path',['Miss','Grazing','Centered']),control('phase','Position',stages)],
+   controls:[control('sight','Projected path',transitPaths),control('phase','Position',stages)],
    trials:[trial('At the closest point, try a path that misses.',{sight:0,phase:1}),
      trial('Check the centered crossing at the same position.',{sight:2,phase:1}),
      trial('Try a grazing pass at the closest point.',{sight:1,phase:1})],
    experiment(v){
-     const sight=idx(v?.sight,3),phase=idx(v?.phase,3),y=[1.2,1,0][sight],r=.1,x=[-1.25,0,1.25];
+     const sight=idx(v?.sight,3),phase=idx(v?.phase,3),y=offsets[sight],r=.1,x=[-1.25,0,1.25];
      const blocked=x.map(a=>100*obscured(r,Math.hypot(a,y))),flux=blocked.map(d=>100-d);
+     // At the closest point x is zero, so each offset is the center separation.
+     const minima=offsets.map(d=>round(100-100*obscured(r,d),4));
+     const compare=['A miss blocks no light. Compare Grazing with Centered.',
+       'A graze covers less of the star, so the dip is shallower.',
+       'The full disk blocks light. A graze blocks less.'];
      return panel('A dark planet spans one tenth of a uniformly bright star’s diameter. Only the projected path changes. The three positions are snapshots.',
-       [['Position',stages[phase]],['Light remaining',round(flux[phase],4)+'%'],['Light blocked',round(blocked[phase],4)+'%']],
-       phase===1?'Change the path and compare the depth on the same scale.':'Move to the closest point on the path.',
-       phase===1,{sight,phase,x:x[phase],y,r,blocked:blocked[phase]},stages.slice(),[{name:'Light remaining',data:flux}],'%',[99,100]);
+       [['Projected path',transitPaths[sight]],['Position',stages[phase]],['Light remaining',round(flux[phase],4)+'%'],['Light blocked',round(blocked[phase],4)+'%']],
+       phase===1?compare[sight]:'Move to Closest to see the minimum light on this path.',
+       phase===1,{sight,phase,x:x[phase],y,r,blocked:blocked[phase],minima},stages.slice(),[{name:'Light remaining',data:flux}],'%',[99,100]);
    },
    guide:[num('What percentage of light is blocked at the center?',1,'%',
        'A diameter ratio of one tenth gives an area ratio of one hundredth.','Compare the centered light reading with 100%.'),

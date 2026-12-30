@@ -1,0 +1,131 @@
+.tr-lab {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  color: #e1edff;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  --tr-cyan: #89f8e7;
+  --tr-amber: #ffd193;
+  --tr-edge: #52718f80;
+}
+.tr-lab .tr-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: .72rem }
+.tr-lab :is(.tr-scope,.tr-controls,.tr-log) {
+  min-width: 0;
+  border: 1px solid var(--tr-edge);
+  border-radius: 1.2rem;
+  background: linear-gradient(135deg,#10273e,#08162c);
+}
+.tr-lab .tr-scope { overflow: hidden }
+.tr-lab .tr-controls { padding: 1rem }
+.tr-lab .tr-controls h2 { font: 650 1.36rem/1.2 var(--heading,system-ui); margin: 0 }
+.tr-lab p { margin: .45rem 0; line-height: 1.42 }
+.tr-lab .tr-title, .tr-lab .tr-key, .tr-lab .tr-row, .tr-lab label, .tr-lab .tr-pair, .tr-lab .tr-dial {
+  display: flex;
+  gap: .38rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tr-lab .tr-title, .tr-lab .tr-key { font-size: .94rem; background: #08172d; padding: .55rem .8rem }
+.tr-lab .tr-title b, .tr-lab .tr-key b { color: var(--tr-cyan) }
+.tr-lab .tr-plot {
+  background: radial-gradient(circle at 24% 30%,#15506c,#091830 54%,#061329);
+}
+.tr-lab .tr-plot svg { display: block; width: 100%; height: auto }
+.tr-lab .tr-scan { opacity: 0 }
+.tr-lab .tr-key { justify-content: space-evenly; color: var(--tr-amber) }
+.tr-lab .tr-key span + span { color: #ffc1e4 }
+.tr-lab .tr-coverage { padding: .55rem; text-align: center; font-weight: 650; color: #f1f7ff }
+.tr-lab .tr-reading { padding: .2rem .88rem .6rem; line-height: 1.42; color: #d8e8fd }
+.tr-lab[data-phase=measured] .tr-reading { color: var(--tr-cyan) }
+.tr-lab[data-phase=incomplete] .tr-reading { color: #ffcfaa }
+.tr-lab .tr-frames { border-top: 1px solid var(--tr-edge); padding: 0 .62rem }
+.tr-lab .tr-frames table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: #e5f2ff;
+  font-size: .94rem;
+}
+.tr-lab .tr-frames th, .tr-lab .tr-frames td {
+  white-space: normal;
+  text-align: center;
+  padding: .3rem .1rem;
+  background: transparent;
+  border-bottom: 1px solid var(--tr-edge);
+}
+.tr-lab .tr-frames td:last-child { color: var(--tr-cyan) }
+.tr-lab .tr-rule { font-size: .96rem; color: #c4d9f2; margin-bottom: .76rem }
+.tr-lab .tr-dial { margin-bottom: .58rem }
+.tr-lab .tr-dial span { flex: 1 1 7em }
+.tr-lab .tr-dial > div {
+  flex: 1 1 max(164px,9.6rem);
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  border-radius: .74rem;
+  background: #07182c;
+  text-align: center;
+}
+.tr-lab .tr-dial output { color: white; font: 650 1.1rem/1.3 var(--heading,system-ui) }
+.tr-lab button, .tr-lab select, .tr-lab summary {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .46rem;
+  font: inherit;
+  color: #dcefff;
+  cursor: pointer;
+  white-space: normal;
+}
+.tr-lab .tr-row button, .tr-lab summary { font-size: .94rem; color: #cae4ff }
+.tr-lab summary { padding: .69rem .28rem }
+.tr-lab label { max-width: 100% }
+.tr-lab select, .tr-lab .tr-pair button, .tr-lab .tr-dial button {
+  border: 1px solid #6786a8;
+  background: #1c3956;
+  color: #e3f4ff;
+  border-radius: .66rem;
+}
+.tr-lab .tr-dial button { padding: .14rem; width: max(44px,1.9rem); font-size: 1.42rem }
+.tr-lab .tr-pair button { flex: 1 1 7em; padding: .36rem }
+.tr-lab .tr-pair button[aria-pressed=true] { border: 2px solid currentColor; color: var(--tr-cyan); background: #17434e }
+.tr-lab .tr-controls button[data-tr=run] {
+  width: 100%;
+  margin-top: .86rem;
+  min-height: 52px;
+  border-radius: 1rem;
+  font-weight: 650;
+  color: #042436;
+  background: linear-gradient(108deg,#86f4df,#5bd6fa);
+}
+.tr-lab .tr-row { margin-top: .24rem }
+.tr-lab details[open] { width: 100%; color: #c7def6; font-size: .94rem }
+.tr-lab button[aria-disabled=true] { opacity: .5; cursor: default }
+.tr-lab :is(button,select,summary):focus-visible { outline: 3px solid #ffe49d; outline-offset: 2px }
+.tr-lab .tr-hint:not(:empty) { color: #ffe0a9; border-left: 3px solid var(--tr-amber); padding: .3rem .6rem }
+.tr-lab .tr-log { margin: 0; padding: .22rem .85rem .78rem; font-size: .94rem }
+.tr-lab .tr-last { margin-top: .45rem }
+.tr-lab .tr-change { color: var(--tr-cyan); margin-top: .28rem }
+@container (min-width: 43rem) {
+  .tr-lab .tr-grid { grid-template-columns: minmax(0,1.36fr) minmax(0,1fr); gap: 1rem }
+  .tr-lab .tr-scope { grid-column: 1 }
+  .tr-lab .tr-controls { grid-column: 2; grid-row: 1 / 3 }
+  .tr-lab .tr-log { grid-column: 1 }
+}
+@container (max-width: 21rem) {
+  .tr-lab .tr-controls { padding: .74rem }
+  .tr-lab .tr-frames { padding-inline: .32rem }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tr-lab .tr-scan { animation: tr-read .68s ease-out }
+}
+@keyframes tr-read {
+  from { opacity: .7; transform: translateX(0) }
+  to { opacity: .35; transform: translateX(498px) }
+}
+@media (forced-colors:active) {
+  .tr-lab .tr-plot svg { forced-color-adjust: none; background: #07172b }
+  .tr-lab .tr-pair button[aria-pressed=true] { outline: 2px solid Highlight }
+  .tr-lab button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}

@@ -1,0 +1,167 @@
+/* One recording, two decisions. Keep all interactions outside the plot so
+   every sample can be read without aiming at a small point. */
+.sig-lab {
+  container-type: inline-size;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  --sig-ink: #deecfa;
+  --sig-hit: #8dffcb;
+  --sig-miss: #ffb2a4;
+  --sig-lead: #ffda91;
+  --sig-gate: #a9cfff;
+}
+.sig-lab .sig-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+  gap: .72rem;
+}
+.sig-lab .sig-scope { overflow: hidden; container-type: inline-size }
+.sig-lab .sig-plot { background: #0b1929 }
+.sig-lab .sig-plot svg { display: block; width: 100%; height: auto }
+.sig-lab .sig-sweep { opacity: 0 }
+.sig-lab .sig-head, .sig-lab .sig-legend, .sig-lab .sig-row, .sig-lab .sig-row label {
+  display: flex;
+  gap: .36rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.sig-lab .sig-head, .sig-lab .sig-legend {
+  color: #d5e6f5;
+  padding: .55rem .72rem;
+  font-size: .94rem;
+  background: #081628;
+}
+.sig-lab .sig-head b { color: #90f5e6 }
+.sig-lab .sig-legend { justify-content: space-evenly; font-size: .9rem; border-bottom: 1px solid var(--edge) }
+.sig-lab .sig-legend span:first-child, .sig-lab .sig-dial:nth-of-type(3) span { color: var(--sig-gate) }
+.sig-lab .sig-legend span:nth-child(2), .sig-lab .sig-dial:nth-of-type(2) span { color: var(--sig-lead) }
+.sig-lab .sig-browser {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .35rem;
+  align-items: center;
+  margin: .65rem auto .35rem;
+  padding: 0 .65rem;
+  max-width: 22rem;
+}
+.sig-lab .sig-browser button, .sig-lab .sig-dial button {
+  width: max(44px,1.9rem);
+  background: #1c3956;
+  border: 1px solid #6486a5;
+  color: #e8f3ff;
+  font-size: 1.4rem;
+  padding: .15rem;
+}
+.sig-lab .sig-row label { max-width: 100% }
+.sig-lab select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #6686a4;
+  border-radius: .65rem;
+  background: #08192d;
+  color: var(--sig-ink);
+  font: inherit;
+  font-size: .93rem;
+  text-align: center;
+  padding: .34rem;
+}
+.sig-lab .sig-reading {
+  text-align: center;
+  color: var(--sig-hit);
+  padding: .28rem .76rem;
+}
+.sig-lab[data-correct=false] .sig-reading { color: var(--sig-miss) }
+.sig-lab .sig-info { padding: .08rem .72rem .45rem }
+.sig-lab .sig-row summary, .sig-lab .sig-row button { color: #d3e7ff; font-size: .94rem }
+.sig-lab .sig-row summary { padding: .68rem .28rem; cursor: pointer; min-height: 44px }
+.sig-lab .sig-row summary:focus-visible { outline: 3px solid #ffe59b; outline-offset: 2px }
+.sig-lab .sig-row details[open] { width: 100%; color: #c8dcf3; font-size: .94rem }
+.sig-lab .sig-info table {
+  table-layout: fixed;
+  white-space: normal;
+  width: 100%;
+  text-align: center;
+  border-collapse: collapse;
+  margin-bottom: .46rem;
+}
+.sig-lab .sig-info th, .sig-lab .sig-info td {
+  background: transparent;
+  padding: .24rem .08rem;
+  border-bottom: 1px solid var(--edge);
+  text-align: center;
+  white-space: normal;
+}
+.sig-lab .sig-info th:first-child { width: 14% }
+.sig-lab .sig-info tr[data-hit=false] { color: var(--sig-miss); background: #302337 }
+.sig-lab .sig-console { container-type: inline-size }
+.sig-lab .sig-console h2 { font: 650 1.4rem/1.2 var(--heading,system-ui); margin: 0 }
+.sig-lab .sig-console p { margin: .4rem 0; line-height: 1.4 }
+.sig-lab .sig-rule { color: #c1d5ec; font-size: .94rem; margin-bottom: .72rem }
+.sig-lab .sig-dial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  align-items: center;
+  margin-bottom: .55rem;
+}
+.sig-lab .sig-dial span { flex: 1 1 7em }
+.sig-lab .sig-dial > div {
+  display: grid;
+  flex: 1 1 max(162px,9.45rem);
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  text-align: center;
+  background: #071728;
+  border-radius: .76rem;
+}
+.sig-lab .sig-dial output { font: 650 1.12rem/1.3 var(--heading,system-ui); color: white }
+.sig-lab .sig-scores { border-top: 1px solid var(--edge); padding-top: .52rem }
+.sig-lab .sig-scores > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .3rem;
+  color: #ccdef2;
+  padding: .16rem .34rem;
+}
+.sig-lab .sig-scores b:first-child { margin-left: auto }
+.sig-lab .sig-scores b:last-child { text-align: right; min-width: min(100%,6em) }
+.sig-lab .sig-scores .sig-now { color: #97f5ea; background: #123742; border-radius: .48rem }
+.sig-lab .sig-result { font-size: .95rem; color: var(--sig-ink); padding: .32rem .34rem 0 }
+.sig-lab[data-phase=accepted] .sig-result { color: var(--sig-hit) }
+.sig-lab[data-phase=miss] .sig-result { color: #ffceaa }
+.sig-lab .sig-row { margin-top: .25rem }
+.sig-lab button[aria-disabled=true] { opacity: .52; cursor: default }
+.sig-lab .sig-hint:not(:empty) { color: #ffe0a4; padding: .25rem .68rem; border-left: 3px solid var(--sig-lead) }
+.sig-lab .sig-log { padding: .32rem .82rem .75rem; margin: 0; color: var(--sig-ink) }
+.sig-lab .sig-last { margin-top: .42rem }
+.sig-lab .sig-change { color: #94f9eb; margin-top: .32rem }
+@container (min-width: 43rem) {
+  .sig-lab .sig-grid { grid-template-columns: minmax(0,1.36fr) minmax(0,1fr); gap: 1rem }
+  .sig-lab .sig-scope { grid-column: 1 }
+  .sig-lab .sig-console { grid-column: 2; grid-row: 1 / 3 }
+  .sig-lab .sig-log { grid-column: 1 }
+}
+@container (max-width: 21rem) {
+  .sig-lab .sig-console { padding: .76rem }
+}
+@container (max-width: 15rem) {
+  .sig-lab .sig-browser { grid-template-columns: minmax(0,1fr) minmax(0,1fr); justify-items: center }
+  .sig-lab .sig-browser select { grid-area: 1 / 1 / 2 / 3; width: 100% }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .sig-lab .sig-sweep { animation: sig-scan .64s linear }
+}
+@keyframes sig-scan {
+  from { opacity: .68; transform: translateX(0) }
+  to { opacity: .42; transform: translateX(512px) }
+}
+@media (forced-colors: active) {
+  .sig-lab .sig-plot svg { forced-color-adjust: none; background: #0b1929 }
+  .sig-lab button[aria-disabled=true] { opacity: 1; color: GrayText }
+}

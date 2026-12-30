@@ -330,7 +330,7 @@
   make('Can the absolute peak change while amplitude stays fixed?', 'Yes, if the whole baseline shifts.','No, amplitude equals the absolute peak.','Only if the trace has no time axis.','Compare relative vertical differences.'),
   make('Which part is an undershoot?', 'A temporary dip below baseline after a peak','The time of the peak','A longer interval between spikes','A brief undershoot may follow repolarization.'),
   [ctrl('Inspect','Rise','Fall','Undershoot'),ctrl('Baseline','−3','0')],seq,
-  toy+'A template illustrates a rising phase, falling phase and temporary undershoot. Marked ticks are three, five and six. Read amplitude relative to the initial baseline, shown by a dashed line. The shape is schematic.',
+  toy+'A template illustrates a rising phase, falling phase and temporary undershoot. Marked ticks are three, five and six. Read amplitude relative to the initial baseline, shown by a dashed line. The shape is schematic. Raising the baseline here only moves the drawing. In a real axon, a different resting voltage also changes the height of the spike.',
   'Compare both sides of the peak. Raise the baseline and identify which values change. Measure peak height and the size of the temporary dip.',
   (a,b,p)=>{
     const v=b?0:-3,xs=wave(v),name=['Rise','Fall','Undershoot'][a],t=[3,5,6][a];
@@ -465,7 +465,7 @@
   [Q(1,'Two pulses of four, threshold six. Halve the first once before the second. No opposition. Is there a crossing?', 'Yes, at the second pulse.','Yes, at the first pulse.','No, both stay below.','The first pulse leaves two and the second brings the total to six.'),pulseQ(1)],
   (i,r)=>{
     const n=i+3,h=2+i%3;
-    return work('A first pulse of '+(4*n)+' decays by half each tick. The second adds '+(4*n)+' after '+(r?'two':'one')+' ticks. Subtract '+h+' immediately at that arrival. Threshold is '+(5*n)+'. Equality counts.',
+    return work('A first pulse of '+(4*n)+' decays by half each tick. The second adds '+(4*n)+' after '+(r?'two ticks':'one tick')+'. Subtract '+h+' immediately at that arrival. Threshold is '+(5*n)+'. Equality counts.',
       units('Combined value at the second arrival?',(r?5:6)*n-h,'Add the decayed response and second input before subtracting the opposing term.'),
       Q(i,'Does either pulse reach threshold?',r||n<h?'No':'Yes',r||n<h?'Yes':'No','Only the first','Compare each peak with the line. A near miss stays below it.'),pulseQ(i));
   });

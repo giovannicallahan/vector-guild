@@ -1,0 +1,315 @@
+/* Fixed camera and reserved artwork dimensions keep the nozzle aligned while images load. */
+.sg-scene {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  color: #f5faff;
+  background: radial-gradient(ellipse at 42% 60%, #2b526e, #08142a);
+  border-radius: 18px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.sg-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 55%, #06162924 68%, #081628ed 86%, #09172a),
+    url("dome.webp") center 49% / cover no-repeat;
+}
+.sg-scene .sg-field { position: relative; height: clamp(196px, min(68cqw, 32svh), 284px) }
+.sg-scene .sg-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 4.55;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, #7bebff6b, #56ddff26 24%, transparent 48%),
+    radial-gradient(ellipse at 44% 50%, #010a1be0, #01091a87 42%, transparent 68%);
+}
+.sg-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.sg-scene .sg-plants,
+.sg-scene .sg-values {
+  display: flex;
+  align-items: flex-end;
+  width: 96%;
+  margin: 0 2%;
+  padding: 0;
+  list-style: none;
+}
+.sg-scene .sg-plants { position: absolute; bottom: 0; left: 0 }
+.sg-scene .sg-plants > div,
+.sg-scene .sg-values > li { flex: 1 1 0; min-width: 0; text-align: center }
+.sg-scene .sg-basil {
+  position: relative;
+  display: block;
+  margin: auto;
+  width: min(100%, clamp(70px, min(23.5cqw, 12svh), 110px));
+  aspect-ratio: 420 / 416;
+  filter: drop-shadow(0 5px 5px #020712a8);
+}
+/* Separate the upper leaves along the gaps in the basil image. Only the
+   stem overlaps. The canopy pivots at its stem above the soil. */
+.sg-scene .sg-basil::before,
+.sg-scene .sg-basil::after,
+.sg-scene .sg-soil::before,
+.sg-scene .sg-soil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("basil.webp") center / 100% 100% no-repeat;
+}
+.sg-scene .sg-basil::before {
+  clip-path: polygon(0 30.4%, 43% 30.4%, 46% 33%, 54% 33%, 66% 32%, 67% 30%, 100% 30%, 100% 100%, 0 100%);
+  transform: scaleX(var(--sg-side, 1));
+}
+/* Follow the exposed soil between the three low leaves and the inner
+   rim in basil.webp. Flip with the pot, independent of the leaf hinge. */
+.sg-scene .sg-soil {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--sg-side, 1));
+  clip-path: polygon(10.5% 59%, 22% 56.5%, 28% 54.5%, 34% 50.5%, 39% 44%, 46.5% 43%,
+    47% 48%, 43% 47.5%, 39% 49%, 36% 53%, 35.5% 58%, 38% 64%, 44% 70%, 49% 74%,
+    55% 68.5%, 59% 63%, 60.5% 56%, 59% 51%, 55% 48%, 51% 47.5%, 51% 43%, 60% 44%,
+    63% 49%, 67% 52%, 73% 54.5%, 84% 56.5%, 89% 59.5%, 86% 64%, 80% 68%, 72% 70.5%,
+    62% 73%, 50% 74%, 38% 73%, 28% 71%, 20% 68%, 14% 64%);
+}
+.sg-scene .sg-soil::before {
+  opacity: calc(1 - var(--sg-damp, 0));
+  filter: brightness(2.28) contrast(.85) saturate(.88);
+}
+/* The dark patch spreads from the actual contact point as the gauge
+   advances. The pot's small window is a moisture sensor, independent of
+   whether there is water left in the tank or the lesson was passed. */
+.sg-scene .sg-soil > i {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--sg-side, 1));
+  opacity: var(--sg-damp, 0);
+  background: radial-gradient(ellipse calc(2% + 55% * var(--sg-damp, 0)) 18% at var(--sg-contact) 62%,
+    #071617d4, #09242999 42%, transparent 100%);
+}
+.sg-scene .sg-lamp {
+  position: absolute;
+  top: 82.7%;
+  left: 38%;
+  width: 24%;
+  height: 2.55%;
+  border-radius: 100%;
+  clip-path: inset(0 -40% -340%);
+  background: #193033;
+  box-shadow: 0 0 .10em #00262a;
+}
+.sg-scene .sg-lamp::after {
+  content: "";
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background: #a8fff1;
+  box-shadow: 0 0 .27em .10em #00f4dd;
+  opacity: min(1, calc(var(--sg-damp, 0) * 1.65));
+}
+.sg-scene .sg-soil::after {
+  opacity: var(--sg-damp, 0);
+  /* The gaps in each canopy admit different patches of skylight.
+     Keep the reflections on grains of the same local texture. */
+  transform-origin: 50% 61%;
+  transform: rotate(calc(var(--lean) * .45)) scaleX(var(--spread));
+  filter: contrast(.28) brightness(2) hue-rotate(160deg);
+  mask:
+    radial-gradient(ellipse 2.7% 1.1% at 25% 61%, white, #fff9 48%, transparent),
+    radial-gradient(ellipse 1.3% .8% at 30% 60%, white, transparent),
+    radial-gradient(ellipse 2.1% 1% at 33% 65%, white, transparent),
+    radial-gradient(ellipse 1.2% .7% at 62% 64%, white, transparent),
+    radial-gradient(ellipse 3.1% 1% at 69% 61%, white, #fff8 48%, transparent),
+    radial-gradient(ellipse 1.6% .8% at 76% 60%, white, transparent);
+}
+@supports not (mask: radial-gradient(white, transparent)) {
+  .sg-scene .sg-soil::after { content: none }
+}
+.sg-scene .sg-basil::after {
+  clip-path: polygon(0 30.4%, 43% 30.4%, 46% 37%, 54% 37%, 54% 33%, 66% 32%, 67% 30%, 100% 30%, 100% 0, 0 0);
+  transform-origin: 50% 34%;
+  transform: var(--sg-impact, rotate(0deg)) rotate(var(--lean))
+    scale(calc(var(--spread) * var(--sg-side, 1)), var(--rise));
+}
+.sg-scene .sg-plants > :nth-child(even) .sg-basil { --sg-side: -1 }
+.sg-scene .sg-plants > :nth-child(3n+2) .sg-basil { scale: .94 1 }
+.sg-scene .sg-plants > :nth-child(3n) .sg-basil { scale: .97 1 }
+.sg-scene .sg-plants > :nth-child(6n+1) { --lean: -7deg; --spread: 1.02; --rise: 1.02 }
+.sg-scene .sg-plants > :nth-child(6n+2) { --lean: 10deg; --spread: .86; --rise: .87 }
+.sg-scene .sg-plants > :nth-child(6n+3) { --lean: 4deg; --spread: .95; --rise: 1.1 }
+.sg-scene .sg-plants > :nth-child(6n+4) { --lean: -8deg; --spread: 1.04; --rise: .92 }
+.sg-scene .sg-plants > :nth-child(6n+5) { --lean: 11deg; --spread: .9; --rise: .96 }
+.sg-scene .sg-plants > :nth-child(6n) { --lean: -1deg; --spread: .84; --rise: 1.07 }
+.sg-scene .sg-plants > [data-state=wet] .sg-basil {
+  filter: drop-shadow(0 3px 2px #05172db3) drop-shadow(0 3px 5px #43efd967);
+}
+.sg-scene .sg-plants > [data-state=partial] .sg-basil { filter: saturate(.85) drop-shadow(0 2px 4px #32747697) }
+.sg-scene .sg-plants > [data-state=dry] .sg-basil { filter: saturate(.5) drop-shadow(0 1px 5px #ff97497d) }
+.sg-scene .sg-values { align-items: flex-start; margin-top: 3px; font-size: clamp(.73rem, 3.7cqw, .94rem); line-height: 1.32 }
+/* Keep the comparison under the full row so even a six-bed run has room.
+   Reserve it before contact to keep Stop stationary. */
+.sg-scene .sg-shortfall {
+  text-align: center;
+  padding-inline: 2%;
+  color: #ffe3c5;
+  font: 550 .79rem/1.4 var(--heading, system-ui);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sg-scene .sg-shortfall small { color: inherit; font: inherit }
+.sg-scene .sg-shortfall[aria-hidden] { visibility: hidden }
+.sg-scene .sg-shortfall:not(:empty) { margin-top: 3px }
+.sg-scene .sg-values li > span:last-child {
+  display: inline-block;
+  min-width: min(3.1em, 96%);
+  padding: .19em .12em;
+  background: #051327e8;
+  color: #edf6ff;
+  border: 1px solid #b8d9ff57;
+  border-radius: .54em;
+  font-weight: 680;
+  white-space: nowrap;
+}
+.sg-scene .sg-values li[data-state=active] > span:last-child { border-color: #bdeaff; color: #baeaff }
+.sg-scene .sg-values li[data-state=wet] > span:last-child { border-color: #69e4e68c; color: #78f9e5 }
+.sg-scene .sg-values li[data-state=dry] > span:last-child { border-color: #ffc46fa3; color: #ffd194 }
+.sg-scene .sg-values li[data-state=partial] > span:last-child {
+  max-width: 100%;
+  padding-inline: .38em;
+  color: #ffd194;
+  border: 1px dashed currentColor;
+}
+.sg-scene .sg-announcer,
+.sg-scene .sg-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+.sg-scene .sg-gauges {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr;
+  gap: clamp(7px, 2cqw, 14px);
+  padding: 10px 3% 11px;
+}
+.sg-scene .sg-gauge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.9cqw, 12px);
+  min-height: 47px;
+  padding: .43rem 2%;
+  font: inherit;
+  font-size: .86rem;
+  line-height: 1.25;
+  font-weight: 570;
+  color: #d5e5f4;
+  border-radius: 13px;
+  border: 1px solid #87c7ed69;
+  background: linear-gradient(115deg, #82d2ff11, transparent 43%), linear-gradient(#193854ed, #10243deb);
+  box-shadow: inset 0 1px 0 #d1f7ff25, inset 0 -2px 0 #06152b;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sg-scene .sg-gauge > * { flex: none }
+.sg-scene .sg-gauge > span:first-of-type { flex-shrink: 1; white-space: normal }
+.sg-scene .sg-gauge strong {
+  color: #f9fcff;
+  font: 700 1.04rem/1.25 var(--heading, system-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sg-scene .sg-gauge svg {
+  width: 1.35em;
+  height: 1.35em;
+  color: #76d7ff;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-width: 1.9;
+}
+.sg-scene [data-gauge=beds] svg:first-child { color: #78f9df }
+.sg-scene .sg-gauge svg:last-of-type { color: #acc5de; width: .82em; height: .82em }
+.sg-scene .sg-meter {
+  position: absolute;
+  inset: auto 9% 3px;
+  height: 3px;
+  border-radius: 5px;
+  background: #385471;
+  overflow: hidden;
+}
+.sg-scene .sg-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(#d7ffff70, transparent 57%), linear-gradient(90deg, #48adff, #7bf0ff);
+  transform-origin: left;
+}
+.sg-scene .sg-gauge:disabled { opacity: 1; cursor: default }
+.sg-scene .sg-gauge:disabled svg:last-of-type { opacity: 0 }
+.sg-scene .sg-gauge:focus-visible { outline: 3px solid #ffd582; outline-offset: 2px }
+.sg-scene .sg-gauge:hover:enabled,
+.sg-scene .sg-gauge:active:enabled { border-color: #89eaff; background: #1a415e }
+@container (min-width: 470px) {
+  .sg-scene .sg-field { height: clamp(274px, 48cqw, 375px) }
+  .sg-scene .sg-basil { width: min(100%, 20cqw, 126px) }
+  .sg-scene .sg-gauges { grid-template-columns: 1fr 1fr; padding-block: 13px }
+}
+@container (max-width: 23rem) {
+  .sg-scene .sg-gauge svg:last-of-type { display: none }
+  .sg-scene .sg-values li > span:last-child { padding-inline: .06em; letter-spacing: -.025em }
+}
+@container (max-width: 17rem) {
+  .sg-scene .sg-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .18em;
+    padding: .3em 0;
+    background: #07162de8;
+    border-radius: .52em;
+  }
+  .sg-scene .sg-name { position: static; display: inline; clip-path: none }
+  .sg-scene .sg-gauges { grid-template-columns: 1fr }
+  .sg-scene .sg-gauge { flex-wrap: wrap }
+}
+@media (max-height: 540px) {
+  .sg-scene::before { background-position: center, center 63% }
+  @container (min-width: 470px) {
+    .sg-scene .sg-field { height: clamp(190px, 51svh, 260px) }
+    .sg-scene .sg-basil { width: min(100%, 22svh, 105px) }
+    .sg-scene .sg-gauges { padding-block: 8px }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sg-scene .sg-basil { transition: filter .25s ease }
+}
+
+/* A held botanical reward belongs to the earned discovery screen. A
+   correct practice pour or a green moisture sensor alone cannot show it. */
+.py-reward .sg-scene[data-reaction=watered] [data-state=wet] .sg-bloom {
+  position:absolute;
+  z-index:1;
+  top:-11%;
+  left:39%;
+  width:22%;
+  aspect-ratio:1;
+  border-radius:50%;
+  transform-origin:50% 95%;
+  background:
+    radial-gradient(circle,#ffe991 7%,#d88218 17%,#fff5ac 22%,transparent 24%),
+    radial-gradient(ellipse 17% 32% at 50% 24%,#fffef0 51%,#ffdba4 70%,transparent 79%),
+    radial-gradient(ellipse 32% 19% at 24% 44%,#fffef0 51%,#ffdba4 70%,transparent 79%),
+    radial-gradient(ellipse 32% 19% at 76% 44%,#fffef0 51%,#ffdba4 70%,transparent 79%),
+    radial-gradient(ellipse 19% 28% at 33% 72%,#fffef0 51%,#ffdba4 70%,transparent 79%),
+    radial-gradient(ellipse 19% 28% at 67% 72%,#fffef0 51%,#ffdba4 70%,transparent 79%);
+  filter:drop-shadow(0 1px 1px #6e472c) drop-shadow(0 0 4px #ffea98a3);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .py-reward .sg-scene[data-reaction=watered] [data-state=wet] .sg-bloom {
+    animation:sg-open .76s cubic-bezier(.18,.87,.33,1.21) var(--sg-delay,0s) both;
+  }
+  .py-reward .sg-plants > :nth-child(2n) .sg-bloom {--sg-delay:.13s}
+  .py-reward .sg-plants > :nth-child(3n) .sg-bloom {--sg-delay:.26s}
+  @keyframes sg-open {from{opacity:0;transform:scale(.18) rotate(-34deg)}to{opacity:1;transform:none}}
+}

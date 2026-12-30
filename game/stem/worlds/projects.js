@@ -600,14 +600,19 @@
 
  // School dynamics model, a downhill-moving block and a separate validation run.
  const unitBand=(center,r)=>fmt(center-r)+' to '+fmt(center+r);
+ // Saved experiment indices run from high to low on both accelerometers.
+ const acceleration=(id,ramp,options)=>({
+   ...ctrl(id,'Ramp '+ramp+' · measured acceleration (m/s²)',options,'range'),
+   descending:true,unit:'m/s²'
+ });
  record('U02-P01','Mechanics',{
    title:'The sliding test',clip:'sled',
    goal:'Estimate sliding friction from a noisy acceleration, then carry that uncertainty onto a second ramp.',
    lines:['A brass sled slides downhill.','Our sensor readings have some scatter.','Fit friction on the gentler slope.','Will it predict the steeper run?'],
    prediction:ask(0,'A sliding sled slows while moving uphill. Which way does kinetic friction act?','Downhill','Uphill','Perpendicular to the track','Kinetic friction opposes slip relative to the surface.','Follow the motion at the contact.'),
    reason:ask(1,'For motion downhill, why can a steeper ramp increase acceleration?','The downhill weight component grows and the normal force decreases.','The sled loses its mass.','Friction must always equal the full weight.','The components are mg sin θ and mg cos θ.','Resolve gravity parallel and perpendicular to the track.'),
-   controls:[ctrl('cal','Ramp A · measured acceleration (m/s²)',[4.4,4,3.6,3.2],'range'),
-     ctrl('noise','Ramp A · absolute error bound (m/s²)',[.16,.32,.48]),ctrl('obs','Ramp B · measured acceleration (m/s²)',[6.9,6.6,6.2,6.0],'range')],
+   controls:[acceleration('cal','A',[4.4,4,3.6,3.2]),
+     ctrl('noise','Ramp A · absolute error bound (m/s²)',[.16,.32,.48]),acceleration('obs','B',[6.9,6.6,6.2,6.0])],
    trials:[trial('Use 4.4 on A with a 0.16 bound. Compare 6.9 on B.',{cal:0,noise:0,obs:0}),
      trial('Test 6.6 on B with the same narrow bound.',{cal:0,noise:0,obs:1}),
      trial('Use the larger 0.32 bound only on A.',{cal:0,noise:1,obs:1})],
@@ -1941,8 +1946,8 @@
      return report(`A Python for loop starts at the origin facing ${aimNames[d]}. Each letter is one command. F moves one unit, R turns right and L turns left by a quarter turn without moving. East adds one to x and north adds one to y. On ? the loop counts the read and immediately breaks. Program ${seq}. ${defend?'Defend the stopping point and diagnose a proposed continue.':'Trace the last valid state and replay the stop.'}`,
        num('How many commands does the loop read?',run.calls,'reads',`The first unknown is at position ${run.calls}, counting from one.`,'Include the first question mark.'),
        ask(i,'What belongs in the replay log?', 'Initial heading, origin, program and break rule','Just the final position','Only the number of commands','The starting state and the transition rules determine the route.','A second run must reproduce intermediate states too.'),
-       num('Final x coordinate?',run.x,'units',`The rover ends at (${run.x}, ${run.y}).`,'East adds one. West subtracts one.'),
-       num('Final y coordinate?',run.y,'units',`The rover ends at (${run.x}, ${run.y}).`,'Only north and south steps change y.'),
+       num('Final x coordinate?',run.x,'units',`East and west steps give a final x of ${run.x}.`,'East adds one. West subtracts one.'),
+       num('Final y coordinate?',run.y,'units',`North and south steps give a final y of ${run.y}.`,'Only north and south steps change y.'),
        ask(i+1,'Which fact guarantees termination here?','A finite sequence is traversed once with no additions.','The path never revisits a point.','There is a turn in every program.','With a fixed sequence the loop has a finite number of reads even without a break.','Count remaining instructions, not remaining squares.'),
        ask(i+2,defend?'If break were replaced by continue, which direction would the extra moves take?':'What is the final heading?',aimNames[run.direction],aimNames[(run.direction+1)%4],aimNames[(run.direction+3)%4],'The unknown token never turns the rover. Any suffix here contains only forward moves.','Replay just the two turns.'));
    }

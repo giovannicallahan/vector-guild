@@ -1,0 +1,313 @@
+/* Use the existing sky, mast, sound controls and type scale. */
+.py54{--mint:#83f4e4;--faint:#b5cce4;--edge:#44658989;max-width:1160px;margin:auto}
+.py54 .py-heading,.py54 .py-row,.py54 .py-guide>div,.py54 .py-tools,.py54 .py-free{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+.py54 .py-heading{margin:.15rem 0 .95rem}
+.py54 .py-heading h1{font:650 clamp(1.65rem,3.4vw,2.8rem)/1.1 var(--heading);letter-spacing:-.04em;margin:0}
+.py-step{font-size:.9rem;color:var(--mint)}
+.py54 .py-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(20rem,1fr);align-items:start;gap:clamp(.75rem,2vw,1.5rem)}
+.py54 .py-panel,.py54 .py-scene,.py54 .py-report{border:1px solid var(--edge);border-radius:20px;background:linear-gradient(135deg,#11233afc,#08162bf7);min-width:0}
+.py54 .py-visual{min-width:0;position:sticky;top:1rem}
+.py54 .py-panel{padding:clamp(.8rem,2vw,1.25rem)}
+.py54 .py-goal:not([hidden]){
+ display:flex;align-items:baseline;gap:.62rem;padding-bottom:.65rem;margin-bottom:.72rem;
+ border-bottom:1px solid var(--edge);color:#f6fbff;font-size:.98rem;line-height:1.35;font-weight:600;
+}
+.py54 :is(.py-goal,.py-caption) bdi{white-space:nowrap}
+.py54 .py-goal strong{flex:none;white-space:nowrap;color:var(--mint);font-size:.77rem;text-transform:uppercase;letter-spacing:.09em}
+.py54 .py-goal span{min-width:0;text-wrap:balance;font-variant-numeric:tabular-nums}
+.py54 .py-panel:has(.py-stop) .py-guide{margin-bottom:0}
+.py54 .py-panel:has(.py-stop) .py-stop{margin-top:.54rem}
+.py54 .py-guide>div{justify-content:flex-start;gap:.65rem;letter-spacing:.17em;font-weight:650;color:var(--mint);text-transform:uppercase;font-size:.78rem}
+.py54 .py-star{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;font:1.2rem/1 sans-serif;color:#fff;letter-spacing:0;background:radial-gradient(ellipse at 72% 28%,#a4ffff,#3968be 49%,#341976);box-shadow:inset 0 0 5px #fff,0 0 16px #69bbff61}
+.py54 p.py-caption{margin:.5rem 0 .9rem;font-size:1.06rem;line-height:1.4}
+.py54 .py-controls button,.py54 .py-controls a.primary,.py-pad button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;gap:.45rem;border:1px solid transparent;background:none;color:var(--mint);font-weight:600;padding:.42rem .55rem;line-height:1.25;max-width:100%;margin:0;border-radius:12px;white-space:normal}
+.py54 button svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex:none}
+.py54 .py-controls button:hover,.py-pad button:hover{background:#274868}
+.py54 .py-controls button:focus-visible,.py54 .py-controls select:focus-visible,.py-pad button:focus-visible{outline:3px solid #ffe49d;outline-offset:2px}
+.py54 .py-box,.py-support,.py54 .py-note{padding:.25rem .85rem .74rem;background:#172e49aa;border:1px solid var(--edge);border-radius:16px}
+.py54 .py-box .py-row:first-child{font-size:.93rem}
+.py54 .py-box b{font-weight:550}
+.py54 .py-dose output{font:650 2rem/1.1 var(--heading);font-variant-numeric:tabular-nums}
+.py54 .py-dose small{color:#8ed8ff;font-size:1.15rem}
+.py54 .py-controls .py-key,.py54 .py-ops button,.py-pad button{background:#233e59;border-color:#6786aa99;color:#ecf7ff;font-size:1.25rem}
+.py54 .py-dose .py-key{width:3rem;min-height:3rem;font-size:1.55rem}
+.py54 .py-controls :is(button.py-main,.primary),.py54 .py-controls .py-stop{width:100%;background:linear-gradient(108deg,#86f4df,#5bd6fa);color:#042435;font-size:1.06rem;min-height:52px;border-radius:16px;margin-top:.9rem;text-decoration:none}
+.py54 .py-controls button.py-stop,
+.py54 .py-controls button.py-stop:is(:hover,:active,:focus){background:#ffddad;color:#042435}
+.py54 .py-controls button.py-stop:hover{background:#ffcf8d}
+.py54 .py-controls button.py-stop:active{background:#ffbf6c}
+.py54 .py-controls button.py-stop:focus-visible{outline:3px solid white;outline-offset:3px}
+.py54 .py-last-run:not([hidden]){font-size:.86rem;color:#ffdda6;text-align:center;padding:.28rem;background:#09162ee8}
+/* Plants answer the water with posture, leaf shape and soil, so the beds
+   read the same without colour. The state comes from the delivery itself.
+   Upright is the drawing as it stands. Bend with the separate transform
+   properties and leave `transform` to the jet and each plant's own lean. */
+.py54 .py-plants{position:absolute;width:1px;height:1px;margin:0;clip-path:inset(50%);overflow:hidden}
+.py54 .sg-plants>:is([data-state=ready],[data-state=active],[data-state=partial]) .sg-basil::after{scale:.94 .5}
+.py54 .sg-plants>[data-state=dry] .sg-basil::after{rotate:calc(122deg*var(--sg-side,1));scale:.56 .88}
+/* The two broad leaves lose their raised shoulders and hang on the rim. */
+.py54 .sg-plants>[data-state=dry] .sg-basil::before{
+ clip-path:polygon(0 60%,8% 57%,14% 51%,24% 45%,33% 39%,39% 35%,46% 35%,46% 33%,54% 33%,54% 35%,61% 35%,67% 39%,76% 45%,86% 51%,92% 57%,100% 60%,100% 100%,0 100%)
+}
+/* Pale, cracked soil. The cracks are cut through to a dark bed, so they are
+   lines, not a tint, and the one basil image is never asked for again. */
+.py54 .sg-plants>[data-state=dry] .sg-soil{background:#0b0908}
+.py54 .sg-plants>[data-state=dry] .sg-soil::before{
+ filter:brightness(2.6) contrast(.8) saturate(.6);
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 416' preserveAspectRatio='none'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0h420v416H0z'/%3E%3Cpath d='M60 262l38-10 22 18 34-8M98 252l-8-22M120 270l-14 26M262 262l34 14 30-20 36 8M296 276l6 22M326 256l-10-22M230 292l32-4 14 12' fill='none' stroke='%23000' stroke-width='6'/%3E%3C/mask%3E%3Cpath d='M0 0h420v416H0z' mask='url(%23m)'/%3E%3C/svg%3E") center/100% 100% no-repeat
+}
+@media(prefers-reduced-motion:no-preference){
+ .py54 .sg-basil::after{transition:rotate .35s ease-out,scale .35s ease-out}
+}
+.py54 .py-refill{font-size:.94rem;color:var(--mint);margin-bottom:.55rem;font-weight:610}
+.py54 .py-proof{padding:.9rem}
+.py54 .py-proof p{margin:.3rem 0 0}
+.py54 .py-proof samp{color:var(--mint);font-weight:670}
+.py54 .py-start:not([hidden]){
+ display:flex;align-items:center;gap:.5rem;background:#0a2035;border:1px solid var(--edge);
+ padding:.65rem .72rem;border-radius:16px;margin-bottom:.54rem
+}
+.py54 .py-start .py-goal:not([hidden]){flex:1;display:block;border:none;padding:0;margin:0}
+.py54 .py-start .py-goal strong{display:block;font-size:.74rem;margin-bottom:.12rem}
+.py54 .py-start button{flex:none;max-width:39%;min-width:44px;min-height:46px;border:0;border-radius:13px;
+ background:var(--mint);color:#042435;font-weight:680;padding:.4em .6em;line-height:1.2}
+.py54 .py-start button:focus-visible{outline:3px solid #ffe49d;outline-offset:3px}
+/* Keep the cancellation target still as a two-line request becomes a receipt. */
+.py54 .py-panel:has(.py-stop) p.py-caption{min-block-size:2lh}
+@media(min-width:781px) and (max-height:480px){
+ .py54[data-field="U06-P01-C01-T01"] .py-heading{margin-bottom:.3rem}
+ .py54[data-field="U06-P01-C01-T01"] .py-heading h1{font-size:1.36rem}
+ .py54 .sg-scene .sg-field{height:clamp(156px,45svh,212px)}
+ .py54 .sg-scene .sg-gauges{padding-block:6px}
+}
+.py54 .py-tools{justify-content:space-around;gap:.2rem;margin-top:.15rem}
+.py54 .py-tools button{font-size:.94rem;color:#cce0f6}
+.py54 .py-controls button:is([data-py=run],[data-py=all]):disabled{
+ background:#1a3047;border:1px dashed #7088a0;color:#b5c7d7;opacity:1;cursor:not-allowed;
+}
+.py54 .py-operands,.py54 .py-ops,.py-pad{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.4rem}
+.py54 .py-box{container-type:inline-size}
+/* Allow the 12 L, swap and bed count to stay together at 125% on 320 px. */
+@container (max-width:10.5rem){
+ .py54 .py-operands{grid-template-columns:minmax(0,1fr);justify-items:center}
+}
+.py54 .py-operands span{display:grid;justify-items:center;color:var(--faint);font:.9rem/1.4 ui-monospace,monospace}
+.py54 .py-operands strong{font:650 1.4rem/1.25 var(--heading);color:white}
+.py54 .py-ops,.py-pad{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:.65rem}
+/* Keep selection legible while touch or a pointer also applies :hover. */
+.py54 .py-controls .py-ops button[aria-pressed=true]{color:#102035;background:var(--mint);border-color:var(--mint)}
+.py54 .py-free{margin-bottom:.65rem}
+.py54 .py-free label{display:flex;align-items:center;gap:.4rem}
+.py54 .py-free select,.py54 textarea{border:1px solid #6886a8;background:#071427;color:white;padding:.5rem;border-radius:10px;min-height:44px;font:inherit;max-width:100%}
+.py54 pre,.py54 textarea{font:1rem/1.45 ui-monospace,monospace;color:#beffe0;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;margin:.5rem 0}
+.py54 .py-editor label,.py54 small{color:var(--faint);line-height:1.4}
+.py54 .py-report{padding:.1rem .5rem;margin-top:.55rem;font-size:.92rem;font-variant-numeric:tabular-nums}
+.py54 .py-report li{line-height:1.5;padding:0 .5rem .55rem}
+.py54 .py-report ol:has(.py-measure){padding-inline-start:1.55em;margin-block:.35em}
+.py54 .py-measure{overflow-wrap:anywhere}
+.py54 .py-measure b{display:block;text-wrap:balance}
+.py54 .py-measure+.py-measure{border-top:1px solid var(--edge);padding-top:.55rem}
+.py54 .py-deliveries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,3.35em),1fr));gap:.24em;margin:.35em 0}
+.py54 .py-deliveries span{padding:.15em;background:#08162b;border-radius:.55em;text-align:center;color:var(--mint)}
+.py54 .py-deliveries small{display:block}
+.py54 .py-feedback:not(:empty){padding:.7rem .35rem;color:#ffdfae}
+.py-still{width:100%;height:100%;object-fit:cover}
+.py-support{margin:.6rem 0}
+/* On touch devices a new pour can resize the panel as the camera scrolls.
+   Keep its controls and the moving greenhouse on separate paint layers.
+   Scope those layers to this activity so other labs retain their normal cost. */
+@media(pointer:coarse){
+ .py54[data-field="U06-P01-C01-T01"] :is(.sg-scene,.py-panel){
+   transform:translateZ(0);isolation:isolate
+ }
+}
+@media(max-width:780px){
+ .py54 .py-grid{display:flex;flex-direction:column;gap:.6rem}
+ .py54 .py-visual,.py54 .py-panel{width:100%;position:static}
+ .py54 .py-visual{display:contents}
+ .py54 .py-scene,.py54 .py-log{width:100%}
+ .py54 .py-log{order:3}
+ .py54 .py-heading{margin-bottom:.55rem}
+ .py54 .py-heading h1{font-size:1.55rem}
+ .py54 .py-step{font-size:.8rem}
+ .py54 .py-controls button{padding-inline:.4rem}
+ .py54 .py-box{padding-inline:.7rem}
+ .py54 .py-guide p{font-size:1rem}
+ .py54.py-exam .py-scene{display:none}
+}
+@media(min-width:568px) and (max-width:780px) and (max-height:480px){
+ .py54:not(.py-exam) .py-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ .py54 .py-visual{display:block}
+ .py54 .py-panel{padding:.65rem}
+ .py54 .py-guide p{margin-bottom:.4rem}
+}
+@media(max-width:350px){
+ .py54 .py-dose .py-key{width:44px}
+ .py54 .py-box .py-row:first-child{font-size:.86rem}
+ .py54 .py-box{padding-inline:.5rem}
+ .py54 .py-grid .py-panel{padding:.7rem}
+}
+/* A single-tank retry has the same inputs as the goal. Multi-tank runs
+   retain their separate next tank even when the viewport is short. */
+@media(max-width:567px), (max-height:480px){
+ .py54 .py-retry .py-refill{display:none}
+ .mira-ui .py54 .py-retry .py-goal:not([hidden]){display:block;text-wrap:balance;padding-bottom:.32rem;margin-bottom:.36rem}
+ .py54 .py-retry .py-goal strong{margin-inline-end:.45rem}
+ .mira-ui .py54 .py-retry .py-guide{margin-bottom:.4rem}
+ .mira-ui .py54 .py-retry .py-controls button.py-main{margin-top:.42rem}
+}
+/* While pouring, fit the existing camera, measurements and Stop together.
+   The disabled gauges need no edit chevrons. Leave the type scale intact. */
+@media(max-width:567px) and (max-height:700px), (min-width:568px) and (max-width:780px) and (max-height:480px), (min-width:781px) and (max-height:345px){
+ .mira-ui .py54:has(.py-stop) .py-heading{margin-bottom:.28rem;gap:.36rem}
+ .mira-ui .py54:has(.py-stop) .py-heading h1{font-size:1.16rem}
+ .mira-ui .py54:has(.py-stop) .py-step{font-size:.72rem}
+ .py54:has(.py-stop) .py-grid{gap:.38rem}
+ .py54:has(.py-stop) .sg-scene .sg-field{height:clamp(132px,30svh,196px)}
+ .py54:has(.py-stop) .sg-scene .sg-gauges{grid-template-columns:1.55fr 1fr;padding:5px 3% 7px}
+ .py54:has(.py-stop) .sg-gauge{min-height:40px;padding-block:.26rem;flex-wrap:nowrap}
+ .py54:has(.py-stop) .sg-gauge svg:last-of-type{display:none}
+ .mira-ui .py54 .py-grid .py-panel:has(.py-stop){padding:.55rem .65rem}
+ .py54 .py-panel:has(.py-stop) .py-goal{padding-bottom:.38rem;margin-bottom:.4rem}
+ .py54 .py-panel:has(.py-stop) .py-stop{margin-top:.28rem}
+ @container (max-width:19rem){
+   .py54:has(.py-stop) .sg-gauge svg{display:none}
+ }
+ @container (min-width:14rem) and (max-width:17rem){
+   /* Align readings under their own plants, leaving room for long doses. */
+   .py54:has(.py-stop) .sg-values{display:flex;gap:0;padding:0;background:none}
+   .py54:has(.py-stop) .sg-values .sg-name{position:absolute;clip-path:inset(50%)}
+   .py54:has(.py-stop) .sg-values:has(li:nth-child(5)){min-block-size:calc(3.1em + 2px)}
+   .py54:has(.py-stop) .sg-values li>span:last-child{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+   .py54:has(.py-stop) .sg-scene .sg-field:has(.sg-plants div:nth-child(5)){height:clamp(130px,27svh,185px)}
+ }
+}
+@media(min-width:568px) and (max-width:780px) and (max-height:480px), (min-width:781px) and (max-height:345px){
+ .py54:has(.py-stop) .sg-scene .sg-field{height:clamp(120px,41svh,196px)}
+}
+.fl .py-edition{margin:0 0 .65rem;min-height:44px;color:#8bf0e0;background:#0d2139;border:1px solid #406282;border-radius:.75rem;max-width:100%;white-space:normal}
+/* Touch-built Python. Keep code and control names legible at large text. */
+.py54 .py-compose{display:grid;gap:.64rem;min-width:0}
+.py54 .py-compose fieldset{min-width:0;border:0;padding:0;margin:0}
+.py54 .py-compose legend{color:#e1effa;font-weight:620;padding:0;margin-bottom:.28rem}
+.py54 .py-compose fieldset>div{display:flex;flex-wrap:wrap;gap:.38rem}
+.py54 .py-compose button{flex:1 1 3rem;margin:0;min-width:0;min-height:46px;padding:.4em;overflow-wrap:anywhere}
+.py54 .py-compose button[data-pick]{font-family:ui-monospace,monospace;font-weight:640;font-size:1.04rem;background:#203c58;border:1px solid #7296b7;color:#ecf7ff}
+.py54 .py-compose button[data-pick=name]{flex-basis:6rem}
+.py54 .py-compose button[data-pick=op]{font-size:1.2rem}
+.py54 .py-compose button[data-pick]:hover{background:#305777}
+.py54 .py-compose button[data-pick][aria-pressed=true]{color:#082233;background:var(--mint);border-color:#9df8ed}
+.py54 .py-compose button:focus-visible{outline:3px solid #ffdda6;outline-offset:2px}
+.py54 .py-snippet{padding:.68rem .85rem;background:#05152a;border:1px solid var(--edge);border-radius:.8rem}
+.py54 .py-snippet code,.py54 .py-snippet pre{display:block;color:#c0d9fe;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:none;padding:0;font:600 1rem/1.45 ui-monospace,monospace}
+.py54 .py-snippet pre{color:var(--mint);border:0}
+.py54 .py-output{display:grid;gap:.28rem;padding:.6rem .8rem;border:1px solid var(--edge);border-radius:.8rem}
+.py54 .py-output b{color:var(--mint)}
+.py54 .py-output span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem}
+.py54 .py-output samp{color:#ffdda6;font-weight:650}
+/* Leave room for the two live gauges before the learner jumps to the editor.
+   The working camera during a pour has its own measurement budget above. */
+@media(max-width:567px) and (max-height:640px){
+ .mira-ui [data-mv=lab] .py54:has(.py-start:not([hidden])) .crumbs{column-gap:.2rem;letter-spacing:0;container-type:inline-size}
+ .py54:has(.py-start:not([hidden])) .crumbs a+a::before{margin-right:.2rem}
+ .mira-ui .py54:has(.py-start:not([hidden])) .py-heading{margin:.1rem 0 .34rem;gap:.32rem}
+ .mira-ui .py54:has(.py-start:not([hidden])) .py-heading h1{font-size:1.18rem}
+ .py54:has(.py-start:not([hidden])) .py-step{font-size:.78rem}
+ .py54 .py-start:not([hidden]){margin-bottom:.4rem;padding:.42rem .5rem;gap:.44rem}
+ .py54 .py-start .py-goal:not([hidden]){font-size:.94rem;line-height:1.29}
+ .py54 .py-start .py-goal strong{display:inline;margin-inline-end:.32rem}
+ .py54 .py-start button{padding:.38rem .4rem;font-size:.88rem;max-width:46%}
+ .py54:has(.py-start:not([hidden])) .sg-field{height:clamp(137px,calc(100svh - 384px),196px)}
+ .py54:has(.py-start:not([hidden])) .sg-gauges{grid-template-columns:1.55fr 1fr;padding:5px 3% 7px}
+ .py54:has(.py-start:not([hidden])) .sg-gauge{min-height:46px;padding-block:.3rem;flex-wrap:nowrap}
+ .py54 .py-panel:has(.py-dose,.py-ops){padding-block:.68rem}
+ .py54:has(.py-start[hidden]) .py-panel:has(.py-dose,.py-ops){min-block-size:calc(100svh - 6rem)}
+ .py54 .py-panel:has(.py-dose,.py-ops) .py-goal{padding-bottom:.4rem;margin-bottom:.42rem}
+ .py54 .py-panel:has(.py-dose,.py-ops) .py-guide{margin-bottom:.46rem}
+ @container (max-width:17rem){
+  .py54:has(.py-start:not([hidden])) .crumbs a{letter-spacing:-.028em}
+  .py54:has(.py-start:not([hidden])) .crumbs a+a::before{content:'';width:1px;height:.92em;background:var(--edge);margin-right:.14rem}
+  .py54:has(.py-start:not([hidden])) .sg-gauge svg{display:none}
+  .py54:has(.py-start:not([hidden])) .sg-field{height:clamp(130px,calc(100svh - 470px),176px)}
+  .py54:has(.py-start:not([hidden])) .sg-values{display:flex;padding:0;gap:0}
+  .py54:has(.py-start:not([hidden])) .sg-values .sg-name{position:absolute;clip-path:inset(50%)}
+ }
+}
+/* Independent Python. Use actual buttons and a shared text buffer. The
+   same program can move between the touch keys and a keyboard. */
+.fl [data-python-transfer]{min-width:0;overflow-wrap:anywhere}
+.fl [data-python-transfer] [hidden]{display:none}
+.fl [data-python-transfer] label{display:block;font-weight:650}
+.fl [data-python-transfer] :is(.py-readings,.py-trace-note){
+ border:1px solid #476486;border-radius:.88rem;padding:.7rem .85rem;margin:.7rem 0;
+ background:#08172b;color:#bcd8ff
+}
+.fl [data-python-transfer] .py-readings{display:flex;gap:.2rem 1rem;flex-wrap:wrap}
+.fl [data-python-transfer] code{font:600 .98rem/1.5 ui-monospace,monospace;white-space:pre-wrap;color:#bcd8ff}
+.fl [data-python-transfer] #py-rule{
+ display:block;min-height:3.6em;max-width:100%;width:100%;font:600 1rem/1.45 ui-monospace,monospace;white-space:pre-wrap;
+ background:#061425;border:1px solid #6990ba;border-radius:.8rem;color:#96ffe0;margin:.45rem 0;padding:.6em;resize:vertical
+}
+.fl [data-python-transfer] #py-rule[aria-invalid=true]{border-color:#ffbc87}
+.fl [data-python-transfer] .py-trace-note{border-color:#b18953}
+.fl [data-python-transfer] .py-trace-note :is(b,samp){display:block;color:#ffdd9d}
+.fl [data-python-transfer] .py-trace-note p{margin:.35rem 0}
+.fl [data-python-transfer] .py-compare{display:flex;flex-wrap:wrap;gap:.25rem 1.2rem}
+.fl [data-python-transfer] .py-compare samp{display:inline}
+.fl .py-recover{padding:.9rem;background:#102a42;border:1px solid #60b9b7;border-radius:1rem;margin-block:.75rem;color:#eef8ff;overflow-wrap:anywhere}
+.fl .py-recover p{margin:0 0 .75rem;line-height:1.45}
+.fl .py-recovery-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.fl .py-recover .py-recovery-actions button{margin:0;min-height:46px;max-width:100%;white-space:normal;line-height:1.3;border:1px solid #7693ad;background:#10243b;color:#e7f0ff;padding:.5rem .85rem}
+.fl .py-recover .py-recovery-actions [data-recover=python]{background:#8ef6e0;color:#06263b;border-color:#b6ffef;font-weight:700}
+.fl .py-recover .py-recovery-actions button:focus-visible{outline:3px solid #ffde96;outline-offset:3px}
+.fl .py-recover{scroll-margin-top:6px}
+.py54.py-shortfall .py-controls [data-py=link]{background:var(--mint);color:#042435;border:1px solid #bcfff3;font-weight:700}
+.py54.py-shortfall .py-dose{margin-top:.42rem}
+@container (min-width:11rem) and (max-width:16rem){
+ .py54.py-shortfall .py-box .py-row:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;line-height:1.15}
+ .py54.py-shortfall [data-py=link] svg{display:none}
+}
+.py54.py-shortfall .py-controls button[data-py=run].py-main{background:#133451;color:#dbf9ff;border:1px solid #7ebac9}
+/* When the retry controls scroll, keep the whole six-bed scene next to them.
+   Put the log below both columns so it cannot pull the scene offscreen. */
+@media(min-width:568px) and (max-height:350px){
+ .py54.py-shortfall .py-visual{display:contents}
+ .py54.py-shortfall .py-scene{position:sticky;top:3px;grid-area:1/1;align-self:start}
+ .py54.py-shortfall .py-log{grid-area:2/1}
+ .py54.py-shortfall .py-panel{grid-area:1/2}
+ .py54.py-shortfall .py-box{padding-block:.12rem .42rem}
+ .py54.py-shortfall .sg-scene .sg-field{height:clamp(112px,calc(100svh - 174px),176px)}
+ .py54.py-shortfall .sg-scene .sg-gauges{grid-template-columns:1.55fr 1fr;padding:5px 3% 7px}
+ .py54.py-shortfall .sg-gauge{min-height:44px;padding-block:.25rem}
+ .py54.py-shortfall .sg-gauge svg:last-of-type{display:none}
+ @container (min-width:14rem) and (max-width:17rem){
+   .py54.py-shortfall .sg-values{display:flex;gap:0;padding:0;background:none}
+   .py54.py-shortfall .sg-values .sg-name{position:absolute;clip-path:inset(50%)}
+   .py54.py-shortfall .sg-values li>span:last-child{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+   .py54.py-shortfall .sg-scene .sg-field{height:clamp(108px,calc(100svh - 192px),158px)}
+ }
+}
+.fl [data-python-transfer] :is(.py-token-bank,.py-edit){display:flex;gap:.32rem;flex-wrap:wrap;margin:.56rem 0}
+.fl [data-python-transfer] :is(.py-token-bank,.py-edit) button{
+ flex:1 1 auto;min-width:44px;min-height:46px;white-space:normal;
+ max-width:100%;margin:0;line-height:1.35;padding:.4rem .56rem;overflow-wrap:anywhere
+}
+.fl [data-python-transfer] .py-token-bank button{
+ border:1px solid #54769b;background:#1a3553;color:#e8f6ff;
+ font-family:ui-monospace,monospace;font-size:1rem
+}
+.fl [data-python-transfer] .py-token-bank button[data-token][aria-label]{flex:1 0 3rem;max-width:5rem}
+.fl [data-python-transfer] button[data-token$="="]{background:#154445;color:#acffea;border-color:#4e9e99}
+.fl [data-python-transfer] button[data-token]:is(:hover,:focus-visible){background:#294f75}
+.fl [data-python-transfer] :is(button,textarea,input):focus-visible{outline:3px solid #ffdd96;outline-offset:2px}
+.fl [data-python-transfer] .py-rule-status:not(:empty){font-weight:620;color:#ffda9e}
+.py54.py-reward .py-scene{display:block}
+@media(max-width:780px){
+ .py54.py-reward .sg-field{height:clamp(140px,22svh,190px)}
+ .py54.py-reward .sg-gauges{display:none}
+}
+@media(min-width:568px) and (max-height:480px){
+ .py54[data-field="U06-P01-C01-T01"] .py-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+ .py54[data-field="U06-P01-C01-T01"] .py-start:not([hidden]){padding:.38rem .7rem}
+ .py54[data-field="U06-P01-C01-T01"] .py-start .py-goal strong{display:inline;margin-right:.45rem}
+}

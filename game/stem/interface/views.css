@@ -1,0 +1,374 @@
+/* The sky map computes its canvas insets from --nav-height. Every other
+   route reserves the same safe area at the end of the reading column. */
+html.mira-ui {
+  --mv-dock:calc(66px + env(safe-area-inset-bottom,0px));
+  --mv-edge:#91a0cc40;
+  --mv-blue:#b4bfff;
+  --mv-green:#88f1db;
+  --mv-gold:#ffcf86;
+  scroll-padding-bottom:calc(var(--mv-dock) + .75rem);
+}
+html.mira-ui[data-mv-scale="125"]{font-size:125%}
+html.mira-ui[data-mv-scale="150"]{font-size:150%}
+html.mira-ui[data-mv-scale="200"]{font-size:200%}
+.mira-ui body[data-mv] {
+  --nav-height:var(--mv-dock);
+  --mv-accent:var(--mv-blue);
+  --pale:#cad7ea;
+  --line:#809ec35c;
+  --glass:linear-gradient(140deg,#19233bea,#0c172ae8);
+  overflow-wrap:anywhere;
+}
+.mira-ui body[data-mv]:not([data-location=map],[data-location=subject]) {padding-bottom:var(--mv-dock)}
+.mira-ui body[data-mv=lab]{--mv-accent:var(--mv-green)}
+.mira-ui body[data-mv=journal]{--mv-accent:var(--mv-gold);--cyan:var(--mv-gold)}
+.mira-ui body[data-mv] .mast {z-index:7;background:linear-gradient(#050c1cbd,transparent);border:0;box-shadow:none}
+.mira-ui body[data-mv] .mast .wrap {
+  max-width:1260px;min-height:62px;gap:clamp(5px,1vw,15px);
+  flex-wrap:nowrap;padding-block:5px;
+}
+.mira-ui body .mast :is(.mira-find,.mv-prefs,#mc-sound) {
+  display:grid;place-items:center;flex:0 0 44px;height:44px;min-height:44px;padding:0;
+  border:1px solid var(--mv-edge);border-radius:50%;color:#f0f5ff;
+  background:#060e2090;pointer-events:auto
+}
+.mira-ui body[data-mv] .mast .brand {
+  font:650 clamp(15px,1rem,21px)/1.25 var(--heading);
+  gap:8px;min-height:44px;margin-right:auto;letter-spacing:-.045em
+}
+.mira-ui body[data-mv] .brand svg {width:28px;height:28px;color:var(--mv-accent)}
+.mira-ui .mast svg,.mira-ui .mv-orbit svg,.mira-ui .pc-globe a svg,
+.mira-ui .mv-next svg,.mira-ui .cu-continue svg,.mira-ui .mv-return svg {
+  display:block;flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round
+}
+.mira-ui body[data-mv] .mast .mira-dock {
+  position:fixed;inset:auto 0 0;z-index:8;margin:0;box-sizing:border-box;
+  display:flex;align-items:stretch;flex-wrap:nowrap;gap:0;justify-content:center;
+  padding:2px max(4px,env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+  min-height:var(--mv-dock);background:#091326;box-shadow:inset 0 1px #a3b6e040,0 -6px 28px #01051645;
+}
+.mira-ui body[data-mv] .mast .mira-dock a {
+  flex:1 1 0;max-width:205px;min-height:44px;display:flex;flex-flow:column;
+  align-items:center;justify-content:center;gap:4px;padding:0 2px;
+  font:600 clamp(12px,.8rem,22px)/1.15 'Instrument Sans',sans-serif;
+  color:#b6c6de;letter-spacing:0;box-shadow:none;text-shadow:none;border-radius:8px;
+}
+.mira-ui body[data-mv] .mast .mira-dock a svg {display:block;color:inherit}
+.mira-ui body[data-mv] .mast .mira-dock a[aria-current] {
+  color:var(--mv-accent);box-shadow:inset 0 2px currentColor;background:linear-gradient(#acccff0e,transparent)
+}
+.mira-ui body[data-mv] .mast :is(a,button):hover {color:white;border-color:var(--mv-accent)}
+.mira-ui body[data-mv] .mast :is(a,button):focus-visible {outline:3px solid #ffe09d;outline-offset:-3px}
+.mira-ui body[data-mv] .issue[data-visible] {bottom:calc(var(--mv-dock) + .4rem)}
+.mira-ui body:is([data-location=study],[data-location=dossier],[data-location=notebook],[data-location^=field]) .issue[data-visible]{bottom:auto}
+.mira-ui .mv-dialog {
+  border:1px solid var(--mv-edge);border-radius:24px;background:linear-gradient(150deg,#1c2741,#091325);
+  color:#edf4ff;padding:clamp(14px,4vw,30px);width:min(92vw,26rem);max-height:88dvh;overflow:auto;
+}
+.mira-ui .mv-dialog::backdrop {background:#030715bc}
+.mira-ui .mv-dialog header,.mira-ui .mv-dialog label {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.75rem}
+.mira-ui .mv-dialog h2 {flex:1}
+.mira-ui .mv-dialog header button {width:44px;height:44px;min-height:44px;border-radius:50%;font-size:1.4rem;padding:0}
+.mira-ui .mv-dialog input {flex:none;accent-color:var(--mv-accent);width:24px;height:24px}
+.mira-ui .mv-dialog>:is(a,button) {
+  display:flex;width:100%;justify-content:flex-start;align-items:center;padding:.74rem 0;
+  background:transparent;border:0;border-top:1px solid var(--mv-edge);min-height:46px;
+  border-radius:0;color:var(--mv-accent);font:600 1rem/1.32 'Instrument Sans',sans-serif;text-align:left
+}
+.mira-ui :is(.mv-dialog,.mv-journal,.pc-overview,.cu) :focus-visible {outline:3px solid #ffd486;outline-offset:2px}
+.mira-ui .mv-full {width:max-content;max-width:96vw;background:radial-gradient(#283660,#060a1e 74%)}
+.mira-ui .mv-full .pc-globe {width:min(84vw,63dvh);margin:auto}
+.mira-ui .mv-full .pc-globe a,.mira-ui .pc-overview .pc-globe button {display:none}
+.mira-ui body:is([data-location=world],[data-mv=lab]) [data-cosmos-depth] .cd-orbit {opacity:.06}
+.mira-ui body[data-mv=lab] [data-cosmos-depth] {opacity:.36}
+.mira-ui body[data-location=world] [data-cosmos-depth] {opacity:.72}
+.mira-ui .mv-kicker {
+  display:block;color:var(--mv-accent);font:650 .76rem/1.36 'Instrument Sans',sans-serif;
+  letter-spacing:.14em;text-transform:uppercase;
+}
+.mira-ui :is(.mv-return,.mv-next b) {
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:52px;
+  padding:.72rem 1.05rem;border-radius:15px;color:#08152b;background:var(--mv-accent);
+  font:700 1rem/1.25 var(--heading);text-align:left
+}
+
+/* Star Atlas */
+.mira-ui .mc-picker h1 a {
+  display:inline-flex;align-items:center;min-height:44px;margin-left:16px;padding:0 14px;pointer-events:auto;
+  color:#e0e5ff;background:#0a1128cb;border:1px solid #93a1ce68;font:600 14px/1.25 var(--heading);border-radius:30px;
+}
+.mira-ui .mc-sectors {margin-top:2px}
+.mira-ui .mc-sectors button[aria-pressed=true] {background:#273658;color:#dfe4ff;border-color:var(--mv-blue)}
+.mira-ui .mc-sky-map .mc-first {
+  background:linear-gradient(130deg,#202b4bf9,#101c33fa);border-color:#93a9f053;
+  box-shadow:0 9px 34px #0006;max-height:88px;bottom:calc(var(--nav-height) + 5px)
+}
+.mira-ui .mc-first b {background:var(--mv-blue)}
+.mira-ui .mc-first img {border-radius:50%}
+.mira-ui .mc-first.mc-tight :is(img,small){display:none}
+.mira-ui .mv-intro,.mira-ui .mv-intro>div:last-child {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between}
+.mira-ui .mv-intro a,.mira-ui .mv-totals a,.mira-ui .mv-log-head a,.mira-ui .mv-related a {
+  display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--mv-accent)
+}
+.mira-ui .cu .cu-continue {background:linear-gradient(115deg,#233359d9,#111c36e8);border-color:#8b9be36b}
+.mira-ui .cu .cu-continue svg {color:var(--mv-blue)}
+.mira-ui .cu .cu-bar {margin-block:1.25rem .75rem}
+.mira-ui :is(.pc-overview,.mv-intro,.cu) h1,.mira-ui [data-location=notebook] main>h1 {
+  font:550 clamp(2rem,4.2vw,3.6rem)/1.1 var(--heading);letter-spacing:-.055em
+}
+.mira-ui [data-location=world] main,.mira-ui [data-location=notebook] main,.mira-ui [data-mv=lab] main,.mira-ui [data-location=menu] main {padding-top:.5rem}
+.mira-ui .pc-overview {--accent:var(--mv-blue)}
+.mira-ui .pc-overview .eyebrow {font-size:.79rem;letter-spacing:.11em;margin:0 0 .18rem}
+.mira-ui .pc-overview h1 {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.mira-ui .mv-orbit,.mira-ui .pc-globe :is(button,a) {
+  display:inline-flex;align-items:center;justify-content:center;gap:.38rem;min-height:44px;
+  padding:.4rem .9rem;background:#0a1128bb;color:var(--ink);font:600 .87rem/1.2 'Instrument Sans',sans-serif;
+  border:1px solid #94a4cd6b;border-radius:30px;text-shadow:none;
+}
+.mira-ui .mv-orbit svg {width:16px;height:16px}
+.mira-ui .pc-overview .pc-globe {width:min(100%,45svh,27rem);margin:0 auto .35rem}
+.mira-ui .pc-globe a {position:absolute;top:45%;width:44px;height:44px;left:0;padding:0}
+.mira-ui .pc-globe .mv-follow {left:auto;right:0}
+.mira-ui .mv-full .pc-globe button {position:absolute;width:44px;padding:0;left:0;bottom:1%;font-size:1.53rem}
+.mira-ui .pc-globe button[data-turn="1"] {left:auto;right:0}
+.mira-ui .mv-full .pc-globe:not([data-ready]) button {display:none}
+.mira-ui body .pc-overview .mv-next {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.48rem;
+  padding:1rem;text-align:left;border-radius:22px;border:1px solid #91a7f343;
+  color:var(--pale);background:linear-gradient(130deg,#24304ee8,#101c32ec);
+  font:500 .91rem/1.45 'Instrument Sans',sans-serif;text-wrap:pretty
+}
+.mira-ui .pc-overview .mv-next strong {color:var(--ink);font-size:1.36rem;letter-spacing:-.036em;line-height:1.15}
+.mira-ui .pc-overview .mv-next b {margin-top:.52rem}
+.mira-ui .pc-overview .mv-next:hover {border-color:var(--mv-blue)}
+
+/* Field Lab */
+.mira-ui [data-mv=lab] .fl .crumbs {font-size:.86rem;margin-bottom:.25rem}
+.mira-ui .py54 .py-heading {margin:.2rem 0 .72rem}
+.mira-ui .py54 .py-heading h1 {font-weight:550;letter-spacing:-.053em}
+.mira-ui .py54 .py-panel {
+  background:linear-gradient(152deg,#152943fc,#0a182bfb 70%);border-color:#82a5c763;border-radius:22px
+}
+.mira-ui .py54 .py-guide {display:flex;gap:.58rem;align-items:flex-start;margin:0 0 .7rem}
+.mira-ui .py54 .py-guide>div {display:block;font-size:0;flex:none}
+.mira-ui .py54 .py-guide .py-star {width:1.8rem;height:1.8rem;font-size:1.1rem}
+.mira-ui .py54 .py-guide p {font-size:.96rem;line-height:1.42;margin:0}
+.mira-ui .py54 .py-guide p::before {content:'Mira  ';color:var(--mv-green);font-weight:700;white-space:pre}
+.mira-ui .py54 .py-controls :is(.py-main,.primary) {background:var(--mv-green);border-radius:15px;font-size:1rem;min-height:51px;margin-top:.68rem}
+.mira-ui .stn .py-controls .mv-code {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;
+  background:#050f21;border:1px solid #8ca2c02e;border-radius:12px;padding:.64rem .82rem;margin-bottom:.65rem;
+  font:500 .95rem/1.35 ui-monospace,monospace;color:#d7e4fa
+}
+.mira-ui .stn .mv-code b {color:var(--mv-green);font-weight:600}
+.mira-ui .stn .mv-choices {display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#061327;border-radius:15px;padding:4px}
+.mira-ui .stn .py-controls .mv-choices button {background:transparent;color:#d2dff4;padding:.35rem .45rem;font-size:.91rem}
+.mira-ui .stn .py-controls .mv-choices [aria-pressed=true] {background:#274758;border:1px solid #7be7d299;color:#92ffeb;box-shadow:none}
+.mira-ui .stn .mv-more summary {padding-inline:.25rem;color:#c5d4eb}
+.mira-ui .stn .mv-more[open] {padding:.35rem .25rem}
+.mira-ui .stn .mv-more summary:hover {color:var(--mv-green)}
+.mira-ui [data-mv=lab] .mv-pad {
+  display:grid;grid-column:1/-1;width:min(100%,24rem);grid-template-columns:repeat(4,minmax(0,1fr));
+  border-radius:16px;background:#060f20;padding:8px;margin:.7rem auto;gap:5px
+}
+.mira-ui [data-mv=lab] .mv-pad button {min-height:44px;min-width:0;font-size:1.12rem;border-radius:10px;padding:.35rem 0;background:#19334c;color:var(--ink)}
+.mira-ui [data-mv=lab] .mv-pad button:hover {background:#315077}
+.mira-ui [data-mv=lab] .mv-pad [data-move] {grid-column:span 3;color:#07172b;background:var(--mv-green);font-size:.92rem}
+.mira-ui [data-mv=lab] [data-mv-active] {border-color:var(--mv-green);box-shadow:inset 0 0 0 1px var(--mv-green)}
+
+/* Field Journal */
+.mira-ui [data-mv=journal] [data-cosmos-depth] {opacity:.22}
+.mira-ui [data-mv=journal] {background:radial-gradient(ellipse at 38% 15%,#202b41,transparent 58%),#090f1d;background-attachment:fixed}
+.mira-ui [data-mv=journal] .cu-tabs {margin-bottom:.86rem;gap:.35rem}
+.mira-ui .cu-tabs a {padding-inline:.72rem}
+.mira-ui .cu-tabs [aria-current] {background:#493b29;color:#ffe3b4}
+.mira-ui .mv-journal {padding:.45rem 0 1rem}
+.mira-ui .mv-records {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:.65rem;color:var(--pale)}
+.mira-ui .mv-records select {width:min(100%,27rem);text-align:left}
+.mira-ui .mv-highlight {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:center;gap:clamp(1rem,5vw,4rem);max-width:60rem;margin-inline:auto}
+.mira-ui .mv-highlight h2 {font-size:1.48rem;letter-spacing:-.035em;margin-bottom:.65rem}
+.mira-ui .mv-highlight details {margin:.35rem 0}
+.mira-ui .mv-highlight li {margin-top:.6rem;line-height:1.42;color:var(--pale)}
+.mira-ui .mv-art {
+  position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:5/4;
+  width:min(100%,25rem);margin:auto;
+  background:radial-gradient(closest-side,#aa843b27,transparent)
+}
+.mira-ui .mv-art svg,.mira-ui .mv-art img {position:absolute;width:100%;height:100%;object-fit:contain}
+.mira-ui .mv-art svg {fill:none;stroke:#ffca776e;stroke-width:.85}
+.mira-ui .mv-art img {height:79%;filter:drop-shadow(0 12px 13px #01061599);border-radius:50%}
+.mira-ui .mv-art img[src$="basil.webp"] {border-radius:0;height:85%}
+.mira-ui .mv-log-head,.mira-ui .mv-totals,.mira-ui .mv-related {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+.mira-ui .mv-log-head {margin-bottom:.6rem}
+.mira-ui .mv-log-head a,.mira-ui .mv-related a {font-size:.92rem}
+.mira-ui .mv-read {
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.45rem;
+  margin:.65rem 0 .8rem;padding:.8rem .45rem;background:#ffffff07;
+  border-block:1px solid var(--mv-edge);font-size:.82rem;color:#bdcde3;text-align:center
+}
+.mira-ui .mv-read strong,.mira-ui .mv-read>span {display:block;color:var(--ink);font:550 1.28rem/1.23 var(--heading);font-variant-numeric:tabular-nums}
+.mira-ui .mv-read strong {margin-top:.18rem}
+.mira-ui .mv-return {margin-top:.75rem}
+.mira-ui .mv-totals,.mira-ui .mv-related {border-top:1px solid var(--mv-edge);padding-top:.65rem;margin-top:1rem}
+.mira-ui .mv-related {justify-content:flex-start;margin-top:0;margin-bottom:1.2rem}
+.mira-ui .mv-related h2 {font-size:1.08rem}
+
+@media(max-width:800px) {
+  .mira-ui .mv-highlight {grid-template-columns:1fr;gap:.3rem}
+  .mira-ui .mv-art {width:min(89%,37svh,24rem)}
+  .mira-ui .pc-overview .pc-globe {width:min(100%,39svh,24rem)}
+  .mira-ui [data-location=world] main {padding-top:0}
+  .mira-ui .pc-overview .mv-next {padding:.88rem}
+  .mira-ui [data-location=notebook] main>h1 {margin-bottom:.35rem}
+}
+@media(max-width:650px) {
+  .mira-ui body[data-mv] .mast .score {display:none}
+  .mira-ui .py54 .py-heading h1 {font-size:1.6rem}
+  .mira-ui .py54 .py-grid .py-panel {padding:.86rem}
+  .mira-ui .py54.stn .py-grid:not(:has(.st-card:not([hidden]))) {gap:.42rem}
+  .mira-ui .stn .gh-habitat canvas {height:clamp(166px,26svh,276px)}
+  .mira-ui .stn .gh-readings {padding-block:.36rem .52rem}
+  .mira-ui .stn .st-card:not([hidden]) {display:block;width:100%;padding:.75rem}
+  .mira-ui .stn .st-card div {margin-top:.25rem}
+  .mira-ui .stn .st-card b {padding:.3rem;font-size:1rem}
+  .mira-ui .cu-tabs a {font-size:.88rem;padding-inline:.55rem}
+  .mira-ui .cu-find {flex-wrap:wrap}
+  .mira-ui .cu-find input {flex:1 1 min(11rem,100%)}
+  .mira-ui [data-mv=lab] .fl .crumbs {gap:.36rem;font-size:.8rem}
+  .mira-ui .pc-crumbs a+a::before {margin-right:.36rem}
+}
+@media(max-width:370px) {
+  .mira-ui body[data-mv] .mast .brand {gap:4px;font-size:14px}
+  .mira-ui body[data-mv] .mast .brand svg {width:23px;height:23px}
+  .mira-ui body[data-mv] .mast .wrap {gap:3px}
+}
+@media(max-height:640px) {
+  html.mira-ui {--mv-dock:calc(56px + env(safe-area-inset-bottom,0px))}
+  .mira-ui body[data-mv] .mast .wrap {min-height:52px;padding-block:3px}
+  .mira-ui .mc-sectors {margin-top:0}
+  .mira-ui .mc-sky-map .mc-system.mcs-atlas {padding-top:calc(var(--mc-heading) + 93px)}
+  .mira-ui .mc-sky-map .mc-first {min-height:58px;max-height:75px;padding-block:5px}
+}
+@media(max-height:490px) and (orientation:landscape) {
+  html.mira-ui {--mv-dock:calc(50px + env(safe-area-inset-bottom,0px))}
+  .mira-ui body[data-mv] .mast .mira-dock a {flex-direction:row;gap:7px}
+  .mira-ui body[data-location=map] .mast .wrap {justify-content:flex-end}
+  .mira-ui body[data-location=map] .mast .score {display:none}
+  .mira-ui .mc-sky-map .mc-system.mcs-atlas {padding-top:calc(var(--mc-top) + 63px)}
+  .mira-ui .mc-sky-map .mc-picker h1 {
+    display:block;position:absolute;left:12px;top:-4px;clip-path:none;width:auto;height:auto;
+    font-size:0;overflow:visible
+  }
+  .mira-ui .mc-picker h1 a {margin-left:0}
+  .mira-ui .mc-sectors button {padding-inline:10px}
+  .mira-ui .mc-picker {right:70px}
+}
+@media(max-width:600px) and (max-height:490px) and (orientation:landscape) {
+  .mira-ui .mc-sky-map .mc-picker {left:0;right:55px}
+  .mira-ui .mc-sectors button {padding-inline:7px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mira-ui .cu-planet:hover img {transform:none}
+}
+@media(forced-colors:active) {
+  .mira-ui body[data-mv] .mast .mira-dock a[aria-current] {text-decoration:underline;border:2px solid currentColor}
+  .mira-ui .mv-next b,.mira-ui .mv-return,.mira-ui .mv-pad button {border:1px solid currentColor}
+}
+.mira-ui [data-mv=lab] .mv-pad.mv-whole {grid-template-columns:repeat(3,minmax(0,1fr))}
+.mira-ui [data-mv=lab] .mv-whole :is([data-digit="⌫"],[data-digit="0"],[data-move]) {order:1}
+.mira-ui [data-mv=lab] .mv-pad.mv-whole [data-move] {grid-column:auto}
+
+/* Observatories. The strip sits on the Atlas prompt and the map gives up the
+   same height, so no galaxy label ends up underneath it. */
+.mv-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mv-strip {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;min-height:2.75rem;color:#dbe4ff}
+.mv-strip p {margin:0;font:600 .9rem/1.25 var(--heading)}
+.mv-strip .mv-due {
+  display:inline-flex;align-items:center;gap:.4rem;min-width:0;min-height:44px;
+  color:#ffe29a;font:600 .9rem/1.25 var(--heading);text-decoration:none;pointer-events:auto
+}
+.mv-due strong {flex:none;font-weight:700;text-decoration:underline;text-underline-offset:.25em}
+.mv-due span {min-width:0}
+.mv-due svg {fill:none;stroke:currentColor;stroke-width:2;flex:none;width:1.1em;height:1.1em}
+.mira-ui .mv-foot {
+  position:absolute;z-index:3;left:50%;bottom:calc(var(--nav-height) + 5px);transform:translateX(-50%);
+  width:min(34rem,94vw,544px);pointer-events:none
+}
+.mira-ui .mv-foot .mc-first {position:relative;left:auto;bottom:auto;transform:none;width:100%;pointer-events:auto}
+.mira-ui .mv-foot .mv-strip {flex-wrap:nowrap;min-height:44px;padding-inline:.35rem;text-shadow:0 1px 4px #010514,0 0 12px #010514}
+/* The map has room for the count. The lesson's name is still read aloud. */
+.mira-ui .mv-foot .mv-due span {position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.mira-ui .mv-foot .mv-strip :is(p,a) {font-size:min(.86rem,16px)}
+.mira-ui .mc-sky-map:has(.mv-foot) .mc-system.mcs-atlas {padding-bottom:calc(var(--nav-height) + 47px)}
+.mira-ui .mc-sky-map:has(.mv-foot .mc-first) .mc-system.mcs-atlas {padding-bottom:calc(var(--nav-height) + 134px)}
+.mc-sky-map:has([data-adjusted],[data-flying]) .mv-foot {visibility:hidden}
+@media(max-height:640px) {
+  .mira-ui .mc-sky-map:has(.mv-foot .mc-first) .mc-system.mcs-atlas {padding-bottom:calc(var(--nav-height) + 118px)}
+}
+.mira-ui .mv-review {flex-wrap:wrap;gap:.6rem 1rem;align-content:space-between}
+.mira-ui .mv-review > span {flex:1 1 11rem;min-width:0}
+.mira-ui .mv-review time {display:block;margin-top:.55rem;font-size:.9rem;color:#f7e1c2}
+.mira-ui .mv-review b {font-size:.9rem;line-height:1.4;overflow-wrap:normal;word-break:normal}
+.mira-ui .expedition .py-heading .py-step {border:0;border-radius:0;background:none;padding:.15em 0}
+.mira-ui .stn :is(.gh-readings b,.st-card b,.st-dial strong,.mv-code) {
+  font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;font-variant-ligatures:none
+}
+.mira-ui .stn .py-caption {font-family:system-ui,sans-serif}
+/* Reserve one low row for the next lesson and the oldest due review. */
+@media(max-height:490px) and (orientation:landscape) {
+  .mira-ui body[data-location=map] .mast .brand {display:none}
+  .mira-ui .mv-foot {bottom:calc(var(--nav-height) + 3px);width:min(92vw,668px);
+    display:flex;align-items:center;justify-content:center;gap:10px}
+  .mira-ui .mv-foot .mv-strip {min-width:0;justify-content:center;padding-inline:0}
+  .mira-ui .mv-foot .mv-strip:has(.mv-due) [data-stations] {display:none}
+  .mira-ui .mv-foot .mv-strip :is(a,p) {font-size:14px;white-space:nowrap}
+  .mira-ui .mv-foot .mc-first {min-width:0;display:flex;width:auto;max-width:400px;
+    height:48px;min-height:48px;gap:10px;padding:1px 2px 1px 14px;border-radius:16px}
+  .mira-ui .mv-foot .mc-first :is(img,small) {display:none}
+  .mira-ui .mv-foot .mc-first span {min-width:0}
+  .mira-ui .mv-foot .mc-first strong {font-size:15px;line-height:1.15;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mira-ui .mv-foot .mc-first b {font-size:15px;min-height:42px;padding:0 14px}
+  .mira-ui .mc-sky-map:has(.mv-foot) .mc-system.mcs-atlas {padding-bottom:calc(var(--nav-height) + 54px)}
+}
+@media(max-height:490px) and (max-width:600px) and (orientation:landscape) {
+  .mira-ui .mv-foot .mv-strip:not(:has(.mv-due)) {display:none}
+  .mira-ui .mc-sky-map .mc-picker h1 {display:block;top:-2px;left:6px}
+}
+@media(max-height:490px) and (max-width:480px) and (orientation:landscape) {
+  .mira-ui .mc-sky-map .mc-picker {left:5px;right:auto}
+  .mira-ui .mc-sky-map .mc-picker h1 {display:none}
+}
+/* The whole model (including moons and rings) shares one exposure.
+   The same ratio applies to the still image when motion or WebGL is off.
+   The station's lamp stays readable without tinting the planet underneath. */
+.mc-system [data-station=dark] .mcs-body {filter:brightness(.84)}
+.mc-system [data-station] .mcs-globe::before {
+  content:"";position:absolute;z-index:1;top:1%;left:72%;width:clamp(7px,8%,13px);
+  aspect-ratio:1;border:1.5px solid #bcd1edb8;border-radius:50%;
+  background:#102037;box-shadow:0 1px 3px #020714;
+}
+.mc-system [data-station=open] .mcs-globe::before {
+  background:#fbfff3;border-color:#ddff98;
+  box-shadow:0 0 3px 2px #dbfc8b,0 0 12px 6px #b6ff68a1,0 0 26px 10px #8af8876e;
+}
+.mc-system [data-station=open] .mcs-globe {
+  box-shadow:0 0 15px 3px #cbff7361;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .mc-system:not(.mcs-still) [data-station=open] .mcs-globe::before {animation:mcs-relight 1.15s ease-out both}
+  @keyframes mcs-relight {0%,22%{opacity:.55;transform:scale(.56)}55%{transform:scale(1.5)}100%{opacity:1;transform:none}}
+}
+.mcs-open {display:flex;align-items:center;justify-content:center;gap:.35rem;margin-top:.2rem;font-weight:600;font-size:.8rem;color:#e6ffb0}
+.mcs-open::before {content:"";width:.55rem;height:.55rem;border-radius:50%;background:currentColor;box-shadow:0 0 8px 2px #d9ff88a6}
+.cu-planet:not([data-open]) img {filter:brightness(.84)}
+.mcw-copy .mcw-story {font-size:1rem;opacity:.86}
+@media(max-height:490px) and (orientation:landscape) {.mcw-copy .mcw-story {font-size:.88rem}}
+@media(forced-colors:active) {.mcs-open::before {background:CanvasText}}
+
+/* Leave room to scroll the final action above the dock on compact screens. */
+.mira-ui body[data-mv=lab] .fl :is(summary,button,a,input,select),
+.mira-ui body[data-mv=journal] main :is(summary,button,a,select) {scroll-margin-block:.65rem}
+.mira-ui body[data-mv=lab] [data-application]{padding-block-end:1.2rem}
+.mira-ui body[data-mv=lab] .py54{padding-block-end:1rem}

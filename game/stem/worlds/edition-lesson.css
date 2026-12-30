@@ -1,0 +1,89 @@
+/* Second-edition lessons. Panels, buttons, sliders and choices keep the shared styles. */
+.el-lab{display:grid;gap:clamp(.7rem,1.6vw,1.1rem);line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.el-lab h2{margin:0 0 .5rem;font:650 1.38rem/1.2 var(--heading,system-ui)}
+.el-lab h3{margin:0 0 .4rem;font:650 1.05rem/1.25 var(--heading,system-ui);color:var(--mint)}
+.el-lab p{margin:.45rem 0}
+.el-read{display:grid;gap:.4rem clamp(1rem,3vw,2rem)}
+.el-read>*{min-width:0}
+.el-example{padding:.8rem 1rem;border-radius:16px;background:#172e49aa;border:1px solid var(--edge)}
+.el-example ol{margin:.4rem 0;padding-inline-start:1.4em}
+.el-example li{margin:.3rem 0;font-variant-numeric:tabular-nums}
+.el-lab summary{cursor:pointer;min-height:44px;padding-block:.7rem;color:#c6e4ff}
+.el-lab summary:focus-visible{outline:3px solid #ffe49d;outline-offset:2px}
+.el-sources ul{padding-inline-start:1.2em;margin:.3rem 0}
+.el-sources a{color:var(--mint);display:inline-block;padding-block:.35rem}
+.el-bench{display:grid;gap:clamp(.7rem,1.6vw,1.1rem);align-items:start;min-width:0}
+.el-lab .el-goal{padding:.55rem .8rem;border-inline-start:3px solid #ffd27e;background:#0a2035}
+.el-goal strong{color:#ffd27e;margin-inline-end:.35rem}
+.el-knobs{display:grid;gap:.75rem;margin:.8rem 0}
+.el-lab fieldset{border:0;padding:0;margin:0;min-width:0}
+.el-lab legend{padding:0;margin-bottom:.4rem;font-weight:600}
+.el-pick legend{font-size:.9rem;font-weight:400;color:var(--faint)}
+.el-pick div{display:flex;flex-wrap:wrap;gap:.4rem}
+.py54 .el-controls .el-pick button{flex:1 1 4.5rem;background:#1d3956;color:#e7f1ff;border:1px solid #688bac}
+.py54 .el-controls .el-pick button[aria-pressed=true]{background:#144550;color:var(--mint);border:2px solid currentColor}
+.el-lab button[aria-disabled=true]{opacity:.45;cursor:default}
+.el-guess{margin-top:1rem}
+.py54 .el-controls [data-el-reset]{width:100%}
+.el-view{padding:clamp(.8rem,2vw,1.1rem)}
+.el-lab .el-state{margin:0;color:var(--faint);font-size:.9rem}
+.el-art{background:#071427;border-radius:14px;margin:.6rem 0}
+.el-art text{paint-order:stroke;stroke:#071427;stroke-width:3px}
+.el-art svg{display:block;width:100%;height:auto;max-height:70vh}
+.el-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.el-table caption{text-align:start;font-weight:600;padding-block:.3rem}
+.el-table th,.el-table td{padding:.4rem .2rem;border-top:1px solid var(--edge);text-align:start;font-weight:400}
+.el-table td{text-align:end;font-weight:600}
+.el-log{padding-inline:1rem!important}
+.el-ran .el-trace{animation:el-draw 1.1s linear}
+@keyframes el-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(min-width:860px){
+ .el-read{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .el-read .el-sources{grid-column:1/-1}
+ .el-bench{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+}
+@media(prefers-reduced-motion:reduce){.el-ran .el-trace{animation:none}}
+@media(forced-colors:active){
+ .el-art{forced-color-adjust:none}
+ .el-pick button[aria-pressed=true]{outline:2px solid Highlight}
+}
+
+/* Keep cause, measurement and next action together on the narrow stage. */
+.el-lab .el-result:focus-visible{outline:2px solid var(--mint);outline-offset:4px;border-radius:.32rem}
+.el-advance button,.el-retry button,.el-result{scroll-margin-block:5rem}
+.el-retry button{width:100%}
+.el-neuron,.el-figure,.el-controls{min-width:0}
+.el-neuron .el-lead{margin-top:0;font-weight:500;color:#dbeefd}
+.el-plate{overflow:hidden;border-radius:1rem;border:1px solid #4f809555;background:#061426}
+.el-cell{display:block;width:100%;height:auto}
+.el-neuron .el-figure{display:grid;gap:.5rem}
+.el-trace-actions:not([hidden]){display:flex;gap:.5rem;flex-wrap:wrap}
+.py54 .el-trace-actions button{flex:1 1 auto;padding:.48rem .4rem;font-size:.91rem;border-color:#658895}
+.py54 .el-trace-actions [aria-pressed=true]{background:#194653;color:#bcfff0;border-color:var(--mint)}
+.el-neuron .el-observation{color:#bcebea;font-size:.94rem;margin:0}
+.el-controls .el-reminder:not(:empty){color:#ffda94;margin-block:.75rem}
+.el-first .el-controls h2{font-size:1.16rem}
+.el-first .el-lead,.el-first .el-goal,.el-first .el-observation,.el-first .el-units{line-height:1.36}
+.el-first .el-units summary{font-size:.95rem}
+.el-first .el-knobs{margin:.65rem 0 .15rem;gap:.45rem}
+.el-first .fl-slider{gap:.2rem}
+.el-extra input{display:block;width:100%;margin-block:.4rem}
+@media(min-width:760px){
+ .el-first .el-bench{grid-template-columns:minmax(0,1.14fr) minmax(20rem,1fr);grid-template-rows:auto 1fr}
+ .el-first .el-controls{grid-column:2;grid-row:1/3}
+ .el-first .el-neuron,.el-first .el-view{grid-column:1}
+}
+@media(max-width:759px){
+ .py54 .el-first .el-neuron{padding:.6rem}
+ .el-first .el-lead,.el-first .el-goal,.el-first .el-observation{font-size:.92rem}
+ .el-first .el-neuron .el-figure{gap:.35rem}
+ .el-first .el-plate{margin-inline:-.34rem}
+ .el-first .el-controls .el-goal{margin-bottom:.5rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .el-neuron *{animation:none!important;transition:none!important}
+}
+@media(forced-colors:active){
+ .el-neuron svg{forced-color-adjust:none}
+ .el-trace-actions [aria-pressed=true]{outline:2px solid Highlight}
+}

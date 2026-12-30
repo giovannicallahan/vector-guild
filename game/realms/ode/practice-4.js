@@ -361,7 +361,7 @@ mk({
   guidance: [
    { prompt: `What is k − mω² = ${n(k)} − ${n(m)} × ${n(w)}²?`, answer: [d], explanation: `${n(m)} × ${n(w * w)} = ${n(m * w * w)}, so k − mω² = ${n(d)}.` },
    { prompt: `What is cω = ${n(c)} × ${n(w)}?`, answer: [s], explanation: `cω = ${n(s)}. This is the damper’s share, and it keeps the amplitude finite.` },
-   { prompt: 'What is (k − mω²)² + (cω)²?', answer: [S], explanation: `${n(d)}² + ${n(s)}² = ${n(d * d)} + ${n(s * s)} = ${n(S)}.` },
+   { prompt: 'What is (k − mω²)² + (cω)²?', answer: [S], explanation: `${par(d)}² + ${n(s)}² = ${n(d * d)} + ${n(s * s)} = ${n(S)}.` },
    { prompt: `What is the amplitude C = ${n(F)} ÷ √${n(S)}, to 3 decimal places?`, answer: [Cr], explanation: `√${n(S)} = ${Math.sqrt(S).toFixed(4)}…, and ${n(F)} ÷ √${n(S)} = ${C.toFixed(4)}…, which is ${f3(Cr)} m.` }
   ] }; }
 });

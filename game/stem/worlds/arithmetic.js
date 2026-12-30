@@ -94,9 +94,10 @@
  }
 
  // Counting quay
+ const surveyCounts=i=>[i%10,Math.floor(i/10)%10];
  lesson('11','Silent receivers','Count each distinct signal once, including an empty watch.',
   ['Which receivers picked up a signal?','Follow each bright spot just once.','Now the receivers change their positions.','What would an empty watch record?'],
-  ['A station checked every receiver. None flashed. What count would you enter?','Zero','One','Leave the result unknown','Zero records a completed search with no flashes.','Did anyone check?'],
+  ['On a separate watch, you check every receiver. None flash. What count do you record?','Zero','One','Leave the result unknown','Zero records a completed search with no flashes.','Did anyone check?'],
   ['Does rearranging the same lit receivers change their number?','No, each one can be matched.','Yes, longer rows contain more.','Yes, gaps count too.','A receiver keeps its identity when it moves.','Follow one spot.'],
   control('lights','Active receivers',4,0,6,8),control('layout','Formation','Row','Two levels','Circle'),
   [[0,0],[0,1],[0,2],[1,2]],
@@ -114,10 +115,12 @@
   [number('Six lights move into a circle. How many are lit?',6,'lights','Only their positions changed.','Each light has one partner before the move.'),
    choice(0,'Which record means zero?','A complete scan found nothing.','The scanner was off.','No one looked.','Absence of data cannot certify an empty scan.','Was the search complete?')],
   i=>{
-    const a=i%10,b=Math.floor(i/10)%10;
+    const [a,b]=surveyCounts(i);
     return task('A complete sky survey finds '+a+' signals in the west and '+b+' in the east. The two regions do not overlap.',
-      number('How many signals were found?',a+b,'signals','Combine the two separate counts.','A region with zero contributes nothing.'),
-      choice(i,'Why can you combine those records?','No signal appears in both regions.','The west was scanned first.','The regions have identical names.','Every signal belongs to exactly one region.','Could a signal occur twice?'));
+      {...number('How many signals were found?',a+b,'signals','Combine the two separate counts.','Count each signal once across both regions.'),
+        retry:'Start with '+a+' in the west. Add '+b+' from the east. '+(b===0?'Adding zero leaves the starting count unchanged.':'Count forward once for each eastern signal.')},
+      {...choice(i,'Why can you combine those records?','No signal appears in both regions.','The west was scanned first.','The regions have identical names.','Every signal belongs to exactly one region.','Could a signal occur twice?'),
+        retry:'The regions do not overlap. Can a signal from the west appear in the eastern count too?'});
   },
   i=>{
     const n=3+i%10,m=1+Math.floor(i/10)%10;
@@ -126,6 +129,12 @@
       number('How many rows are in the full log?',n+m,'rows','The log keeps every copy.','Start with the original rows.'),
       choice(i,'Which check protects the count?','Match pulse IDs.','Count every row as new.','Count only repeats.','An ID links copies to their original.','Which feature stays fixed?'));
   });
+
+ bank[planetCode+'C01-T01'].caseDiagram=i=>{
+   const [west,east]=surveyCounts(i);
+   return '<svg viewBox="0 0 640 268" role="img" aria-label="Current survey. West '+west+', east '+east+'." font-family="system-ui,sans-serif">'+
+     text(320,38,'Current sky survey',W,31)+track(105,'West '+west,west,9,P,1,1)+track(201,'East '+east,east,9,G,1,1)+'</svg>';
+ };
 
  lesson('12','Signal clusters','Build equal groups and account for an incomplete row.',
   ['Signals arrive in small bright clusters.','Check each row against the first.','Now one pulse slips out of formation.','Can a single multiplication still describe them?'],

@@ -373,7 +373,7 @@ mk({
   solution: `Calibration line: tan θ = ${n(yc / 100)} ÷ ${n(D)}, so θ ${val(thc, 4, 'rad')}, and d = λ ÷ sin θ = ${n(lc)} ÷ sin θ ${val(dcal, 4, 'nm')}. Then N = 1000000 ÷ d ${val(Nc, 4)}, which is ${n(Ni)} lines per millimetre to the nearest whole number. With that, d = 1000000 ÷ ${n(Ni)} ${val(di, 4, 'nm')}. Unknown line: tan θ = ${n(yu / 100)} ÷ ${n(D)}, so θ ${val(thu, 4, 'rad')}, and λ = d sin θ ${val(lu, 4, 'nm')}, which is ${n(Lu)} nm to the nearest nanometre.`,
   guidance: [
    { prompt: `For the calibration line, tan θ = y ÷ D with y = ${n(yc / 100)} m and D = ${n(D)} m, and d sin θ = λ with λ = ${n(lc)} nm. What is d, in nanometres to 1 decimal place?`, answer: [rd(dcal, 1)], explanation: `θ = arctan(${n(yc / 100)} ÷ ${n(D)}) ${val(thc, 4, 'rad')}, and d = ${n(lc)} ÷ sin θ ${val(dcal, 4, 'nm')}.` },
-   { prompt: `Lines per millimetre is N = 1000000 ÷ d (with d in nanometres). What is N, to the nearest whole number?`, answer: [Ni], explanation: `N = 1000000 ÷ ${n(rd(dcal, 1))} ${val(Nc, 4)}, which is ${n(Ni)} to the nearest whole number.` },
+   { prompt: `Lines per millimetre is N = 1000000 ÷ d (with d in nanometres). What is N, to the nearest whole number?`, answer: [Ni], explanation: `N = 1000000 ÷ ${n(dcal)} ${val(Nc, 4)}, which is ${n(Ni)} to the nearest whole number.` },
    { prompt: `With d = 1000000 ÷ ${n(Ni)} nm, the unknown line has tan θ = ${n(yu / 100)} ÷ ${n(D)}. What is its wavelength λ = d sin θ, in nanometres to the nearest nanometre?`, answer: [Lu], explanation: `θ ${val(thu, 4, 'rad')} and λ = ${n(rd(di, 1))} × sin θ ${val(lu, 4, 'nm')}, which is ${n(Lu)} nm to the nearest nanometre.` }
   ] }; }
 });

@@ -1,0 +1,152 @@
+/* Extend the repair yard without changing the one-burn practice panel. */
+.vm-yard {
+  --vm-a: #87f7ec;
+  --vm-b: #b8d1ff;
+  --vm-vent: #ffb2cf;
+  --vm-amber: #ffd477;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.vm-yard .vm-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+  gap: .7rem;
+}
+.vm-yard .vm-map { overflow: hidden }
+.vm-yard .vm-sky {
+  background:
+    radial-gradient(circle at 32% 26%, #fef8c9 1px, transparent 1.7px) 0 0 / 135px 86px,
+    radial-gradient(circle at 87% 69%, #cff1ff 1px, transparent 1.6px) 0 0 / 78px 103px,
+    radial-gradient(ellipse at 23% 34%, #164764, #0b2240 48%, #050d21 86%);
+}
+.vm-yard .vm-sky svg { display: block; width: 100%; height: auto }
+.vm-yard .vm-stations, .vm-yard .vm-trace {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: .32rem;
+  padding: .56rem;
+  color: var(--vm-a);
+  font-weight: 600;
+  line-height: 1.36;
+  text-align: center;
+  background: #091a30;
+}
+.vm-yard .vm-stations { font-size: .96rem; border-bottom: 1px solid var(--edge) }
+.vm-yard .vm-stations span:last-child { color: var(--vm-amber) }
+.vm-yard .vm-stations b, .vm-yard .vm-trace b { color: white; font-weight: 600; display: inline-block }
+.vm-yard .vm-trace { border-top: 1px solid var(--edge); font-size: .93rem }
+.vm-yard .vm-trace span { flex: 1 1 5em }
+.vm-yard .vm-trace span:nth-child(2) { color: var(--vm-vent) }
+.vm-yard .vm-trace span:last-child { color: var(--vm-b) }
+.vm-yard .vm-trace b { display: block }
+.vm-yard .vm-reading {
+  font-size: .98rem;
+  line-height: 1.4;
+  color: #e2efff;
+  padding: .62rem .86rem;
+  text-align: center;
+}
+.vm-yard[data-phase=miss] .vm-reading { color: #ffd3b5; background: #332539 }
+.vm-yard[data-phase=docked] .vm-reading { color: var(--vm-a); background: #0c3444 }
+.vm-yard .vm-console { container-type: inline-size }
+.vm-yard .vm-console h2 { font: 650 1.36rem/1.2 var(--heading,system-ui); margin: 0; text-wrap: balance }
+.vm-yard .vm-console p { margin: .35rem 0; line-height: 1.4 }
+.vm-yard .vm-rule { color: #bcd1e9; font-size: .93rem; line-height: 1.4 }
+.vm-yard .vm-burn {
+  margin-top: .65rem;
+  padding-top: .48rem;
+  border-top: 1px solid var(--edge);
+  color: var(--vm-a);
+  line-height: 1.35;
+}
+.vm-yard .vm-burn + .vm-burn { color: var(--vm-b) }
+.vm-yard .vm-dials { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .48rem }
+.vm-yard .vm-dial span { display: block; color: #dbe9fd; font-size: .9rem; margin-bottom: .2rem }
+.vm-yard .vm-dial > div {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  text-align: center;
+  border-radius: .7rem;
+  background: #061528;
+}
+.vm-yard .vm-dial output { font: 650 1.18rem/1.35 var(--heading,system-ui); color: white }
+.vm-yard .vm-dial button {
+  padding: 0;
+  width: max(44px,1.85rem);
+  font-size: 1.38rem;
+  border-radius: .64rem;
+  color: inherit;
+  border-color: #698eae;
+  background: #1b3957;
+}
+.vm-yard .vm-dial button:hover { border-color: #d9e8ff; background: #295378 }
+.vm-yard button[aria-disabled=true] { opacity: .52; cursor: default }
+.vm-yard .vm-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  flex-wrap: wrap;
+  margin-top: .25rem;
+}
+.vm-yard .vm-tools button {
+  font-size: .92rem;
+  color: #cceaff;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .38rem;
+  white-space: normal;
+}
+.vm-yard .vm-console [data-vm=stop] {
+  width: 100%;
+  color: var(--vm-amber);
+  border-color: currentColor;
+  margin-top: .42rem;
+}
+.vm-yard .vm-hint:not(:empty) {
+  color: #ffe0a4;
+  border-left: 3px solid var(--vm-amber);
+  padding: .3rem .65rem;
+  line-height: 1.43;
+}
+.vm-yard .vm-log { margin: 0; padding: .25rem .84rem .8rem; line-height: 1.4 }
+.vm-yard .vm-log label { display: flex; align-items: center; flex-wrap: wrap; gap: .36rem; color: #cbddf7 }
+.vm-yard .vm-log select {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: .92rem;
+  padding: .42rem .32rem;
+  border-color: #6886a8;
+  background: #0a1b30;
+  text-align: left;
+}
+.vm-yard .vm-past { margin-top: .52rem; color: #ddeaf8 }
+.vm-yard .vm-difference { margin-top: .32rem; color: var(--vm-a) }
+@container (min-width: 42rem) {
+  .vm-yard .vm-grid { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 1rem }
+  .vm-yard .vm-map { grid-column: 1 }
+  .vm-yard .vm-console { grid-column: 2; grid-row: 1 / 3 }
+  .vm-yard .vm-log { grid-column: 1; align-self: start }
+}
+@container (max-width: 21.5rem) {
+  .vm-yard .vm-console { padding: .7rem }
+}
+@container (max-width: max(265px,15rem)) {
+  .vm-yard .vm-dials { grid-template-columns: minmax(0,1fr) }
+  .vm-yard .vm-dial { display: flex; align-items: center; flex-wrap: wrap; gap: .22rem }
+  .vm-yard .vm-dial span { margin: 0; flex: 1 1 4em }
+  .vm-yard .vm-dial > div { flex: 1.4 1 max(142px,7rem) }
+}
+@container (max-width: 13rem) {
+  .vm-yard .vm-trace span { flex-basis: 100% }
+  .vm-yard .vm-trace b { display: inline-block }
+}
+@media (forced-colors:active) {
+  .vm-yard .vm-sky svg { forced-color-adjust: none; background-color: #081931 }
+  .vm-yard button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}

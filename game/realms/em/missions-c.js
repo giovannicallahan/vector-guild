@@ -420,7 +420,7 @@ window.QUESTS.push(
    "The size of the force is F = |q|vB sin θ, with q in C, v in m/s and B in T: 1 km/s = 1000 m/s and 1 mT = 0.001 T.",
    "Right-hand rule: point the fingers of your right hand along v and curl them towards B; your thumb gives the force on a positive charge. A negative charge feels the force the opposite way."
   ],
-  solution: "|q| = 2 × 1.60 × 10⁻¹⁹ = 3.2 × 10⁻¹⁹ C, v = 400 × 10³ m/s and B = 50 × 10⁻³ T, so |q|vB = 3.2 × 400 × 50 × 10⁻¹⁹ N = 6.4 × 10⁻¹⁵ N. Then F = |q|vB sin θ = 6.4 × sin 0.9 ≈ 6.4 × 0.7833 ≈ 5.0133 × 10⁻¹⁵ N, which rounds to 5.01. Fingers along +x curled towards the field (turned from +x towards +y) leave the thumb along +z, the force on a positive charge. The ion is positive, so the force points along +z: enter 1.",
+  solution: "|q| = 2 × 1.60 × 10⁻¹⁹ = 3.2 × 10⁻¹⁹ C, v = 400 × 10³ m/s and B = 50 × 10⁻³ T, so |q|vB = 3.2 × 400 × 50 × 10⁻¹⁹ N = 6.4 × 10⁻¹⁵ N. Then F = |q|vB sin θ = 6.4 × 10⁻¹⁵ × sin 0.9 ≈ 6.4 × 0.7833 × 10⁻¹⁵ ≈ 5.0133 × 10⁻¹⁵ N, which rounds to 5.01. Fingers along +x curled towards the field (turned from +x towards +y) leave the thumb along +z, the force on a positive charge. The ion is positive, so the force points along +z: enter 1.",
   xp: 200, prereqs: ["q04"],
   artifact: {"name":"Deflector magnet","description":"The first magnet of the ore sorter, which bends charged dust out of the stream."},
   sources: [source.s11_2],

@@ -48,6 +48,8 @@
  function mount(host,m){
    const $=selector=>host.querySelector(selector),movie=$('.fl-movie'),stage=$('.fl-stage');
    const scene=V.mount(stage,m),lines=m.lines||w.FieldVoice[m.id];
+   // Silence is an explicit editorial choice, never inferred from the planet.
+   const captionsOnly=m.captionsOnly===true;
    const track=d.createElement('audio'),shot=$('.fl-shot'),ref=clip(m.id),reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
    const range=$('.fl-controls input'),play=$('.fl-play'),stamp=$('.fl-stamp'),warning=$('.fl-warning');
    let time=0,playing=false,frame=0,mode='intro',caption=-1,sourceOK=true,fail=false,origin=0,dead=false,session=0,timer,last;
@@ -60,17 +62,18 @@
    function sync(){
      track.volume=w.MCField.volume();track.muted=silent();
      duck();
-     if(!fail)message(silent()?'Mira is muted. Use Sound to hear the narration.':'');
+     if(!fail&&!captionsOnly)message(silent()?'Mira is muted. Use Sound to hear the narration.':'');
    }
    let ducked=false;
    function duck(){
-     const on=playing&&!dead&&!fail&&!silent();
+     const on=playing&&!dead&&!fail&&!captionsOnly&&!silent();
      if(on!==ducked){ducked=on;w.VGRadio?.duck(on)}
    }
    function controls(){
      duck();
      play.textContent=playing?'Ⅱ Pause':time>=15.99?'↻ Replay':time>0?'▶ Resume':'▶ Play';
-     play.setAttribute('aria-label',playing?'Pause film':time>=15.99?'Replay film':time>0?'Resume film':'Play film');
+     const action=playing?'Pause':time>=15.99?'Replay':time>0?'Resume':'Play';
+     play.setAttribute('aria-label',action+(captionsOnly?' film with captions only':' film'));
    }
    function filmPlate(){
      if(!shot||!sourceOK)return;
@@ -126,14 +129,18 @@
      range.value=time;range.style.setProperty('--progress',pct(time)+'%');stamp.textContent=fmt(time)+' / 0:16';
    }
    function pause(){
+     const settle=playing&&!dead&&mode==='intro'&&time<16;
      session++;playing=false;cancelAnimationFrame(frame);clearTimeout(timer);track.pause();shot?.pause();controls();
+     w.MCNarration?.release(pause);
+     // A paused frame is an observation. Use its exact media reading.
+     if(settle)render(true);
    }
    function seek(t){
      pause();time=Math.max(0,Math.min(16,t));mode='intro';render(true);controls();
    }
    function tick(){
      if(!playing||dead)return;
-     time=Math.min(16,fail?(performance.now()-origin)/1000:track.currentTime);
+     time=Math.min(16,fail||captionsOnly?(performance.now()-origin)/1000:track.currentTime);
      render();
      if(time>=16){pause();return}
      frame=requestAnimationFrame(tick);
@@ -146,10 +153,11 @@
    async function start(){
      if(playing){pause();return}
      if(time>=15.99)time=0;
-     w.MCNarration?.stop();w.MCField.stop();
+     w.MCNarration?.claim(pause);w.MCField.stop();
      const id=++session;
      if(fail){track.load();fail=false}
      mode='intro';caption=-1;sync();playing=true;controls();
+     if(captionsOnly){origin=performance.now()-time*1000;render(true);frame=requestAnimationFrame(tick);return}
      try{track.currentTime=time}catch{}
      render(true);frame=requestAnimationFrame(tick);
      timer=setTimeout(fallback,3500);
@@ -240,7 +248,13 @@
      listen(shot,'error',()=>{sourceOK=false;shot.style.opacity=0});
      shot.src='films/'+ref[2]+'/'+ref[0]+'.mp4';
    }
-   track.preload='metadata';track.src=(m.lines?'films/worlds/':'films/field/')+m.id+'.m4a';sync();render(true);
+   if(!captionsOnly){track.preload='metadata';track.src=(m.lines?'films/worlds/':'films/field/')+m.id+'.m4a'}
+   else{
+     const label=$('.fl-caption strong');
+     label.className='fl-caption-mark';label.textContent='Captions only';
+     controls();
+   }
+   sync();render(true);
    function lift(values,data){
      const start=performance.now(),until=values.load===0?3:values.gear===1?2.45:3.7;
      const run=session;

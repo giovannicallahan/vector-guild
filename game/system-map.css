@@ -1,7 +1,19 @@
 /* Sky, orbits and accessible controls share a single scrolling coordinate space. */
+/* Text follows Settings > Text size. --mcs-u is one pixel of type at 100%, in
+   rem. --mcs-k grows the viewport-width term of each clamp by the same step. */
+/* The classic page has no such setting, so its unit stays one CSS pixel. */
+:root{--mcs-u:1px;--mcs-k:1}
+html.mira-ui{--mcs-u:.0625rem}
+/* The lesson workspace root is 17px at this width, not 16px. */
+@media not all and (max-width:550px){
+  html.mira-ui[data-mv-scale="100"]{--mcs-u:calc(1rem / 17)}
+}
+html.mira-ui[data-mv-scale="125"]{--mcs-k:1.25}
+html.mira-ui[data-mv-scale="150"]{--mcs-k:1.5}
+html.mira-ui[data-mv-scale="200"]{--mcs-k:2}
 .mc-system {
   position:relative; isolation:isolate; overflow:hidden; width:100%; min-width:0;
-  color:#f5f9ff; font:600 16px/1.18 "Space Grotesk",sans-serif;
+  color:#f5f9ff; font:600 calc(16*var(--mcs-u))/1.18 "Space Grotesk",sans-serif;
   background:radial-gradient(ellipse at 60% 36%,#1b3854,#0c172e 47%,#030714);
 }
 .mc-system * {box-sizing:border-box}
@@ -74,7 +86,7 @@
 .mcs-complete {background:#d9ff88}
 .mc-system .mcs-name {
   position:relative; display:block; width:100%; margin-top:12px; font-weight:700;
-  font-size:clamp(.94rem,3.9vw,1.14rem); line-height:1.22; letter-spacing:-.012em;
+  font-size:clamp(.94rem,calc(3.9vw*var(--mcs-k)),1.14rem); line-height:1.22; letter-spacing:-.012em;
   text-wrap:balance; overflow-wrap:anywhere; color:#fff;
   text-shadow:0 1px 2px #01050f,0 1px 4px #030719,0 0 10px #000,0 0 18px #020714;
 }
@@ -144,11 +156,11 @@
 }
 .mcs-atlas .mcs-name {
  display:block;width:max-content;max-width:100%;margin:0;line-height:1.4;
- color:#eff6ff;font:550 clamp(14px,3.6vw,19px)/1.35 var(--display);
+ color:#eff6ff;font:550 clamp(calc(14*var(--mcs-u)),calc(3.6vw*var(--mcs-k)),calc(19*var(--mcs-u)))/1.35 var(--display);
  letter-spacing:.012em;text-shadow:0 0 5px #02051b,0 1px 6px #000,0 2px 12px #000;
 }
 @media(max-height:550px){
- .mcs-atlas .mcs-name{font-size:14px}
+ .mcs-atlas .mcs-name{font-size:calc(14*var(--mcs-u))}
 }
 .mcs-atlas .mcs-name::before {
  inset:-9px -22px -11px;
@@ -201,22 +213,23 @@
 }
 .mcs-atlas[data-moving],.mcs-atlas[data-moving] .mcs-planet{cursor:grabbing}
 .mcs-atlas .mcs-zone{pointer-events:none}
-.mcs-atlas .mcs-planet[data-clipped] .mcs-name{opacity:0;pointer-events:none}
+.mcs-atlas .mcs-planet[data-clipped] .mcs-name{visibility:hidden;opacity:0;pointer-events:none}
 .mc-atlas:has(.mcs-atlas[data-adjusted]) .mc-system-head{opacity:0}
 .mcs-atlas[data-flying] .mcs-view-controls{display:none}
 .mcs-view-controls{
  position:absolute;top:var(--mc-heading);left:50%;transform:translateX(-50%);
+ width:max-content;max-width:100%;
  z-index:3;display:flex;align-items:center;border-radius:26px;
  background:linear-gradient(#12223be8,#070f20eb);box-shadow:0 3px 17px #01051399,inset 0 0 0 1px #9acaff54;
 }
 .mcs-view-controls button{
- border:0;background:none;color:#d8edff;font:500 22px/1 var(--display);
+ border:0;background:none;color:#d8edff;font:500 calc(22*var(--mcs-u))/1 var(--display);
  cursor:pointer;min-width:44px;height:44px;padding:0;border-radius:22px;
  display:flex;align-items:center;justify-content:center;gap:6px;
 }
-.mcs-view-controls .mcs-reset{font-size:14px;padding-inline:6px}
-.mcs-reset span{font:21px/1 sans-serif;color:#9fdfff}
-.mcs-reset b{font:600 13px/1 var(--display);color:#a0e0ff;font-variant-numeric:tabular-nums;min-width:38px}
+.mcs-view-controls .mcs-reset{font-size:calc(14*var(--mcs-u));padding-inline:6px;white-space:nowrap}
+.mcs-reset span{font:calc(21*var(--mcs-u))/1 sans-serif;color:#9fdfff}
+.mcs-reset b{font:600 calc(13*var(--mcs-u))/1 var(--display);color:#a0e0ff;font-variant-numeric:tabular-nums;min-width:38px}
 .mcs-view-controls button:is(:active,:focus-visible){background:#9fdfff2e;outline:1px solid #a4dfff}
 .mcs-view-controls button:disabled{opacity:.38;cursor:default}
 .mcs-hint{display:none}
@@ -224,7 +237,7 @@
  .mcs-atlas:not([data-flying]) .mcs-hint{
   display:block;position:absolute;top:calc(var(--mc-heading) + 34px);left:0;right:0;
   pointer-events:none;text-align:center;white-space:pre;
-  font:500 12px/1.25 var(--body);letter-spacing:.025em;color:#becfe6;text-shadow:0 1px 4px #030613;
+  font:500 calc(12*var(--mcs-u))/1.25 var(--body);letter-spacing:.025em;color:#becfe6;text-shadow:0 1px 4px #030613;
  }
 }
 /* Leave the stars and gas in distinct layers so panning and changing
@@ -240,3 +253,92 @@
  object-fit:cover;pointer-events:none;user-select:none;transform-origin:center;
 }
 .mc-view .mc-deep{position:absolute;pointer-events:none}
+
+/* The Atlas headings and labels of learn.html get their px sizes from later
+   sheets. The same sizes are restated here in scalable units, in the same
+   order. html.mira-ui keeps them off the classic page. */
+html.mira-ui :is(.mc-picker,.mc-system-title) h1{font-size:clamp(calc(20*var(--mcs-u)),calc(2.1vw*var(--mcs-k)),calc(32*var(--mcs-u)))}
+html.mira-ui .mc-picker h1 a{font-size:calc(14*var(--mcs-u))}
+html.mira-ui .mc-sectors button{font-size:clamp(calc(14*var(--mcs-u)),calc(2vw*var(--mcs-k)),calc(16*var(--mcs-u)))}
+html.mira-ui .mc-system-title a{font-size:clamp(calc(13*var(--mcs-u)),calc(2.6vw*var(--mcs-k)),calc(16*var(--mcs-u)))}
+html.mira-ui .mcs-locked{font-size:clamp(calc(12*var(--mcs-u)),calc(2.8vw*var(--mcs-k)),calc(15*var(--mcs-u)))}
+/* Planet names there follow the 17px root: .94rem to 1.14rem of it at 100%. */
+@media not all and (max-width:550px){
+  html.mira-ui .mc-star-system .mcs-name{font-size:clamp(calc(15.98*var(--mcs-u)),calc(3.9vw*var(--mcs-k)),calc(19.38*var(--mcs-u)))}
+}
+@media(max-width:520px){
+  html.mira-ui .mc-star-system .mcs-name{font-size:clamp(calc(14*var(--mcs-u)),calc(3.95vw*var(--mcs-k)),calc(17*var(--mcs-u)))}
+  html.mira-ui .mc-sky-map .mcs-name{font-size:clamp(calc(13*var(--mcs-u)),calc(3.7vw*var(--mcs-k)),calc(17*var(--mcs-u)))}
+}
+@media(max-height:490px) and (orientation:landscape){
+  html.mira-ui .mc-sectors button{font-size:calc(13*var(--mcs-u))}
+  html.mira-ui .mc-sky-map .mcs-name{font-size:calc(13*var(--mcs-u))}
+}
+
+/* Larger text wraps between words and takes the height it needs. */
+html.mira-ui:not([data-mv-scale="100"]) :is(.mc-picker,.mc-system-title,.mc-system){overflow-wrap:normal}
+html.mira-ui:not([data-mv-scale="100"]) .mc-system .mcs-name{overflow-wrap:normal}
+html.mira-ui:not([data-mv-scale="100"]) .mc-sectors{flex-wrap:wrap;justify-content:center;max-width:100%}
+html.mira-ui:not([data-mv-scale="100"]) .mc-sectors button{padding-inline:10px}
+html.mira-ui:not([data-mv-scale="100"]) .mc-system-title{flex-wrap:wrap}
+html.mira-ui:not([data-mv-scale="100"]) .mcs-view-controls button{height:auto;min-height:44px}
+/* Keep the title and its link off the edges of the narrowest phones. */
+@media(max-width:380px){html.mira-ui[data-mv-scale="200"] .mc-picker h1 a{padding-inline:9px}}
+/* The gesture hint has no room of its own once the headings grow. */
+html.mira-ui:not([data-mv-scale="100"]) .mc-sky-map .mcs-atlas .mcs-hint{display:none}
+
+/* The compact Atlas uses one document scroll, including the sector picker
+   and lesson prompt. Reserve the dock and leave the mast its own row. */
+.mc-sky-map:has(.mcs-list){
+ height:auto;min-height:100dvh;padding:calc(var(--mc-top) + 64px) max(10px,env(safe-area-inset-right))
+ calc(var(--nav-height) + 14px) max(10px,env(safe-area-inset-left));
+}
+html.mira-ui .mc-sky-map:has(.mcs-list) .mc-picker{position:static}
+html.mira-ui .mc-sky-map:has(.mcs-list) .mc-picker h1{
+ position:static;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 14px;
+ width:auto;height:auto;clip-path:none;font-size:calc(20*var(--mcs-u));
+}
+.mc-sky-map:has(.mcs-list) .mc-picker h1 a{margin:0}
+.mc-sky-map:has(.mcs-list) .mc-sectors{margin-top:8px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.mc-sky-map:has(.mcs-list) .mc-sectors button{min-height:44px}
+.mc-sky-map:has(.mcs-list) .mv-foot{position:static;transform:none;width:100%;margin:8px auto 0}
+html.mira-ui body .mc-sky-map .mc-chart .mc-system.mcs-atlas.mcs-list{
+ position:relative;height:auto;display:grid;gap:10px;padding:14px 0;margin:auto;max-width:42rem;
+ overflow:visible;background:none;touch-action:auto;cursor:auto;
+}
+.mcs-atlas.mcs-list :is(.mcs-sky,.mcs-zone,.mcs-hint,.mcs-view-controls){display:none}
+.mc-system.mcs-list .mcs-planet{
+ position:relative;transform:none;touch-action:manipulation;justify-content:center;
+ padding:10px;min-height:52px;scroll-margin-block:10px;
+ border:1px solid #93a1ce68;border-radius:16px;background:linear-gradient(135deg,#172c49,#0b152b);
+}
+.mc-system.mcs-list .mcs-planet:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.mc-system.mcs-list .mcs-planet:focus-visible .mcs-name{outline:0}
+html.mira-ui .mc-system.mcs-list .mcs-planet .mcs-name{overflow-wrap:anywhere}
+.mc-sky-map .mcs-atlas .mcs-planet[data-clipped]{pointer-events:none}
+.mc-system.mcs-list .mcs-name::before{display:none}
+
+/* On a short phone the Atlas title fits beside the three mast controls.
+   Let longer labels take another line instead of clipping or shrinking them. */
+@media(max-height:490px) and (orientation:landscape){
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mv-foot{flex-wrap:wrap;gap:4px 12px}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mv-strip :is(a,p){font-size:calc(14*var(--mcs-u));white-space:normal}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mv-foot .mv-due{padding-inline:12px;border:1px solid #e9be6e88;border-radius:14px;background:#ffe0960c;min-height:44px}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mv-foot .mv-due svg{display:none}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mc-first{
+   height:auto;max-height:none;max-width:100%;padding-block:4px;min-width:min(100%,16rem);
+ }
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mc-first :is(strong,b){font-size:calc(15*var(--mcs-u))}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mc-first strong{display:block;overflow:visible}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mc-first b{min-height:38px;flex:none}
+}
+@media(min-width:500px) and (max-height:490px) and (orientation:landscape){
+ html.mira-ui body[data-location=map]:has(.mcs-list) .mast{background:none}
+ html.mira-ui .mc-sky-map:has(.mcs-list){padding-top:calc(var(--mc-top) + 4px)}
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mc-picker h1{
+   justify-content:flex-start;margin-inline:1vw calc(5vw + 144px)
+ }
+ html.mira-ui .mc-sky-map:has(.mcs-list) .mc-sectors{margin-top:4px}
+ html.mira-ui body .mc-sky-map .mc-chart .mc-system.mcs-atlas.mcs-list{gap:8px;padding-top:8px}
+ html.mira-ui .mc-system.mcs-list .mcs-planet{min-height:44px;padding-block:8px}
+}

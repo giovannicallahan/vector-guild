@@ -1,0 +1,26 @@
+.bm-lab{container-type:inline-size;line-height:1.46;overflow-wrap:anywhere;color:#e9f3ff}
+.bm-lab .bm-grid{display:grid;gap:.78rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.bm-lab h2,.bm-lab h3{font:650 1.28rem/1.24 var(--heading,system-ui);text-wrap:balance;margin:0}
+.bm-lab p{margin:.5rem 0;color:#c5d6ea}
+.bm-lab p:empty,.bm-lab [hidden]{display:none}
+.bm-lab .bm-tabs,.bm-lab .bm-actions,.bm-lab .bm-options>div{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.bm-lab button{font:inherit;font-weight:620;line-height:1.22;min-height:46px;min-width:44px;max-width:100%;color:#eaf3ff;background:#1a3652;border:1px solid #7594b1;padding:.44rem;border-radius:.75rem;cursor:pointer;overflow-wrap:anywhere}
+.bm-lab button:focus-visible{outline:3px solid #ffd68b;outline-offset:2px}
+.bm-lab .bm-tabs button{flex:1 0 min(100%,5.5em)}
+.bm-lab .bm-options{border-top:1px solid var(--edge);padding:.5rem 0}
+.bm-lab .bm-options strong{display:block;font-size:.95rem;margin-bottom:.32rem;color:#c6e9ff}
+.bm-lab .bm-options button{flex:1 1 2.2em}
+.bm-lab .bm-options button[aria-pressed=true],.bm-lab .bm-tabs button[aria-pressed=true]{background:#ffe3b0;color:#162335;border-color:#fff2ca}
+.bm-lab button[data-bond=run]{background:#92eed2;color:#0a2534}
+.bm-lab button:disabled{cursor:default}
+.bm-lab .bm-actions{margin-top:.65rem}
+.bm-lab .bm-actions button{padding:.58rem .78rem;flex:1 1 auto}
+.bm-lab .bm-art{background:radial-gradient(ellipse at 50% 40%,#1c4761,#091828 75%);margin-top:.6rem;border-radius:1rem 1rem 0 0}
+.bm-lab .bm-art svg{display:block;width:100%;height:auto}
+.bm-lab .bm-read,.bm-lab .bm-report{background:#12273a;padding:.76rem;line-height:1.45;border-radius:0 0 1rem 1rem}
+.bm-lab .bm-report{border-radius:.9rem;margin-top:.75rem;color:#c8f5ff}
+.bm-lab .bm-report[data-state=ok]{background:#0c3b3c;color:#b4ffe1}
+.bm-lab .bm-report[data-state=retry]{background:#3b2835;color:#ffdeb2}
+.bm-lab .bm-hint{color:#ffdfaa}
+@container (min-width:44rem){.bm-lab .bm-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bm-lab .bm-art g rect{animation:bm-seat .24s ease-out}@keyframes bm-seat{from{stroke-width:6;opacity:.62}}}

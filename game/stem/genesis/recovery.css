@@ -1,0 +1,163 @@
+.rc-house {
+  container-type: inline-size;
+  color: #edf4ff;
+  overflow-wrap: anywhere;
+  line-height: 1.42;
+  font-variant-numeric: tabular-nums;
+  --rc-cool: #9feddc;
+  --rc-star: #ffdf9b;
+  --rc-faint: #c6dbf4;
+}
+.rc-house [hidden] { display: none !important }
+.rc-house .rc-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+  gap: .7rem;
+}
+.rc-house .rc-sky { overflow: hidden }
+.rc-house :is(.rc-head,.rc-tools,.rc-group > div,label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .42rem;
+}
+.rc-house .rc-head {
+  padding: .57rem .9rem;
+  background: #101f37;
+  color: var(--rc-cool);
+}
+.rc-house .rc-head strong { color: var(--rc-star) }
+.rc-house .rc-image {
+  background:
+    radial-gradient(ellipse at 30% 90%, #24597c 0%, transparent 58%),
+    radial-gradient(ellipse at 92% 79%, #60436d, #1a2551 65%, #060e2b);
+}
+.rc-house .rc-image svg { display: block; width: 100%; height: auto }
+@media (prefers-reduced-motion:no-preference) {
+  .rc-house .rc-pulse .rc-link { animation: rc-transfer 1.1s linear }
+  @keyframes rc-transfer { from { stroke-dashoffset: -105 } }
+}
+.rc-house .rc-times { padding: .53rem .9rem; color: var(--rc-faint); background: #081a31 }
+.rc-house .rc-result { padding: .73rem .9rem }
+.rc-house[data-phase=passed] .rc-result { background: #0e383e; color: #bdffdd }
+.rc-house[data-phase=miss] .rc-result { background: #352438; color: #ffdeb8 }
+.rc-house .rc-rows { padding: .2rem .8rem .72rem }
+.rc-house table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+.rc-house caption {
+  padding-block: .5rem;
+  color: var(--rc-star);
+  text-align: left;
+  font-weight: 650;
+}
+.rc-house :is(th,td) {
+  padding: .25rem .14rem;
+  border-top: 1px solid #456180;
+  white-space: normal;
+}
+.rc-house th { text-align: left; color: var(--rc-faint); font-weight: 600 }
+.rc-house [data-match=true] td:last-child { color: var(--rc-cool) }
+.rc-house [data-match=false] { background: #4e2c42 }
+.rc-house [data-match=false] :is(td,th) { color: #ffdfbf; font-weight: 650 }
+.rc-house .rc-panel h2 { margin: 0; font: 650 1.35rem/1.18 var(--heading,system-ui); text-wrap: balance }
+.rc-house .rc-panel p { margin: .5rem 0 .62rem }
+.rc-house .rc-panel p b { color: var(--rc-cool) }
+.rc-house .rc-panel h3 { color: var(--rc-star); font-size: 1.13rem; margin: .65rem 0 }
+.rc-house .rc-group {
+  padding-top: .56rem;
+  margin-top: .65rem;
+  border-top: 1px solid var(--edge,#486680);
+  color: var(--rc-star);
+}
+.rc-house .rc-group > div { margin-top: .36rem; align-items: stretch }
+.rc-house .rc-panel button,.rc-house .rc-log button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  color: #d3e9ff;
+  white-space: normal;
+  font-size: .97rem;
+  line-height: 1.24;
+}
+.rc-house .rc-group button {
+  flex: 1 1 3em;
+  padding: .38rem .16rem;
+  background: #203e5e;
+  border: 1px solid #738ca7;
+  color: white;
+  font-size: 1rem;
+}
+.rc-house :is(.rc-group .rc-modes,.rc-check .rc-group,.rc-plan .rc-group:first-child) button {
+  flex: 1 1 8em;
+  padding: .54rem .38rem;
+}
+.rc-house .rc-group .rc-modes button {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .18rem;
+}
+.rc-house .rc-modes span { font-size: .89rem; color: #ffdf9b }
+.rc-house .rc-group button[aria-pressed=true] {
+  background: #bbf5e6;
+  color: #0e3337;
+  border-color: #fff;
+  box-shadow: inset 0 -4px #4ac8b4;
+}
+.rc-house .rc-group button[aria-pressed=true] span { color: inherit }
+.rc-house button[aria-disabled=true] { opacity: .64; cursor: default }
+.rc-house .rc-tools { margin-top: .39rem }
+.rc-house details { max-width: 100%; color: var(--rc-faint) }
+.rc-house summary { min-height: 44px; cursor: pointer; padding: .68rem .1rem }
+.rc-house :is(button,select,summary):focus-visible { outline: 3px solid #ffe49d; outline-offset: 2px }
+.rc-house .rc-hint:not(:empty) { border-left: 3px solid currentColor; color: var(--rc-star); padding: .23rem .64rem }
+.rc-house .rc-log { margin: 0; padding: .12rem .82rem .75rem }
+.rc-house label { color: var(--rc-faint); max-width: 100% }
+.rc-house select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .32rem;
+  background: #0b1c2e;
+  border-color: #93adcc;
+  color: white;
+  font: inherit;
+}
+.rc-house .rc-past { margin-top: .42rem }
+@container (min-width: 43rem) {
+  .rc-house .rc-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 1rem }
+  .rc-house .rc-panel { grid-column: 2; grid-row: 1 / 3 }
+  .rc-house .rc-log { grid-column: 1 }
+}
+@container (max-width: 19rem) {
+  .rc-house .rc-panel { padding-inline: .5rem }
+  .rc-house .rc-rows { padding-inline: .5rem }
+  .rc-house table,.rc-house caption,.rc-house tbody { display: block }
+  .rc-house thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+  .rc-house tbody tr { display: block; border-top: 1px solid #466182; padding: .24rem 0 }
+  .rc-house tbody :is(td,th) { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .15rem; border: none; padding: .1rem }
+  .rc-house tbody td:nth-child(2)::before { content: "Paper" }
+  .rc-house tbody td:last-child::before { content: "Copy" }
+  .rc-house .rc-group button { flex-basis: 42% }
+}
+@media (forced-colors:active) {
+  .rc-house .rc-image { forced-color-adjust: none; background: #11284a }
+  .rc-house .rc-group button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px }
+  .rc-house button[aria-disabled=true] { color: GrayText; opacity: 1 }
+}
+
+.rc-house .rc-panel :is([data-recovery="edit"],[data-recovery="retry"]) {
+  border: 1px solid #83aacb;
+  background: #1c3a59;
+  border-radius: .8rem;
+  padding: .56rem .78rem;
+  font-weight: 680;
+  margin: .3rem .38rem .3rem 0;
+}
+.rc-house .rc-panel [data-recovery="edit"] { background: #a0efd9; color: #0c263a; border-color: #befff0 }
+.rc-house .rc-panel :is([data-recovery="edit"],[data-recovery="retry"]):hover { filter: brightness(1.14) }

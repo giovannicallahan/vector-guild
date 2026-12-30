@@ -1,0 +1,93 @@
+/* Orbital repair yard. Layout follows the available panel, including at 200% text. */
+.gd-bench {
+  --gd-mint: #83f4e4;
+  --gd-gold: #ffd477;
+  container-type: inline-size;
+  width: 100%;
+  color: #ecf6ff;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.gd-bench .gd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .8rem;
+  align-items: center;
+}
+.gd-bench .gd-map {
+  border-radius: 1rem;
+  border: 1px solid #46698b;
+  background: #081629;
+  overflow: hidden;
+}
+.gd-bench .gd-view {
+  background:
+    radial-gradient(circle at 17% 16%, #fffece 1px, transparent 2px) 0 0 / 123px 79px,
+    radial-gradient(circle at 80% 88%, #b6e1ff 1px, transparent 1.5px) 0 0 / 80px 93px,
+    radial-gradient(ellipse at 40% 27%, #154668, #071b34 64%, #040f1e);
+}
+.gd-bench .gd-view svg { display: block; width: 100%; height: auto }
+.gd-bench .gd-key {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  padding: .55rem;
+  border-top: 1px solid #46698b;
+  font-size: .93rem;
+  color: var(--gd-mint);
+}
+.gd-bench .gd-key span { flex: 1 1 6rem; text-align: center }
+.gd-bench .gd-key span:last-child { color: var(--gd-gold) }
+.gd-bench .gd-key b { display: block; color: #fff }
+.gd-bench .gd-console h3 { font: 650 1.22rem/1.2 var(--heading, system-ui); margin: 0 }
+.gd-bench p.gd-status { margin: .45rem 0 .75rem; min-height: 4.26em; color: #dfebf9; line-height: 1.42 }
+.gd-bench[data-phase="miss"] .gd-status { color: #ffbdca }
+.gd-bench[data-phase="docked"] .gd-status { color: var(--gd-mint) }
+.gd-bench .gd-command { display: grid; gap: .5rem }
+.gd-bench .gd-axis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(3.8em, auto) 46px;
+  align-items: center;
+  gap: .25rem;
+}
+.gd-bench .gd-axis span { color: #c3daf0; font-weight: 600 }
+.gd-bench .gd-axis output { font-size: 1.08rem; font-weight: 650; text-align: center }
+.gd-bench button {
+  appearance: none;
+  padding: 0;
+  min-height: 46px;
+  min-width: 44px;
+  font: 650 1.4rem/1.25 var(--heading, system-ui);
+  border: 1px solid #658ba9;
+  border-radius: .75rem;
+  color: #fff;
+  background: #193856;
+  touch-action: manipulation;
+  white-space: normal;
+  cursor: pointer;
+}
+.gd-bench .gd-launch {
+  width: 100%;
+  min-height: 48px;
+  margin-top: .8rem;
+  padding: .5rem;
+  color: #062439;
+  background: linear-gradient(110deg, #87f3de, #6ed5fc);
+  border-color: transparent;
+  font-size: 1rem;
+}
+.gd-bench button:is(:disabled, [aria-disabled=true]) { opacity: .55; cursor: default }
+.gd-bench button:enabled:hover { filter: brightness(1.13) }
+.gd-bench button:focus-visible { outline: 3px solid var(--gd-gold); outline-offset: 2px }
+@container (min-width: 39rem) {
+  .gd-bench .gd-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.25rem }
+}
+@container (max-width: 16.5rem) {
+  .gd-bench .gd-axis { grid-template-columns: 46px minmax(0, 1fr) 46px }
+  .gd-bench .gd-axis span { grid-column: 1/-1 }
+}
+@container (max-width: 7rem) {
+  .gd-bench .gd-axis { grid-template-columns: repeat(2, minmax(44px, 1fr)) }
+  .gd-bench .gd-axis output { grid-area: 2/1/3/3 }
+}

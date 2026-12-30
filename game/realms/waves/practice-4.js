@@ -301,15 +301,16 @@ practice({ id: 'q19c', parent: 'q19', kind: 'applied', title: 'Two rovers, one t
  draw: R => tries(() => { const v1 = R.int(10, 36); return { fs: 10 * R.int(30, 85), v1, v2: v1 + R.pick([-4, -3, -2, -1, 1, 2, 3, 4]) }; },
   p => { const m = m19c(p); return m.f1 < 1000 && m.f2 < 1000 && !edge(m.f1, 1) && !edge(m.f2, 1) && !edge(m.bt, 1) && steady(Math.max(m.f1, m.f2), Math.min(m.f1, m.f2), 1) && m.bt >= 1 && m.bt <= 12 && !same(p, { fs: 600, v1: 24, v2: 27 }); },
   { fs: 600, v1: 24, v2: 27 }),
- build: p => { const { fs, v1, v2 } = p, { f1, f2, bt } = m19c(p), hi = Math.max(f1, f2), lo = Math.min(f1, f2); return {
+ build: p => { const { fs, v1, v2 } = p, { f1, f2, bt } = m19c(p), hi = Math.max(f1, f2), lo = Math.min(f1, f2),
+  swells = steady(hi, lo, 1) ? `${fx(hi, 1)} − ${fx(lo, 1)} = ${fx(bt, 1)}` : `${n(hi)} − ${n(lo)} ≈ ${fx(bt, 1)}`; return { // 651.3 − 645.1 is not the 6.1 that the unrounded notes give
   prompt: `Two rovers carry identical sirens sounding at ${n(fs)} Hz. Mira stands still right at the edge of the track, so close to it that each rover’s motion counts as straight towards her. Rover A drives towards her at ${n(v1)} m/s and rover B also drives towards her, at ${n(v2)} m/s, and both sirens sound at once. Sound travels at 343 m/s. When two notes sound together, the sound swells and fades |f₁ − f₂| times a second. Enter the frequency Mira hears from rover A, then from rover B, then the number of swells each second she hears, each in Hz to 1 decimal place.`,
   answer: [rd(f1, 1), rd(f2, 1), rd(bt, 1)],
   hints: ['A source coming towards a still listener gives f_o = f_s × v ÷ (v − v_s). Work out each rover separately with its own speed.', 'The swells each second are the difference of the two heard frequencies, taken as positive.'],
-  solution: `Rover A: f = ${n(fs)} × 343 ÷ (343 − ${n(v1)}) = ${n(fs)} × 343 ÷ ${n(V - v1)} ${eq(f1, 1)} Hz. Rover B: f = ${n(fs)} × 343 ÷ (343 − ${n(v2)}) = ${n(fs)} × 343 ÷ ${n(V - v2)} ${eq(f2, 1)} Hz. The swells each second are ${fx(hi, 1)} − ${fx(lo, 1)} = ${fx(bt, 1)} Hz.`,
+  solution: `Rover A: f = ${n(fs)} × 343 ÷ (343 − ${n(v1)}) = ${n(fs)} × 343 ÷ ${n(V - v1)} ${eq(f1, 1)} Hz. Rover B: f = ${n(fs)} × 343 ÷ (343 − ${n(v2)}) = ${n(fs)} × 343 ÷ ${n(V - v2)} ${eq(f2, 1)} Hz. The swells each second are ${swells} Hz.`,
   guidance: [
    { prompt: `Rover A comes towards Mira at ${n(v1)} m/s, so the bottom of the formula is 343 − ${n(v1)} = ${n(V - v1)} m/s. What does she hear from it, in Hz to 1 decimal place?`, answer: [rd(f1, 1)], explanation: `${n(fs)} × 343 ÷ ${n(V - v1)} ${eq(f1, 1)} Hz.` },
    { prompt: `Rover B comes towards her at ${n(v2)} m/s, so the bottom is 343 − ${n(v2)} = ${n(V - v2)} m/s. What does she hear from it, in Hz to 1 decimal place?`, answer: [rd(f2, 1)], explanation: `${n(fs)} × 343 ÷ ${n(V - v2)} ${eq(f2, 1)} Hz.` },
-   { prompt: 'What is the number of swells each second, the difference of the two heard frequencies taken as positive, in Hz to 1 decimal place?', answer: [rd(bt, 1)], explanation: `${fx(hi, 1)} − ${fx(lo, 1)} = ${fx(bt, 1)} Hz.` }
+   { prompt: 'What is the number of swells each second, the difference of the two heard frequencies taken as positive, in Hz to 1 decimal place?', answer: [rd(bt, 1)], explanation: `${swells} Hz.` }
   ] }; }
 });
 

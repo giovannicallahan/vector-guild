@@ -19,6 +19,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -70,14 +74,21 @@ public class MainActivity extends Activity {
         // WebView's gesture window before the local Mira video begins.
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         // Pinch zoom for players who need bigger text; no on-screen zoom buttons.
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
+        webView.setVisibility(WebView.INVISIBLE);
+        checkSaves();
+    }
+
+    private void startGame() {
         webView.addJavascriptInterface(new SaveBridge(), "AndroidSave");
         speech = new TextToSpeech(this, status -> {
             speechReady = status == TextToSpeech.SUCCESS && chooseLocalReader();
@@ -92,14 +103,17 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new FeelBridge(), "AndroidFeel");
         webView.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                String url = request.getUrl().toString();
-                if (url.startsWith("file:///android_asset/game/")) return null;
-                return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                return assetResponse(request);
+            }
+            // API 23 has only the String overload, without a reliable gesture signal.
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !AppAssets.page(url);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri.toString().startsWith("file:///android_asset/game/")) return false;
-                if ("https".equalsIgnoreCase(uri.getScheme()) && request.hasGesture()) {
+                if (AppAssets.page(uri.toString())) return false;
+                if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme())
+                        && uri.getHost() != null && !AppAssets.HOST.equalsIgnoreCase(uri.getHost())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                     catch (Exception e) { Toast.makeText(MainActivity.this, "No browser available", Toast.LENGTH_SHORT).show(); }
                 }
@@ -131,9 +145,243 @@ public class MainActivity extends Activity {
                 new AlertDialog.Builder(MainActivity.this).setMessage(message).setPositiveButton("OK", (d,w)->result.confirm()).setNegativeButton("Cancel", (d,w)->result.cancel()).setOnCancelListener(d->result.cancel()).show(); return true;
             }
         });
-        webView.loadUrl("file:///android_asset/game/index.html");
+        webView.clearHistory();
+        webView.setVisibility(WebView.VISIBLE);
+        webView.loadUrl(AppAssets.ROOT + "index.html");
         warnOldWebView();
     }
+    // Both direct APK builders compile this single source. Keep all responses local,
+    // including misses. No loopback listener, network permission or third-party bridge.
+    static final class AppAssets {
+        static final String HOST = "appassets.androidplatform.net";
+        static final String ROOT = "https://" + HOST + "/game/";
+        static final String CSP = "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; "
+            + "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:; "
+            // Chromium applies worker-src to this module worker's static imports too.
+            + "worker-src " + ROOT + "stem/genesis/";
+        static String path(String url) {
+            if (url == null || !url.startsWith(ROOT)) return null;
+            String path = url.substring(ROOT.length()).split("[?#]", 2)[0];
+            if (path.length() > 512 || !path.matches("[a-zA-Z0-9_./-]+") || path.equals("sw.js")) return null;
+            for (String part : path.split("/", -1)) if (part.isEmpty() || part.startsWith(".")) return null;
+            return path;
+        }
+        static boolean page(String url) {
+            String path = path(url);
+            return path != null && path.matches("(index|learn|realm|voyage|support|privacy|genesis/index)\\.html");
+        }
+        static String type(String path) {
+            switch (path.substring(path.lastIndexOf('.') + 1)) {
+                case "html": return "text/html";
+                case "js": case "mjs": return "text/javascript";
+                case "css": return "text/css";
+                case "json": return "application/json";
+                case "webmanifest": return "application/manifest+json";
+                case "wasm": return "application/wasm";
+                case "zip": return "application/zip";
+                case "glb": return "model/gltf-binary";
+                case "woff2": return "font/woff2";
+                case "svg": return "image/svg+xml";
+                case "webp": return "image/webp";
+                case "png": return "image/png";
+                case "jpg": return "image/jpeg";
+                case "mp4": return "video/mp4";
+                case "m4a": return "audio/mp4";
+                case "mp3": return "audio/mpeg";
+                case "txt": case "md": return "text/plain";
+                default: return null;
+            }
+        }
+
+        // A single inclusive byte interval. Reject malformed, unsatisfiable or multipart ranges.
+        static long[] range(String value, long size) {
+            if (size <= 0 || value.length() > 80) return null;
+            Matcher m = Pattern.compile("bytes=([0-9]*)-([0-9]*)", Pattern.CASE_INSENSITIVE).matcher(value.trim());
+            if (!m.matches()) return null;
+            try {
+                if (m.group(1).isEmpty()) {
+                    long suffix = Long.parseLong(m.group(2));
+                    return suffix > 0 ? new long[]{Math.max(0, size - suffix), size - 1} : null;
+                }
+                long start = Long.parseLong(m.group(1));
+                long end = m.group(2).isEmpty() ? size - 1 : Math.min(size - 1, Long.parseLong(m.group(2)));
+                return start <= end ? new long[]{start, end} : null;
+            } catch (NumberFormatException invalid) { return null; }
+        }
+        static InputStream slice(InputStream source, long start, long count) throws IOException {
+            // WebView's InputStreamReader computes the bounds from available() and
+            // skips the prefix itself. A consumer that reads directly still starts
+            // at the requested offset. Never seek twice or stream past the end.
+            return new FilterInputStream(source) {
+                private long prefix = start, left = count;
+                private boolean positioned;
+                private void position() throws IOException {
+                    while (prefix > 0) if (skip(prefix) <= 0) throw new IOException("Cannot seek");
+                    positioned = true;
+                }
+                @Override public int read() throws IOException {
+                    position();
+                    if (left == 0) return -1;
+                    int b = super.read();
+                    if (b >= 0) left--;
+                    return b;
+                }
+                @Override public int read(byte[] bytes, int off, int len) throws IOException {
+                    if (len == 0) return 0;
+                    position();
+                    if (left == 0) return -1;
+                    int n = super.read(bytes, off, (int)Math.min(left, len));
+                    if (n > 0) left -= n;
+                    return n;
+                }
+                @Override public long skip(long n) throws IOException {
+                    if (n <= 0) return 0;
+                    if (prefix > 0) {
+                        long skipped = super.skip(Math.min(prefix, n));
+                        prefix -= skipped;
+                        positioned = prefix == 0;
+                        return skipped;
+                    }
+                    long skipped = super.skip(Math.min(left, n));
+                    left -= skipped;
+                    return skipped;
+                }
+                @Override public int available() throws IOException {
+                    return positioned ? (int)Math.min(left, super.available()) : super.available();
+                }
+            };
+        }
+    }
+
+    private static WebResourceResponse denied() {
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+            new HashMap<>(), new ByteArrayInputStream(new byte[0]));
+    }
+    private WebResourceResponse assetResponse(WebResourceRequest request) {
+        String url = request.getUrl().toString(), path = AppAssets.path(url);
+        boolean head = "HEAD".equals(request.getMethod());
+        if (path == null || (!head && !"GET".equals(request.getMethod()))
+                || (request.isForMainFrame() && !AppAssets.page(url))) return denied();
+        String mime = AppAssets.type(path);
+        if (mime == null || ("text/html".equals(mime) && !AppAssets.page(url))) return denied();
+        String range = null;
+        for (Map.Entry<String,String> h : request.getRequestHeaders().entrySet()) {
+            if ("Range".equalsIgnoreCase(h.getKey()) && !head) range = h.getValue();
+        }
+        InputStream input = null;
+        try {
+            input = getAssets().open("game/" + path);
+            // AssetManager.AssetInputStream reports the remaining asset length, even for compressed entries.
+            long size = input.available(), start = 0, count = size;
+            Map<String,String> headers = new HashMap<>();
+            headers.put("Cache-Control", "no-store");
+            headers.put("X-Content-Type-Options", "nosniff");
+            headers.put("Accept-Ranges", "bytes");
+            if ("text/html".equals(mime)) headers.put("Content-Security-Policy", AppAssets.CSP);
+            if (range != null) {
+                long[] span = AppAssets.range(range, size);
+                if (span == null) {
+                    headers.put("Content-Range", "bytes */" + size);
+                    return new WebResourceResponse("text/plain", "UTF-8", 416, "Range Not Satisfiable",
+                        headers, new ByteArrayInputStream(new byte[0]));
+                }
+                start = span[0];
+                count = span[1] - start + 1;
+                headers.put("Content-Range", "bytes " + start + "-" + span[1] + "/" + size);
+            }
+            headers.put("Content-Length", Long.toString(count));
+            String encoding = mime.startsWith("text/") || mime.endsWith("json") ? "UTF-8" : null;
+            InputStream body = head ? new ByteArrayInputStream(new byte[0])
+                : range == null ? input : AppAssets.slice(input, start, count);
+            WebResourceResponse response = new WebResourceResponse(mime, encoding, range == null ? 200 : 206,
+                range == null ? "OK" : "Partial Content", headers, body);
+            if (!head) input = null; // WebView owns the stream until playback ends.
+            return response;
+        } catch (IOException missing) { return denied(); }
+        finally { if (input != null) try { input.close(); } catch (IOException ignored) { } }
+    }
+
+    // Read the old page at its exact URL, with its scripts disabled during parsing
+    // and without native interfaces. The old store remains an untouched fallback.
+    // Only a blank, app-owned HTTPS page ever receives the copy, as quoted JSON.
+    static final class SaveTransfer {
+        static final String LEGACY = "file:///android_asset/game/index.html";
+        static final String TARGET = AppAssets.ROOT + "storage-check.html";
+        static final String READ = "(function(){if(location.href!=='" + LEGACY + "')return null;"
+            + "const s=localStorage,n=s.length,rows=[];"
+            + "for(let i=0;i<n;i++){const k=s.key(i),v=s.getItem(k);if(k===null||v===null)return null;rows.push([k,v])}"
+            + "return n===s.length?rows:null})()";
+        static final String BEGIN = "(function(rows){if(location.href!=='" + TARGET + "')return false;"
+            + "const s=localStorage,key='mira.android.file-upgrade.v1',state=s.getItem(key);"
+            + "if(state==='done'||(state===null&&s.length>0))return true;"
+            + "if(state!==null&&state!=='copying')return false;"
+            + "if(rows===null)return 0;"
+            + "if(!Array.isArray(rows))return false;"
+            + "const seen=new Set();for(const row of rows){"
+            + "if(!Array.isArray(row)||row.length!==2||row.some(x=>typeof x!=='string'))return false;"
+            + "const [k,v]=row;if(k===key||seen.has(k))return false;seen.add(k);"
+            + "const old=s.getItem(k);if(old!==null&&old!==v)return false}"
+            + "for(let i=0;i<s.length;i++){const k=s.key(i);if(k!==key&&!seen.has(k))return false}"
+            + "if(state===null)s.setItem(key,'copying');"
+            + "for(const [k,v] of rows){if(s.getItem(k)===null)s.setItem(k,v)}"
+            + "if(s.length!==rows.length+1||!rows.every(([k,v])=>s.getItem(k)===v))return false;"
+            + "s.setItem(key,'done');return s.getItem(key)==='done'})(";
+        static final String CHECK = BEGIN + "null)";
+        static String apply(String snapshot) {
+            return BEGIN + "JSON.parse(" + JSONObject.quote(snapshot) + "))";
+        }
+    }
+
+    private void checkSaves() {
+        storagePage(SaveTransfer.TARGET, SaveTransfer.CHECK, result -> {
+            if ("true".equals(result)) { startGame(); return; }
+            if (!"0".equals(result)) { saveCheckFailed(); return; }
+            storagePage(SaveTransfer.LEGACY, SaveTransfer.READ, snapshot -> {
+                if (snapshot == null || !snapshot.startsWith("[")) { saveCheckFailed(); return; }
+                storagePage(SaveTransfer.TARGET, SaveTransfer.apply(snapshot), copied -> {
+                    if ("true".equals(copied)) startGame();
+                    else saveCheckFailed();
+                });
+            });
+        });
+    }
+    private void storagePage(String page, String script, ValueCallback<String> next) {
+        webView.getSettings().setJavaScriptEnabled(!SaveTransfer.LEGACY.equals(page));
+        webView.setWebViewClient(new WebViewClient() {
+            private boolean finished;
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (SaveTransfer.TARGET.equals(request.getUrl().toString()) && request.isForMainFrame()) {
+                    return new WebResourceResponse("text/html", "UTF-8",
+                        new ByteArrayInputStream("<!doctype html><title>Opening Mira</title>".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                }
+                return denied();
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (finished || isDestroyed() || isFinishing() || !page.equals(url)) return;
+                finished = true;
+                view.getSettings().setJavaScriptEnabled(true);
+                view.evaluateJavascript(script, result -> {
+                    if (!isDestroyed() && !isFinishing()) next.onReceiveValue(result);
+                });
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame() && !finished) { finished = true; saveCheckFailed(); }
+            }
+        });
+        webView.loadUrl(page);
+    }
+    private void saveCheckFailed() {
+        if (isDestroyed() || isFinishing()) return;
+        new AlertDialog.Builder(this)
+            .setTitle("Couldn’t verify your progress")
+            .setMessage("Your previous save is still on this device. Free some space if needed and try again. Keep the app installed and do not clear its data.")
+            .setPositiveButton("Try again", (d, w) -> checkSaves())
+            .setNegativeButton("Close", (d, w) -> finish())
+            .setOnCancelListener(d -> finish()).show();
+    }
+
     /* The major Chrome version of the system WebView, from its user agent ("... Chrome/79.0.3945.136 ..."); 0 if unknown. */
     static int webViewMajor(String userAgent) {
         if (userAgent == null) return 0;

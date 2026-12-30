@@ -8,7 +8,8 @@
  const mix={voice:1,ambient:.85,effects:.85};
  try{const old=JSON.parse(localStorage.getItem(prefs));for(const k in mix)
    if(Number.isFinite(old?.[k])&&old[k]>=0&&old[k]<=1)mix[k]=old[k]}catch{}
- const levels=id=>gains[id]*mix[id==='open'||id==='motor'?'ambient':'effects'];
+ const effectsEnabled=()=>w.VGFeel?.get?.().sound!==false;
+ const levels=id=>effectsEnabled()?gains[id]*mix[id==='open'||id==='motor'?'ambient':'effects']:0;
  const tracks=new Map();
  let active=null,prev=-1,frame=0,spoken=null;
  function end(id){
@@ -142,16 +143,29 @@
  music.insertAdjacentHTML('beforeend',w.VGFeel?.settingsHTML?.()||'');w.VGFeel?.bindSettings?.(music);
  const enabled=panel.querySelector('[name=enabled]');
  enabled.onchange=()=>w.MCMiraVoice.set(enabled.checked);
+ // The equipment sliders retain their gains when sound effects are off.
+ // Stop any loop already running and refresh the Afterlight room too.
+ function effectsChanged(){
+   const off=!effectsEnabled();
+   for(const key of ['effects','ambient'])panel.querySelector('[name='+key+']').disabled=off;
+   if(off)for(const id of tracks.keys())end(id);
+   w.dispatchEvent(new Event('mc-field-mix'));
+ }
+ music.querySelector('[data-feel-sound]')?.addEventListener('change',effectsChanged);
+ effectsChanged();
  panel.querySelector('#replay-bridge').onclick=()=>{panel.close();w.MCArrival.play()};
  d.querySelector('#mc-sound').onclick=()=>{enabled.checked=w.MCMiraVoice.get();panel.showModal()};
  panel.oninput=e=>{
    const k=e.target.name;if(!Object.hasOwn(mix,k))return;
    mix[k]=Number(e.target.value)/100;
-   if(spoken)spoken.audio.volume=mix.voice;
+   if(spoken){
+     if(mix.voice)spoken.audio.volume=mix.voice;
+     else spoken.cancel();
+   }
    w.dispatchEvent(new Event('mc-field-mix'));
    d.querySelectorAll('video').forEach(v=>v.volume=mix.voice);
    for(const [id,item] of tracks)if(!item.fade)item.audio.volume=levels(id);
    try{localStorage.setItem(prefs,JSON.stringify(mix))}catch{}
  };
- w.MCField={stop,feedback,cue,volume:()=>mix.voice};
+ w.MCField={stop,feedback,cue,volume:()=>mix.voice,effects:()=>effectsEnabled()?mix.effects:0};
 })(window,document);

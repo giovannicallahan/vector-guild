@@ -34,7 +34,12 @@
    // Coordinates are camera displacements, independent of task data or scores.
    const [x,y]=work?[.78,-.75]:title?[.21,.6]:stats?[.5,-.14]:
      where==='map'?[-.9,.38]:[-.25,-.25];
-   return {field,view,x,y};
+   // Only canonical course IDs may select a local portrait. The telescope
+   // already has a full observatory, with its own direction of light.
+   const course=where==='city'&&id!=='frequency'?w.STEMSyllabus?.firstPlanet:
+     ['study','world','district','dossier'].includes(where)?id?.slice(0,7):study?.city?.slice(0,7);
+   const vista=course&&w.CourseGlobe?.vista(course);
+   return {field,view,x,y,vista};
  }
  function el(kind,cls,parent){
    const node=d.createElement(kind);
@@ -42,11 +47,11 @@
    if(parent)parent.append(node);
    return node;
  }
- function planet(parent,name,cls){
+ function planet(parent,cls){
    const im=el('img','cd-planet '+cls,parent);
    im.alt='';im.draggable=false;im.decoding='async';
+   im.onload=()=>{im.hidden=false};
    im.onerror=()=>{im.hidden=true};
-   im.src='orbit/'+name+'.webp';
    return im;
  }
  // Allocate at measured device resolution within a physical pixel budget.
@@ -107,11 +112,36 @@
    host.setAttribute('aria-hidden','true');
    const gas=el('div','cd-distance',host);
    const stars=el('canvas','cd-stars',host);
-   const far=planet(host,'chance','cd-orbit');
-   const near=planet(host,'earth','cd-limb');
+   const far=planet(host,'cd-orbit');
+   const near=planet(host,'cd-limb');
+   const terrain=el('canvas','cd-horizon',host);
+   terrain.hidden=true;
+   near.src='orbit/earth.webp';
    el('div','cd-shade',host);
    d.body.prepend(host);
    let active,pending,retiring,retireTimer,shot,quality,raf=0,last='',lost=false,gone=false;
+   let exposure='';
+   function landscape(width,dpr){
+     const vista=shot.vista;
+     if(!vista||!w.GenesisHorizon){
+       terrain.hidden=true;
+       if(exposure){exposure='';terrain.width=terrain.height=1}
+       return;
+     }
+     const h=width<=710?176:214;
+     const focus=width<=710 ? .77 : vista.focus;
+     const key=[vista.id,width,dpr,quality.light].join('/');
+     if(key===exposure)return;
+     host.style.setProperty('--cd-focus',focus*100+'%');
+     host.style.setProperty('--cd-height',h+'px');
+     // A single bounded exposure, shared by the approach and lesson.
+     // A failed allocation leaves both the portrait and the sky in place.
+     try{
+       const result=w.GenesisHorizon.draw(terrain,{...vista,focus,width:width+32,height:h,dpr,low:quality.light});
+       terrain.hidden=!result;
+       exposure=result?key:'';
+     }catch{terrain.hidden=true;exposure=''}
+   }
    const off=[];
    function watch(node,event,fn){
      if(!node?.addEventListener)return;
@@ -171,19 +201,18 @@
      host.dataset.detail=quality.detail;
      host.dataset.view=shot.view;
      exposeField(width+40,height+40);
+     landscape(width,dpr);
      const key=[width,height,dpr,quality.small,quality.detail].join('/');
      if(!lost&&last!==key){
        last=key;
        expose(stars,width+72,height+72,dpr,quality);
      }
-     const shift=(node,amount,offset=0)=>{
+     const shift=(node,amount)=>{
        const px=k=>Math.round(k*amount*dpr)/dpr;
-       node.style.transform='translate3d('+(px(shot.x)+offset)+'px,'+px(shot.y)+'px,0)';
+       node.style.transform='translate3d('+px(shot.x)+'px,'+px(shot.y)+'px,0)';
      };
-     // Frame the distant planet in the space between the headline and the
-     // travel control on wider screens, keeping the flight compositor-only.
-     const offset=width>1000&&shot.view==='atlas'?-Math.round(width*.225):0;
-     shift(gas,13);shift(stars,31);shift(far,quality.small?22:53,offset);shift(near,quality.small?52:105);
+     shift(gas,13);shift(stars,31);shift(far,shot.vista?14:quality.small?22:53);shift(near,quality.small?52:105);
+     if(shot.vista)shift(terrain,12);
    }
    function resize(){
      if(!gone&&!raf)raf=w.requestAnimationFrame(()=>{raf=0;render(true)});
@@ -200,11 +229,22 @@
    watch(stars,'contextlost',()=>{lost=true;last='';stars.dataset.stars='0'});
    watch(stars,'contextrestored',()=>{lost=false;resize()});
    return {
-     setRoute(where,id){shot=scene(where,id);render(false)},
+     setRoute(where,id){
+       shot=scene(where,id);
+       // Keep the Statistics approach portrait through the chapter directory.
+       // Hide the previous world while its replacement loads or if it fails.
+       if(shot.vista)host.dataset.world=shot.vista.id;
+       else delete host.dataset.world;
+       host.toggleAttribute('data-ringed',!!shot.vista?.ringed);
+       const src=shot.vista?.source||(shot.view==='atlas'?'orbit/math.webp':'orbit/chance.webp');
+       if(far.getAttribute('src')!==src){far.hidden=true;far.src=src}
+       render(false);
+     },
      settle,
      destroy(){
        gone=true;settle();w.cancelAnimationFrame(raf);
        off.forEach(fn=>fn());drop(active);drop(pending);
+       terrain.width=terrain.height=1;
        host.remove();state=null;
      }
    };
