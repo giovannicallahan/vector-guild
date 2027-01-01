@@ -97,7 +97,7 @@ Object.assign(window.MISSION_GEN, {
    solution: `With no limit there are C(${n(N + k - 1)}, ${n(k - 1)}) = ${n(total)} ways. ${levels}${stop} By inclusion–exclusion, ${sum} = ${n(over)} ways give some dome more than ${n(L)}. So ${n(total)} − ${n(over)} = ${n(ok)} ways keep every dome at most ${n(L)}.`,
    guidance: [
     { prompt: `With no limit, in how many ways can the ${n(N)} crates be shared among the ${n(k)} domes?`, answer: [total], explanation: `Stars and bars: choose the places of the ${n(k - 1)} bars among ${n(N + k - 1)}, C(${n(N + k - 1)}, ${n(k - 1)}) = ${n(total)}.` },
-    { prompt: `Give one named dome ${n(L + 1)} crates first and share the remaining ${n(one.r)} with no limit. In how many ways can that be done?`, answer: [one.w], explanation: `${n(one.r)} stars and ${n(k - 1)} bars: C(${n(one.r + k - 1)}, ${n(k - 1)}) = ${n(one.w)}.` },
+    { prompt: `Give one named dome ${n(L + 1)} crates first and share the remaining ${n(one.r)} with no limit. In how many ways can that be done?`, answer: [one.w], explanation: `${n(one.r)} star${one.r===1?'':'s'} and ${n(k - 1)} bars: C(${n(one.r + k - 1)}, ${n(k - 1)}) = ${n(one.w)}.` },
     { prompt: `By inclusion–exclusion over the ${n(k)} domes, in how many ways does at least one dome get more than ${n(L)}?`, answer: [over], explanation: `${sum} = ${n(over)}.` },
     { prompt: `In how many ways does every dome get at most ${n(L)}?`, answer: [ok], explanation: `All the ways minus those over the limit: ${n(total)} − ${n(over)} = ${n(ok)}.` }
    ] }; }

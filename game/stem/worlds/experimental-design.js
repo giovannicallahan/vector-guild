@@ -234,10 +234,12 @@
  },
  [N('Complete savings of two, four and three seconds. Mean?',3,'seconds','Nine seconds divided by three pairs.','Use complete pair count.')],
  (i,h)=>{
-   const a=4+i,b=8+i;
-   return report(`Two complete route pairs go from ${20+i} to 16 seconds and from ${30+i} to 22. A third participant has only a baseline of 50 seconds.${h?' Their recovered follow-up shows '+(50-Math.min(49,6+i%10))+' seconds.':''}`,
+   const a=4+i,b=8+i,c=6+i%10;
+   return report(`Two complete route pairs go from ${20+i} to 16 seconds and from ${30+i} to 22. The original log lists only a baseline of 50 seconds for a third participant.${h?' The team later recovers the third follow-up time of '+(50-c)+' seconds.':''}`,
     N('Original mean saving over complete pairs?',(a+b)/2,'seconds','Average the two first-minus-second differences.','A single time cannot supply a difference.'),
-    ...(h?[N('Total saved across all recovered pairs?',a+b+Math.min(49,6+i%10),'seconds','Add the third saving to the first two.','The updated question asks for a total.')]:[]),
+    ...(h?[N('After recovery, what is the total saving across all three complete pairs?',a+b+c,'seconds',
+      `The three savings add up to ${a} + ${b} + ${c} = ${a+b+c} seconds.`,
+      'Find the saving for each pair, including the two that were complete from the start.')]:[]),
     Q(i,'What limits the original estimate?','Missing follow-up may be selective.','A missing time equals zero.','Pairing removes all selection bias.','Complete records can differ from incomplete records.','No measurement was recorded for that follow-up.'));
  });
  design(32,'What carries into round two?','Distinguish a general period effect from an influence left by a specific first condition.',
@@ -275,10 +277,13 @@
  [N('Six AB and two BA with four-point practice. Mean B minus A?',2,'points','Six gains and two losses total sixteen over eight.','Give opposite signs to the sequences.')],
  (i,h)=>{
    const half=12+i,excess=3+i%4,g=half;
-   return report(`An order list has ${half+excess} AB and ${half-excess} BA schedules. A common second-period benefit is ${g} points and the underlying effects are equal.${h?' The team can only add BA schedules, never reverse existing ones.':''}`,
-    N('How many AB schedules are needed in a balanced list of the same size?',half,'schedules','Split the original total in half.','Count both orders before dividing.'),
-    N('Current mean B minus A?',excess,'points','Multiply the AB-minus-BA imbalance by the bonus and divide by total schedules.','AB favors B and BA favors A.'),
-    ...(h?[N('How many new BA schedules would restore balance by addition?',2*excess,'schedules','Add the entire count difference.','Switching existing orders would require only half as many.')]:[]),
+   return report(`An order list has ${half+excess} AB and ${half-excess} BA schedules. A common second-period benefit is ${g} points and the underlying effects are equal.${h?' The team also wants to repair the original list.':''}`,
+    N('Imagine a new balanced list of the same size. How many AB schedules would it have?',half,'schedules',
+      `The new list splits ${2*half} schedules equally between AB and BA.`,'Count both orders before dividing.'),
+    N('On the original list, what is the mean B minus A?',excess,'points','Multiply the AB-minus-BA imbalance by the bonus and divide by total schedules.','AB favors B and BA favors A.'),
+    ...(h?[N('To repair the original list, the team can only add BA schedules. How many must they add for balance?',2*excess,'schedules',
+      `The AB count stays at ${half+excess}. Add ${2*excess} to the ${half-excess} BA schedules to match it.`,
+      'Keep every existing schedule. How far short is the BA count?')]:[]),
     Q(i,'Which risk can remain despite balanced order?','Different carryover from A and B','A common additive period effect in a complete balanced list','A missing definition of the letters','Order balance targets shared period shifts.','Equal sequences cancel the stated common bonus.'));
  });
  design(34,'Four displays, four periods','Construct a position-balanced schedule and inspect the ordered transitions it omits.',

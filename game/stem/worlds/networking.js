@@ -456,7 +456,7 @@
      bars([['Single',10-n,(10-n)*10+'%',blue],['Selected',served,served*10+'%'],['Cost',cost,cost+' tokens',gold]],10),served>=9&&cost<=5?'Meets both requirements':'Misses coverage or budget');
  },
  [N('Five outage ticks. Delayed backup instead of single. Extra requests served?',4,'requests','Four outage requests are recovered.','Deduct the start delay.',5)],
- (a,b,d,i)=>report('Over 20 ticks a single route loses '+a+' ticks. Plan A costs '+b+' tokens. Plan B adds a backup for 3 extra tokens and misses only '+(d?2:1)+' ticks. The budget is '+(b+3)+' tokens. Require at least 90% served.',
+ (a,b,d,i)=>report('Over 20 ticks a single route loses '+a+' ticks. Plan A costs '+b+' tokens. Plan B adds a backup for 3 extra tokens and misses only '+(d?'2 ticks':'1 tick')+'. The budget is '+(b+3)+' tokens. Require at least 90% served.',
    N('Plan B availability?',d?90:95,'%','Convert served ticks out of twenty to percent.','Each tick is five percent.'),
    N('Extra ticks served by B?',a-(d?2:1),'ticks','Subtract B’s missed ticks from A’s.','Compare the two outage totals.'),
    N('Total cost of B?',b+3,'tokens','Add the upgrade to the base plan.','The upgrade is incremental.'),

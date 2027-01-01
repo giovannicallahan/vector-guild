@@ -480,7 +480,7 @@
    trials:[trial('Triple only the height.',{factor:2,axes:0}),trial('Triple all edges instead.',{factor:2,axes:1})],
    experiment(v){
      const k=1+(v.factor||0),a=v.axes?k:1;
-     return obs({a,k,axes:!!v.axes},[['Unit cubes per layer',a*a],['Layers',k],['Capacity',a*a*k+' units³']],
+     return obs({a,k,axes:!!v.axes},[['Unit cubes per layer',a*a],['Layers',k],['Capacity',a*a*k+(a*a*k===1?' unit³':' units³')]],
        'Compare stacks with the same height.','The first crate is a unit cube. Each small cube occupies one cubic unit. Volume equals length times width times height.');
    },
    guide:[N('How many unit cubes fit if every edge triples?',27,'cubes','Three layers of nine make twenty-seven.','Count one layer first.')],

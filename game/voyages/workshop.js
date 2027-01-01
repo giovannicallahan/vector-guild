@@ -160,7 +160,7 @@
           return question(j,model('rack','Pinion and rack','The drive wheel feeds the straight rack.',[a+' teeth',b+' mm pitch',j===1?d+' mm':'? mm']),
             [`A wheel has ${a} teeth. Rack pitch is ${b} mm. How far does the rack move in ${n} turns?`,'Travel (mm)',d,`Each turn advances ${a*b} mm. ${a*b} × ${n}`],
             [`A ${a} tooth wheel drives a rack of pitch ${b} mm through ${d} mm. How many turns does it make?`,'Turns',n,`Divide travel by advance per turn. ${d} ÷ (${a} × ${b})`],
-            [`A wheel with ${a} teeth moves a rack of pitch ${b} mm. It turns forward ${n} times and back ${r} times. Find net forward travel.`,'Net (mm)',a*b*(n-r),`Only ${n-r} turns remain. (${n} − ${r}) × ${a*b}`]);
+            [`A wheel with ${a} teeth moves a rack of pitch ${b} mm. It turns forward ${n} times and back ${r} time${r===1?'':'s'}. Find net forward travel.`,'Net (mm)',a*b*(n-r),`Only ${n-r} ${n-r===1?'turn remains':'turns remain'}. (${n} − ${r}) × ${a*b}`]);
         }),
       lesson('Reunite two marked teeth',
         'Two marked teeth start together at the contact point. For both to meet there again, each gear must complete whole turns. Find the least common multiple of their tooth counts.',
@@ -651,7 +651,7 @@
         (int,j)=>{
           const a=int(1,7),b=int(2,12),p=10*int(2,9),v=(100*a+p*b)/100,r=int(2,16)*10;
           return question(j,table('Treat the dim interval as a fraction of full output.',['Interval','Time','Light'],['Clear',a+' h','Full'],['Hazy',blank(j,1,b)+' h',p+'%']),
-            [`The camera gets ${a} hours of full sunlight then ${b} hours at ${p}%. Find equivalent full sun hours.`,'Equivalent (h)',v,`Count only the effective share of hazy hours. ${a} + ${b} × ${p} ÷ 100`],
+            [`The camera gets ${a} hour${a===1?'':'s'} of full sunlight then ${b} hour${b===1?'':'s'} at ${p}%. Find equivalent full sun hours.`,'Equivalent (h)',v,`Count only the effective share of hazy hours. ${a} + ${b} × ${p} ÷ 100`],
             [`There are ${a} clear hours. The rest run at ${p}% brightness. The day gives ${v} equivalent full sun hours. How many hazy hours?`,'Hazy (h)',b,`Undo the brightness fraction. (${v} − ${a}) × 100 ÷ ${p}`],
             [`An array delivers ${r} W in full light. It gets ${a} clear hours and ${b} hours at ${p}% light. How many watt hours result?`,'Energy (Wh)',r*(100*a+p*b)/100,`This gives ${v} full sun hours. ${r} × ${v}`]);
         },'Output is proportional to brightness.'),
@@ -671,8 +671,8 @@
         (int,j)=>{
           const n=int(9,21),a=int(2,7),b=int(3,10),d=int(1,n-2),w=int(3,12),value=w*(n*a+(n-d)*b);
           return question(j,panel(n+' tiles',blank(j,2,d)+' dark',w+' W each',true),
-            [`A wing with ${n} tiles loses ${d} tiles to shade. Each lit tile gives ${w} W. Find the power during shade.`,'Power (W)',w*(n-d),`Use only lit tiles. (${n} − ${d}) × ${w}`],
-            [`There are ${n} tiles giving ${w} W each. All are lit for ${a} hours. Then ${d} are dark for ${b} hours. Find total energy.`,'Energy (Wh)',value,`Count lit tile hours. ${w} × (${n} × ${a} + ${n-d} × ${b})`],
+            [`A wing with ${n} tiles loses ${d} tile${d===1?'':'s'} to shade. Each lit tile gives ${w} W. Find the power during shade.`,'Power (W)',w*(n-d),`Use only lit tiles. (${n} − ${d}) × ${w}`],
+            [`There are ${n} tiles giving ${w} W each. All are lit for ${a} hours. Then ${d} ${d===1?'is':'are'} dark for ${b} hours. Find total energy.`,'Energy (Wh)',value,`Count lit tile hours. ${w} × (${n} × ${a} + ${n-d} × ${b})`],
             [`All ${n} tiles give ${w} W each for ${a} hours. A shadow then covers some for ${b} hours. The total is ${value} Wh. How many tiles were dark then?`,'Dark tiles',d,`Without shade the wing gives ${n*w*(a+b)} Wh. Divide the lost energy by one tile’s loss. (${n*w*(a+b)} − ${value}) ÷ (${b} × ${w})`]);
         },'Shaded tiles contribute nothing. The sketch shows a typical patch.'),
       lesson('Reserve time for science',
@@ -1245,7 +1245,7 @@
           return question(j,stationMap(n,k,k+' gold'),
             [`A loop has ${n} links. The gold path uses ${k}. How many links are on the other path?`,'Other links',b,`Subtract from a full loop. ${n} − ${k}`],
             [`A loop has ${n} links. One path uses ${k}. Find the number of links on a shortest route between the stations.`,'Links',min(k,b),`Compare both counts. min(${k}, ${b})`],
-            [`The ring has ${n} links, with ${k} in the gold path. Each link takes ${t} minutes. How many minutes separate the two travel times?`,'Difference (min)',abs(k-b)*t,`Find the gap of ${abs(k-b)} links. ${abs(k-b)} × ${t}`]);
+            [`The ring has ${n} links, with ${k} in the gold path. Each link takes ${t} minutes. How many minutes separate the two travel times?`,'Difference (min)',abs(k-b)*t,`Find the gap of ${abs(k-b)} link${abs(k-b)===1?'':'s'}. ${abs(k-b)} × ${t}`]);
         },'All links take equal time in both directions.')
     ]
   };
@@ -1416,7 +1416,7 @@
           const a=int(1,9),c=a+int(6,18),b=c+int(11,24),d=c+int(10,25),u=int(1,7),v=min(b,d)-c;
           return question(j,berth(a,b,c,d),
             [`A boat docks from minute ${a} to ${b}. Another stays from minute ${c} to ${d}. For how many minutes are both present?`,'Overlap (min)',v,`The shared visit ends at minute ${min(b,d)}. ${min(b,d)} − ${c}`],
-            [`Boat A stays from minute ${a} to ${b} and B from ${c} to ${d}. Both must be there for ${u} minutes of setup. How much shared time is left after setup?`,'Work (min)',v-u,`Their overlap is ${v} minutes. ${v} − ${u}`],
+            [`Boat A stays from minute ${a} to ${b} and B from ${c} to ${d}. Both must be there for ${u} minute${u===1?'':'s'} of setup. How much shared time is left after setup?`,'Work (min)',v-u,`Their overlap is ${v} minutes. ${v} − ${u}`],
             [`A model uses a dock from minute ${a} to ${b} and another from ${c} to ${d}. How long is at least one present?`,'Occupied (min)',max(b,d)-a,`There is no gap. Use first arrival to last departure. ${max(b,d)} − ${a}`]);
         },'The timetable uses minutes on a shared clock.'),
       lesson('Read a model tide',
@@ -1427,7 +1427,7 @@
           return question(j,trace('The exhibit uses a straight segment between the two readings.',
             j===1?[b,a]:[a,b],j===1?[b+' cm',a+' cm']:[a+' cm',b+' cm'],t+' hours'),
             [`The model tide rises from ${a} to ${b} cm over ${t} hours. How many centimeters per hour does it rise?`,'Rise (cm/h)',k,`Spread the change evenly. (${b} − ${a}) ÷ ${t}`],
-            [`The model falls from ${b} to ${a} cm in ${t} hours. What is the level after ${h} hours?`,'Level (cm)',b-h*k,`Each hour loses ${k} cm. ${b} − ${h} × ${k}`],
+            [`The model falls from ${b} to ${a} cm in ${t} hours. What is the level after ${h} hour${h===1?'':'s'}?`,'Level (cm)',b-h*k,`Each hour loses ${k} cm. ${b} − ${h} × ${k}`],
             [`The model tide rises from ${a} to ${b} cm over ${t} hours. How many hours after the start is it at ${a+h*k} cm?`,'Hours',h,`Divide the required rise by ${k} cm per hour. (${a+h*k} − ${a}) ÷ ${k}`]);
         },'A toy chart with uniform change between readings.'),
       lesson('Float a block',
@@ -1535,7 +1535,7 @@
           const view=table('Score each transfer once in addition to time aboard.',
             ['Ride time','Rides','Each change'],[t+' min',n,j===1?'? min':p+' min'],...(j===2?[[b+' min','direct','none']]:[]));
           return question(j,view,
-            [`A journey takes ${n} rides totaling ${t} minutes. Each change adds ${p} minutes to the score. Find its score.`,'Score (min)',v,`There are ${n-1} changes. ${t} + (${n} − 1) × ${p}`],
+            [`A journey takes ${n} rides totaling ${t} minutes. Each change adds ${p} minutes to the score. Find its score.`,'Score (min)',v,`${n===2?'There is 1 change':'There are '+(n-1)+' changes'}. ${t} + (${n} − 1) × ${p}`],
             [`A route with ${n} rides and ${t} minutes aboard scores ${v} minutes. Find the allowance per change.`,'Each (min)',p,`Divide the extra score by transfers. (${v} − ${t}) ÷ ${n-1}`],
             [`A direct ride takes ${b} minutes. The other route has ${n} rides totaling ${t} minutes. Changes score ${p} minutes each. What is the lower score?`,'Best (min)',min(b,v),`The changing route scores ${v}. Compare min(${b}, ${v})`]);
         }),

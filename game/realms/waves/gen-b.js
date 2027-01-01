@@ -187,10 +187,10 @@ Object.assign(window.MISSION_GEN, {
    prompt: `Mira tunes the hall’s organ against a reference fork of ${n(f1)} Hz. One pipe sounds at ${n(f2)} Hz. Enter the beat frequency in Hz you hear when the fork and that pipe sound together, then the number of beats you hear in ${n(t)} s. A second pipe, sounded with the same fork, gives ${n(b)} beats per second, and its pitch is known to be ${up ? 'higher' : 'lower'} than the fork’s. Enter that second pipe’s frequency in Hz.`,
    answer: [fb, count, fu],
    hints: ['Two notes close in frequency drift in and out of step, so the sound swells and fades. The number of swells each second is the beat frequency, f_beat = |f₁ − f₂|: the difference, taken as positive.', 'The number of beats in a stretch of time is the beat frequency times the time. A beat frequency says only how far apart two notes are; you need to know which one is higher to find the unknown note.'],
-   solution: `f_beat = |${n(f1)} − ${n(f2)}| = ${n(fb)} Hz. In ${n(t)} s that is ${n(fb)} × ${n(t)} = ${n(count)} beats. The second pipe is ${n(b)} Hz away from ${n(f1)} Hz and ${up ? 'higher' : 'lower'}, so it sounds at ${n(f1)} ${up ? '+' : '−'} ${n(b)} = ${n(fu)} Hz.`,
+   solution: `f_beat = |${n(f1)} − ${n(f2)}| = ${n(fb)} Hz. In ${n(t)} s that is ${n(fb)} × ${n(t)} = ${n(count)} beat${count===1?'':'s'}. The second pipe is ${n(b)} Hz away from ${n(f1)} Hz and ${up ? 'higher' : 'lower'}, so it sounds at ${n(f1)} ${up ? '+' : '−'} ${n(b)} = ${n(fu)} Hz.`,
    guidance: [
     { prompt: `The fork is ${n(f1)} Hz and the pipe ${n(f2)} Hz. What is the beat frequency |f₁ − f₂|, in Hz?`, answer: [fb], explanation: `${n(f1)} − ${n(f2)} = ${n(G.tidy(f1 - f2))}, and as a positive number that is ${n(fb)} Hz: the sound swells ${n(fb)} times a second.` },
-    { prompt: `How many beats are heard in ${n(t)} s at ${n(fb)} beats per second?`, answer: [count], explanation: `${n(fb)} × ${n(t)} = ${n(count)} beats.` },
+    { prompt: `How many beats are heard in ${n(t)} s at ${n(fb)} beats per second?`, answer: [count], explanation: `${n(fb)} × ${n(t)} = ${n(count)} beat${count===1?'':'s'}.` },
     { prompt: `The second pipe beats ${n(b)} times a second with the ${n(f1)} Hz fork and is ${up ? 'higher' : 'lower'}. What is its frequency, in Hz?`, answer: [fu], explanation: `Its note is ${n(b)} Hz from the fork’s. It could be ${n(f1 - b)} Hz or ${n(f1 + b)} Hz; being ${up ? 'higher' : 'lower'}, it is ${n(fu)} Hz.` }
    ] }; }
  },

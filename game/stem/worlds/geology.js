@@ -255,9 +255,13 @@
    'Compare crystal width within a single mixture before changing the mineral colors. Both mixtures use the same illustrative growth rule.',
    illustrate+'A coarse igneous texture is often consistent with slower cooling. Very rapid cooling can also produce glass. Size alone is insufficient to establish a complete history.',
    choose(0,'Which group forms when molten material solidifies?',history,0,'An igneous rock crystallizes or solidifies from melt.','Separate cooling from cementation.'),
-   (i,r)=>{const n=2*i+6,h=i%2;
-     return story(`Similar melts form crystals with mean widths A ${h?n:2*n} and B ${h?2*n:n} in image units. ${r?'Both drawings are enlarged by a factor of 2. Report the original gap.':'Use the drawn gap.'} Assume time available for growth is the only difference.`,
-       direction(i,h?1:2,h?2:1,'Which sample is more consistent with slower cooling?'),N('Absolute width difference in original units?',r?n/2:n,'image units','Undo any common enlargement before comparing.','Subtract smaller from larger.'),cooling(i));},
+   (i,r)=>{const n=2*i+6,a=i%2?n:2*n,b=i%2?2*n:n,gap=Math.abs(a-b);
+     return story((r?'Both drawings are already enlarged to twice their original size.':'Both drawings are at their original size.')+
+       ` On these drawings, the mean crystal widths are ${a} image units for A and ${b} for B. The melts are similar. Assume only growth time differs.`,
+       direction(i,a,b,'Which sample is more consistent with slower cooling?'),
+       N('How far apart were the mean widths on the original drawings?',r?gap/2:gap,'image units',
+         `The measured widths differ by ${gap} image units.`+(r?` At the original scale the difference is half that, or ${gap/2} image units.`:''),
+         'Check the scale of the drawings before reporting the difference.'),cooling(i));},
    ({a,b,size},u,k,intro)=>cap('Melt   ·   mix '+(b?'B':'A'))+melt(a,b,u)+foot('Example   '+size+' mm',intro));
  const grainRule=i=>Q(i,'What turns loose clastic sediment into coherent rock here?',
     'Compaction and cementation','Complete melting','A change in map scale',
@@ -408,9 +412,9 @@
    'The light cap overlies the cut. Treat both marker ages as exact in this exercise. Test a candidate on the boundary.',
    strataNote+' One million years before present is written as one Ma. A dated horizon of 40 Ma below the gap predates erosion. The horizontal cover postdates erosion. These are exact model horizons with no reworking.',
    N('The older bound is 45 Ma and the younger is 20 Ma. Width of the interval?',25,'million years','The difference gives the available interval, not the exact duration of erosion.','Subtract the younger age.'),
-   (i,r)=>{const l=i+3,h=3*l,t=[l,l+2,h+1][i%3];
-     return story(`A marker dated ${h} Ma was tilted and cut before cover was deposited at ${l} Ma. Proposed event age ${t} Ma. ${r?'Revise the lower marker to an age 2 million years older.':'Keep the original dates.'} Treat dates as exact.`,
-       bracket(i,l,h+(r?2:0),t),N('Width of the revised or original bracket?',h-l+(r?2:0),'million years','The interval runs between the two dated marker ages.','An older date has a larger value in Ma.'),gapRule(i));},
+   (i,r)=>{const l=i+3,h=3*l,t=[l,l+2,h+1][i%3],older=r?h+2:h;
+     return story(`A marker dated ${h} Ma was tilted and cut before cover was deposited at ${l} Ma. The proposed erosion age is ${t} Ma. ${r?'The older marker’s age is now revised to '+older+' Ma. Use the revised age for both questions.':'Use the original dates.'} Treat dates as exact.`,
+       bracket(i,l,older,t),N(r?'Width of the revised bracket?':'Width of the original bracket?',older-l,'million years',`The marker at ${older} Ma and cover at ${l} Ma are ${older-l} million years apart.`,'Subtract the cover age from the older marker’s age.'),gapRule(i));},
    ({n,y},u,k,intro)=>cap('Candidate   '+n+' Ma')+outcrop(1,2.5,u)+ground(96,129,608,85,slate)+tag(400,181,'Cover   '+y+' Ma')+foot('Lower marker   40 Ma',intro));
 
  const spreadRule=i=>Q(i,'How does one flank’s rate relate to full opening for symmetric spreading?',

@@ -225,7 +225,7 @@
    transfer(i){
      const hits=1+i%3,falseA=1+Math.floor(i/3)%3,first=hits+falseA,second=first+2,budget=i%2?second:second-1;
      const alerts=budget>=second?second:first,found=budget>=second?hits+1:hits;
-     return task('A fresh labeled set has '+(100+i)+' skies. Threshold A flags '+first+' and catches '+hits+' comets. B flags '+second+' and catches '+(hits+1)+'. You may review at most '+budget+' alerts. Maximize detections within budget.',
+     return task('A fresh labeled set has '+(100+i)+' skies. Threshold A flags '+first+' and catches '+hits+(hits===1?' comet':' comets')+'. B flags '+second+' and catches '+(hits+1)+'. You may review at most '+budget+' alerts. Maximize detections within budget.',
        choose(i,'Which threshold should the team use?',alerts===first?'A':'B',alerts===first?'B':'A','Neither fits',
          'First exclude policies above the review limit. Then compare catches.','Count every alert against the review budget.'),
        number('How many comets does that policy catch?',found,'comets','Use the labeled detections for the chosen threshold.','A flagged image can still show empty sky.'),

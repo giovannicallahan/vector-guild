@@ -519,7 +519,7 @@
    model+'A completes twenty trials and B completes fifteen. This score rewards throughput and charges for errors. Other objectives can select a different policy.',
    given('A gets 16 correct and 4 incorrect. Earn one per correct and lose two per error.',score(8)),
    (i,r)=>{const n=i+10,h=idx(i)+1,k=r?2:1,x=n+4-h*(k+1),y=n-k-1;
-    return story(`In one matched interval A completes ${n+4} trials with ${h} errors and B completes ${n} with 1 error. Earn 1 per correct trial and lose ${k} per error.`,
+    return story(`In one matched interval A completes ${n+4} trials with ${h} error${h===1?'':'s'} and B completes ${n} with 1 error. Earn 1 per correct trial and lose ${k} per error.`,
      score(x),pick(i,'Higher net score?',x-y),num('Correct choices by B?',n-1,'trials','Remove B errors from B attempts.','Use the same interval.'),trade(i));},
    ({d,k,x,y},u,j,intro)=>cap('Errors A '+d+'   ·   penalty '+k)+dual(x/20,y/20,u)+foot('A '+x+'   ·   B '+y,intro));
  const match=i=>Q(i,'Why compare the same difficulty mix before inferring a strategy difference?',

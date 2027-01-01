@@ -549,9 +549,10 @@
   },
   [Q(1,'A classroom-only agreement accompanies an exhibit request. Which action fits the exercise?', 'Hold the request.','Treat the two uses as identical.','Ignore the permission card.','The exhibit lies outside the stated purpose.'),consentQ(2)],
   (i,r)=>{
-    const n=2*i+4,h=i%2+2;
-    return work('For this fictional check, '+n+' cards explicitly cover both class and exhibit. '+h+' more cover only class. '+2*h+' are withdrawn. New uses need matching active permission.'+(r?' Count the class requests too.':''),
-      records('Covered for exhibit?',n,'Count only active exhibit entries.'),...(r?[records('Covered for class?',n+h,'Both active sets allow class use.')]:[]),consentQ(i));
+    const n=2*i+4,h=i%2+2,withdrawn=2*h;
+    return work(`Each fictional record has one permission card. The cards fall into three separate groups. ${n} active cards cover class and exhibit. ${h} active cards cover class only. ${withdrawn} other cards are withdrawn. There are ${n+h+withdrawn} cards in all. Each new use needs matching active permission.${r?' Check class requests too.':''}`,
+      N('How many records can the exhibit use?',n,'records','Only the active cards listing the exhibit cover this use.','Look for active permission for this exact use.'),
+      ...(r?[N('How many records can the class use?',n+h,'records','Both active groups list class use.','Which active groups include class?')]:[]),consentQ(i));
   });
  const terms=['Credit needed','No adaptations','Unknown terms'];
  lesson(52,'The reuse card','Check whether fictional terms cover an adaptation and whether required credit is present.',

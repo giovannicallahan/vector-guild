@@ -60,8 +60,9 @@
  [N('Through minute four, how many distinct badges enter?',2,'badges','The first three entries are A, B and A.','Count each badge once.',3)],
  (i,h)=>{
    const n=14+2*i,r=2+i%5,p=1+i%3;
-   return report(`A trail counter logs ${n} passes. A check finds ${r} passes beyond each walker’s first.${h?' Later, '+p+' new walkers each pass twice.':''}`,
-    N('How many walkers were in the first log?',n-r,'walkers','Each extra pass belongs to a walker already counted.','Subtract duplicate passes.',n),
+   const update=p===1?' Later, 1 new walker passes twice.':` Later, ${p} new walkers each pass twice.`;
+   return report(`A trail counter logs ${n} passes, including ${r} repeat crossings in total. Each walker has one first pass, like a visitor’s unique badge.${h?update:''}`,
+    N('How many walkers were in the first log?',n-r,'walkers','Removing all the repeats leaves one first pass per walker.','Count a walker only on their first crossing.',n),
     ...(h?[N('How many total passes after the update?',n+2*p,'passes','Each new walker makes two passes.','Use events in both windows.')]:[]),
     Q(i,'Can the log show why a walker returned?','No, only the repeated event','Yes, it shows a mistake','Yes, it shows enjoyment','A reason needs evidence about motive.','Several motives can produce the same trip.'));
  });
@@ -674,7 +675,9 @@
     Q(i,'Which proposed question is testable?','Does the new key raise first-try success within 60 seconds here?','Is the new design universally better?','Does liking a map prove arrival?','Define the outcome, time, population and contrast.','Better has several possible meanings.'),
     Q(i+1,'How should evidence be annotated?','Use A once, link B as a reprint and label C as preference.','Pool A and B as separate trials.','Use C as a timed test.','Review the dataset and the measured construct together.','The reprint offers no independent comparison.'),
     N('How many volunteers contribute to the unique timed comparison?',2*n,'people','A includes two groups, B repeats A and C lacks timing.','Count both arms of A once.',4*n),
-    N('New minus old qualifying successes after the time cutoff?',newer-late-old+1,'successes','Remove late successes on each side before subtracting.','Use the original definition of success.',4),
+    N('For first-try successes within 60 seconds, what is the difference, new minus old?',(newer-late)-(old-1),'successes',
+      'Remove late arrivals from each key’s correct count. Subtract the old key’s on-time count from the new key’s.',
+      'Include a correct first attempt at exactly 60 seconds. Exclude slower ones.',4),
     Q(i+2,'What belongs in the new protocol?','Define first success, timing, assignment and withdrawals in advance.','Drop late cases after comparing results.','Publish individual names with times.','A documented protocol preserves choices and protects voluntary participation.','Unfavorable observations cannot set the rule retroactively.'),
     Q(i+3,'Which report and revision are defensible?',h?'Limit claims to weekend volunteers and test weekdays separately.':'Report both counts, acknowledge volunteer limits and invite a new sample.','Guarantee success for every library.','Treat preference scores as observed arrivals.','The evidence has a defined setting and specific outcome.','Recruitment limits generalization.'));
  },'library');

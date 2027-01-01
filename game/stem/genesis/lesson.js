@@ -139,18 +139,18 @@
        if(await digest(replay)!==row.to||!db.canRead(replay)||abandoned||!target.isConnected||!stillOwner()||db.export()!==before)return;
      }
      prompt=d.createElement('div');prompt.className='py-box py-recover';prompt.setAttribute('role','status');
-     const label=d.createElement('p');label.textContent='An interrupted Python edit is available on this device. Restore it without running it?';
+     const label=d.createElement('p');
      const restore=d.createElement('button'),discard=d.createElement('button');
      restore.type=discard.type='button';restore.dataset.recover='python';restore.textContent='Restore draft';
      const actions=d.createElement('div');actions.className='py-recovery-actions';
      discard.textContent='Dismiss';actions.append(restore,discard);prompt.append(label,actions);
      label.id=stamp?'py-case-offer':'py-lab-offer';
      for(const button of [restore,discard])button.setAttribute('aria-describedby',label.id);
-     if(replay){
-       const fields=row.source?(row.guess?'code and prediction':'code'):(row.guess?'prediction':'empty draft');
-       label.textContent='Resume step 6? Restore your greenhouse results and '+fields+' without running or grading.';
-       restore.textContent='Restore trial and draft';
-     }
+     const fields=row.source?(row.guess?'code and prediction':'code'):(row.guess?'prediction':'empty draft');
+     label.textContent=replay
+       ?'Resume step 6? Restore your greenhouse results and '+fields+' without running or grading.'
+       :'Restore your saved '+fields+'? Nothing will run or be graded.';
+     if(replay)restore.textContent='Restore trial and draft';
      label.append(' Dismiss deletes the interrupted copy.');
      // Show the choice before the rolled-back scene or form. The fixed dock
      // sits inside the viewport, outside normal scroll-into-view accounting.
@@ -158,8 +158,11 @@
      if(heading)heading.after(prompt);
      else target.before(prompt);
      w.requestAnimationFrame(()=>{
-       if(abandoned||!prompt.isConnected||d.querySelector('dialog[open]')||
-          d.activeElement?.matches('input,textarea,select,button,[contenteditable=true]'))return;
+       if(abandoned||!prompt.isConnected||d.querySelector('dialog[open]'))return;
+       // A delayed storage read may finish after the Journal re-focused the
+       // old field. Only replace automatic focus, never a learner's input.
+       if(w.MiraViews?.wasRestored?.(d.activeElement))restore.focus({preventScroll:true});
+       else if(d.activeElement?.matches('input,textarea,select,button,[contenteditable=true]'))return;
        const dock=d.querySelector('.mira-dock')?.getBoundingClientRect();
        const edge=(dock?.height?Math.min(dock.top,w.innerHeight):w.innerHeight)-8;
        const box=prompt.getBoundingClientRect();
@@ -273,9 +276,25 @@
  }
  function recoveredFields({source,guess}){
    if(!source&&!guess)return 'Your saved fields were empty.';
-   if(!source)return 'Prediction restored. No code was saved.';
-   if(!guess)return 'Code restored. No prediction was saved.';
-   return 'Code and prediction restored.';
+   // The fields can be a screen apart on a short phone. Confirm the values
+   // beside the focused control. Keep the complete unmodified draft above.
+   const line=source.trim().replace(/\r?\n/g,' ↵ ');
+   const preview=Array.from(line);
+   const example=preview.length>44?preview.slice(0,43).join('')+'…':line;
+   if(!source)return 'Restored your prediction “'+guess+'”. No code was saved.';
+   const restored=example?'Restored code “'+example+'”. ':'Restored a blank line. ';
+   return restored+(guess?'Your prediction was “'+guess+'”.':'No prediction was saved.');
+ }
+ function framePrediction(form,receipt){
+   if(!form||!receipt)return;
+   form.classList.add('py-recovered');
+   const edge=d.querySelector('.mira-dock')?.getBoundingClientRect().top||w.innerHeight;
+   const bottom=form.querySelector('[name=q0]').getBoundingClientRect().bottom;
+   const shift=Math.ceil(bottom-edge+9);
+   // Keep the receipt and focus visible. On a very short screen the
+   // receipt itself includes the prediction and the form remains scrollable.
+   const first=Math.min(receipt.getBoundingClientRect().top,d.activeElement.getBoundingClientRect().top);
+   if(shift>0&&shift<=first-5)w.scrollBy({top:shift,behavior:'instant'});
  }
  function transfer(host,m,db,notify,redraw){
    const form=host.querySelector('[data-python-transfer]'),find=s=>form.querySelector(s);
@@ -285,7 +304,14 @@
    let job=null,closed=false,changed=false,saveTimer;
    const copy=recovery(db,m,p.stamp,form,e=>{
      code.value=e.source;guess.value=e.guess;changed=false;
-     status(recoveredFields(e)+' Nothing was run or graded.');
+     const restored=recoveredFields(e)+' Nothing was run or graded.';
+     if(!e.source&&e.guess){
+       // Put the receipt at the missing line. The readonly editor already
+       // references it via aria-describedby and opens no software keyboard.
+       code.before(message);message.textContent=restored;
+       code.focus({preventScroll:true});code.scrollIntoView({block:'center',behavior:'instant'});
+       framePrediction(form,message);
+     }else status(restored);
    });
    // Mobile browsers can suspend a tab without firing pagehide.
    const background=()=>{if(d.hidden)persist()};
@@ -526,7 +552,7 @@
    // first lets the Journal reinstate its own focus and scroll position.
    function revealAction(action,anchor=action){
      if(!action)return;
-     w.requestAnimationFrame(()=>{
+     const frame=()=>{
        if(closed||!action.isConnected||d.querySelector('dialog[open]'))return;
        if(anchor&&d.activeElement!==anchor)return;
        const dock=d.querySelector('.mira-dock')?.getBoundingClientRect();
@@ -546,7 +572,12 @@
          if(move)w.scrollBy({top:move,behavior:'instant'});
        }else if(box.top<0&&anchor===action)action.scrollIntoView({block:'nearest',behavior:'instant'});
        if(action.dataset.py==='run')frameTools(edge);
-     });
+     };
+     // When Stop is replaced with the dose controls, frame the retry before
+     // the first paint. Deferring here briefly hid the gauges under the dock.
+     if(anchor===action&&action.dataset.py==='run'&&area.classList.contains('py-shortfall')&&
+        w.innerWidth>=568&&w.innerHeight<=350)frame();
+     else w.requestAnimationFrame(frame);
    }
    const focus=name=>{
      const t=$('[data-py="'+name+'"]');
@@ -688,6 +719,7 @@
      if(restored)say('Step 6 · '+recoveredFields(restored)+' Nothing was run or graded.');
      $('.py-panel').scrollIntoView({block:'start',behavior:'instant'});
      $('.py-controls').querySelector('input,button')?.focus({preventScroll:true});
+     if(restored&&restored.guess)framePrediction($('[data-python-transfer]'),$('.py-caption'));
    }
    function beginTrial(scroll=true){
      if(!needsPython()){openTransfer();return}
@@ -884,7 +916,7 @@
      const dry=r.deliveries.filter(x=>x===0).length;
      if(stage===1&&dry&&dry<r.beds){
        const outcome=dry===1?'Bed '+r.beds+' stayed dry. ':dry+' beds stayed dry. ';
-       return outcome+'Water ran out after bed '+(r.beds-dry)+'. What stayed fixed?';
+       return outcome+fmt(r.water)+' L ran out after bed '+(r.beds-dry)+'. What stayed fixed?';
      }
      return (dry?(dry===1?'Bed '+r.beds+' stayed dry. ':dry+' beds stayed dry. '):'The last bed only got '+fmt(r.deliveries.at(-1))+' L. ')+
        (stage===1?'What stayed fixed when we opened two more beds?':'The tank ran out early. Check your dose.');

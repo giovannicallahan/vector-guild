@@ -73,7 +73,8 @@
  function feedback(id,r,q,spec){
    if(!r.wrong)return '';
    const msg=r.wrong==='construction'?w.StatConstruction.get(id,r).feedback:remedy[r.wrong];
-   const detail=q.feedback?.[r.wrong]||(['claim','evidence','number'].includes(r.wrong)?r.wrong==='number'?spec.worked:spec.teach:'');
+   const detail=q.feedback?.[r.wrong]||(r.wrong==='number'?'Use this case’s values for “'+q.numeric.label+'”.':
+     ['claim','evidence'].includes(r.wrong)?spec.teach:'');
    const k=P.isCap(id)?revisit[Number(id.slice(-2))-1].split(' ')[r.i%3]:null;
    return '<div role="status" tabindex="-1" class="callout"><strong>'+E(msg)+'</strong> '+E(detail)+
      (k?'<p>'+link(addr(k)+'/film','Review '+title(k))+' · Your attempt is saved.</p>':'')+'</div>';
@@ -93,14 +94,16 @@
  const standing=s=>({rank:P.ranks(s).title,open:A.countries.filter(c=>c.prerequisites.every(k=>P.done(s,k))).map(c=>c.name)});
  function query(id,spec,r,q,need){
    const ready=P.labReady(id,r),numeric=q.numeric;
-   return (ready?w.StatConstruction.render(id,r):'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
-     (!ready?(spec.lab==='frequency'?'<p class="callout">Complete the chart investigation first.</p>':button('observe','Use the displayed evidence','','primary')):
+   const field=ready?w.StatConstruction.render(id,r):'';
+   const source=q.caseLabel||(field?'Case question':'');
+   return field+(source?'<p class="eyebrow">'+E(source)+'</p>':'')+'<h2>'+E(q.ask)+'</h2><p>'+E(q.scene)+'</p>'+
+     (!ready?(spec.lab==='frequency'?'<p class="callout">Complete the chart investigation first.</p>':button('observe',q.caseLabel?'Use this case':'Use the displayed evidence','','primary')):
        (numeric?'<label class="number-label">'+E(numeric.label)+' ('+E(numeric.unit)+')'+precision(numeric)+'<input type="text" inputmode="decimal" autocomplete="off" maxlength="32" data-numeric value="'+E(r.pick.number??'')+'"></label><div class="tools">'+button('sign','± Change sign')+'<small>Within '+E(+(numeric.tolerance||0).toPrecision(5))+' '+E(numeric.unit)+'</small></div>':'')+
        options(id,r,'claim',q.claimPrompt||'Your conclusion',q.choices)+options(id,r,'evidence',q.reasonPrompt||'What supports it?',q.reasons)+
        button('check','Check evidence',(need?'aria-describedby="stat-need"':P.check(q,r.pick)==='partial'||w.StatConstruction.score(id,r)==='partial'||r.wrong?'disabled':''),'primary')+
        (need?'<p class="fl-need" id="stat-need">'+(r.pred==='skip'?'Change one setting in the lab first.':'Test your prediction first. Change one setting.')+'</p>':''))+
      feedback(id,r,q,spec)+
-     (r.hint?'<p class="callout right" data-guidance tabindex="-1">'+E(r.hint===1?spec.teach:spec.worked)+'</p>':'')+
+     (r.hint?'<p class="callout right" data-guidance tabindex="-1">'+E(r.hint===1?q.numericHint||spec.teach:'Separate worked example · '+spec.worked)+'</p>':'')+
      (r.hint<2?button('hint',r.hint?'Work an example with Mira':'Give me a hint','','hint'):'');
  }
  function outcome(id,p,s){
@@ -110,13 +113,12 @@
    let html='<section class="paper result"><div class="eyebrow">'+(passed?'★ '+(r.reviewing?'Review recorded':'Research facility restored'):'Evidence recorded')+'</div>'+(pair?'<h3>File A · Decision</h3>':'')+'<h2>'+E(q.choices[0])+'</h2>';
    if(q.numeric){
      const n=q.numeric;
-     const derivation=({
+     const derivation=q.solution||({
        'relative/0':'South has 8 ÷ 20 = 40%, compared with 12 ÷ 40 = 30% for North.',
        'deviations/0':'The mean is (4 + 5 + 9) ÷ 3 = 6 ms. The deviation is 4 − 6 = −2 ms.',
        'zscores/0':'For X, (72 − 60) ÷ 6 = 2 SD. For Y, (95 − 85) ÷ 10 = 1 SD.',
        'capital03/0':'Both means are 5 ms. Divide each sum of squared deviations by 3 − 1. The sample SDs are √(2 ÷ 2) = 1 ms for A and √(18 ÷ 2) = 3 ms for B.',
        'capital03/2':'For the second population, the deviations are −1 and 1 ms. The SD is √((1 + 1) ÷ 2) = 1 ms. The first has SD 2 ms.',
-       'capital05/0':'There are 9 + 99 = 108 rings. The storm share among rings is 9 ÷ 108, about 8.3%, up from 1% overall.',
        'normal/0':'The threshold is (120 − 100) ÷ 10 = 2 SD above the mean. Only larger delays count.',
        'paired/0':'Subtract within each of the eight operators. The 16 times give 8 paired differences.',
        'capital10/0':'The forecasts are 17 and 19. Mean absolute error is (|18 − 17| + |18 − 19|) ÷ 2 = 1 signal unit.',
@@ -258,9 +260,9 @@
            '<details><summary>Record your reasoning</summary><label>Confidence <select data-confidence><option value="">Unspecified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>What makes you think so?<textarea data-rationale maxlength="220"></textarea></label></details>'+
            button('predict','Investigate directly','data-value="skip"','primary')+'<div class="predict">'+['Yes','No','Not sure'].map((t,i)=>button('predict',t,'data-value="'+['agree','disagree','unsure'][i]+'"','option')).join('')+'</div><p class="footnote">Your prediction is unscored. You can skip the film.</p>')+'</section></div>';
        }else if(r.phase==='lab'){
-         const comparison=r.i&&!P.isCap(id)&&def.lab!=='frequency';
+         const comparison=!!q.caseLabel||r.i&&!P.isCap(id)&&def.lab!=='frequency';
          html+='<div class="workspace"><section class="bench"><div class="bench-top"><h2>'+(comparison?'Reference model':'Investigation')+'</h2><div class="tools">'+(reel&&!diag?button('rewatch','Film'):'')+button('reset','Reset')+'</div>'+
-           '</div>'+(comparison?'<p class="footnote">Use the earlier experiment for comparison. Base your answer on the new case.</p>':'')+(!r.i&&!diag&&!P.isCap(id)?'<details open class="worked"><summary>Work an example with Mira</summary><p>'+E(def.worked)+'</p></details>':'')+
+           '</div>'+(comparison?'<p class="footnote">Use the model for comparison. Base your answer on the figures in the case.</p>':'')+(!r.i&&!diag&&!P.isCap(id)?'<details open class="worked"><summary>Separate worked example with Mira</summary><p>'+E(def.worked)+'</p></details>':'')+
            lab(def,r,q)+(id==='frequency'&&!diag&&!r.i?(r.lab.restored?w.MCField.cue('success'):!r.lab.bars&&(r.wrong==='total'||r.wrong==='tally'||r.hint)?w.MCField.cue('hint'):''):'')+'<details><summary>Model and sources</summary><p>'+E(def.limit)+'</p><div class="tools">'+def.refs.map(k=>link(w.StatLessonSources[k],k)).join('')+'</div><small>Readings require a connection.</small></details></section><section class="guide">'+query(id,def,r,q,untested(id,r))+'</section></div>';
        }else{
          html+=outcome(id,p,s);

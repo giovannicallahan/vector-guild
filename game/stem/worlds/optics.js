@@ -305,8 +305,8 @@
      return panel(400,72,363,312,edge,glass)+trace(48,352,aqua)+trace(400,352,amber)+
        label(215,118,'Vacuum',aqua)+label(575,118,'n = '+n,amber)+label(400,425,intro?'Crest spacing':m.f+' THz');
    });
- const lagRule=i=>Q(i,'Which extra optical path restores the original phase?','One vacuum wavelength','One half wavelength','One quarter wavelength',
-   'A whole number of wave cycles restores phase. Optical path already includes the index.','One cycle corresponds to 360°.');
+ const lagRule=i=>Q(i,'Start again with both beams in phase. Which extra optical path in one arm leaves them in phase?','One vacuum wavelength','One half wavelength','One quarter wavelength',
+   'This new trial starts with zero lag. One vacuum wavelength of optical path adds a full turn, so the beams line up again.','Compare each delay with a full turn from the new starting point.');
  run(32,'An extra path','Convert optical path difference to phase lag modulo one turn.',
    Q(0,'Two waves start together. A half-wavelength delay produces which phase difference?','180°','90°','360°',
      'Half a cycle is half a turn.','A full cycle is 360°.'),lagRule(0),
@@ -316,10 +316,12 @@
      return lab({l,d,c},[['Total lag',two(360*c)+'°'],['Reduced lag',two(360*(c%1))+'°'],['Full cycles passed',Math.floor(c)]],
        'Find two paths giving the same pattern at one frequency.','For initially in-phase beams, lag in turns is optical path difference divided by vacuum wavelength. Drop full cycles to express phase in [0°, 360°). The diagram shows field traces at equal time scale.');},
    N('What lag comes from an extra 150 nm at 600 nm?',90,'°','A quarter of a wavelength means a quarter turn.','Divide extra path by wavelength.'),
-   (i,rev)=>{const l=8*(54+i),n=2+i%6+(rev?16:i%2?8:0);
-     return story(`At vacuum wavelength ${l} nm the second beam travels ${n*l/8} nm of extra optical path. The beams start in phase.`,
+   (i,rev)=>{const l=8*(54+i),n=2+i%6+(rev?16:i%2?8:0),path=n*l/8,remaining=l-path%l;
+     return story(`At vacuum wavelength ${l} nm the second beam travels ${path} nm of extra optical path. The beams start in phase.`,
        N('Reduced phase lag from 0° up to but excluding 360°?',n%8*45,'°','Divide the extra optical path by wavelength and discard whole turns.','Multiply the fractional turn by 360.'),
-       N(rev?'Additional optical path to reach the next full cycle?':'Total phase lag including full cycles?',rev?(8-n%8)*l/8:n*45,rev?'nm':'°','The next integer number of cycles determines the remaining optical path.','Retain full cycles when asked for the total.'),lagRule(i));},
+       rev?N('How much more optical path does the second beam need now to reach the next full cycle?',remaining,'nm',
+         `The next whole multiple of ${l} nm is ${path+remaining} nm. Subtract the current ${path} nm to get ${remaining} nm.`,'Find the next whole turn after the current delay.'):
+         N('Total phase lag including full cycles?',n*45,'°',`The full delay is ${path} ÷ ${l} turns. Multiply by 360° to get ${n*45}°.`,'Retain full cycles when asked for the total.'),lagRule(i));},
    ({intro,k,u,m})=>{
      const d=intro?150*(k+u):m.d,l=intro?600:m.l,t=intro?(k+u):0;
      return guideLine([400,71],[400,372])+wave(134,57,1800/l,t,aqua)+wave(299,57,1800/l,t+d/l,amber)+

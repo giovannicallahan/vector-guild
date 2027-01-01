@@ -29,7 +29,9 @@
     Q(i+1,'Which trial isolates depth?','Move rails only','Resize disks and neighbors','Change every feature','Keep the local surround constant.'),
     N('Depth prediction?',d+k,'px','Add the stated enlargement.','Start at the common diameter.'),
     N('Absolute depth prediction error?',1,'px','Find the magnitude of prediction minus observation.','A median still has sampling uncertainty.'),
-    N('Surround prediction?',d+v,'px','Apply the neighbor adjustment to the common diameter.','Check the direction of the effect.'),
+    N('A second lab uses the recorded disk diameter and surround adjustment. What matching diameter should it reproduce?',d+v,'px',
+      `Record the ${d} px disk diameter and the signed surround adjustment. The rerun should give ${d} ${v<0?'−':'+'} ${Math.abs(v)} = ${d+v} px.`,
+      'Start with the physical disk diameter. Which way does the neighbor effect shift it?'),
     N('Depth minus surround prediction?',k-v,'px','The gap measures disagreement. Test again with cue order counterbalanced.','A larger gap gives more room to distinguish accounts.'));
   }
  });
@@ -81,12 +83,14 @@
   guide:[N('A forecast of 13 items meets an observation of 17. Absolute error?',4,'items','Take the magnitude of the miss.','Count the item gap.')],
   caseAt(i,b){
    const g=1+i%7,s=b?4:3,n=6+i%6;
-   return brief(`Use ${s} sessions of 12 minutes from day zero, ${g} days apart. Test 7 days after the last. On a withheld list the fixed schedule model forecasts ${n} items and the spacing model ${n+4}. The result is ${n+(b?1:3)} items.`,
+   return brief(`Use ${s} sessions of 12 minutes from day zero, ${g} ${g===1?'day':'days'} apart. Test 7 days after the last. On a withheld list the fixed schedule model forecasts ${n} items and the spacing model ${n+4}. The result is ${n+(b?1:3)} items.`,
     N('Total study time?',12*s,'min','Count session minutes, excluding gaps.','Each session takes 12 minutes.'),
     N('Day of final session?',g*(s-1),'day','The first session starts at zero.','Intervals are one fewer than sessions.'),
     N('Absolute error of spacing model?',b?3:1,'items','Compare the spacing forecast with the unseen result.','Absolute errors are nonnegative.'),
     Q(i,'What would narrow uncertainty?','Replicate with new, comparable lists','Reuse the same items immediately','Keep only the best list','Independent lists test item sensitivity.'),
-    N('Test day?',g*(s-1)+7,'day','Delay starts after studying ends.','Add a week to the final session.'),
+    N('Another team repeats the schedule from day zero. On which day must it test recall?',g*(s-1)+7,'day',
+      `Record the session dates and the delay from the last session. Testing falls on day ${g*(s-1)} + 7 = ${g*(s-1)+7}.`,
+      'Measure the test delay from the final study session.'),
     Q(i+1,'Which prediction was closer on this list?',b?'Fixed':'Spacing','Both exact',b?'Spacing':'Fixed','Limit the conclusion to the tested delay and list.'));
   }
  });

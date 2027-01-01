@@ -57,6 +57,14 @@
 .fl .primary:disabled{opacity:.65}.fl .primary{width:100%;margin-top:1rem;text-align:center;min-height:48px}
 .fl p{line-height:1.48;margin:.7rem 0;color:#dfebf9}
 .fl p.fl-warning,.fl p.fl-error,.fl p.fl-clue{color:#ffda94;font-size:.94rem}
+.fl p.fl-method{line-height:1.32;margin:0 0 .45rem;font-variant-numeric:tabular-nums}
+.fl-form fieldset:has(.fl-method){scroll-margin-top:.35rem}
+.fl-form fieldset:has(.fl-method) legend{line-height:1.24;padding-bottom:.25rem}
+.fl-method+.fl-correction p.fl-clue{margin:.35rem 0 0;line-height:1.25}
+.fl .fl-form .fl-method~.mv-pad{margin-top:.35rem}
+.fl-correction:has(+.mv-pad){min-height:var(--fl-edit-height,0)}
+/* Reserve the available height for the feedback and its action at large sizes. */
+.fl-work:has([data-act=next]){scroll-margin-top:.6rem}
 .fl .fl-warning{padding:0 1rem}
 .fl p.fl-error:empty{display:none}
 .fl p.fl-invalid{font-weight:650;line-height:1.35;margin:.15rem 0 .6rem}
@@ -111,10 +119,42 @@
 .fl p#fl-step:has(+.fl-instrument){padding-inline:clamp(.6rem,2vw,1.15rem)}
 :is([aria-describedby=fl-step],[aria-describedby=stat-step]):focus{outline:3px solid var(--gold);outline-offset:3px}
 .fl-model summary{padding-left:0}
-/* The star that has just been earned, on its way to the header count. */
-.fl-star,.fl-tally{position:fixed;z-index:30;pointer-events:none;color:var(--gold);font:700 1.6rem/1 var(--heading)}
-.fl-star{translate:-50% -50%;text-shadow:0 0 1rem #ffd58299}
-.fl-tally{top:calc(env(safe-area-inset-top) + .75rem);right:calc(env(safe-area-inset-right) + .75rem);padding:.55rem .8rem;font-size:1.05rem;border:1px solid var(--gold);border-radius:1.5rem;background:#0b182d}
+/* The star and its sparks stay within the earned label in normal flow.
+   The total is visible from the first frame, including reduced motion. */
+.fl-earned{display:flex;align-items:center;gap:.25em .42rem;flex-wrap:wrap}
+.fl-earned>span+span{flex:1 0 min-content;overflow-wrap:normal}
+.fl-medal{
+ display:inline-flex;align-items:center;flex:none;vertical-align:middle;pointer-events:none;
+ contain:paint;overflow:hidden;border:1px solid #f6c56e99;border-radius:2em;padding-inline-end:.6em;
+ font:700 .95rem/1 var(--heading);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--gold);
+ background:linear-gradient(122deg,#2b3044,#101c33);box-shadow:inset 0 1px 0 #fff3;
+}
+.fl-medal .fl-gem{
+ display:grid;place-items:center;position:relative;width:1.85em;aspect-ratio:1;
+ font-size:1.1em;text-shadow:0 0 .38em #ffbd4f88;
+ background:radial-gradient(circle,#eca33335,transparent 71%);
+}
+@media(prefers-reduced-motion:no-preference){
+ .fl-medal .fl-gem{animation:fl-ignite .76s ease-out}
+ .fl-medal .fl-gem::after{
+   content:"";position:absolute;width:.13em;height:.13em;border-radius:50%;opacity:0;
+   box-shadow:0 -.72em #fff5c6,.52em -.47em #83f9ed,.67em .18em #ffe699,.33em .62em #fff5c6,
+     -.32em .62em #91feeb,-.67em .14em #ffce70,-.54em -.47em #fff5c6;
+   animation:fl-sparks .76s ease-out;
+ }
+}
+@keyframes fl-ignite{
+ from{transform:rotate(-22deg) scale(.64)}
+ 37%{transform:rotate(7deg) scale(1.2);color:#fff3bf}
+ 68%{transform:rotate(-3deg) scale(.96)}
+ to{transform:none}
+}
+@keyframes fl-sparks{
+ from{transform:scale(.5);opacity:0}
+ 34%{transform:scale(.91);opacity:1}
+ 70%{opacity:.9}
+ to{transform:scale(1.18);opacity:0}
+}
 .fl-said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 p.fl-news{margin:.7rem 0;color:var(--gold);font-weight:650;line-height:1.4}
 :is(.fl,.statistics) p.fl-news{color:var(--gold)}

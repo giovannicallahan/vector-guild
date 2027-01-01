@@ -636,7 +636,7 @@
         const east=int(1,4),west=int(1,4),n=int(2,12),k=int(1,7),p=k*12.5;
         if(!j)return ask(`An eight sector wheel has ${east} covered sectors on the east and ${west} more on the west. What percent is covered?`,
           'Covered (%)',(east+west)*12.5,`Count all covered sectors. (${east} + ${west}) × 100 ÷ 8`,wheel(east,west));
-        if(j===1)return ask(`Each sector of the eight part wheel contains ${n} dots. Clouds fill ${k} sectors exactly. How many dots are in clear sectors?`,
+        if(j===1)return ask(`Each sector of the eight part wheel contains ${n} dots. Clouds fill ${k} sector${k===1?'':'s'} exactly. How many dots are in clear sectors?`,
           'Clear dots',(8-k)*n,`Use the uncovered sectors. (8 − ${k}) × ${n}`,
           table('Only dots in the clear sectors count.',['Covered','Per sector','Clear dots'],[k,n,'?']));
         return ask(`In each of ${n} photos, exactly ${p}% of an eight sector sky wheel is cloudy. How many covered sectors do all the photos show together?`,

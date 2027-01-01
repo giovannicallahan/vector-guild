@@ -163,7 +163,7 @@
  const inference=i=>Q(i,'What caution belongs with this comparison?',
    'Other site differences could matter','The first site is automatically the cause','Any two sites represent the whole region',
    'An association between observations does not isolate the process that produced it.','Think of an unrecorded difference between locations.');
- const rangeRule=i=>Q(i,'Does absence from this map establish intolerance?',
+ const rangeRule=i=>Q(i,'If a plant has no record at a site, does that prove it cannot survive there?',
    'No, dispersal or observation can limit records','Yes, absence proves a physiological boundary','Yes, all suitable places must be occupied',
    'Arrival, history, species interactions and detection can limit recorded distribution.','Separate a record of presence from the potential to persist.');
  const tree=(x,y,s=1,t=1,color=lime)=>{
@@ -427,13 +427,19 @@
    [['Index for A',3,5,7],['Index for B',3,5,7]],tData('Compare A at its reference.','Compare B at its reference.',2,'Move A above its reference.'),
    (a,b)=>[{x:3+2*a,y:3+2*b},[['Reference for each',5],['A change',signed(2*a-2)],['B change',signed(2*b-2)]]],
    'Compare the stem tips against the dashed reference. Both plants have their own score on the same index.',
-   'A negative change for each plant is compatible with competition. Other site differences can also depress both. A zero sign can hide opposing effects.',
+   'A negative change for each plant is compatible with competition. A change in growing conditions can also affect both plants. A zero sign can hide opposing effects.',
    choose(1,'A changes by −1 and B by +2. Which pattern?',interactions,1,'The signs differ.','Compare both with zero.'),
    (i,r)=>{const n=13+3*i,x=n+(i%2?2:-2),y=n+(i%3?3:-3),p=r?1:0;
-     return story(`Two fictional species each score ${n} when alone. Together A scores ${x} and B scores ${y}. ${r?'A later audit adds one point to each isolated reference. Use those revised references.':'The reference records are unchanged.'}`,
+     return story(`Two plant species each score ${n} when grown alone. Grown together, A scores ${x} and B scores ${y}. ${r?'A later audit adds one point to each isolated reference. Use those revised references.':'The reference records are unchanged.'}`,
        choose(i,'What is the sign pattern?',interactions,x<n+p&&y<n+p?0:x>n+p&&y>n+p?2:1,
          'Each species is compared with its own reference.','Check both signs.'),
-       N('Sum of the two together scores?',x+y,'index units','The paired record has one score for each species.','Reference changes do not alter the paired record.'),competitionRule(i),inference(i));},
+       N('Sum of the two together scores?',x+y,'index units','The paired record has one score for each species.','Reference changes do not alter the paired record.'),competitionRule(i),
+       Q(i,'What caution belongs with this comparison?',
+         'Light or water could have differed between the shared and isolated conditions.',
+         'Only the other species could have changed either score.',
+         'Equal starting scores prove that all growing conditions matched.',
+         'A score can change because of the other species or because the growing conditions changed. A fair test holds those conditions steady.',
+         'What else could affect how well each plant grows?'));},
    ({a,b},u)=>stems(a,b,u));
  const mechanisms=['More arrivals','Higher retained share','Same in both'];
  const arrivalStory=i=>Q(i,'Why can a final cluster have more than one explanation?',
@@ -631,9 +637,16 @@
    'The map has forty equal cells. Each projected envelope covers twenty. Cells inside both have support under both assumptions. Agreement does not guarantee future occurrence and disagreement is not a probability.',
    N('A covers 20, B covers 20 and 16 overlap. How many in exactly one?',8,'cells','Each has four exclusive cells.','Remove shared cells from each count.'),
    (i,r)=>{const k=i+2,a=8*k,b=7*k,h=3*k,n=20*k;
-     return story(`Two unweighted scenarios cover ${a} and ${b} cells on a ${n} cell map. They overlap in ${h} cells. ${r?'Compare the area outside both.':'Identify sensitivity to scenario choice.'}`,
-       N(r?'Cells in neither scenario?':'Cells in exactly one?',r?n-a-b+h:a+b-2*h,'cells','The union counts overlap once. The exclusive set counts it zero times.','Choose the region requested.'),
-       N('Cells passing at least one scenario?',a+b-h,'cells','Combine counts, then remove one copy of the overlap.','Use the union.'),overlapRule(i),rangeRule(i));},
+     return story(`A new map has ${n} cells. Under two unweighted scenarios, a plant’s projected climate envelopes cover ${a} and ${b} cells. They overlap in ${h} cells. ${r?'Compare the area outside both.':'Identify sensitivity to scenario choice.'}`,
+       N(r?'Cells in neither scenario?':'Cells in exactly one?',r?n-a-b+h:a+b-2*h,'cells',
+         r?'Count each covered cell once, then subtract that count from the whole map.':'Remove the overlap from each envelope and add the two remaining counts.','Choose the region requested.'),
+       N('Cells passing at least one scenario?',a+b-h,'cells','Combine counts, then remove one copy of the overlap.','Use the union.'),overlapRule(i),
+       Q(i,'A cell is outside both projected envelopes. Does that prove the plant cannot survive there?',
+         'No. The models project climate matches without testing survival.',
+         'Yes. Each envelope marks the exact limits of survival.',
+         'Yes. Agreement between two scenarios removes all uncertainty.',
+         'Neither scenario predicts a climate match there. To establish a survival limit, we need evidence of how the plant responds to those conditions.',
+         'What did the models measure about the plant itself?'));},
    ({a,b},u)=>scenarioGrid(a,b,u),true);
 
  // 6 · Different weights answer different ecological questions.

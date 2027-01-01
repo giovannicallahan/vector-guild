@@ -26,7 +26,8 @@
  function task(m,s,legacyCheck=false){
    if(s.phase==='guide'){
      const example=s.guides===1?w.PredictionPrompts?.guide?.(m):null;
-     return {scene:'Use your observations from the workshop.',questions:[].concat(example||m.guide)};
+     const questions=[].concat(example||m.guide);
+     return {scene:questions[0]?.reference||'Use your observations from the workshop.',questions};
    }
    if(['transfer','advanced'].includes(s.phase)){
      // Completed R10 checks retain their original questions. An unfinished

@@ -443,10 +443,10 @@
    'Follow the dashed proposal against the solid reference. Compare an exact match, partial overlap and edge contact.',
    'Both boxes have positive area. Intersection over union, also called IoU, lies between zero and one. Touching at a line contributes no area. The experiment shows percentages rounded to two decimals.',
    N('Intersection 6 and union 12. IoU as a percent?',50,'%','Divide the shared area by the union.','Convert the resulting fraction to percent.'),
-   (i,r)=>{const n=i+4,j=i%2+1,t=r?2:0,q=overlap([0,0,n,4],[j,t,n+j,4+t]);
-     return story(`Equal rectangles are each ${n} units wide and 4 units high. Shift one right ${units(j,'unit')}${r?' and down 2 units':''}. Use continuous areas.`,
-       N('Intersection area?',q.common,'square units','Subtract the shift from each corresponding size to find common extent.','Check both directions.'),
-       N('Union area?',q.union,'square units','Count each rectangle but remove the double-counted intersection.','Keep the area units squared.'),overlapRule(i));},
+   (i,r)=>{const w=i+4,h=4,dx=i%2+1,dy=r?2:0,q=overlap([0,0,w,h],[dx,dy,w+dx,h+dy]);
+     return story(`Two identical, axis-aligned rectangles start exactly on top of each other. Each is ${w} units wide and ${h} units high. Shift one right ${units(dx,'unit')}${dy?' and down '+units(dy,'unit'):''}. Use continuous areas.`,
+       N('Intersection area?',q.common,'square units','The overlap measures '+(w-dx)+' by '+(h-dy)+' units. Its area is '+q.common+' square units.','How much width and height still overlap after the shift?'),
+       N('Union area?',q.union,'square units','Count the overlap once. '+w*h+' + '+w*h+' − '+q.common+' = '+q.union+' square units.','Which part is counted twice if you add both areas?'),overlapRule(i));},
    ({ref,test,iou,a,b},u,k,intro)=>cap('Shift   '+2*a+' across, '+b+' down')+field()+crater(281,203,47)+boxSvg(ref,false)+boxSvg(test,true)+
      tick([121+40*test[2],99+40*test[1]],u)+result('IoU   '+percent(100*iou),intro));
  const detectRule=i=>Q(i,'One true crater has two qualifying reports and no other crater overlaps them. How many true positives can those reports earn?',

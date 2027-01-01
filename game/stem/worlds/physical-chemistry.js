@@ -324,24 +324,25 @@
        thermometer(202,300+u*q/20,aqua)+thermometer(599,300+u*q/C,amber)+
        arrow([400,324],[400,324-186*u],white)+guide(400,396,q+' J');},({x})=>stepDrag('heat',3,x));
 
- const stateRule=i=>Q(i,'Why must two routes connecting the same states have equal ΔU?',
+ const stateRule=(i,rev=false)=>Q(i,rev?'Why is ΔU on the return trip the negative of route A’s ΔU?':'Why must routes with the same start and the same end have equal ΔU?',
    'Internal energy is a state function.','Heat is identical along every route.','Every route must involve the same work.',
-   'Heat and work can differ separately even when their sum is fixed.','Separate a property of a state from energy in transit.');
+   rev?'ΔU is final energy minus initial energy. Swapping the endpoints reverses the subtraction. A zero difference stays zero.':'The same start and end give the same change in internal energy. Heat and work can differ even when their sum is fixed.',
+   'Separate a property of a state from energy in transit.');
  run(24,'Different routes home','Recover an unrecorded transfer by requiring two paths to connect the same thermodynamic states.',
-   Q(0,'A closed system has two paths between the same states. Can their heat inputs differ?',
+   Q(0,'A closed system has two paths from the same start to the same end. Can their heat inputs differ?',
      'Yes, if work also differs.','No, both heats must equal ΔU.','Yes, even when their work is identical.',
-     'For a closed system, the sum q + w is identical along the two routes.','Compare totals rather than individual arrows.'),stateRule(0),
+     'Both paths have the same ΔU, so a difference in heat must be offset by a difference in work.','Compare totals rather than individual arrows.'),stateRule(0),
    [range('rise','Endpoint change',['−30 J','+30 J','+60 J']),sel('work','Work on route B',['−60 J','0 J','+60 J'])],
    [T('Select a 30 J rise.',{rise:1,work:0}),T('Make B work-free.',{rise:1,work:1}),T('Add work on route B.',{rise:1,work:2})],
    v=>{const u=pick(v,'rise',[-30,30,60]),w=pick(v,'work',[-60,0,60]);
      return lab({u,w},[['A heat and work',signed(u+30)+' J and −30 J'],['B heat',signed(u-w)+' J'],['B work',signed(w)+' J'],['Both ΔU',signed(u)+' J']],
        'Hold the endpoints fixed. Compare B heat as you change the work.',
        'For each route of a closed system ΔU = q + w, with work on the system positive. The diagram plots running energy bookkeeping. Heat and work are grouped for comparison, without prescribing the physical sequence.');},
-   N('A has q = 70 J and w = −20 J. B has w = 10 J. What is its heat for the same endpoints?',40,'J',
+   N('A has q = 70 J and w = −20 J. B has w = 10 J. What is its heat for the same start and end states?',40,'J',
      'Both totals must equal 50 J.','Subtract B work from the A total.'),
-   (i,rev)=>{const q=15+i,w=i%2?35:-35,x=40+i%23;
+   (i,rev)=>{const q=15+i,w=i%2?35:-35,x=40+i%23,dA=q+w,dB=rev?-dA:dA,heat=dB-x;
      return story(`A closed system follows route A with heat ${q} J and work on it ${signed(w)} J. Route B ${rev?'returns from the final state to the initial state':'joins the same states in the same direction'} with ${x} J of work on the system.`,
-       N('Signed heat into the system on B?',(rev?-1:1)*(q+w)-x,'J','Route A fixes the energy difference. Reverse its sign for a return trip, then subtract work on B.','Check the direction of travel.'),stateRule(i));},
+       N('Signed heat into the system on B?',heat,'J',`On A, ΔU = q + w = ${signed(dA)} J. ${rev?'On the return trip':'With the same start and end'}, ΔU on B is ${signed(dB)} J. Subtract ${x} J of work to get ${signed(heat)} J of heat.`,'Check the direction of travel.'),stateRule(i,rev));},
    ({intro,k,u,m})=>{const rise=intro?30:m.u,w=intro?60:m.w;
      const a=[90,245],b=[705,245-1.45*rise];
      const draw=(x,h,c,dash)=>{const via=[x,245-1.45*h],at=u<.5?mix(a,via,2*u):mix(via,b,2*u-1);

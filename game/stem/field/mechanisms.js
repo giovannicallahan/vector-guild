@@ -24,6 +24,14 @@
 
  // Shared capacity. The west survey sender is one of the active senders.
  const capacities=[120,150,90],rate=x=>x+' Mb/s';
+ function sharedLink(i){
+   const n=i===0?3:2+i%4,each=i===0?50:12+2*i;
+   return {n,each,c:n*each};
+ }
+ function sensorLink(i){
+   const n=2+i%4,slow=3+i%13,others=22+i;
+   return {n,slow,others,c:slow+others*(n-1)};
+ }
  lesson({
    id:'M20',city:'U15-P02-C02-T03',title:'Two identical links',subject:'Applied Technology',
    goal:'Separate link capacity from the rate a single sender receives.',
@@ -38,29 +46,53 @@
    experiment(v){
      const senders=1+idx(v?.senders,4),capacity=capacities[idx(v?.capacity,3)],west=capacity/senders;
      return panel('Independent links. Each active sender has enough data to use its share. The model divides capacity equally with no overhead.',
-       [['East survey',rate(capacity)],['West survey',rate(west)],['Other West traffic',rate(capacity-west)],['West total',rate(capacity)]],
+       [['West survey',rate(west)],['East survey',rate(capacity)],['Other West traffic',rate(capacity-west)],['West total',rate(capacity)]],
        senders>1?'Compare the two survey rates while the links carry different loads.':'Add a sender on West and leave both link settings alone.',
-       senders>1,{senders,capacity,west,east:capacity},['East survey','West survey'],[{name:'Rate per survey',data:[capacity,west]}],'Mb/s',[0,150],true);
+       senders>1,{senders,capacity,west,east:capacity},['West survey','East survey'],[{name:'Rate per survey',data:[west,capacity]}],'Mb/s',[0,150],true);
    },
    guide:[num('Each link carries 120 Mb/s. Two senders share West. What rate does its survey receive?',60,'Mb/s',
        'Two equal shares of 120 give 60 Mb/s each.','Count the survey as one of the senders.'),
      pick(1,'Why does the east survey finish sooner with equal work left?','East sends more survey bits each second.',
        'West loses half its total capacity.','The weather feed uses both links.',
        'East sends its survey at 120 Mb/s. West still carries 120 Mb/s in total.','Compare survey traffic separately from total traffic.')],
+   // Show the case separately from the learner’s previous two-link experiment.
+   // Each division represents a sender at the start, before anyone finishes.
+   caseDiagram(index){
+     const {n,c}=sharedLink(generation(index)),w=300/n;
+     return '<strong>One link · '+rate(c)+'</strong>'+
+       '<svg width="100%" viewBox="0 0 300 24" role="img" aria-label="Initial capacity in '+n+' equal shares">'+
+       count(n).map(i=>'<rect x="'+(i*w+2)+'" y="4" width="'+(w-4)+'" height="16" rx="4" fill="#83e7dd"/>').join('')+
+       '</svg><div>'+n+' senders at the start. One finishes.</div>';
+   },
+   reviewDiagram(index){
+     const {n,c,slow}=sensorLink(generation(index));
+     return '<strong>One link · '+rate(c)+'</strong><div>'+n+' senders in total, including a sensor using '+rate(slow)+'.</div>';
+   },
    transfer(i){
-     const n=i===0?3:2+i%4,each=i===0?50:12+2*i,c=n*each;
-     return record(n+' active senders share '+rate(c)+' equally. One finishes. The others can use all remaining capacity. Ignore overhead.',
-       num('What is each sender’s initial rate?',each,'Mb/s','Divide '+c+' by '+n+'.','Start with all active senders.'),
-       num('What is each remaining sender’s new rate? Round to three decimals if needed.',c/(n-1),'Mb/s',
-         'The link now serves '+(n-1)+' senders with the same capacity.','Change the denominator while keeping the link label fixed.'),
-       pick(i,'What changed when one sender finished?','The same capacity is split fewer ways.',
+     const {n,each,c}=sharedLink(i);
+     const left=n-1,after=c/left;
+     const calculation=c+' ÷ '+left+(Number.isInteger(after)?' = ':' ≈ ')+rate(round(after))+'.';
+     const sharing=left===1?'The remaining sender uses the full capacity.':'The remaining senders share the full capacity equally.';
+     const question=left===1?'What is the remaining sender’s new rate?':'What is each remaining sender’s new rate? Round to three decimals if needed.';
+     return record(n+' active senders share '+rate(c)+' equally. One finishes. '+sharing+' Ignore overhead.',
+       {...num('What is each sender’s initial rate?',each,'Mb/s',
+         'At first, '+c+' ÷ '+n+' = '+rate(each)+' per sender.','Start with all active senders.'),
+         retry:'Divide '+rate(c)+' equally among all '+n+' senders before anyone finishes.'},
+       {...num(question,after,'Mb/s',
+         (left===1?'One sender remains. ':left+' senders remain. ')+calculation,'Change the denominator while keeping the link label fixed.'),
+         retry:'Start with '+n+' senders. One finishes. Divide '+rate(c)+' by the number left.'},
+       {...pick(i,'What changed when one sender finished?',left===1?'The same capacity now serves one sender.':'The same capacity is split fewer ways.',
          'The link gained a second channel.','The total capacity fell by one share.',
-         'Only the active set changed.','Which quantity is a property of the link?'));
+         'The link kept its '+rate(c)+' capacity. '+(left===1?'The last sender’s rate rose.':'Each remaining sender’s rate rose.'),
+         'Compare the capacity of the link with the rate per sender.'),
+         retry:'One sender finished. Did the '+rate(c)+' link change, or did the number of senders change?'});
    },
    advanced(i){
-     const n=2+i%4,slow=3+i%13,others=22+i,c=slow+others*(n-1);
-     return record('A '+rate(c)+' link has '+n+' senders. A sensor offers only '+rate(slow)+'. It gets all it asks for. The other senders split what remains equally and use all of it. Ignore overhead.',
-       num('What can each other sender use?',others,'Mb/s','Remove the sensor’s demand, then divide the remainder among '+(n-1)+' senders.',
+     const {n,slow,others,c}=sensorLink(i);
+     return record('A '+rate(c)+' link has '+n+' senders in total. One of them is a sensor that needs only '+rate(slow)+'. It gets all it needs. '+
+       (n===2?'The only other sender uses the rest.':'The other senders share the rest equally and use all of it.')+' Ignore overhead.',
+       num(n===2?'What rate does the other sender get?':'What rate does each other sender get?',others,'Mb/s',
+         n===2?'Subtract the sensor’s rate. All remaining capacity goes to one sender.':'Subtract the sensor’s rate, then divide the rest among '+(n-1)+' senders.',
          'The sensor cannot fill an equal share.'),
        pick(i,'Why does equal division across all senders fail here?','One sender has too little data to use its share.',
          'Each sender has a separate link.','The link has less capacity after a sender joins.',

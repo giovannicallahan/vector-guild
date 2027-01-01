@@ -210,9 +210,13 @@
      return state(a,b,[['Correct in 20',n],['Misses',20-n],['Difference from immediate',signed(n-v[0])]],'Separate matched fictional groups answer the same type of question at each delay. Scores measure performance under these conditions. They cannot count stored memories directly.','Keep the list fixed and compare two delays. Identify what remains unknown.',{n});},
    paint:({a,b,n},s)=>['List '+ids[a]+'   •   '+['now','one day','one week'][b],n+' correct   •   '+(20-n)+' misses',counts(s,n,20)],
    guide:guide('Matched groups each have twenty trials. Immediate recall gives 17 correct and delayed recall 12. Find the drop in correct answers.',5,'answers','Compare the two counts.','A drop in reports describes observed performance.')
- },(i,rev)=>{const n=origin(i,rev,31,1);
-   return specimen('Matched groups complete 500 trials each. Correct responses fall from 420 immediately to '+(420-n)+' after a delay.',
-    number(rev?'How many delayed trials were missed?':'Find the observed fall in percentage points.',rev?80+n:n/5,rev?'trials':'percentage points','Compare correct counts for a drop. Subtract delayed successes from delayed trials for misses.','Only the delayed group enters the miss count.'),
+ },(i,rev)=>{const trials=500,early=420,late=early-origin(i,rev,31,1),drop=100*(early-late)/trials;
+   return specimen(`Matched groups complete ${trials} trials each. Correct responses fall from ${early} immediately to ${late} after a delay.`,
+    rev?number('How many delayed trials were missed?',trials-late,'trials',
+      `The delayed group missed ${trials} − ${late} = ${trials-late} trials.`,'Only the delayed group enters the miss count.'):
+      number('Find the observed fall in percentage points.',drop,'percentage points',
+      `The drop is (${early} − ${late}) ÷ ${trials} × 100 = ${drop} percentage points.`,
+      `Compare the immediate and delayed success rates. Each group had ${trials} trials.`),
     claim(i,'Which conclusion follows?','Lower delayed performance in these groups.|Every missed item was erased.|Encoding was identical for every item.',0,'The observations do not isolate a single memory process.','Separate a recorded response from a hidden state.'));
  });
  lessons(13,{
@@ -432,8 +436,14 @@
    paint:({a,b,m,p},s)=>['Record '+ids[a]+'   •   '+delays[b],'Massed '+m[b]+'   •   spaced '+p[b],scheduleGraph(s,[m,p],b)],
    guide:guide('Massed leads by two initially. Spaced leads by four later. How far has the signed spaced-minus-massed gap moved?',6,'answers','The gap moved from negative two to positive four.','Subtract the starting gap from the ending gap.')
  },(i,rev)=>{const n=origin(i,rev,22,1),k=i%2;
-   return specimen('Each test has 500 items per schedule. Immediate correct counts are 480 massed and 470 spaced. Delayed counts are '+(k?240+n:240)+' massed and '+(k?240:240+n)+' spaced.',
-    number(rev?'How far did the signed spaced-minus-massed gap move, as an absolute amount?':'What is the absolute difference between the delayed counts?',rev?n+(k?-10:10):n,'answers','For the change in gap, subtract the starting signed gap from the later signed gap before taking magnitude.','The initial gap is negative.'),
+   const massed=k?240+n:240,spaced=k?240:240+n,start=470-480,end=spaced-massed;
+   return specimen(`Each test has 500 items per schedule. Immediate correct counts are 480 massed and 470 spaced. Delayed counts are ${massed} massed and ${spaced} spaced.`,
+    rev?number('How far did the signed spaced-minus-massed gap move, as an absolute amount?',Math.abs(end-start),'answers',
+      `The initial gap is ${start} and the delayed gap is ${end}. The change has size |${end} − (${start})| = ${Math.abs(end-start)} answers.`,
+      'Keep the signs when subtracting the initial gap from the delayed gap. Take the absolute value last.'):
+      number('What is the absolute difference between the delayed counts?',Math.abs(end),'answers',
+      `Subtract the smaller delayed count from the larger, ${Math.max(massed,spaced)} − ${Math.min(massed,spaced)} = ${Math.abs(end)} answers.`,
+      'Use only the two delayed counts. Which is larger?'),
     claim(i,'Which description matches the observed leaders?','Massed initially, spaced later.|Massed at both tests.|Spaced at both tests.',k,'Compare within each test before describing a reversal.','The immediate and delayed rankings may differ.'));
  });
  Object.assign(speech,{

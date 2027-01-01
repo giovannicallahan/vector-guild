@@ -32,8 +32,10 @@
  const range=(id,label,options)=>sel(id,label,options,'range');
  const T=(label,values)=>({label,values});
  const N=(ask,number,unit,why,clue)=>({ask,number:number===0?0:number,unit,numericTolerance:.00001,why,clue});
- function Q(i,ask,yes,no,alt,why,clue){
-   const answer=(i+Math.floor(i/4)+ask.length)%3,options=i%2?[no,alt]:[alt,no];
+ // Saved journals record choice positions. A variable prompt can keep the
+ // original shuffle offset even when the inserted role changes length.
+ function Q(i,ask,yes,no,alt,why,clue,offset=ask.length){
+   const answer=(i+Math.floor(i/4)+offset)%3,options=i%2?[no,alt]:[alt,no];
    options.splice(answer,0,yes);
    return {ask,options,answer,why,clue};
  }
@@ -101,7 +103,7 @@
  const rotation=(a,t,r)=>add(a,[r*cos(t),r*sin(t)]);
  const badge=([x,y],name,c=white,r=26)=>circle([x,y],r,c,navy)+label(x,y+10,name,c,30);
 
- const select=(i,ask,key,keys,why,clue)=>Q(i,ask,key,...keys.filter(k=>k!==key),why,clue);
+ const select=(i,ask,key,keys,why,clue,offset)=>Q(i,ask,key,...keys.filter(k=>k!==key),why,clue,offset);
  const glyph=(x,y,r,c=aqua)=>circle([x,y],r,c,c,2)+fade(circle([x+r*.06,y+r*.15],r*.79,navy,navy,0),.32)+
    fade(circle([x-r*.28,y-r*.34],r*.39,white,white,0),.65)+circle([x-r*.45,y-r*.42],r*.13,white,white,0);
  const plate=(x,y,w,h,c=edge)=>panel(x,y,w,h,c,'#081d32',20)+fade(panel(x+6,y+8,w-12,h-16,white,'none',14),.17);
@@ -119,7 +121,7 @@
  const yesNo=x=>x?'Yes':'No';
  const trendValues=['Increase','Decrease','No change'];
  const delta=x=>trendValues[x>0?0:x<0?1:2];
- const choose=(i,prompt,keys,q,why,clue)=>select(i,prompt,keys[q],keys,why,clue);
+ const choose=(i,prompt,keys,q,why,clue,offset)=>select(i,prompt,keys[q],keys,why,clue,offset);
  const lime='#a7ec80',spruce='#429c78',bark='#bb875b',sand='#ecd3a2',mist='#c8f1ff';
  const leaf=(x,y,r,angle=-35,c=lime)=>{
    const silhouette=path('M0 0 Q34 -70 128 0 Q44 64 0 0Z','#23775c',c,3)+
@@ -212,14 +214,20 @@
    'Minerals arrive as dissolved ions. Here N, Mg and P name the elements represented by the icons. An ion may be transformed before its atoms appear in organic material. The drawings omit chemical details.',
    choose(0,'Which element occurs in a phosphate group?',ions,2,'Phosphate contains phosphorus.','Read the group name.'),
    (i,r)=>{const j=i%3,n=7+i,a=2+i%4;
-     return story(`A board has ${n} labels for ${parts[j].toLowerCase()} and ${a} unrelated labels. ${r?'An identical board is added.':'Only this board is shown.'} Track the element highlighted for that role.`,
-       choose(i,'Which of the three mineral elements is highlighted?',ions,j,'The atlas pairs nitrogen with amino acids, magnesium with the chlorophyll center and phosphorus with phosphate.','Recall the matching element.'),
-       N('How many labels on the displayed boards refer to that role?',n*(r?2:1),'labels','Count the tracked labels on each board.','Exclude unrelated labels.'),mineral(i));},
+     const role=(j===1?'the ':'')+parts[j][0].toLowerCase()+parts[j].slice(1);
+     return story(`A board has ${n} labels for ${role} and ${a} unrelated labels. ${r?'An identical board is added.':'Use just this board.'}`,
+       choose(i,`Which mineral element did the lab pair with ${role}?`,ions,j,
+         ['Amino acids contain nitrogen.','A magnesium ion sits at the center of chlorophyll.','The phosphate groups in ATP contain phosphorus.'][j],
+         'Recall the leaf role shown for each element in the lab.',0),
+       N(r?'How many labels on both boards combined refer to that role?':'How many labels on this board refer to that role?',n*(r?2:1),'labels',
+         r?`Each board has ${n} matching labels, so the two boards have ${2*n}.`:`Only the ${n} labels for ${role} count.`,'Exclude unrelated labels.'),mineral(i));},
    ({a,b},u)=>canopy(u)+badge([138,186],['N','Mg','P'][a],[aqua,amber,rose][a],42)+
      arrow([201,191],b?[325,144]:[341,344],white,5)+pin(b?[314,157]:[369,354],u,[aqua,amber,rose][a])+
      S(410,42,b?parts[a]:'Dissolved ions',white));
- const carbon=i=>Q(i,'What provides the incoming carbon atoms in this ordinary green leaf?','Atmospheric carbon dioxide','Light itself','Water alone',
-   'Photosynthesis incorporates carbon from carbon dioxide into organic compounds. Light supplies energy.','Look for an input containing carbon.');
+ const carbon=(i,sapling=false)=>Q(i,sapling?'What do the sapling’s leaves take in during photosynthesis to supply most of its new carbon?':'What provides the incoming carbon atoms in this ordinary green leaf?',
+   'Atmospheric carbon dioxide','Light itself','Water alone',
+   sapling?'The leaves use light energy to turn carbon dioxide and water into sugars. Carbon from those sugars becomes part of the sapling’s dry matter.':'Photosynthesis incorporates carbon from carbon dioxide into organic compounds. Light supplies energy.',
+   'Look for an input containing carbon.');
  plan(13,'An opening to the sky','Trace carbon atoms from an air molecule into an organic store.',carbon,
    Q(1,'Which input can carry carbon through a stomatal opening?','Carbon dioxide','Water vapor','Photons',
      'Carbon dioxide has one carbon atom per molecule.','Read the name of the gas.'),
@@ -244,8 +252,8 @@
    'A green tree builds most dry material from carbon dioxide and water. It also needs minerals. This example assigns 45 percent of dry mass to carbon. That proportion varies. Carbon accounts for only part of dry matter.',
    N('A record totals 70 mass units with 48 as stored water. Dry mass?',22,unit,'Exclude the stored water.','Take the difference.'),
    (i,r)=>{const d=10+2*i,h=36+i%4,m=d+h;
-     return story(`An ordinary green sapling has ${m} fresh mass units, including ${h} units of stored water. ${r?'Carbon is 40 percent of its dry mass in this simplified atlas.':'Find its dry material.'}`,
-       N(r?'Mass of carbon?':'Dry mass?',r?fmt(.4*d):d,unit,'Remove stored water first. Apply a carbon fraction only if requested.','Identify the base for any percentage.'),carbon(i),dryRule(i));},
+     return story(`An ordinary green sapling has ${m} fresh mass units, including ${h} units of stored water. ${r?'For this sapling, carbon is 40 percent of its dry mass.':'Find its dry material.'}`,
+       N(r?'Mass of carbon?':'Dry mass?',r?fmt(.4*d):d,unit,'Subtract stored water to get '+d+' units of dry mass.'+(r?' Carbon accounts for 40 percent of that mass.':''),r?'Identify the base for the percentage.':'Which part of the fresh mass is stored water?'),carbon(i,true),dryRule(i));},
    ({dry,wet,b},u)=>canopy(u,.42)+ribbon(653,76,87,277,edge)+panel(660,343-2.4*dry,73,2.4*dry,amber,'@brass')+
      (b?'':panel(660,343-2.4*(dry+wet),73,2.4*wet,aqua,glass))+
      S(689,404,b?'Dry':'Fresh',white)+S(130,198,'Dry   '+dry,amber)+S(130,251,'Water   '+wet,aqua));

@@ -562,6 +562,7 @@
       Q(i,'Why could counting both algebraic roots be risky?','A root can be behind the origin.','All negative positions are valid.','Distances always carry a direction.','The required ray is shorter than the infinite line.','Check the geometry after solving.'));
   },[[0,0],[1,0],[2,0],[3,1]]);
 
+ const surveyRay=(x,h,r)=>'The route follows a forward ray from the origin. At the '+x+' m mark (the foot), a '+h+' m segment at right angles to the route leads to an anchor. The endpoint must lie on the ray, '+r+' m from the anchor.';
  install(44,'Two possible surveys','List all forward positions consistent with an anchor and a measured bearing.',
   'A route follows one measured bearing.|The range circle crosses that bearing.|Now require a minimum forward distance.|Which triangles survive the second observation?',
   ['Two positions at 2 and 10 m match the range. A second log requires at least 3 m. How many survive?','One','Two','None','Only ten meets the extra condition.','Filter the candidates separately.'],
@@ -577,18 +578,19 @@
   [N('For foot 8 m, height 3 m and reach 5 m, what is the smaller travel?',4,'m','The horizontal offset from the foot is four.','Subtract the offset.'),
    Q(1,'What if travel must reach five metres?', 'Only the farther crossing remains.','Both placements work.','Neither placement works.','The candidates are four and twelve metres.','Test each position.')],
   i=>{
-    const k=i+2,x=6*k;
-    return work('A measured bearing defines a forward ray. An anchor projects '+x+' m ahead and lies '+3*k+' m perpendicular to it. The required distance from anchor to endpoint is '+5*k+' m.',
-      N('Nearer travel from the origin?',2*k,'m','Use the foot minus the horizontal offset.','Find the missing leg from the reach.'),
-      N('Farther travel?',10*k,'m','Use the foot plus the same offset.','Reflect the closer point across the foot.'),
+    const k=i+2,x=6*k,h=3*k,r=5*k,[near,far]=crossings(x,h,r);
+    return work(surveyRay(x,h,r),
+      N('Nearer travel from the origin?',near,'m','Subtract the offset from the foot. '+x+' − '+(x-near)+' = '+near+' m.','Find the missing leg of the right triangle.'),
+      N('Farther travel?',far,'m','Add the same offset. '+x+' + '+(far-x)+' = '+far+' m.','Reflect the closer point across the foot.'),
       Q(i,'Why are these all the possibilities?','A circle can cut a straight line at most twice.','A single bearing always fixes distance.','Every point on the ray has that range.','The distance condition is a circle and both crossings work.','Count intersections.'));
   },
   i=>{
-    const k=i+2,x=15*k,minimum=(i%2?3:4)*k;
-    return work('The foot is '+x+' m forward. The perpendicular is '+5*k+' m. Reach is '+13*k+' m. A second bearing log requires travel at least '+minimum+' m.',
-      N('Nearer candidate before the extra rule?',3*k,'m','Subtract the leg that completes a five, twelve, thirteen triangle.','Compute the offset from the foot.'),
-      N('Sum of all permitted travel distances?',i%2?30*k:27*k,'m','Keep positions meeting the minimum, including equality.','Filter before adding.'),
-      Q(i,'Which measurement would always select a single candidate here?','Whether the endpoint is before or after the foot','The same range again','The same initial bearing','The two crossings straddle the foot.','Look for a property that differs.'));
+    const k=i+2,x=15*k,h=5*k,r=13*k,minimum=(i%2?3:4)*k;
+    const [near,far]=crossings(x,h,r),total=near>=minimum?near+far:far;
+    return work(surveyRay(x,h,r)+' A second log requires travel of at least '+minimum+' m from the origin.',
+      N('How far from the origin is the nearer endpoint before applying the minimum?',near,'m','The offset is √('+r+'² − '+h+'²) = '+(x-near)+' m. Subtract it from '+x+' m to get '+near+' m.','Draw a right triangle with the anchor, foot and endpoint.'),
+      N('Sum of all permitted travel distances?',total,'m','The candidates are '+near+' m and '+far+' m. '+(near>=minimum?'Both meet the minimum, giving '+total+' m in all.':'Only the farther one meets the minimum.'),'Test each distance against the minimum before adding.'),
+      Q(i,'Before the minimum rule, which fact distinguishes the two endpoints?','Whether the endpoint is before or after the foot','The same range again','The same initial bearing','The two crossings straddle the foot.','Look for a property that differs.'));
   });
 
  // Identities
@@ -813,7 +815,7 @@
    Q(1,'Why can both tips coincide then?','The error is a whole turn.','The two rates must match.','The instruments have stopped.','A full revolution restores direction.','Compare unwrapped and wrapped phase.')],
   i=>{
     const t=4+i,k=1+i%3;
-    return work('A clock begins '+k+' turns ahead and gains 0.25 extra turns per second. Observe it for '+t+' seconds.',
+    return work('A clock begins '+k+(k===1?' turn':' turns')+' ahead and gains 0.25 extra turns per second. Observe it for '+t+' seconds.',
       N('Final unwrapped lead?',k+t/4,'turns','Add the initial lead to the rate drift.','Keep whole revolutions.'),
       N('Lead remaining after removing all whole turns?',(t%4)/4,'turns','Remove the integer part.','Keep a result from zero to below one.'),
       Q(i,'Which measurement reveals steady drift?','Unwrapped phase differences at multiple times','Only a final wrapped direction','One observation of amplitude','The slope of accumulated phase reveals a frequency error.','Compare a change over time.'));

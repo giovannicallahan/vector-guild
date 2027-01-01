@@ -254,9 +254,11 @@
    paint:({a,limit,rows},s)=>table(s,"site = 'A' "+tests[a]+' v >= '+limit,'Matching rows',rows,{side:['Rows',rows.length]}),
    guide:number('A site test passes four rows. A time test passes three. Two rows pass both. How many pass the OR rule?',5,'rows','Subtract the overlapping rows once.','Count the union.')
  },(i,rev)=>{
-   const x=origin(i,rev,7),y=2*i+5,z=i%3+1;
-   return specimen('A station filter accepts '+x+' rows and a value filter accepts '+y+'. '+(rev?'At least one filter accepts a total of '+(x+y-z)+' rows.':'The number passing both is '+z+'.')+' Both fields are complete. Combine the tests with '+(rev?'AND':'OR')+'.',
-     number('How many rows pass?',rev?z:x+y-z,'rows','AND counts the overlap. OR uses the combined total minus the overlap.','Watch for double counting.'),
+   const x=origin(i,rev,7),y=2*i+5,both=i%3+1,either=x+y-both;
+   return specimen('A site filter accepts '+x+' rows and a value filter accepts '+y+'. '+(rev?'In total, '+either+' distinct rows pass one or both filters.':'The number passing both is '+both+'.')+' Both fields are complete. Combine the tests with '+(rev?'AND':'OR')+'.',
+     number(rev?'How many rows pass both filters?':'How many distinct rows pass one or both filters?',rev?both:either,'rows',
+       'Adding the two counts includes each shared row twice. '+(rev?'The overlap is '+x+' + '+y+' − '+either+' = '+both+'.':'Count each row once for OR. '+x+' + '+y+' − '+both+' = '+either+'.'),
+       'How often is a shared row counted when you add the filter totals?'),
      opts(i,rev?'Would a row passing only the site test survive?':'Would a row passing only the value test survive?',rev?'No, both tests are required.|Yes, one is enough.|Only if it comes first.':'Yes, one true test suffices.|No, both are required.|Only if it is sorted.',
        'A connector determines which combinations survive.','Use the stated connector.'));
  });

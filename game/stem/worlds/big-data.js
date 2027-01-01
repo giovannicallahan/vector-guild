@@ -70,10 +70,10 @@
      seq(24).map(i=>'M'+(10+99*(i%8))+' '+(39+109*Math.floor(i/8))+'h.1m40 28h.1').join('')+'"/>';
    return `<svg viewBox="0 0 800 450" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" font-weight="650" stroke-linecap="round" stroke-linejoin="round"><defs>${defs.replaceAll('!','bd'+id)}</defs>${(field+body).replace(/@(\w+)/g,'url(#bd'+id+'$1)')}</svg>`;
  }
+ const round=i=>Number.isSafeInteger(i)&&i>0?(i-1)%999+1:0;
  function city(n,spec){
    const id='U12-P04-C0'+Math.floor(n/10)+(n%10===4?'-CAP':'-T0'+n%10);
    const {paint,transfer,advanced,...mission}=spec;
-   const round=i=>Number.isSafeInteger(i)&&i>0?(i-1)%999+1:0;
    bank[id]={...mission,id,city:id,subject:'Big Data',lines:lines[n].split('|'),
      transfer:i=>transfer(round(i)),advanced:i=>advanced(round(i)),
      draw({time=0,mode='intro',values={},data,motion=true}={}){
@@ -81,10 +81,11 @@
        const u=intro&&motion?Math.min(1,(t-k*4)/4):1;
        return stage(n,paint({intro,k,u,m:(data||mission.experiment(values)).model}));
      }};
+   return bank[id];
  }
 
  const run=(n,title,goal,prediction,reason,controls,trials,experiment,guide,caseStudy,paint,drag)=>{
-   city(n,{title,goal,prediction,reason,controls,trials,experiment,guide:[guide],
+   return city(n,{title,goal,prediction,reason,controls,trials,experiment,guide:[guide],
      transfer:i=>caseStudy(i,false),advanced:i=>caseStudy(i,true),paint,...(drag?{drag}:{})});
  };
  const stepDrag=(id,len,x,from=.1,to=.9)=>({id,value:Math.max(0,Math.min(len-1,Math.round((x-from)/(to-from)*(len-1))))});
@@ -105,7 +106,7 @@
  const plan=(n,title,goal,rule,pred,axes,trials,calculate,task,note,guideQ,caseStudy,paint,drag=false)=>{
    const [a,b]=axes;
    const controls=[range('a',a[0],a.slice(1)),sel('b',b[0],b.slice(1))];
-   run(n,title,goal,pred,rule(1),controls,trials.map(([x,y,name])=>T(name,{a:x,b:y})),v=>{
+   return run(n,title,goal,pred,rule(1),controls,trials.map(([x,y,name])=>T(name,{a:x,b:y})),v=>{
      const a=v.a||0,b=v.b||0,[m,rows]=calculate(a,b);
      return lab({...m,a,b},rows,task,note);
    },guideQ,caseStudy,({intro,k,u,m})=>{
@@ -148,20 +149,37 @@
  // Distinct labels, live bytes and steady rate are different notions of scale.
  const keys=i=>Q(i,'What does key cardinality count here?','Distinct field labels','Raw rows received','Bytes per label',
    'Repeated labels still identify a single field.','Collapse matching names.');
- const distinct=n=>N('Number of distinct labels?',n,'labels','Subtract labels shared by both sets from the sum of their sizes.','Count a shared label once.');
- plan(11,'Repeated skies','Distinguish distinct key counts from the number of records.',keys,
+ const listCounts=(i,advanced)=>({n:8+i,m:6,k:(2*i)%3,z:advanced?2:0});
+ function listEvidence(index,advanced){
+   const {n,m,k,z}=listCounts(round(index),advanced);
+   return '<strong>First list · '+n+' labels</strong><br><strong>Second list · '+m+' labels</strong>'+
+     '<div>'+k+' shared '+(k===1?'label':'labels')+(z?' · '+z+' new labels outside both lists':'')+'</div>';
+ }
+ const skies=plan(11,'Repeated skies','Distinguish distinct key counts from the number of records.',keys,
    Q(1,'One more record repeats a known field. How does key cardinality change?','It stays fixed','It doubles','It falls by one','The set of observed names is unchanged.','Compare names before and after.'),
    [['Fields available',1,2,3],['Rows',4,6]],tData('Give the stream two names.','Add two more rows.',2,'Enable a third name.'),
    (a,b)=>{const n=4+2*b,v=seq(n).map(j=>j%(a+1));return [{n,v},[['Incoming',v.map(k=>'ABC'[k]).join(' ')],['Rows',n],['Key cardinality',new Set(v).size],['Beyond first occurrence',n-new Set(v).size]]];},
    'Match each incoming field symbol to its unique slot. The same label can occur on several rows.',
    synthetic+'Key cardinality refers to distinct values of one field. The number of rows in a table is a separate count.',
-   given('The labels are A, B, A, C, B.',distinct(3)),
-   (i,r)=>{const n=8+i,m=6,k=(2*i)%3,z=r?2:0;
-    return story(`Two lists contain ${n} and ${m} distinct labels, with ${k} labels shared. ${r?'Add 2 labels absent from both lists.':'No new fields arrive.'}`,
-     distinct(n+m-k+z),N('Labels unique to the first original list?',n-k,'labels','Exclude its overlap with the other list.','Ignore later additions.'),keys(i));},
+   given('The labels are A, B, A, C, B.',N('How many distinct labels are in this list?',3,'labels',
+    'A, B and C each count once. Now combine that set with B and D. Only D is new. B appears in both sets, so the combined count is 3 + 2 − 1 = 4.',
+    'Read from left to right. Count a label only the first time it appears.')),
+   (i,r)=>{const {n,m,k,z}=listCounts(i,r);
+    const total=n+m-k+z;
+    return story(`Two lists contain ${n} and ${m} distinct labels, with ${k} ${k===1?'label':'labels'} shared. ${r?'Add 2 different labels absent from both lists.':'No new fields arrive.'}`,
+     {...N('How many distinct labels are there altogether?',total,'labels',
+       `Add the list sizes and subtract the overlap${z?' before counting the new labels':''}. ${n} + ${m} − ${k}${z?' + '+z:''} = ${total}.`,
+       'Count each shared label only once.'),
+       retry:`Add ${n} and ${m}. ${k?`Subtract ${k} shared ${k===1?'label':'labels'}.`:'The lists share 0 labels.'}${z?' Then add the 2 new labels.':''}`},
+     {...N('Labels unique to the first original list?',n-k,'labels',
+       `${k?'Remove the shared '+(k===1?'label':'labels')+' from the first list.':'The lists share no labels.'} ${n} − ${k} = ${n-k} labels appear only in the first list.`+(z?' Neither of the new labels was in the original list.':''),
+       'Ignore later additions.'),
+       retry:k?`Start with the first list’s ${n} labels. Remove ${k} shared ${k===1?'label':'labels'}.`:`The first list has ${n} labels. With 0 shared labels, which ones are unique?`},keys(i));},
    ({a,n,v},u,k,intro)=>cap(n+' observations')+tiles(400-(105*n-17)/2,103,n,j=>v[j],u)+
      series(a+1,j=>arrow([224+176*j,195],[224+176*j,249],markColor[j])+card(167+176*j,276,'ABC'[j],j))+
      foot(a+1+' unique',intro));
+ skies.caseDiagram=index=>listEvidence(index,false);
+ skies.reviewDiagram=index=>listEvidence(index,true);
  const memory=i=>Q(i,'Why can a small archive exceed working memory when opened?','Decoding and temporary structures use space','The row count always doubles','All disks have less space than memory',
    'Stored and in-memory sizes depend on representation. Add any simultaneous work buffers.','List the objects live at once.');
  const footprint=x=>bytes('Peak live memory?',x,'Multiply the decoded row width by the live row count and add fixed buffers.','Use simultaneous decoded sizes.');
@@ -606,7 +624,7 @@
    synthetic+'Estimate total flags by multiplying sample flags by total rows divided by scanned rows. The deterministic contiguous sample may be biased. The full reference scan is a separate check, excluded from the work budget.',
    given('The sample scan uses 6 rows of a 6-row budget. Its error is 1 item with an inclusive limit of 1.',classify(0,true,true)),
    (i,r)=>{const n=10+i,x=n*2,h=idx(i)===1?n+2:n,y=r?5:4,e=idx(i)===1?3:1,z=idx(i)===2?x-1:x,t=y*n+e;
-    return story(`A reference census found ${t} flagged items in ${y*x} rows. A supplied sample of ${x} rows contains ${h} flags. The work limit is ${z} sample rows. The error limit is ${r?2:1} items. Both are inclusive.`,
+    return story(`A reference census found ${t} flagged items in ${y*x} rows. A supplied sample of ${x} rows contains ${h} flags. The work limit is ${z} sample rows. The error limit is ${r?'2 items':'1 item'}. Both are inclusive.`,
       N('Scaled count estimate?',h*y,'items','Multiply the sample count by total rows divided by sample rows.','Recover the expansion factor.'),err(Math.abs(t-h*y)),
       classify(i,Math.abs(t-h*y)<=(r?2:1),x<=z),benchmark(i));},
    ({start,n,x},u,k,intro)=>cap('Census   ·   twelve rows')+series(12,j=>block(49+59*j,160,54,91,flags[j]?'◆':'○',flags[j]?1:0))+

@@ -251,7 +251,7 @@
         Q(`Brightness falls from 100% to ${100-a}%. What percent of the original light is blocked?`,'Blocked (%)',a,`100 − ${100-a}`,dip('100%',100-a+'%')),
         Q(`The star goes from ${b*100} counts to ${b*(100-a)}. What percentage of its light is missing?`,'Blocked (%)',a,
           `100 × (${b*100} − ${b*(100-a)}) ÷ ${b*100}`,dip(b*100,b*(100-a))),
-        Q(`The sensor records ${100*c+d} counts before transit and ${c*(100-b)+d} during. Each includes ${d} counts of stray light. What percent of starlight was blocked?`,'Blocked (%)',b,
+        Q(`The sensor records ${100*c+d} counts before transit and ${c*(100-b)+d} during. Each includes ${d} count${d===1?'':'s'} of stray light. What percent of starlight was blocked?`,'Blocked (%)',b,
           `100 × (${100*c+d} − ${c*(100-b)+d}) ÷ (${100*c+d} − ${d})`,dip(100*c+d,c*(100-b)+d))
       ]),
     L('Time the next transit','Consecutive dips are one orbital period apart. Subtract their dates, then add that interval to predict another.',
@@ -269,7 +269,7 @@
           `${a*b} ÷ ${b}`,T('Count the gaps between samples.','Duration|Gap|Gaps',[a*b+' min',b+' min','?'])),
         Q(`We need ${a+1} readings, including both ends of a ${a*c} minute transit. How many minutes apart?`,'Minutes',c,
           `${a*c} ÷ (${a+1} − 1)`,T('Every pair of neighbors defines a gap.','Readings|Time|Gap',[a+1,a*c+' min','?'])),
-        Q(`Log every ${c} minutes from the start through the end of a ${a*c} minute dip. We lose ${d>2?2:1} readings. How many survive?`,'Readings',a+1-(d>2?2:1),
+        Q(`Log every ${c} minutes from the start through the end of a ${a*c} minute dip. We lose ${d>2?'2 readings':'1 reading'}. How many survive?`,'Readings',a+1-(d>2?2:1),
           `${a*c} ÷ ${c} + 1 − ${d>2?2:1}`,timeline('start','end','Include a reading at each end before counting losses.'))
       ]),
     L('Cross the stellar disk','At constant projected speed, distance across the bright disk equals speed times transit duration. Use the supplied track length.',
@@ -346,7 +346,7 @@
           timeline('send','echo','The message crosses the gap twice.')),
         Q(`The echo takes ${b*2+c} seconds, including a ${c} second pause at base. What is the one-way travel time?`,'Seconds',b,
           `(${b*2+c} − ${c}) ÷ 2`,T('Remove the pause. Split the remaining delay equally.','Round trip|Pause|One way',[b*2+c,c,'?'])),
-        Q(`Each command takes ${b} seconds one way. The rover waits ${c} seconds before replying. We send ${a} commands, starting each when the last reply arrives. Total time?`,'Seconds',(2*b+c)*a,
+        Q(`A command takes ${b} seconds to reach the rover. It waits ${c} seconds before replying. Each reply takes the same time to travel back. We send ${a} commands, sending the next as soon as we get a reply. How many seconds pass from sending the first command until we receive the last reply?`,'Seconds',(2*b+c)*a,
           `(2 × ${b} + ${c}) × ${a}`,T('Each full exchange has two trips and one pause.','One way|Pause|Rounds',[b,c,a]))
       ]),
     L('Save power for the return','Account for the return leg before sending the rover farther away. Distance times energy per kilometer gives the energy bill.',
@@ -950,7 +950,7 @@
         Q(`The tip draws ${a*b} current units over a bump. The flat reference gives ${a}. How many times as high is the bump reading?`,'Current ratio',b,`${a*b} ÷ ${a}`,
           columns('The current ratio compares two positions of the tip.',['Bump','Flat'],a*b,a,'')),
         Q(`The tip starts at ${a*4} units. Each step away halves the current. After two steps, what does it read?`,'Current units',a,`${a*4} ÷ 2 ÷ 2`,barrier(3)),
-        Q(`Starting at ${b} units, move one step closer to double the current. Then subtract ${c>2?2:1} units of instrument offset. What remains?`,'Corrected units',2*b-(c>2?2:1),
+        Q(`Starting at ${b} units, move one step closer to double the current. Then subtract ${c>2?'2 units':'1 unit'} of instrument offset. What remains?`,'Corrected units',2*b-(c>2?2:1),
           `2 × ${b} − ${c>2?2:1}`,T('Apply the instrument correction after moving.','Start|Factor|Offset',[b,'2×',c>2?2:1]))
       ]),
     L('Run parallel beams','Independent groups can see different barriers. Add expected crossing counts from the groups, even when the two transmission rates differ.',

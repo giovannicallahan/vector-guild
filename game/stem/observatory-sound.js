@@ -87,6 +87,9 @@
    if(!w.MCMiraVoice.get()||!mix.voice){if(!auto)status.textContent='Mira is muted. Use the sound settings to listen.';return}
    if(spoken?.target===target){spoken.cancel();return}
    if(d.hidden)return;
+   const files=w.VGRadio?.mediaFiles?.();
+   if(files?.then){files.then(()=>{if(target.isConnected)feedback(id,auto)});return}
+   if(files&&!files.has(path)){retry();return}
    const a=new Audio(path);
    const cancel=()=>{
      if(spoken?.audio!==a)return;

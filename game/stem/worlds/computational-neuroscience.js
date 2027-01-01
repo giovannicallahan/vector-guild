@@ -465,9 +465,13 @@
    paint:({a,b,v},s)=>[compass[a]+' preference   •   '+compass[b]+' cue','Expected rate '+v+' Hz',dial(s,...points[b],a)],
    guide:guide('An east-preferring channel follows 4 + 4 cos(gap) Hz. For a north cue, cos(90°) = 0. What rate is expected?',4,'Hz','The cosine term vanishes, leaving the baseline.','A right angle is one quarter turn.')
  },(i,rev)=>{const n=origin(i,rev,4);
-   return specimen('An artificial east-preferring channel has expected count '+(3*n)+' + '+n+' cos(gap). For east, north and west the cosines are 1, 0 and −1 respectively.',
-     number(rev?'How far apart are the expected east and west counts?':'What is the expected east count?',rev?2*n:4*n,'events','The baseline is common. The east and west deviations have opposite signs.','Evaluate the cosine at both relevant angles.'),
-     claim(i,'Which two directions give the same expected count?','North and south.|East and north.|East and west.',0,'North and south are both perpendicular to east.','A symmetric angle gap matters here.'));
+   return specimen('An artificial east-preferring channel has expected count '+(3*n)+' + '+n+' cos(gap). For east, north and west the cosines are 1, 0 and −1 respectively. Include a fourth direction in the comparison. South lies 90° clockwise from east.',
+     number(rev?'How far apart are the expected east and west counts?':'What is the expected east count?',rev?2*n:4*n,'events',
+       rev?'East and west have opposite deviations from the same baseline.':'For east, the cosine is one. Add the full gain to the baseline.',
+       rev?'Evaluate the cosine term for both directions.':'Use the cosine given for east.'),
+     claim(i,'Which two directions give the same expected count?','North and south.|East and north.|East and west.',0,
+       `North and south are both perpendicular to east. Each has cosine zero and an expected count of ${3*n}.`,
+       'Compare the smaller angle from east to each of the four directions.'));
  });
  const vectors=[[6,1,2,1],[3,6,3,2],[5,5,1,1],[2,2,2,2]];
  lessons(52,{

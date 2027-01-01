@@ -186,8 +186,8 @@
    choice(2,'North and South have five each. Which is true?','There are no extras.','There are no pairs.','There are ten pairs.','Ten beacons make five pairs.','Pair across rows.')],
   i=>{
     const a=2+i%10,b=2+Math.floor(i/10)%10,d=a-b;
-    return task('Orbit A has '+a+' repeaters. Orbit B has '+b+'. Pair one from each orbit.',
-      number('How many are unpaired?',Math.abs(d),'repeaters','Find the gap between totals.','Pair until one side runs out.'),
+    return task('Orbit A has '+a+' repeaters. Orbit B has '+b+'. Make as many pairs as possible, taking one repeater from each orbit per pair. Use each repeater only once.',
+      number('How many repeaters are left unpaired?',Math.abs(d),'repeaters','After '+Math.min(a,b)+' pairs, the number left is '+Math.max(a,b)+' − '+Math.min(a,b)+' = '+Math.abs(d)+'.','Line up the two rows. Which marks have no partner?'),
       choice(i,'Which description fits?',d?'Only '+(d>0?'A':'B')+' has extras.':'Both rows match.',d?'Both rows match.':'Only A has extras.',d?'Only '+(d<0?'A':'B')+' has extras.':'Only B has extras.','The longer row keeps the extras.','Compare the two counts.'));
   },
   i=>{
@@ -453,11 +453,11 @@
       choice(i,'What must the reunion time satisfy?','A whole number of both cycles fits.','It must be a common factor smaller than both periods.','It must be their sum.','Synchronizing requires full cycles for each scanner.','Think multiples rather than factors.'));
   },
   i=>{
-    const k=2+i%10,a=k*(3+Math.floor(i/10)%10),b=a+k;
-    return task('Distribute '+a+' yellow and '+b+' blue sensors into the largest possible number of identical kits. Each kit must have the same count of each color as every other kit, with none left over.',
-      number('How many kits?',k,'kits','Find the largest common divisor. It must also divide the difference.','Compare the two totals.'),
-      number('How many sensors per kit?',(a+b)/k,'sensors','Divide both stocks by the kit count, then add.','Use both colors.'),
-      choice(i,'What proves no larger divisor works?','It must divide the positive difference between stocks.','It must exceed both totals.','It need only divide the larger stock.','Subtracting two multiples preserves divisibility.','Look for a small positive difference.'));
+    const step=2+i%10,a=step*(3+Math.floor(i/10)%10),b=a+step,k=factor(a,b);
+    return task('When pulses coincide, both periods divide the elapsed time. For identical kits, the kit count must divide both color totals evenly. Pack all '+a+' yellow and '+b+' blue sensors into as many kits as possible. Give every kit an equal share of each color.',
+      number('How many kits?',k,'kits','The greatest common divisor is '+k+'. It gives '+a+' ÷ '+k+' = '+a/k+' yellow and '+b+' ÷ '+k+' = '+b/k+' blue sensors per kit.','List the factors of each color total. Which factors appear on both lists?'),
+      number('How many sensors per kit?',(a+b)/k,'sensors','Each kit holds '+a/k+' yellow and '+b/k+' blue sensors, for a total of '+(a+b)/k+'.','Find the share of each color in one kit.'),
+      choice(i,'What proves no larger divisor works?','It must divide the positive difference between stocks.','It must exceed both totals.','It need only divide the larger stock.','Any common divisor also divides '+b+' − '+a+' = '+(b-a)+'. No larger number divides this positive difference.','What else must be divisible by every common factor?'));
   });
 
  lesson('34','Last crate policy','Choose equal packs under a clear rule for the excess.',
@@ -477,11 +477,14 @@
   [number('At capacity five, how many probes wait if only full crates go?',3,'probes','Fifteen leave and three remain.','Use the remainder.'),
    choice(0,'Which capacity sends all eighteen in identical full crates?','Six','Five','Four','Six divides eighteen.','Look for a zero remainder.')],
   i=>{
-    const n=28+i,s=4+i%6,ship=i%2===1;
+    const n=28+i,s=4+i%6,ship=i%2===1,full=Math.floor(n/s),extra=n%s;
+    const partial=ship&&extra>0;
+    const last=partial?'One more carries the remaining '+extra+(extra===1?' tag.':' tags.'):
+      extra?'Only full crates leave.':'All tags fit exactly.';
     return task('Pack '+n+' survey tags in crates of '+s+'. '+(ship?'All must travel. One partial crate is allowed.':'Only full crates travel. Leave loose tags behind.')+' Send as many tags as possible, using the fewest crates.',
-      number('How many crates depart?',ship?Math.ceil(n/s):Math.floor(n/s),'crates','Apply the rule to '+n%s+' loose tags.','A partial crate counts only if sent.'),
-      number('How many tags remain in storage?',ship?0:n%s,'tags','The remainder stays only under the full-crate rule.','Check whether every tag travels.'),
-      choice(i,'When can both policies use exactly the same packing?', 'When capacity divides the stock','Whenever the stock exceeds one crate','Whenever capacity is even','No partial crate is needed if no tags are left over.','Inspect the remainder.'));
+      number('How many crates depart?',full+Number(partial),'crates','You can fill '+full+' crates. '+last,'A partial crate counts only if sent.'),
+      number('How many tags remain in storage?',ship?0:extra,'tags',ship?'Every tag travels.':'The number left is '+n+' − '+full+' × '+s+' = '+extra+'.','Check whether every tag travels.'),
+      choice(i,'When does sending only full crates give the same packing as shipping all tags with one partial crate allowed?', 'When capacity divides the stock','Whenever the stock exceeds one crate','Whenever capacity is even','No partial crate is needed if no tags are left over.','Compare what each rule does with loose tags.'));
   },
   i=>{
     const n=48+i,d=3+i%5,e=d+1,r=n%d,s=n%e,best=r<=s?d:e;

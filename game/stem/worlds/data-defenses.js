@@ -24,7 +24,7 @@
   guide:[N('Two stations × three hours. With noon only, how many keys are absent?',4,'keys','Six scheduled minus two present.','Exclude extra copies.')],
   caseAt(i,b){
    const k=3+i%8,h=b?5:4,miss=b?2:1,copies=2+i%3,n=k*h,seen=n-miss*k;
-   return brief(`An ice buoy file has ${k} buoys and ${h} UTC slots each. The same ${miss} slots are missing on every buoy. Each received buoy-slot appears ${copies} times. ${b?'Release 3 lowers one observed reading by 4 °C.':'Release 2 adds 3 °C to one observed reading.'} Audit the revised mean over observed keys.`,
+   return brief(`An ice buoy file has ${k} buoys and ${h} UTC slots each. The same ${miss} ${miss===1?'slot is':'slots are'} missing on every buoy. Each received buoy-slot appears ${copies} times. ${b?'Release 3 lowers one observed reading by 4 °C.':'Release 2 adds 3 °C to one observed reading.'} Audit the revised mean over observed keys.`,
     Q(i,'What should one row represent?','One buoy and UTC slot','A transmission attempt','A daily peak','Match the target sampling unit.'),
     N('Raw packets received?',seen*copies,'packets','Each recorded key repeats equally.','Subtract missing slots before multiplying.'),
     N('Keys in the revised mean?',seen,'keys','Count distinct observed pairs only.','Count slots per buoy.'),
@@ -120,7 +120,9 @@
     Q(i+1,'Which merge survives routing changes?','Group by global ID before summing','Drop equal sizes','Assign a new key on arrival','The event, not the route, identifies the fact.'),
     N('Raw sum across packets?',sum+k*v,'MB','Count all arrivals.','There are two west originals plus the Y family.'),
     N('Excess if retries are appended?',k*v,'MB','Only the extra copies contribute excess.','Count resends separately.'),
-    N('West after the global merge?',2*n,'MB','The two distinct originals remain.','Y belongs to East.'),
+    N('On replaying the global merge, what total should another analyst recover for West?',2*n,'MB',
+      `Log each event ID, size and original shard. Grouping by ID leaves two West events of ${n} MB each. Y belongs to East.`,
+      'Track the original owner of each unique event.'),
     N('Total verified storage?',sum,'MB','Reconcile all three original events.','Report unique payloads and the duplicate count separately.'));
   }
  });
@@ -146,9 +148,11 @@
    return brief(`Ordered backtest absolute errors in liters: persistence ${n+2}, ${n+3}, ${n+4}. Candidate ${n-1}, ${n}, ${n+1}. Next forecast ${y} L. Stage reserve at ${z+1} L or higher. Audit drift after ${p} consecutive errors strictly above ${n-1} L.`,
     Q(i,'What is fixed before seeing next demand?','The dispatch threshold','Next error','Best model on future data','Define the action rule prospectively.'),
     Q(i+1,'Which split matches operations?','Train on earlier shifts only','Randomly mix future shifts into training','Fit to each test outcome','A forecast is issued before its target.'),
-    N('Candidate mean absolute error?',n,'L','Sum three absolute errors and divide by three.','The middle value is also the mean here.'),
+    N('Candidate mean absolute error?',n,'L','Sum three absolute errors and divide by three.','Use every shift in the candidate row.'),
     Q(i+2,'Does the candidate sequence trigger a drift audit?',b?'No':'Yes','An audit proves drift',b?'Yes':'No','Count consecutive strict exceedances. An alert calls for investigation.'),
-    N('Persistence mean absolute error?',n+3,'L','Score the same three shifts.','Average the persistence row.'),
+    N('A reviewer repeats the backtest on the same shifts. What mean absolute error should they reproduce for persistence?',n+3,'L',
+      `Log the persistence error for each shift in order. The mean is (${n+2} + ${n+3} + ${n+4}) ÷ 3 = ${n+3} L.`,
+      'Use the same shifts and averaging rule as for the candidate.'),
     Q(i+3,'Dispatch recommendation?',i%2?'Stage reserve':'Hold reserve','Wait for observed demand',i%2?'Hold reserve':'Stage reserve','Use the forecast against the specified threshold. Continue monitoring errors.'));
   }
  });

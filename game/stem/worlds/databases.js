@@ -593,7 +593,12 @@
  const schemaQ=i=>Q(i,'Why record the schema version with each staged copy?', 'It specifies how to interpret the stored units.','It forces all values to be positive.','It makes every conversion reversible.','Without a version, a number such as 300 may represent very different quantities in different layouts.');
  const copyQ=i=>Q(i,'What can restoring an older snapshot alone establish?', 'The recorded state at its capture point can be recovered if the restore checks pass.','All later changes are present.','The live state is permanently frozen.','A snapshot captures a point in time. Later changes need other evidence or a newer recovery point.');
  const verifyQ=i=>Q(i,'Why compare fields by stable ID after a trial restore?', 'Counts alone miss substituted rows and changed values.','Row order is a primary key.','A matching row count proves all fields match.','Check for missing or extra IDs, altered values, invalid references and the right version. Test the application against a restored copy.');
- const reverseQ=i=>Q(i,'What justifies reversing this staged conversion on this fixture?', 'The inverse recovers the same IDs, values and units as the original.','Only the total length is unchanged.','Both views have a similar appearance.','Test round trips against the untouched original. A passing example alone does not prove safety for every possible input.');
+ const reverseQ=(i,pairs,replaced=false)=>Q(i,'Did this trial restore the catalog exactly?',
+   'No. The total stayed the same, but some IDs have the wrong lengths.',
+   'Yes. Matching totals prove that every asset kept its length.',
+   'No. Converting whole meters to centimeters rounded some lengths.',
+   'The unit conversion is exact, but '+2*pairs+' IDs have swapped lengths.'+(replaced?' ID T is also missing and ID U is new.':''),
+   'Compare each recovered row with the original row for that ID.');
  const dry='This is a disposable in-memory catalog. Its original stays unchanged. ';
  lesson(61,'When a field changes units','Distinguish an exact versioned conversion from a mistaken relabeling of a length field.',
   'The old register records whole meters.|The new field stores centimeters.|Keep the identifier through the conversion.|What happens if only labels change?',
@@ -694,11 +699,11 @@
     return instrument('Trial   ·   '+f[b],g,a===3?(diff.exact?'Exact round trip':'Mismatch   ·   total unchanged'):'Source retained',
       [['Step',names[a]],['Trial',f[b]],['Original in m',showRows(original)],['Current in '+(a===1?'cm':'m'),showRows(current)],['Current total in m',sum(current.map(row=>row[2]))/(a===1?100:1)],['Original IDs changed or absent',a===3?diff.changed:'Pending'],['Extra IDs',a===3?diff.extra:'Pending'],['Exact round trip',a===3?bool(diff.exact):'Pending']]);
   },
-  [records('Three lengths 2, 3 and 5 meters are staged as 300, 200 and 500 centimeters under their respective IDs. Convert back. How many original rows differ?',2,'The first pair was swapped despite a correct total.'),verifyQ(1),reverseQ(2)],
+  [records('Three lengths 2, 3 and 5 meters are staged as 300, 200 and 500 centimeters under their respective IDs. Convert back. How many original rows differ?',2,'The first pair was swapped despite a correct total.'),verifyQ(1),reverseQ(2,1)],
   (i,r)=>{
-    const n=3*i+15,h=2+i%3;
-    return work('A trial converts '+n+' distinct asset lengths from whole meters to centimeters and back exactly. During staging, '+h+' disjoint pairs swap lengths without moving their IDs.'+(r?' A further unaffected row has its ID replaced by one unused ID.':' The IDs are unchanged.')+' No other fields change. The total length still matches.',
-      records('Original rows recovered with identical ID and fields?',n-2*h-Number(r),'Each swapped pair affects two originals. Any replaced ID leaves one original missing.'),
-      count('Unexpected restored IDs?',Number(r),'IDs','A swapped length preserves keys. A replacement introduces one new key.'),verifyQ(i),reverseQ(i));
+    const n=3*i+15,h=2+i%3,same=n-2*h-Number(r);
+    return work('A trial converts '+n+' distinct asset lengths from whole meters to centimeters. During staging, '+h+' disjoint pairs swap lengths without moving their IDs.'+(r?' On another row, ID T becomes U, an unused ID.':' The IDs are unchanged.')+' No other fields change. After conversion back to meters, the total length still matches.',
+      records('Original rows recovered with identical ID and fields?',same,'Each swapped pair affects two originals.'+(r?' One more original ID is missing.':'')+' That leaves '+same+' identical rows.'),
+      count('Unexpected restored IDs?',Number(r),'IDs',r?'U is the only new ID. The swaps keep their original IDs.':'Swapping lengths leaves all original IDs in place.'),verifyQ(i),reverseQ(i,h,r));
   });
 })(typeof window==='undefined'?globalThis:window);

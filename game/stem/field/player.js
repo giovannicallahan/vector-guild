@@ -52,7 +52,10 @@
    const captionsOnly=m.captionsOnly===true;
    const track=d.createElement('audio'),shot=$('.fl-shot'),ref=clip(m.id),reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
    const range=$('.fl-controls input'),play=$('.fl-play'),stamp=$('.fl-stamp'),warning=$('.fl-warning');
-   let time=0,playing=false,frame=0,mode='intro',caption=-1,sourceOK=true,fail=false,origin=0,dead=false,session=0,timer,last;
+   let time=0,playing=false,frame=0,mode='intro',caption=-1,sourceOK=false,fail=false,origin=0,dead=false,session=0,timer,last;
+   const voice=(m.lines?'films/worlds/':'films/field/')+m.id+'.m4a';
+   let offlineVoice=false;
+   const textClock=()=>captionsOnly||offlineVoice||fail;
    const defaults=Object.fromEntries(m.controls.map(c=>[c.id,c.initial]));
    const initial=m.experiment(defaults);
    const cleanup=[];
@@ -62,11 +65,14 @@
    function sync(){
      track.volume=w.MCField.volume();track.muted=silent();
      duck();
-     if(!fail&&!captionsOnly)message(silent()?'Mira is muted. Use Sound to hear the narration.':'');
+     if(offlineVoice)message(w.navigator.onLine===false?
+       'Voice unavailable offline. The film continues with captions.':
+       'Back online. Resume or replay the film to hear Mira.');
+     else if(!fail&&!captionsOnly)message(silent()?'Mira is muted. Use Sound to hear the narration.':'');
    }
    let ducked=false;
    function duck(){
-     const on=playing&&!dead&&!fail&&!captionsOnly&&!silent();
+     const on=playing&&!dead&&!textClock()&&!silent();
      if(on!==ducked){ducked=on;w.VGRadio?.duck(on)}
    }
    function controls(){
@@ -140,24 +146,45 @@
    }
    function tick(){
      if(!playing||dead)return;
-     time=Math.min(16,fail||captionsOnly?(performance.now()-origin)/1000:track.currentTime);
+     time=Math.min(16,textClock()?(performance.now()-origin)/1000:track.currentTime);
      render();
      if(time>=16){pause();return}
      frame=requestAnimationFrame(tick);
    }
    function fallback(){
-     if(dead||!playing||fail)return;
+     if(dead||!playing||textClock())return;
      fail=true;duck();clearTimeout(timer);track.pause();origin=performance.now()-time*1000;
      message('Voice unavailable. The film continues with captions. Pause and resume to retry.');
+   }
+   // Leave unavailable sources unset. The diagram and its caption clock
+   // are independent of both the spoken track and the filmed opening.
+   function sources(){
+     const files=w.VGRadio?.mediaFiles?.();
+     if(files?.then)return files.then(()=>{if(!dead)return sources()});
+     offlineVoice=!captionsOnly&&!!files&&!files.has(voice);
+     if(!captionsOnly&&!offlineVoice&&!track.src){track.preload='metadata';track.src=voice}
+     if(shot){
+       const path='films/'+ref[2]+'/'+ref[0];
+       sourceOK=!files||files.has(path+'.mp4');
+       if(!sourceOK)shot.style.opacity=0;
+       if(sourceOK&&(!shot.src||shot.error)){
+         // Avoid Android WebView's default play bitmap before first play.
+         if(!files||files.has(path+'.jpg'))shot.poster=path+'.jpg';
+         shot.src=path+'.mp4';
+       }
+     }
+     sync();
    }
    async function start(){
      if(playing){pause();return}
      if(time>=15.99)time=0;
      w.MCNarration?.claim(pause);w.MCField.stop();
      const id=++session;
-     if(fail){track.load();fail=false}
+     const pending=sources();
+     if(pending){await pending;if(id!==session||dead)return}
+     if(fail){if(!offlineVoice)track.load();fail=false}
      mode='intro';caption=-1;sync();playing=true;controls();
-     if(captionsOnly){origin=performance.now()-time*1000;render(true);frame=requestAnimationFrame(tick);return}
+     if(textClock()){origin=performance.now()-time*1000;render(true);frame=requestAnimationFrame(tick);return}
      try{track.currentTime=time}catch{}
      render(true);frame=requestAnimationFrame(tick);
      timer=setTimeout(fallback,3500);
@@ -231,30 +258,26 @@
    range.oninput=()=>seek(+range.value);
    listen(track,'ended',()=>{if(playing){time=16;render(true);pause()}});
    // A phone call or another app can pause only the narration.
-   listen(track,'pause',()=>{if(playing&&!fail&&track.paused&&!track.ended)pause()});
+   listen(track,'pause',()=>{if(playing&&!textClock()&&track.paused&&!track.ended)pause()});
    listen(track,'error',fallback);
-   listen(track,'waiting',()=>{if(playing&&!fail){clearTimeout(timer);timer=setTimeout(fallback,3500)}});
+   listen(track,'waiting',()=>{if(playing&&!textClock()){clearTimeout(timer);timer=setTimeout(fallback,3500)}});
    listen(track,'playing',()=>clearTimeout(timer));
    listen(w,'mc-mira-voice',sync);listen(w,'mc-field-mix',sync);
+   listen(w,'online',sync);
    listen(w,'pagehide',pause);listen(w,'mc-away',pause);listen(d,'visibilitychange',()=>{if(d.hidden)pause()});
    listen(d.querySelector('#mc-sound'),'click',pause);
    listen(reduced,'change',()=>{if(mode==='intro')render(true);else if(last)observe(...last)});
    if(shot){
-     // Android WebView otherwise paints its default play bitmap until
-     // the first play. Keep the same first frame as the silent local clip.
-     shot.poster='films/'+ref[2]+'/'+ref[0]+'.jpg';
      shot.muted=true;
      listen(shot,'loadeddata',filmPlate);
      listen(shot,'error',()=>{sourceOK=false;shot.style.opacity=0});
-     shot.src='films/'+ref[2]+'/'+ref[0]+'.mp4';
    }
-   if(!captionsOnly){track.preload='metadata';track.src=(m.lines?'films/worlds/':'films/field/')+m.id+'.m4a'}
-   else{
+   if(captionsOnly){
      const label=$('.fl-caption strong');
      label.className='fl-caption-mark';label.textContent='Captions only';
      controls();
    }
-   sync();render(true);
+   sources();render(true);
    function lift(values,data){
      const start=performance.now(),until=values.load===0?3:values.gear===1?2.45:3.7;
      const run=session;

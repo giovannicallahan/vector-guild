@@ -138,8 +138,8 @@
           const size=pick(int,[8,16,32,64]),a=int(3,19),b=int(2,11),spare=int(1,size-1),bytes=a*size+spare;
           const detail=(file,more)=>model('blocks','A file boundary','A new file begins on a fresh storage block.',[file+' B',size+' B/block',more],.57);
           if(!j)return ask(`A file has ${bytes} bytes. Each block holds ${size} bytes. How many blocks must be reserved?`,
-            'Blocks',a+1,`There are ${a} full blocks and ${spare} bytes left. Reserve ${a} + 1`,detail(bytes,'? blocks'));
-          if(j===1)return ask(`A log fills ${a} whole blocks of ${size} bytes plus another ${spare} bytes. What is the log size before rounding?`,
+            'Blocks',a+1,`There are ${a} full blocks and ${spare} byte${spare===1?'':'s'} left. Reserve ${a} + 1`,detail(bytes,'? blocks'));
+          if(j===1)return ask(`A log fills ${a} whole blocks of ${size} bytes plus another ${spare} byte${spare===1?'':'s'}. What is the log size before rounding?`,
             'File size (B)',bytes,`Count only data bytes. ${a} × ${size} + ${spare}`,detail('?','+'+spare+' B'));
           const other=(b+1)*size-spare;
           return ask(`Two separate files contain ${bytes} and ${other} bytes. Each block holds ${size} bytes and belongs to one file. How many blocks do both files need?`,
@@ -240,9 +240,9 @@
           const view=count=>dictionary(length+' B dictionary entry',ref+' B ref',count);
           if(!j)return ask(`A dictionary stores a ${length} byte label once. Its ${n} appearances each need a ${ref} byte reference. Find the stored size.`,
             'Stored (B)',packed,`Pay for the dictionary once. ${length} + ${n} × ${ref}`,view(n+' appearances'));
-          if(j===1)return ask(`A file uses ${packed} bytes including one ${length} byte dictionary entry. The rest are references of ${ref} bytes each. How many references are there?`,
+          if(j===1)return ask(`A file uses ${packed} bytes including one ${length} byte dictionary entry. The rest are references of ${ref} byte${ref===1?'':'s'} each. How many references are there?`,
             'References',n,`Remove the entry and count references. (${packed} − ${length}) ÷ ${ref}`,view('? references'));
-          return ask(`A label of ${length} bytes occurs ${n} times. A dictionary stores the label once plus ${ref} bytes per occurrence. How many bytes does that save?`,
+          return ask(`A label of ${length} bytes occurs ${n} times. A dictionary stores the label once plus ${ref} byte${ref===1?'':'s'} per occurrence. How many bytes does that save?`,
             'Saved (B)',length*n-packed,`Writing every label would use ${length*n} bytes. The dictionary format uses ${packed}. ${length*n} − ${packed}`,view(n+' appearances'));
         },'Use the sizes shown with no other overhead.'),
       lesson('Weight each symbol',
@@ -281,7 +281,7 @@
           if(j===1)return ask(`The available levels around ${v} are ${lo} and ${hi}. What absolute error comes from storing the nearer one?`,
             'Error',d,`Use the smaller of the distances ${v-lo} and ${hi-v}. Absolute error`,view('? error'));
           return ask(`Each of ${n} readings equals ${v}. The surrounding levels are ${lo} and ${hi}. Find the sum of absolute errors after nearest rounding.`,
-            'Total error',n*d,`Each reading moves ${d} units to the closer level. ${n} × ${d}`,view(n+' readings'));
+            'Total error',n*d,`Each reading moves ${d} unit${d===1?'':'s'} to the closer level. ${n} × ${d}`,view(n+' readings'));
         }),
       lesson('Recover the header cost',
         'Each smaller entry saves the difference in entry sizes. Those savings first pay for the new header. At exact equality the new file ties the old one. One more entry gives a strict saving.',
@@ -725,7 +725,7 @@
           if(j===1)return ask(`A model boat sails ${d} km in calm water at ${v} km/h. How many hours does the crossing take?`,
             'Time (h)',t,`Divide the distance by its hourly speed. ${d} ÷ ${v}`,view(v,'?',d));
           const pause=int(1,4);
-          return ask(`A boat crosses ${d} km of calm water in ${t+pause} hours, including a stop of ${pause} hours. Find its speed while sailing.`,
+          return ask(`A boat crosses ${d} km of calm water in ${t+pause} hours, including a stop of ${pause} hour${pause===1?'':'s'}. Find its speed while sailing.`,
             'Speed (km/h)',v,`Subtract the stop to get ${t} hours of sailing. ${d} ÷ ${t}`,view('?',t+pause,d));
         },'The boat moves at a constant speed whenever it sails.'),
       lesson('Combine boat and current',
@@ -891,10 +891,10 @@
         'Four runs of 6 minutes need three waits of 2 minutes. Journey time is 4 × 6 + 3 × 2 = 30 minutes.',
         (int,j)=>{
           const n=int(3,14),t=int(4,17),d=int(1,9),total=n*t+(n-1)*d;
-          if(!j)return ask(`The train spends ${t*n} minutes moving. It stops at ${n-1} interior stations for ${d} minutes each. Find the journey time.`,
+          if(!j)return ask(`The train spends ${t*n} minutes moving. It stops at ${n-1} interior stations for ${d} minute${d===1?'':'s'} each. Find the journey time.`,
             'Minutes',total,`Add all the waits to the moving time. ${t*n} + ${n-1} × ${d}`,
             timetable(n,t*n+' min moving',n-1+' stops','? min total'));
-          if(j===1)return ask(`A route serves ${n+1} stations including both ends. It takes ${t} minutes between neighbors and ${d} minutes at each interior stop. Find the total minutes.`,
+          if(j===1)return ask(`A route serves ${n+1} stations including both ends. It takes ${t} minutes between neighbors and ${d} minute${d===1?'':'s'} at each interior stop. Find the total minutes.`,
             'Minutes',total,`Count ${n} runs and ${n-1} waits. ${n} × ${t} + ${n-1} × ${d}`,
             timetable(n,t+' min per run',d+' min dwell',n+1+' stations'));
           return ask(`A journey of ${n} equal runs lasts ${total} minutes. Each run takes ${t} minutes. How long is the equal wait between runs?`,
@@ -1248,7 +1248,7 @@
         (int,j)=>{
           const size=int(7,28),n=int(3,23),last=int(1,size-1),units=(n-1)*size+last,m=int(2,15),other=m*size-int(1,size-1);
           if(!j)return ask(`Pack ${units} units into cartons that hold at most ${size} units each. How many cartons are needed?`,
-            'Cartons',n,`Fill ${n-1} cartons and place ${last} units in the last one. ${n-1} + 1`,cartons(units,size,'? cartons'));
+            'Cartons',n,`Fill ${n-1} cartons and place ${last} unit${last===1?'':'s'} in the last one. ${n-1} + 1`,cartons(units,size,'? cartons'));
           if(j===1)return ask(`Pack ${units} units at ${size} per carton. How many empty spaces remain in the last carton?`,
             'Empty spaces',size-last,`Use ${n} cartons. Subtract the shipment from their capacity. ${n} × ${size} − ${units}`,cartons(units,size,'? empty spaces'));
           return ask(`Two separate orders contain ${units} and ${other} units. Each carton holds ${size} units. Orders cannot share a carton. Find the minimum total cartons.`,
@@ -1277,9 +1277,9 @@
             'Tonne-km',m*a,`Multiply tonnes by kilometers. ${m} × ${a}`,haul(m+' tonnes','empty return',a+' km loaded'));
           if(j===1)return ask(`A carrier logs ${m*a} tonne-kilometers over ${a+b} km of travel. It returns empty for ${b} km. How many tonnes did it carry on the loaded leg?`,
             'Tonnes',m,`The loaded leg is ${a+b} − ${b} = ${a} km. Divide by that distance. ${m*a} ÷ ${a}`,haul('? tonnes',b+' km empty',a+b+' km total'));
-          return ask(`Start with ${m} tonnes. Travel ${a} km and unload ${drop} tonnes. Go another ${b} km with the rest. Find the total tonne-kilometers.`,
-            'Tonne-km',m*a+(m-drop)*b,`The second leg carries ${m-drop} tonnes. ${m} × ${a} + ${m-drop} × ${b}`,
-            haul(a+' km',b+' km','unload '+drop+' tonnes'));
+          return ask(`Start with ${m} tonnes. Travel ${a} km and unload ${drop} tonne${drop===1?'':'s'}. Go another ${b} km with the rest. Find the total tonne-kilometers.`,
+            'Tonne-km',m*a+(m-drop)*b,`The second leg carries ${m-drop} tonne${m-drop===1?'':'s'}. ${m} × ${a} + ${m-drop} × ${b}`,
+            haul(a+' km',b+' km','unload '+drop+(drop===1?' tonne':' tonnes')));
         },'Count cargo only. Each leg has a constant cargo mass.'),
       lesson('Pack complete kits',
         'Every finished kit uses the same parts. Divide each stock count by that part’s requirement. Round down separately and use the smallest count. Check leftovers against that same number of kits.',

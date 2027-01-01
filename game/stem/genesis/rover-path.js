@@ -85,7 +85,7 @@
       const east = 3+n%4, up = 2+n%3, dunes = 1+n%3, charge=19+2*(n%6);
       const drive = 2*(east+up)+dunes, remaining=charge-drive-3;
       const px = x+east, py = y+up;
-      return {scene:`On a new clear map, a scout at ${cell([x,y])} drives ${east} steps east and ${up} north. Exactly ${dunes} steps cross sand at 3 Wh each, the rest cost 2 Wh each. The first arm link reaches 1 m east, the second 1 m ${north?'north':'south'}. Each coordinate step is 1 m. A bend costs 3 Wh total. The scout starts with ${charge} Wh. East and north increase x and y.`,
+      return {scene:`On a new clear map, a scout at ${cell([x,y])} drives ${east} steps east and ${up} north. Exactly ${dunes} ${dunes===1?'step crosses':'steps cross'} sand. Each step costs 3 Wh on sand and 2 Wh elsewhere. The first arm link reaches 1 m east, the second 1 m ${north?'north':'south'}. Each coordinate step is 1 m. A bend costs 3 Wh total. The scout starts with ${charge} Wh. East and north increase x and y.`,
         questions:[
           q('What is the planned tool x coordinate?',px+1,'m',`Park at x = ${px}. The east link adds 1 m, reaching ${px+1} m.`,
             'Count the eastward steps, then the first link.',{[px]:'That is the parking position.'}),

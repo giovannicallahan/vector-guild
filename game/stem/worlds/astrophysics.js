@@ -453,9 +453,10 @@
    paint:({a,b,q},s)=>[['Smooth','Spiral','Barred spiral'][b]+'   •   tilt '+inc[a]+'°','Minor / major = '+decimal(q,3),ringDisk(400,221,134,q,s,!!b)+
      (b===2?line(335,221+26*q,465,221-26*q,Gold,15)+star(400,221,19):'')+line(248,221,552,221,Gray,1,'6 6')+scan(134,368,532,s)],
    guide:guide('A thin circular disk has projected major diameter 12 kpc and cos(i) = 0.5. Find the minor diameter.',6,'kpc','Scale the major diameter by the cosine.','The minor diameter is foreshortened.')
- },(i,rev)=>{const n=origin(i,rev,4,1);
-   return specimen('A thin circular disk has major diameter '+(2*n)+' kpc. At a tilt of 60° its projected minor diameter equals the major diameter times cos(60°) = 0.5.',
-     number(rev?'What would the minor radius be in the tilted image?':'What is the projected minor diameter?',rev?n/2:n,'kpc','Project the diameter onto the minor axis. Halve it when a radius is requested.','Separate the inclination factor and radius conversion.'),
+ },(i,rev)=>{const major=2*origin(i,rev,4,1),tilt=2,factor=decimal(shape(tilt)),minor=major*factor;
+   return specimen(`A thin circular disk has major diameter ${major} kpc. At this tilt, cos(${inc[tilt]}°) = ${factor}. Multiply the major diameter by that factor to get the projected minor diameter.`,
+     number(rev?'What would the minor radius be in the tilted image?':'What is the projected minor diameter?',rev?minor/2:minor,'kpc',
+       `The projected diameter is ${major} kpc × ${factor} = ${minor} kpc.`+(rev?` Half of that gives a radius of ${minor/2} kpc.`:''),'Check whether the question asks for a diameter or a radius.'),
      claim(i,'Could a different internal spiral pattern share this same outer ratio?','Yes, the outer geometry can agree.|No, the ratio counts arms.|No, the ratio measures their color.',0,'This ideal outer ratio depends on inclination and assumed disk geometry.','Treat the outline and interior separately.'));
  });
  const speeds=[[100,100,100],[100,50,25],[100,150,200]];

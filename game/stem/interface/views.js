@@ -226,12 +226,19 @@
 
     // Save the current dialog-free focus and document position per route. The
     // host owns Search history, including its query and visible result count.
-    root.addEventListener('focusin',e => { if (e.target !== root) lastFocus = e.target; });
+    const clearRestoredFocus = () => { if (current) current.restoredFocus = null; };
+    root.addEventListener('focusin',e => {
+      clearRestoredFocus();
+      if (e.target !== root) lastFocus = e.target;
+    });
+    for (const type of ['pointerdown','keydown','input'])
+      root.addEventListener(type,clearRestoredFocus,true);
+    w.MiraViews.wasRestored = node => current?.restoredFocus === node;
     root.addEventListener('click',e => {
       const item = e.target.closest('a[href],button');
       if (item && !e.metaKey && !e.ctrlKey) lastFocus = item;
     },true);
-    const focusables = 'a,button:not([data-digit],[data-move]),input,select,textarea,summary,[tabindex]:not([data-digit],[data-move])';
+    const focusables = 'a,button:not([data-digit],[data-move],[data-mv-clue]),input,select,textarea,summary,[tabindex]:not([data-digit],[data-move])';
     function identity(node) {
       if (!node || !root.contains(node)) return;
       const list = [...root.querySelectorAll(focusables)];
@@ -243,10 +250,11 @@
     function restore(where,place) {
       if (!place) return;
       restoreFrame = requestAnimationFrame(()=>{
-        if (!current || current.where !== where || d.querySelector('dialog[open]')) return;
+        if (!current || current.where !== where || d.querySelector('dialog[open]') || $('.py-recover')) return;
         const node = Number.isInteger(place.focus?.index) && root.querySelectorAll(focusables)[place.focus.index];
         if (node && identity(node)?.mark === place.focus.mark) {
           node.focus({preventScroll:true});
+          if (d.activeElement === node) current.restoredFocus = node;
           if (node.matches('input[type=text],textarea') && Number.isInteger(place.caret))
             node.setSelectionRange(place.caret,place.end ?? place.caret);
         }
@@ -268,10 +276,14 @@
     function formStamp(form) {
       return [form.dataset.form,...[...form.querySelectorAll('legend,.fl-case')].map(el=>el.textContent)].join('/').slice(0,2200);
     }
+    // The Python journal owns both its prediction and its program. Replaying
+    // a cached prediction fires an input event, which can dismiss a valid
+    // recovery offer and overwrite the pair before the learner chooses.
+    const cachedForm = () => $('form.fl-form:not([data-python-transfer])');
     function snapshot(item) {
       if (!item?.m) return;
       const db = item.m.pathway ? projects().db : item.db;
-      const form = $('form.fl-form'), state = {stamp:stamp(db.page(item.m))};
+      const form = cachedForm(), state = {stamp:stamp(db.page(item.m))};
       if (form) {
         state.form = formStamp(form);
         state.answers = [...form.querySelectorAll('input[name]')].filter(el=>el.type==='text'||el.checked)
@@ -284,7 +296,7 @@
     function apply(item,state) {
       if (!item?.m || !state || stamp(item.db.page(item.m)) !== state.stamp) return;
       if (state.model && typeof state.model==='object') activeAdapter()?.write(state.model);
-      const form = $('form.fl-form');
+      const form = cachedForm();
       if (form && state.form === formStamp(form) && Array.isArray(state.answers)) {
         for (const el of form.querySelectorAll('input[name]')) {
           const answer = state.answers.find(a=>Array.isArray(a) && a[0]===el.name)?.[1];
@@ -300,7 +312,7 @@
       clearTimeout(pending);
       const item = current?.item;
       if (!item) return;
-      const node = lastFocus?.closest('.mv-pad') ? $('[data-mv-active]') : lastFocus;
+      const node = lastFocus?.closest('.mv-pad,[data-mv-clue]') ? $('[data-mv-active]') : lastFocus;
       const selection = keyPositions.get(node);
       const at = selection && selection.value === node.value ? selection.at : undefined;
       const position = {focus:identity(node),y:w.scrollY,caret:at ?? node?.selectionStart,end:at != null ? selection.end ?? at : node?.selectionEnd};
@@ -310,11 +322,11 @@
       if (state?.form || state?.model) drafts.unshift({href:item.href,state});
       prefs.set({href:item.href,drafts,position});
     }
-    function schedule() {
+    function scheduleViewSave() {
       if (!current?.item) return;
       clearTimeout(pending); pending = setTimeout(save,180);
     }
-    root.addEventListener('input',schedule);
+    root.addEventListener('input',scheduleViewSave);
     root.addEventListener('click',()=>{
       const item = current?.item;
       if (item?.stat && item.href.endsWith('/film') && item.href.slice(0,-5)===hash()) {
@@ -322,7 +334,7 @@
         bar[1].setAttribute('href',item.href);
         rememberLab(item.href);
       }
-      schedule();
+      scheduleViewSave();
     });
     d.addEventListener('visibilitychange',()=>{ if (d.hidden) save(); });
 
@@ -361,7 +373,7 @@
         apply(item,state);
         if (prior.href === href) place = prior.position;
         if (prior.href !== href) prefs.set({href,position:null});
-        current.close = numberPad(root);
+        current.close = numberPad(root,nav,showDialog);
       }
       if (where === 'map') {
         const card = $('.mc-first');
@@ -499,7 +511,7 @@
 
   // Move one keyboard to the active question. Dispatch ordinary input events
   // so Statistics and the field graders still read their own native controls.
-  function numberPad(root) {
+  function numberPad(root,nav,showDialog) {
     const selector = '.fl-number input,[data-numeric],[data-cell]';
     const pad = d.createElement('div');
     pad.className = 'py-pad mv-pad';
@@ -510,6 +522,14 @@
       '<button type="button" data-digit="'+key+'"'+(key==='⌫'?' aria-label="Delete digit"':key==='±'?' aria-label="Toggle sign"':key==='.'?' aria-label="Decimal point"':'')+'>'+key+'</button>').join('')+
       '<button type="button" data-move></button>';
     const move = pad.lastElementChild;
+    // Before the input in DOM order so Tab from the answer still enters
+    // the keypad. The original method stays in its aria-describedby list.
+    const read = d.createElement('button');
+    read.type = 'button';
+    read.dataset.mvClue = '';
+    read.textContent = 'Clue';
+    read.setAttribute('aria-label','Read clue');
+    read.setAttribute('aria-haspopup','dialog');
     const keys = [...pad.querySelectorAll('[data-digit]')];
     function stopAt(el) { for(const key of keys)key.tabIndex=key===el?0:-1; }
     pad.onkeydown = e => {
@@ -525,9 +545,62 @@
     // Chrome on Android can reset selectionStart to zero after a button
     // takes focus. Keep the caret between pad presses, until an explicit
     // field selection or another edit supersedes it.
-    let active, inputs = [];
+    let active, inputs = [], frame, rotation;
+    // Focus scrolls to the old position before the keypad moves. Measure the
+    // finished layout, including the dock and any change to the visible height.
+    function reveal(remeasure=false,requested=false) {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(()=>{
+        const group = pad.closest('.fl-form fieldset'), entry = active?.closest('.fl-number');
+        if (!active?.isConnected || !group?.contains(entry) || d.querySelector('dialog[open]')) return;
+        const viewport = w.visualViewport;
+        const origin = viewport?.offsetTop || 0;
+        const top = origin+8;
+        const bottom = Math.min(nav.getBoundingClientRect().top,origin+(viewport?.height || w.innerHeight))-8;
+        const height = bottom-top;
+        const legend = group.querySelector('legend');
+        if (!legend || height<=0) return;
+        if (remeasure) clearFit();
+        const method = group.querySelector('.fl-method');
+        if (method && read.parentElement!==entry) active.before(read);
+        if (pad.getBoundingClientRect().bottom-legend.getBoundingClientRect().top > height)
+          group.classList.add('mv-tight');
+        // A native legend sits above the fieldset grid, including in WebKit.
+        if (group.classList.contains('mv-tight'))
+          group.style.setProperty('--mv-title',legend.getBoundingClientRect().height+'px');
+        const area = pad.getBoundingClientRect();
+        const last = Math.max(entry.getBoundingClientRect().bottom,area.bottom);
+        const scene = active.form?.querySelector('.fl-case');
+        // Include the evidence and clue whenever they fit. Keep priority on
+        // the current value and units if even the question is very long.
+        const note = (method || group.querySelector('.fl-correction .fl-clue'))?.getBoundingClientRect();
+        // When explicitly requested, frame the complete method with the
+        // answer. Next and further editing return priority to the question.
+        const base = Math.min(entry.getBoundingClientRect().top,area.top);
+        const limit = requested && method && note.bottom-base<=height ? Math.max(last,note.bottom) : last;
+        const first = [scene,legend,entry].find(el=>el && limit-Math.min(el.getBoundingClientRect().top,base)<=height);
+        const start = first ? Math.min(first.getBoundingClientRect().top,base) : active.getBoundingClientRect().top;
+        const end = first ? Math.max(last,note && note.bottom-start<=height ? note.bottom : last) :
+          active.getBoundingClientRect().bottom;
+        const offset = Math.min(start-top,Math.max(0,end-bottom));
+        if (Math.abs(offset)>1) w.scrollBy({top:offset,behavior:'instant'});
+      });
+    }
+    function resize() {
+      // Mobile Chrome can restore the caret position one frame after rotation.
+      cancelAnimationFrame(rotation);
+      rotation = requestAnimationFrame(()=>{
+        if (active && (d.activeElement===active || pad.contains(d.activeElement))) reveal(true);
+      });
+    }
+    function clearFit() {
+      const group = pad.closest('.mv-tight');
+      group?.classList.remove('mv-tight');
+      group?.style.removeProperty('--mv-title');
+    }
     function activate(input) {
       if (!input || !inputs.includes(input)) return;
+      clearFit(); read.remove();
       active?.removeAttribute('data-mv-active');
       keyPositions.delete(input);
       active = input; active.dataset.mvActive = '';
@@ -541,6 +614,10 @@
       move.textContent = inputs.indexOf(input) === inputs.length-1 ? 'Done' : 'Next';
       (block.closest('.fl-correction') || block).after(pad);
     }
+    function adjacent(input) {
+      const next = input.closest('.fl-form fieldset')?.nextElementSibling?.querySelector('.fl-number input');
+      if (next && inputs.includes(next)) return next;
+    }
     function sync() {
       for (const sign of root.querySelectorAll('.fl-number [data-sign]')) sign.remove();
       for (const keys of root.querySelectorAll('.py-pad:not(.mv-pad)'))
@@ -548,12 +625,14 @@
       inputs = [...root.querySelectorAll(selector)].filter(i=>!i.disabled && !i.closest('[hidden]'));
       for (const i of inputs) {
         if (!i.dataset.mvMode) i.dataset.mvMode = i.inputMode;
+        if (adjacent(i)) i.setAttribute('aria-keyshortcuts','Enter');
         if (w.matchMedia('(pointer:coarse)').matches) i.inputMode = 'none';
       }
-      if (!inputs.length) { pad.remove(); active = null; return; }
+      if (!inputs.length) { clearFit(); read.remove(); pad.remove(); active = null; return; }
       if (!inputs.includes(active) || !pad.isConnected) {
         const input = inputs.includes(d.activeElement) ? d.activeElement : inputs.find(i=>i.hasAttribute('data-retry')) || inputs[0];
         activate(input);
+        if (input===d.activeElement && input.hasAttribute('data-retry')) reveal(false,true);
         // Newly rendered wrong answers start with a zero caret. Select the
         // entire value for a direct pad correction, without stealing focus.
         if (input !== d.activeElement && input.hasAttribute('data-retry')) {
@@ -563,14 +642,57 @@
       }
     }
     function select(e) {
+      // Let the explicit clue action frame its method before editing resumes.
+      if (e.type==='click' && e.target.closest('[data-act=hint]')) { clearFit(); reveal(false,true); }
       if (!e.target.matches(selector)) return;
       keyPositions.delete(e.target);
       if (e.target !== active || !pad.isConnected) activate(e.target);
+      if (e.type==='click' || pad.contains(e.relatedTarget) || e.relatedTarget?.matches?.(selector)) reveal();
+    }
+    function advance(next) {
+      next.focus({preventScroll:true});
+      // Next prepares a replacement. A direct tap still places the caret.
+      if (next.value) next.setSelectionRange(0,next.value.length);
+      reveal();
+    }
+    function shortcut(e) {
+      if (e.target!==active || e.isComposing || e.altKey || e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        // In mobile Chrome a tap can focus the new input but leave Select
+        // All with an empty range. Honor only an explicit field shortcut.
+        if (e.key?.toLowerCase()==='a' && active.closest('.fl-number')) {
+          e.preventDefault();
+          active.setSelectionRange(0,active.value.length);
+        }
+        return;
+      }
+      if (/^(?:[0-9.+-]|Backspace|Delete)$/.test(e.key)) reveal();
+      // Leave Tab and arrow navigation intact for keyboard access to the pad.
+      const next = e.key==='Enter' && adjacent(active);
+      if (next) { e.preventDefault(); advance(next); }
     }
     // Save the actual selection before a touch moves focus to the key.
-    pad.onpointerdown = () => {
+    read.onpointerdown = pad.onpointerdown = () => {
       if (active && active === d.activeElement)
-        keyPositions.set(active,{value:active.value,at:active.selectionStart,end:active.selectionEnd});
+        keyPositions.set(active,{value:active.value,at:active.selectionStart,end:active.selectionEnd,direction:active.selectionDirection});
+    };
+    read.onclick = e => {
+      e.stopPropagation();
+      const input = active, method = read.closest('fieldset')?.querySelector('.fl-method');
+      if (!method || !input?.isConnected) return;
+      const kept = keyPositions.get(input);
+      const range = kept?.value===input.value ? [kept.at,kept.end ?? kept.at,kept.direction] :
+        [input.selectionStart,input.selectionEnd,input.selectionDirection];
+      const dialog = showDialog('Clue','<p id="mv-clue-text">'+E(method.textContent.replace(/^Clue · /,''))+
+        '</p><button type="button">Back to answer</button>',input);
+      dialog.setAttribute('aria-describedby','mv-clue-text');
+      dialog.lastElementChild.onclick = () => dialog.close();
+      dialog.lastElementChild.focus({preventScroll:true});
+      dialog.addEventListener('close',()=>{
+        if (input!==active || d.activeElement!==input) return;
+        input.setSelectionRange(...range);
+        reveal(true);
+      });
     };
     pad.onclick = e => {
       e.stopPropagation();
@@ -578,8 +700,10 @@
       const input = active;
       if (move === e.target) {
         const next = inputs[inputs.indexOf(input)+1];
-        if (next) next.focus();
-        else {
+        if (next) {
+          advance(next);
+        } else {
+          clearFit(); read.remove();
           pad.remove(); active = null; input.removeAttribute('data-mv-active');
           const submit = input.form?.querySelector('button[type=submit]') || root.querySelector('[data-s="check"]');
           (submit && !submit.disabled ? submit : root).focus({preventScroll:true});
@@ -589,6 +713,7 @@
       }
       const digit = e.target.dataset.digit;
       if (!digit) return;
+      reveal();
       const v = input.value;
       const cursor = keyPositions.get(input);
       const keep = cursor?.value === v && d.activeElement !== input;
@@ -617,7 +742,10 @@
       input.dispatchEvent(new Event('input',{bubbles:true}));
     };
     root.addEventListener('focusin',select);
-    root.addEventListener('click',select);
+    root.addEventListener('click',select,true);
+    root.addEventListener('keydown',shortcut);
+    w.addEventListener('resize',resize);
+    w.visualViewport?.addEventListener('resize',resize);
     const observer = new MutationObserver(records=>{
       if (records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1 && n!==pad &&
         (n.matches(selector) || n.querySelector(selector))))) sync();
@@ -626,7 +754,10 @@
     sync();
     return () => {
       observer.disconnect(); root.removeEventListener('focusin',select);
-      root.removeEventListener('click',select); pad.remove();
+      root.removeEventListener('click',select,true); read.remove(); pad.remove();
+      root.removeEventListener('keydown',shortcut); cancelAnimationFrame(frame); cancelAnimationFrame(rotation);
+      w.removeEventListener('resize',resize);
+      w.visualViewport?.removeEventListener('resize',resize);
     };
   }
   w.MiraViews = {install};

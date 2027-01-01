@@ -73,12 +73,14 @@
            const a=String(first.get(row)).trim(),b=String(value).trim();
            if(!a||!b||a===b||a.length+b.length>140)continue;
            const input=String(c.options[from[c.id]]),output=String(c.options[i]);
-           const fixed=controls.filter(v=>v!==c).map(v=>v.label+' = '+v.options[to[v.id]]);
-           const ask=(fixed.length?'Keep '+fixed.join(', ')+'. ':'')+'Change '+c.label+' from '+input+' to '+output+'. What happens to the reading for “'+row+'”?';
+           const fixed=controls.filter(v=>v!==c).map(v=>'“'+v.label+'” set to “'+v.options[to[v.id]]+'”');
+           const valueLabel=s=>/point/i.test(c.label)&&/^[−-]?\d+,\s*[−-]?\d+$/.test(s)?'('+s+')':'“'+s+'”';
+           const start=valueLabel(input),end=valueLabel(output);
+           const ask=(fixed.length?'Leave '+fixed.join(' and ')+'. ':'')+'For “'+c.label+'”, switch from '+start+' to '+end+'. What happens to the reading for “'+row+'”?';
            if(avoid.has(ask))continue;
-           const why='With '+c.label+' set to '+input+', the model reads '+a+'. At '+output+' it reads '+b+'. Compare the same row in both runs.';
+           const why='With “'+c.label+'” set to '+start+', the model reads '+a+'. At '+end+' it reads '+b+'. Compare the same row in both runs.';
            const score=(row===c.label||a===input&&b===output?1000:0)+(/^(?:id|label|input|control|setting|selected)\b/i.test(row)?100:0)+a.length+b.length;
-           choices.push({score,data:[ask,a+' → '+b,b+' → '+a,'It stays at '+a+'.',why,'Compare the “'+row+'” row before and after changing '+c.label+'.']});
+           choices.push({score,data:[ask,a+' → '+b,b+' → '+a,'It stays at '+a+'.',why,'Compare the “'+row+'” row before and after changing “'+c.label+'”.']});
          }
        }
      }

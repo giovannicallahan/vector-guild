@@ -1,6 +1,8 @@
 # Mira’s Cosmos
 
-## 5.4.1 · Applied Discovery
+## 5.4.2 · Applied Discovery
+
+The labs now show which values to compare when an experiment changes. You can open a clue beside the active number and return to the same selection. You can correct a number with the keypad or press Enter to move to the next answer. At larger text sizes, the active value stays beside the controls. When you play offline, Mira uses downloaded recordings and keeps the captions available.
 
 [Play Mira’s Cosmos](https://mirascosmos.space/) · [Get the latest signed Android release](https://github.com/giovannicallahan/vector-guild/releases/latest)
 

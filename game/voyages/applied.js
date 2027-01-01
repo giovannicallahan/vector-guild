@@ -377,9 +377,9 @@
           const n=[10,20,25,50][int(0,3)],a=int(1,n-4),b=int(1,n-a-1);
           if (!stage) return pic(ask(`The chance of fog is ${a}%. What is the chance of no fog?`,'Chance (%)',100-a,`100 − ${a}`),
             shares('The whole bar is every outcome. Fog takes the red part.','all outcomes',[[a,`fog ${a}%`,'red'],[100-a,'no fog ?','lime']]));
-          if (stage===1) return pic(ask(`Of ${n} landing pads, ${a} are closed. One pad is drawn at random. What is the chance it is open?`,'Chance (%)',100*(n-a)/n,`${n-a} pads are open. ${n-a} ÷ ${n} × 100`),
+          if (stage===1) return pic(ask(`Of ${n} landing pads, ${a} ${a===1?'is':'are'} closed. One pad is drawn at random. What is the chance it is open?`,'Chance (%)',100*(n-a)/n,`${n-a} pads are open. ${n-a} ÷ ${n} × 100`),
             shares('The bar is all the pads. Each one is equally likely to be drawn.',n+' pads',[[a,'closed '+a,'red'],[n-a,'open ?','lime']]));
-          return pic(ask(`A random draw picks one of ${n} tunnels. ${a} are icy and ${b} others are flooded. What is the chance of neither hazard?`,'Chance (%)',100*(n-a-b)/n,`${n} − ${a} − ${b} leaves ${n-a-b} safe tunnels. ${n-a-b} ÷ ${n} × 100`),
+          return pic(ask(`A random draw picks one of ${n} tunnels. ${a} ${a===1?'is':'are'} icy and ${b} ${b===1?'other is':'others are'} flooded. What is the chance of neither hazard?`,'Chance (%)',100*(n-a-b)/n,`${n} − ${a} − ${b} leaves ${n-a-b} safe tunnels. ${n-a-b} ÷ ${n} × 100`),
             shares('The bar is all the tunnels. Each one is equally likely to be picked.',n+' tunnels',[[a,'icy '+a,'red'],[b,'flooded '+b,'amber'],[n-a-b,'safe ?','lime']]));
         }
       },
@@ -422,7 +422,7 @@
             tree('Two branches: the pod pays, or it pays nothing. A thicker branch is more likely.',p,a+' credits','zero'));
           if (stage===1) return pic(ask(`A game pays ${a} credits on ${p}% of plays and ${b} otherwise. What entry fee makes the average net gain zero?`,'Fee (credits)',(a*p+b*(100-p))/100,`Average both payouts. (${a} × ${p} + ${b} × ${100-p}) ÷ 100`),
             tree('Two branches with two payouts. A thicker branch is more likely.',p,a+' credits',b+' credits'));
-          return pic(ask(`A risky route earns ${a} credits with chance ${p}%, else zero. It costs ${c} credits every time. A safe route has no cost. What safe payout matches the risky average net gain?`,'Credits',a*p/100-c,`Expected payout is ${a*p/100} before costs. ${a*p/100} − ${c}`),
+          return pic(ask(`A risky route earns ${a} credits with chance ${p}%, else zero. It costs ${c} credit${c===1?'':'s'} every time. A safe route has no cost. What safe payout matches the risky average net gain?`,'Credits',a*p/100-c,`Expected payout is ${a*p/100} before costs. ${a*p/100} − ${c}`),
             tree('Two branches: the route pays, or it pays nothing. The cost comes off both.',p,a+' credits','zero',`every trip costs ${c}`));
         }
       },
@@ -447,9 +447,9 @@
         example:'If 8 alerts are real and 17 false, just 8 ÷ 25 × 100 = 32% of alerts are real.',
         draw(int,stage) {
           const a=int(2,15),b=int(1,12),n=int(2,9)*10;
-          if (!stage) return pic(ask(`A monitor raised ${a+b} alerts. ${b} were false. How many warned of real faults?`,'True alerts',a,`${a+b} − ${b}`),
+          if (!stage) return pic(ask(`A monitor raised ${a+b} alerts. ${b} ${b===1?'was':'were'} false. How many warned of real faults?`,'True alerts',a,`${a+b} − ${b}`),
             shares('The bar is all the alerts. The red part was false.',a+b+' alerts',[[b,'false '+b,'red'],[a,'real ?','lime']]));
-          if (stage===1) return pic(ask(`Out of ${10*a} real faults a detector catches ${n}%. It also raises ${b} false alarms. How many alerts in total?`,'Alerts',a*n/10+b,`${a*n/10} true alerts plus false alarms. ${a*n/10} + ${b}`),
+          if (stage===1) return pic(ask(`Out of ${10*a} real faults a detector catches ${n}%. It also raises ${b} false alarm${b===1?'':'s'}. How many alerts in total?`,'Alerts',a*n/10+b,`${a*n/10} true alerts plus false alarms. ${a*n/10} + ${b}`),
             alerts('Alerts come from two places: real faults and false alarms.',10*a+' faults',n+'% caught','false alarms: '+b,'all of them','alerts ?'));
           const p=n/10,good=a*p,bad=a*(10-p);
           return pic(ask(`A monitor spots half of ${2*good} faulty cells. Among ${10*bad} good cells, 10% trigger a false alarm. What percent of alerts indicate a real fault?`,'True alerts (%)',n,`${good} true and ${bad} false. ${good} ÷ ${good+bad} × 100`),

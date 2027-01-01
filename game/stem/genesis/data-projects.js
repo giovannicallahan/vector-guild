@@ -118,10 +118,10 @@
        q('Bright miss rate?',10*a,'%','Divide misses by ten.','Each bright target is 10 percentage points.'),
        q('Dim miss rate?',5*b,'%','There were twenty dim targets.','Each dim target is 5 percentage points.'),
        q('How many missed targets exceed the free places? Use zero if all fit.',Math.max(0,a+b-c-2),'targets','Pool counts, then subtract capacity.','Misses are counts. Group percentages cannot be added.')]}:
-     {scene:`A wildlife camera sent ${hits+a} alerts. ${a} were wind. Another ${b} animals were missed. People separately checked ${c} uncertain frames, all empty. Each animal appears once.`,questions:[
+     {scene:`A wildlife camera sent ${hits+a} alerts. Wind caused ${a} of them. The rest showed animals. The camera missed ${b} more animals. It held ${c} other ${c===1?'frame for review. It was empty.':'frames for review. All were empty.'} Each animal appears once.`,questions:[
        q('How many alerts were animals?',hits,'animals','Remove wind from the alerts.','Only true alerts count as detections.'),
        q('How many animals passed the camera?',hits+b,'animals','Include the misses.','True detections plus misses cover all actual animals.'),
-       q('How many nonanimal frames were alerted or held?',a+c,'frames','The two routes do not overlap.','Wind alerts and reviewed empty frames use different queues.')]};
+       q('How many nonanimal frames were alerted or held?',a+c,'frames','The two routes do not overlap.','Count the wind alerts and the empty frames held for review.')]};
    }
  });
 

@@ -59,5 +59,7 @@
    };
    return bank[id];
  }
- w.CourseWorkshop=Object.freeze({define,idFor,ctl,number,choice,report,line,box,text,dot,seq,esc,fmt,mint,gold,blue,red,ink,white});
+ // Spell out a single count. Leave symbols such as ms, s and % alone.
+ const reading=(value,unit)=>value+' '+(Math.abs(value)===1&&/^(errors|items|steps|ticks|points|percentage points|choices|trials|units)$/.test(unit)?unit.slice(0,-1):unit);
+ w.CourseWorkshop=Object.freeze({reading,define,idFor,ctl,number,choice,report,line,box,text,dot,seq,esc,fmt,mint,gold,blue,red,ink,white});
 })(typeof window==='undefined'?globalThis:window);

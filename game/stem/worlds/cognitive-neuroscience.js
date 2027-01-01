@@ -457,9 +457,15 @@
    'Read the middle arrow and check whether flankers favor its response. Compare timing and errors for the same center direction.',
    sim+'Compatible flankers point with the target. Opposed flankers suggest a competing response. A response time difference measures their effect here. It cannot reveal a unique mechanism.',
    diff(42,'Opposed mean 451 ms, compatible 409 ms. Opposed minus compatible?','ms'),
-   (i,r)=>{const n=i+2,x=400+i,y=x+n,e=i%2?4:2;
-     return story(`Equal trial counts. Compatible mean time is ${x} ms with 3 errors. Opposed mean is ${y} ms with ${e} errors. ${r?'Another equally weighted block adds 6 ms to the opposed mean and changes no other score. Use averages across blocks.':'Use these means.'}`,
-       diff(n+(r?3:0),'Opposed minus compatible mean time?','ms'),compare(i,'Opposed errors versus compatible errors?',e,3),flankRule(i));},
+   (i,r)=>{const x=400+i,y=x+i+2,e=i%2?4:2,rise=6;
+     const opposed=r?(y+y+rise)/2:y;
+     const second=`In the second block, the opposed mean is ${rise} ms higher than in the first. The compatible mean and both error counts stay the same. Give the blocks equal weight.`;
+     return story(`Equal trial counts. ${r?'In the first block, the':'The'} compatible mean is ${x} ms with 3 errors. The opposed mean is ${y} ms with ${e} errors.${r?' '+second:''}`,
+       N('Opposed minus compatible mean time?',opposed-x,'ms',
+         r?`The opposed mean across blocks is (${y} + ${y+rise}) ÷ 2 = ${opposed} ms. Subtract ${x} ms to get ${opposed-x} ms.`:
+           `The time difference is ${y} − ${x} = ${y-x} ms.`,
+         r?'Find the mean for each condition across both blocks before comparing them.':'Subtract the compatible mean from the opposed mean.'),
+       compare(i,'Opposed errors versus compatible errors?',e,3),flankRule(i));},
    ({a,b,x,e},u,k,intro)=>arrowRow(a,b,u)+foot(x+' ms   ·   '+e+' errors',intro));
  const competitionRule=i=>Q(i,'What would support a bias toward the attended item?',
    'The pair response moves closer to that item’s solo response','A different stimulus appears in every condition','The response is missing on paired trials',

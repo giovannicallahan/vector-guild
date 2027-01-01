@@ -669,7 +669,7 @@
    'Both links stay straight. For collision checks the arm is the thin centerline from base to tip. Motor and gripper housings are decorative. The obstacle center lies on the positive x axis beyond or at the arm radius. Distance is smallest at zero degrees. Subtract arm length, obstacle radius and position bound from base-to-center distance. Contact counts as collision. '+physics,
    val(1,'A straight arm spans 5, the disk center is 8 from base, its radius is 1 and the position bound is 1. Worst gap?','The closest angle aligns with the disk. Eight minus five minus one minus one equals one.','Subtract the position bound in full.'),
    (i,r)=>{const l=i+6,h=i+3,d=l+h+3+i%3,v=r?2:1,g=d-l-h-v-2;
-     return story(`Fully extended collinear links of length ${l} and ${h} rotate through zero from negative to positive angles. Treat the whole arm as a line segment. A disk of radius 2 has its center on the positive x axis ${d} units from the base. The center can move up to ${v} units in any direction. Contact is collision.`,
+     return story(`Fully extended collinear links of length ${l} and ${h} rotate through zero from negative to positive angles. Treat the whole arm as a line segment. A disk of radius 2 has its center on the positive x axis ${d} units from the base. The center can move up to ${v} unit${v===1?'':'s'} in any direction. Contact is collision.`,
        val(l+h,'Swept outer radius?','Add the straight link lengths.','Both links extend outward.'),
        clearGap(g),contact(i,g),sweepRule(i));},
    ({d,b},u,k,intro)=>cap('Distance '+d+'   ·   uncertainty '+b)+sweepArt(d,b,u)+foot('Worst gap   '+(d-6-b),intro));

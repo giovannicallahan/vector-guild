@@ -137,26 +137,49 @@
    const pad='<div class="py-pad" aria-label="Number pad">'+[1,2,3,4,5,6,7,8,9,...(natural?[]:['.']),0,'⌫'].map(n=>'<button type="button" data-digit="'+n+'"'+(n==='⌫'?' aria-label="Delete last digit"':'')+'>'+n+'</button>').join('')+'</div>';
    return expanded?pad:'<details class="fl-touch"><summary>Number pad</summary>'+pad+'</details>';
  }
+ // Keep a requested, case-specific method above its number field. Unlike a
+ // diagnosis it still applies after editing, including on a resumed attempt.
+ function methodHint(q,help){
+   return '<p id="'+help+'-retry" class="fl-clue fl-method" data-new-clue>Clue · '+E(q.retry)+'</p>';
+ }
  function question(m,q,id,v,verdict,clue){
-   const hasFeedback=verdict!==undefined||clue;
+   const showMethod=clue&&!q.options&&q.retry&&!verdict;
+   const hasFeedback=verdict!==undefined||clue&&!showMethod;
    const help='fl-help-'+id,unit='fl-unit-'+id;
-   const description=(q.options?[]:[unit]).concat(hasFeedback?[help]:[]).join(' ');
+   const description=(q.options?[]:[unit]).concat(hasFeedback?[help]:[],showMethod?[help+'-retry']:[]).join(' ');
    const retry=verdict===false&&!q.options;
    const ref=(description?` aria-describedby="${description}"`:'')+(retry?' data-retry':'');
    const items=q.options?q.options.map((op,i)=>`<label class="fl-option"><input name="${id}" type="radio" required value="${i}"${checked(v,i)}${ref}><span>${E(op)}</span></label>`).join(''):
      `<div class="fl-number"><input name="${id}" type="text" autocomplete="off" maxlength="32" inputmode="${q.natural?'numeric':'decimal'}" required value="${E(v??'')}" aria-label="${E(q.ask)}"${ref}>${q.natural?'':'<button type="button" data-sign aria-label="Change sign" title="Change sign">±</button>'}<span id="${unit}">${E(q.unit||'')}</span></div>`;
    const pad=q.options?'':keypad(q.natural,m.id.startsWith('U06-P01-')||!!w.Expeditions?.get(m.id));
-   const note=hasFeedback?'<p id="'+help+'" class="'+(verdict?'fl-good':'fl-clue')+'">'+(verdict?'✓ '+E(q.why):verdict===false?'<strong>'+E(q.diagnosis?.[v]||w.FieldFeedback.explain(m,q,v))+'</strong> '+E(q.clue):'Clue · '+E(q.clue))+'</p>':'';
+   let note='';
+   if(hasFeedback){
+     const feedback=verdict?'✓ '+E(q.why):verdict===false?
+       '<strong>'+E(q.diagnosis?.[v]||w.FieldFeedback.explain(m,q,v))+'</strong>'+(showMethod?'':' '+E(q.clue)):
+       'Clue · '+E(q.clue);
+     note='<p id="'+help+'" class="'+(verdict?'fl-good':'fl-clue')+'">'+feedback+'</p>';
+   }
    // Keep the diagnosis and its answer together, even when the pad is taller than the screen.
    const body=retry?`<div class="fl-correction">${items}${note}</div>${pad}`:
      verdict===false?note+items:items+pad+note;
-   return `<fieldset><legend>${E(q.ask)}</legend>${body}</fieldset>`;
+   return `<fieldset><legend>${E(q.ask)}</legend>${showMethod?methodHint(q,help):''}${body}</fieldset>`;
+ }
+ function focusMethod(group){
+   const field=group.querySelector('.fl-number input');
+   field.focus({preventScroll:true});
+   if(field.hasAttribute('data-retry'))field.setSelectionRange(0,field.value.length);
+   // The keypad follows focus. Keep the method and entry in view even
+   // when a large text setting puts the last keys below the viewport.
+   const compact=group.getBoundingClientRect().height<=w.innerHeight*.78;
+   group.scrollIntoView({block:compact?'center':'start',behavior:'instant'});
+   field.closest('.fl-number').scrollIntoView({block:'nearest',behavior:'instant'});
  }
  function focusCorrection(area){
    const note=area.querySelector('[data-form=check] fieldset .fl-clue strong');
    if(!note)return false;
    const group=note.closest('fieldset'),field=group.querySelector('input:checked')||group.querySelector('input');
    if(!field)return false;
+   if(group.querySelector('.fl-method')){focusMethod(group);return true}
    field.focus({preventScroll:true});
    if(field.type==='text')field.setSelectionRange(0,field.value.length);
    const compact=group.getBoundingClientRect().height<=w.innerHeight*.78;
@@ -376,18 +399,19 @@ for reading in readings:
    if(task.program&&!s.passed)return w.PythonLesson.exam(m,s,task);
    const attempt=prior&&prior.phase===s.phase&&prior.round===s.round?prior:null;
    const misses=s.checks.filter(c=>c.phase===s.phase&&c.round===s.round&&!c.passed).length;
+   const missed=task.questions.filter((q,i)=>attempt?.results[i]===false);
    if(s.passed)return `<div class="fl-kicker">✓ ${guide?'First application complete':'Corrected with support'}</div>
     <h2>${guide?'Now try a different case':'Test it on fresh evidence'}</h2>
     <p>${guide?'Apply the idea on your own. You can still ask for a clue.':task.defense?'You repaired the argument. Defend a new case without help to earn the seal.':m.pathway?'Submit a fresh report without help to unlock your defense.':'Corrections build understanding. An independent case earns the discovery.'}</p>
     ${task.questions.map(q=>'<p>'+E(q.why)+'</p>').join('')}
     ${scorecard(m,s)}<button class="primary" data-act="next">${guide?m.rubric?'Prepare independent report':'Try a new case':'New case'} →</button>`;
-   return `<form class="fl-form" data-form="check" novalidate><div class="fl-kicker">${guide?'First application':(s.assisted?'Supported practice':'Independent case')+' / '+(s.round+1)}</div>
-     ${guide||s.phase==='transfer'&&!s.round&&!attempt&&!s.prediction?.skipped?outcome(m,s):''}<p class="fl-case">${E(guide?'Use what you saw in the experiment.':task.scene)}</p>
+   return `<form class="fl-form" data-form="check" novalidate><div class="fl-kicker">${guide?'First application':(s.assisted?'Supported practice · Case ':'Independent case ')+(s.round+1)}</div>
+     ${guide||s.phase==='transfer'&&!s.round&&!attempt&&!s.prediction?.skipped?outcome(m,s):''}<p class="fl-case">${E(guide&&!task.questions[0]?.reference?'Use what you saw in the experiment.':task.scene)}</p>
      ${task.defense?'<p class="fl-brief">Defend the calculation. Choose the evidence and explain why it supports your decision. All '+task.questions.length+' answers need to hold up in one independent case.</p>':''}
      ${m.rubric&&!guide?'<p>Each of '+task.questions.length+' criteria needs a correct, unassisted answer. A new case follows supported work.</p>':''}
      ${attempt?scorecard(m,s):''}
      ${attempt?'<p class="fl-clue" role="status">Review your answers before checking again. '+(guide?'Try the model again if you need to.':'A fresh independent case follows this correction.')+'</p>':''}
-     ${misses>1&&!s.station&&!s.lab?'<p class="fl-case"><b>Go back to the idea.</b> '+E(task.questions.find((q,i)=>q.retry&&attempt?.results[i]===false)?.retry||m.reason.why)+'</p>':''}
+     ${misses>1&&missed.length&&!s.station&&!s.lab?'<p class="fl-case"><b>Go back to the idea.</b> '+E(w.FieldFeedback.retry(missed.find(q=>q.retry)||missed[0]))+'</p>':''}
      ${s.applied&&!guide&&m.support?'<div class="py-support" '+(s.hint?'':'hidden')+'><p>'+E(m.support.hint)+'</p><details><summary>Show a worked alternative</summary><p>'+E(m.support.worked)+'</p></details></div>':''}
      ${!guide&&!s.applied&&!s.lab&&!s.station?'<details class="fl-example" '+(s.hint?'':'hidden')+'><summary>Work through the earlier example with Mira</summary><p>'+E(prompts(m,s.prediction).reason.why)+'</p>'+[].concat(w.PredictionPrompts?.guide?.(m)||m.guide).map(g=>'<p><b>'+E(g.ask)+'</b> '+E(g.why)+'</p>').join('')+'</details>':''}
      ${task.questions.map((q,i)=>question(m,q,'q'+i,attempt?.answers[i],attempt?.results[i],s.hint)).join('')}
@@ -413,8 +437,8 @@ for reading in readings:
      <div class="fl-tools"><button data-act="practice">${course?.project===m.id&&!R.defended(s)?'Defend my project':'Try a challenge'}</button>${course?.preview?'':`<a class="option" href="${course?'#dossier/'+course.p.id:'#field-notes'}">Notes</a>`}</div>
      ${m.id==='M21'?'<a class="option" href="#country/03">Visit Variability in Statistics</a>':''}`;
  }
- // A new star leaves the answer for the header, which already shows the new
- // count. Reviews, practice, reloads and imports never raise that count here.
+ // The header already holds the new count. Reviews, practice, reloads and
+ // imports never raise it here.
  const counted=()=>Number(d.querySelector('.score')?.dataset.total?.split('-')[0])||0;
  const names=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0];
  function news(was,now){
@@ -429,31 +453,21 @@ for reading in readings:
    if(live)return;
    live=d.createElement('p');live.className='fl-said';live.setAttribute('role','status');d.body.append(live);
  }
- function burst(from){
-   const gold=getComputedStyle(d.documentElement).getPropertyValue('--gold'),start=performance.now();
-   const spark=()=>{if(from.isConnected&&performance.now()-start<600)w.VGLife?.celebrate(from,gold)};
-   if(w.VGLife){spark();return}
-   // Only a star needs this file, so only a star asks for it.
-   const s=d.createElement('script');s.src='life.js';s.onload=spark;d.head.append(s);
- }
- function fly(from){
-   const middle=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
-   const add=(cls,text)=>{const el=d.createElement('span');el.className=cls;el.textContent=text;el.setAttribute('aria-hidden','true');d.body.append(el);return el};
-   const n=counted(),header=d.querySelector('.score'),box=header.getBoundingClientRect();
-   // Phones and scrolled pages have no header in view. Show its count briefly.
-   const tally=box.width&&box.top>=0&&box.bottom<=w.innerHeight?null:add('fl-tally','★ '+(n-1));
-   const mast=d.querySelector('.mast')?.getBoundingClientRect();
-   if(tally&&mast?.bottom>0)tally.style.top=mast.bottom+8+'px';
-   const [x,y]=middle(tally||header.querySelector('i')||header),star=add('fl-star','★');
-   const top=from.getBoundingClientRect(),dx=top.left+24-x,dy=Math.min(w.innerHeight-90,Math.max(60,top.top+top.height/2))-y;
-   star.style.left=x+'px';star.style.top=y+'px';
-   star.animate([{transform:`translate(${dx}px,${dy}px) scale(1)`},
-     {transform:`translate(${dx*.55}px,${dy*.6-40}px) scale(1.7)`,offset:.45},{transform:'scale(.5)'}],{duration:850,easing:'ease-in-out',fill:'forwards'});
-   setTimeout(()=>{
-     star.remove();if(tally)tally.textContent='★ '+n;
-     (tally||header).animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:260});
-   },850);
-   if(tally)setTimeout(()=>tally.remove(),2200);
+ // The badge belongs to the result. Replacing that view also removes its
+ // animation, even when a learner leaves before the first frame.
+ function medal(from,n){
+   const badge=d.createElement('span'),star=d.createElement('span');
+   badge.className='fl-medal';badge.setAttribute('aria-hidden','true');
+   star.className='fl-gem';star.textContent='★';
+   badge.append(star,String(n));
+   const prior=from.previousElementSibling;
+   const label=prior?.matches('.fl-kicker,.eyebrow')?prior:from;
+   if(label.childNodes.length===1&&label.firstChild.data?.startsWith('★ ')){
+     const wording=d.createElement('span');
+     wording.textContent=label.textContent.slice(2);
+     label.classList.add('fl-earned');
+     label.replaceChildren(badge,wording);
+   }else from.before(badge);
  }
  function celebrate(from,was,now){
    const n=counted(),text=news(was,now);
@@ -465,8 +479,7 @@ for reading in readings:
      const line=d.createElement('p');
      line.className='fl-news';line.textContent=text;from.after(line);
    }
-   if(w.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-   burst(from);fly(from);
+   medal(from,n);
  }
  // Rank and open chapters, for the lessons that can change them.
  function standing(){
@@ -519,7 +532,14 @@ for reading in readings:
    // A phone has a single column. Put the actual controls beside the live
    // illustration before the table, with one tab stop per control at any width.
    const narrow=w.matchMedia('(max-width:830px) and (orientation:portrait)');
+   function revealNext(){
+     const next=d.activeElement;
+     if(area.contains(next)&&next.matches('[data-act=next]'))w.requestAnimationFrame(()=>{
+       if(d.activeElement===next)next.scrollIntoView({block:'nearest',behavior:'instant'});
+     });
+   }
    function placeControls(){
+     revealNext();
      const box=$('.fl-settings'),home=$('.fl-settings-home');
      if(!box||!home)return;
      const dock=narrow.matches&&!film&&m.lines&&!m.instrument;
@@ -628,9 +648,10 @@ for reading in readings:
      prior.textContent=s.phase==='done'?'Your saved experiment':'Your experiment · Use the new evidence in the question.';
      if(m.caseDiagram){
        const movie=$('.fl-movie');
-       movie.hidden=!show&&s.phase==='transfer';
+       const diagram=s.phase==='transfer'?m.caseDiagram:s.phase==='advanced'?m.reviewDiagram:null;
+       movie.hidden=!show&&!!diagram;
        if(movie.hidden){
-         prior.innerHTML=m.caseDiagram(s.caseIndex??s.round)+
+         prior.innerHTML=diagram(s.caseIndex??s.round)+
            '<button type="button" aria-expanded="false">Show previous experiment</button>';
          const toggle=prior.querySelector('button');
          toggle.onclick=()=>{
@@ -660,6 +681,7 @@ for reading in readings:
      $('.fl-steps').innerHTML=steps.map((name,i)=>`<span data-lit="${i<=step}"${i===step?' aria-current="step"':''}>${i+1} · ${name}</span>`).join('');
      closeTransfer?.();closeTransfer=null;
      $('.fl-panel').innerHTML=p==='film'?prompt(m):p==='experiment'?experiment(m,s,!!exploring):p==='done'?discovery(m,s,course,db):assessment(m,s);
+     $('.fl-panel [data-act=next]')?.addEventListener('focus',revealNext);
      if($('[data-python-transfer]'))closeTransfer=w.PythonLesson.transfer(area,m,db,notify,()=>draw(true));
      if(!exploring&&s.design&&p==='experiment')
        w.RoverBench.mount($('.rover-bench'),()=>ps().rover,e=>act(e,true));
@@ -729,6 +751,10 @@ for reading in readings:
            if(ids)field.setAttribute('aria-describedby',ids);
            else field.removeAttribute('aria-describedby');
          }
+         // Clear stale advice without moving the next key under a finger.
+         const correction=help.closest('.fl-correction');
+         if(correction&&group.querySelector('.mv-pad'))
+           correction.style.setProperty('--fl-edit-height',correction.getBoundingClientRect().height+'px');
          help.remove();
        }
        if(!db.issue())report('');
@@ -810,11 +836,17 @@ for reading in readings:
          area.querySelectorAll('.fl-form fieldset').forEach((fs,i)=>{
            const help='fl-help-q'+i,old=fs.querySelector('#'+help);
            if(old&&!old.querySelector('strong'))return;
-           const id=old?help+'-retry':help,q=list[i];
-           const hint=d.createElement('p');hint.id=id;hint.className='fl-clue';hint.dataset.newClue='';
-           const prompt=old?[q.retry,m.reason?.why,m.prediction?.why].find(t=>t&&!old.textContent.includes(t)):q.clue;
-           hint.textContent='Clue · '+(prompt||'Change just one reading in the experiment. Which result changes with it?');
-           if(old)old.after(hint);else fs.append(hint);
+           const q=list[i],showMethod=q.retry&&!q.options,id=old||showMethod?help+'-retry':help;
+           if(showMethod){
+             fs.querySelector('legend').insertAdjacentHTML('afterend',methodHint(q,help));
+             if(old)old.replaceChildren(old.querySelector('strong'));
+           }else{
+             const hint=d.createElement('p');hint.id=id;hint.className='fl-clue';hint.dataset.newClue='';
+             const prompt=old||!q.clue?w.FieldFeedback.retry(q):q.clue;
+             if(old&&old.textContent.includes(prompt))return;
+             hint.textContent='Clue · '+prompt;
+             if(old)old.after(hint);else fs.append(hint);
+           }
            for(const el of fs.querySelectorAll('input')){
              el.setAttribute('aria-describedby',((el.getAttribute('aria-describedby')||'')+' '+id).trim());
            }
@@ -823,7 +855,8 @@ for reading in readings:
          for(const help of area.querySelectorAll('.py-support,.fl-example'))help.hidden=false;
          btn.hidden=true;notify(db.issue());
          const first=$('.fl-form fieldset [data-new-clue]')||$('.fl-form fieldset .fl-clue');
-         if(first){first.tabIndex=-1;first.focus();first.scrollIntoView({block:'center'})}
+         if(first?.classList.contains('fl-method'))focusMethod(first.closest('fieldset'));
+         else if(first){first.tabIndex=-1;first.focus();first.scrollIntoView({block:'center'})}
        }else report(db.issue());
        return;
      }

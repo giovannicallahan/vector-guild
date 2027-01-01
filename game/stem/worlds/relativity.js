@@ -270,10 +270,10 @@
   [time('A pulse crosses a gap of 4 light-seconds as the mirrors shift 3 light-seconds sideways. Lab time?',5,'A three-four-five triangle gives the diagonal light path.','Take the square root of the sum of squares.'),
    Q(1,'How does the lab account for this longer duration?','A longer path at the same light speed','A slower pulse in the moving device','A larger transverse gap','Both inertial observers measure c.','Compare path lengths.')],
   i=>{
-    const [a,b,c]=sym(i),n=i+2;
-    return work('A transverse pulse crosses '+a*n+' light-seconds of vertical gap and '+b*n+' light-seconds of horizontal motion in the lab.',
-      time('Lab crossing duration?',c*n,'The diagonal distance is the square root of the sum of squared displacements.','One light-second of travel takes one second.'),
-      Q(i,'Does the clock have to malfunction to explain the difference?','No, the paths differ between frames.','Yes, a mirror must be broken.','Yes, a light ray cannot move diagonally.','Coordinates differ while vacuum light speed stays fixed.','Inspect the two geometric paths.'));
+    const [a,b,c]=sym(i),n=i+2,gap=a*n,shift=b*n,lab=c*n;
+    return work('Two mirrors slide sideways together through the lab. Their vertical gap is '+gap+' light-seconds. They move '+shift+' light-seconds sideways in the lab while a light pulse crosses the gap once. In the mirrors’ rest frame the pulse crosses vertically in '+gap+' s.',
+      time('Lab crossing duration?',lab,'The lab path is the diagonal of a triangle with sides '+gap+' and '+shift+' light-seconds. Light travels that diagonal in '+lab+' s.','One light-second of travel takes one second.'),
+      Q(i,'Why can the lab and mirror frames give different crossing times?','The light paths differ between frames.','The moving mirrors slow the pulse down.','The vertical gap is larger in the lab.','Light travels at c in both frames. The diagonal path in the lab takes '+lab+' s. The vertical path in the mirrors’ frame takes '+gap+' s.','Compare the two paths at the same light speed.'));
   },
   i=>{
     const [a,b,c]=sym(i),n=i+3;
@@ -324,15 +324,15 @@
    Q(1,'Station gap is 20 light-seconds. Does 20 divided by 15 give the station speed?','No, that mixes frames.','Yes, the traveler exceeds c.','Yes, if the trip is short.','The station duration is twenty-five seconds.','Match distance with time.')],
   i=>{
     const [a,b,c]=sym(i),n=i+2;
-    return work('A traveler passes two stationary clocks '+a*n+' light-seconds apart. Their synchronized readings differ by '+c*n+' s. A log claims the coasting traveler recorded '+(b*n+1)+' s.',
+    return work('A traveler coasts at constant velocity past two stationary clocks '+a*n+' light-seconds apart. Their synchronized readings differ by '+c*n+' s. A log claims the traveler recorded '+(b*n+1)+' s.',
       time('Predicted traveler time?',b*n,'Compute the square root of time squared minus distance squared.','The stationary clocks define a single frame.'),
       time('Log minus prediction?',1,'Subtract the predicted carried time from the claim.','Keep the signed discrepancy.'),
       Q(i,'Can all exact readings describe that inertial trip?','No, the claimed duration is too long.','Yes, different frames allow any reading.','Yes, only the order matters.','Both frames must preserve the interval.','Compare the stated claim with the invariant.'));
   },
   i=>{
     const [a,b,c]=sym(i),n=i+4;
-    return work('A straight trip takes '+b*n+' s onboard. The synchronized stations measure a separation of '+a*n+' light-seconds.',
-      time('Station elapsed time?',c*n,'Rearrange the timelike interval and take the positive root.','Add squared distance to squared proper time.'),
+    return work('A traveler coasts at constant velocity between two stations. The onboard clock advances '+b*n+' s. The stations are at rest relative to each other, '+a*n+' light-seconds apart, with synchronized clocks.',
+      time('Station elapsed time?',c*n,'For constant velocity, the station time in seconds is √('+b*n+'² + '+a*n+'²) = '+c*n+'.','Add squared distance to squared proper time.'),
       N('Speed as a fraction of c?',a/c,'fraction of c','Divide the station separation by the station duration.','Use one frame.'),
       Q(i,'Which change would invalidate this simple reconstruction?','A detour with a velocity change','Changing the zero of all station clocks','Relabeling the departure station','Proper time depends on the full path.','The reconstruction assumes straight coasting.'));
   });

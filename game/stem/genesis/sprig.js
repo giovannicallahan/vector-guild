@@ -516,8 +516,11 @@
         if (!shortfall.firstChild) comparison(index, gap, amount + gap);
         shortfall.removeAttribute('aria-hidden');
       }
-      if (cell.dataset.state === state) return;
-      cell.dataset.state = pot.dataset.state = state;
+      // Leaves respond on contact. The meter can only report a partial
+      // delivery once the flow has stopped and the shortfall is known.
+      const reading = state === 'partial' && !gap ? 'wet' : state;
+      if (pot.dataset.state !== state) pot.dataset.state = state;
+      if (cell.dataset.state !== reading) cell.dataset.state = reading;
     }
 
     function show(snapshot) {

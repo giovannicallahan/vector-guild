@@ -275,10 +275,10 @@
    'Treat IDs as labels. Compare a conversion before any join or grouping.',
    'The log uses decimal integers and literal character identifiers. Equal stored values still occupy separate rows. Converting a number back to text cannot recover which leading zeros appeared in the source.',
    N('Reading "03", "3" and "4" as decimal integers leaves how many distinct IDs?',2,'IDs','Two of the three strings produce the same numeric label.','Compare stored integer values.'),
-   (i,r)=>{const n=4+i,j=i%2===0;
-     return story(`A table has ${n} distinct unpadded positive decimal labels, including 7 and 8. Add "07"${r?' and "008"':''} as separate new records. The ID column is imported as ${j?'character':'integer'}. All integers fit exactly.`,
-       N('Distinct stored IDs?',n+(j?1+Number(r):0),'IDs','Padded and original identifiers are distinct only under text storage here.','Compare each new label with the original.'),
-       N('Total rows after import?',n+1+Number(r),'rows','Importing equal values does not collapse rows.','Count original rows and appended rows.'),classRule(i));},
+   (i,r)=>{const n=4+i,text=i%2===0,added=r?2:1,total=n+added;
+     return story(`A table has ${n} rows, each with a different positive integer ID written in decimal without leading zeros. The IDs include 7 and 8. Add ${r?'two rows with IDs "07" and "008"':'one row with ID "07"'}. Import the ID column as ${text?'character':'integer'}. All integers fit exactly.`,
+       N('Distinct stored IDs?',text?total:n,'IDs',text?'Text preserves the leading zeros, so all '+total+' IDs are distinct.':'Integer conversion drops the leading zeros. The original '+n+' distinct IDs remain.','Compare each new label with the original after conversion.'),
+       N('Total rows after import?',total,'rows','Each record keeps its row even if IDs match. '+n+' + '+added+' = '+total+'.','Count original rows and appended rows.'),classRule(i));},
    ({x,parsed,b},u,k,intro)=>deck('colClasses   '+(b?'character':'integer'),22)+series(2,j=>{
      const y=189+j*155;return slot(175,y,'Source',x[j],ivory,222)+bus([310,y],[494,y],u)+slot(628,y,'Stored',show(parsed[j],intro),aqua,231);
    }));
@@ -544,11 +544,12 @@
    'identity returns its argument unchanged. vapply checks the length and compatible type of each result. All inputs here are ordinary numeric values and all groups are nonempty.',
    choose(1,'vapply(list(4, c(5,6)), identity, numeric(1)) gives which outcome?',checks,1,
      'The second group returns two values into a one-number template.','Check each output length.'),
-   (i,r)=>{const n=6+i,f=i%2?'mean':'identity',g=r?3:2;
-     return story(`g <- list(A = ${n}, B = ${vec(seq(g).map(j=>n+2*j))}). Evaluate vapply(g, ${f}, numeric(1)). Also inspect mean(g$B) separately.`,
-       choose(i,'Outcome of vapply?',checks,i%2?0:1,'Only a scalar return fits this template. identity leaves the second vector intact.','Trace the selected function on the second list element.'),
-       N('Value of the separate B mean?',n+g-1,'units','Take the arithmetic mean whether or not the typed call succeeds.','Use only B.'),
-       N('Length returned by the selected function on B?',i%2?1:g,'entries','mean compresses to one value and identity preserves the vector.','Read the function name.'),returnRule(i));},
+   (i,r)=>{const n=6+i,f=i%2?'mean':'identity',b=seq(r?3:2).map(j=>n+2*j);
+     const size=f==='mean'?1:b.length;
+     return story(`g <- list(A = ${n}, B = ${vec(b)}). Evaluate vapply(g, ${f}, numeric(1)). Also inspect mean(g$B) separately.`,
+       choose(i,'Outcome of vapply?',checks,size===1?0:1,size===1?'The mean of each group fits the one-number template.':'The unchanged B vector is too long for the one-number template.','Compare each return value with numeric(1).'),
+       N('Value of the separate B mean?',mean(b),'units','The mean of B is ('+b.join(' + ')+') ÷ '+b.length+' = '+mean(b)+'.','Use only B.'),
+       N('How many entries does '+f+'(g$B) return before vapply checks the result?',size,'entries',f==='mean'?'mean returns one number for the group.':'identity keeps all '+size+' entries of B.','Apply '+f+' to the B vector on its own.'),returnRule(i));},
    ({x,ok,b},u,k,intro)=>deck('vapply(g, '+(b?'identity':'mean')+', numeric(1))',19)+series(2,j=>{
      const y=173+j*151,values=j?x:[2];return tag(79,y+9,j?'B':'A',ivory)+series(values.length,h=>badge([172+h*98,y],values[h],aqua,30))+
        bus([435,y],[526,y],u)+slot(646,y,'Length',show(b?values.length:1,intro),intro||!j||ok?mint:rose,187);

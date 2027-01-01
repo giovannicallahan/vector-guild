@@ -68,6 +68,13 @@
    if(!q.options)return number(q.number,value);
    return guided(m,q)&&notes[m.id]?.[q.options[value]]||'That choice does not fit the evidence.';
  }
+ // The opening prediction may describe a different run or a different quantity.
+ // A retry stays with the current question. Save worked answers for the review.
+ function retry(q){
+   if(q.retry)return q.retry;
+   if(q.options)return 'Read each choice against this case. Which detail rules out the choice you tried?';
+   return 'Start with the values in this case. Check what you need to find'+(q.unit?' in '+q.unit:'')+' before you calculate.';
+ }
  // Explain the learner's particular claim as well as the evidence that
  // supports the corrected choice. Option text survives display order changes.
  const predictionNotes={
@@ -85,5 +92,5 @@
    }
  };
  const prediction=(m,q,i)=>predictionNotes[m.id]?.[q.options[i]];
- w.FieldFeedback=Object.freeze({explain,number,notes,prediction});
+ w.FieldFeedback=Object.freeze({explain,number,notes,prediction,retry});
 })(window);

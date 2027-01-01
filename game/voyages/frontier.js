@@ -1918,7 +1918,7 @@
           if(j===1)return ask(`One column totals ${a+b+c} visitors. Its entries are ${a}, zero, a blank and ${b}. What is the missing count?`,'Missing visitors',c,
             `Zero is known and adds nothing. ${a+b+c} − ${a} − ${b}`,
             table('Only one entry is missing. The zero is a recorded value.',['Stop','Visitors'],['Pier',a],['Lake','Zero'],['Park','?'],['Hill',b]));
-          return ask(`A festival has ${total} visitors. The pier gets ${a} at dawn and ${b} at dusk. The park gets ${c} at dawn. All others visit the park at dusk. How many is that?`,'Park at dusk',d,
+          return ask(`A festival has ${total} visitors. Each visitor chooses one place and one time slot. The pier gets ${a} at dawn and ${b} at dusk. The park gets ${c} at dawn. Everyone else goes to the park at dusk. How many is that?`,'Park at dusk',d,
             `Remove both pier sessions and the known park count. ${total} − (${a} + ${b}) − ${c}`,
             table('All four visitor groups together make the grand total.',['Place','Dawn','Dusk'],['Pier',a,b],['Park',c,'?']));
         })

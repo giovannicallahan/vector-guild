@@ -513,9 +513,9 @@
    guide:[number('With loads 11 kg and 15 kg, what is the battery mass?',7,'kg','2 × 11 − 15 = 7 removes both sensors.','Try twice the first minus the second.')],
    transfer(i){
      const x=i+3,y=4+i%5,a=2*x+y,b=x+y;
-     return specimen('A crate weighs '+a+' kg with two motors and one frame. With one motor and the same frame it weighs '+b+' kg.',
-       number('Find one motor mass.',x,'kg','Subtract the second load from the first.','What changed between loads?'),
-       number('Find the frame mass.',y,'kg',b+' − '+x+' = '+y+'.','Substitute into the lighter load.'));
+     return specimen('The scale was zeroed with the empty crate. With two identical motors and one frame it reads '+a+' kg. Remove one motor and it reads '+b+' kg.',
+       number('What is the mass of one motor?',x,'kg','Only one motor was removed. Its mass is '+a+' − '+b+' = '+x+' kg.','What changed between the readings?'),
+       number('What is the mass of the frame?',y,'kg','The lighter load contains one motor and the frame. The frame alone is '+b+' − '+x+' = '+y+' kg.','Which parts are still in the crate?'));
    },
    advanced(i){
      const x=i+4,y=2+i%5,a=2*x+3*y,b=3*x+2*y;

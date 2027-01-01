@@ -98,6 +98,45 @@
   let clip = null, fileAt = 0, timeout = 0, playing = false, ducked = false;
   let problem = '';
   const failed = new Set();
+  // Only a disconnected website needs a download check. Android and file
+  // builds already have their media. Ask the controller which release owns
+  // the page, since a waiting update can have different files on this origin.
+  const webController = () => W.location?.protocol !== 'file:' &&
+    W.location?.hostname !== 'appassets.androidplatform.net' && W.navigator?.serviceWorker?.controller;
+  let inventory, owner, consecutiveMisses = 0;
+  async function downloaded(worker) {
+    const files = new Set();
+    try {
+      const {port1,port2} = new W.MessageChannel();
+      const state = await new Promise(resolve => {
+        const timer = W.setTimeout(() => { port1.close(); resolve(null); }, 3000);
+        port1.onmessage = e => { W.clearTimeout(timer); port1.close(); resolve(e.data); };
+        worker.postMessage({type:'offline-status'}, [port2]);
+      });
+      if (!state?.core?.ready || !state.packs.some(p => p.have)) return files;
+      const name = 'mathcosmos-' + state.version;
+      if (!await W.caches.has(name)) return files;
+      const cache = await W.caches.open(name), base = new URL('./', worker.scriptURL).href;
+      // Read names once, without opening or decoding the recordings. An
+      // interrupted pack can have individual playable tracks.
+      for (const req of await cache.keys()) {
+        if (req.url.startsWith(base) && /\.(m4a|mp3|mp4|jpg)$/.test(req.url)) files.add(req.url.slice(base.length));
+      }
+    } catch (e) { /* If the copy cannot be read, keep captions usable. */ }
+    return files;
+  }
+  // Null means unrestricted. Only the initial read can be asynchronous,
+  // keeping subsequent playback in the user's activation gesture.
+  function mediaFiles() {
+    const worker = W.navigator?.onLine === false && webController();
+    if (!worker) return null;
+    if (owner !== worker) {
+      owner = worker;
+      const request = inventory = downloaded(worker);
+      request.then(files => { if (request === inventory) inventory = files; });
+    }
+    return inventory;
+  }
   function remember() {
     if (!songs[track]) return;
     const position = {track, file:songs[track].file, seconds:clip?.currentTime || fileAt};
@@ -298,18 +337,19 @@
   }
   // Exhaust the current group before borrowing from the rest of the
   // library. Stop when every file has failed.
-  function nextIndex() {
+  function nextIndex(files) {
+    const missing = id => failed.has(id) || (files && !files.has('music/' + songs[id].file));
     let fallback = -1;
     for (let offset = 1; offset <= songs.length; offset++) {
       const id = (track + offset) % songs.length;
-      if (failed.has(id) || (prefs.classical && !songs[id].classical)) continue;
+      if (missing(id) || (prefs.classical && !songs[id].classical)) continue;
       if (!prefs.follow || songs[id].universe === universe) return id;
       if (fallback === -1) fallback = id;
     }
     // A missing destination playlist returns to the map in its original
     // order, independent of where the latest additions were appended.
     if (prefs.follow && universe) {
-      const home = songs.findIndex((s, i) => !s.universe && !failed.has(i));
+      const home = songs.findIndex((s, i) => !s.universe && !missing(i));
       if (home >= 0) return home;
     }
     return fallback;
@@ -321,6 +361,19 @@
     fadeOut();
   }
   function startFile() {
+    const files = mediaFiles();
+    if (files?.then) {
+      files.then(() => { if (playing && !clip) startFile(); });
+      return;
+    }
+    if (files && !files.has('music/' + songs[track].file)) {
+      const id = nextIndex(files);
+      if (id >= 0) { selectTrack(id); return; }
+      problem = 'Offline';
+      stopMusic();
+      paint();
+      return;
+    }
     let audio;
     function fail(error) {
       if (!playing || clip !== audio) return;
@@ -331,7 +384,12 @@
         armed = false;
       } else {
         failed.add(track);
-        const id = nextIndex();
+        // A pack may have been deleted in another tab. Recheck before
+        // trying a second recording. Also bound failures if the browser
+        // still reports a connection but the server cannot be reached.
+        if (files && inventory === files) owner = inventory = null;
+        consecutiveMisses++;
+        const id = consecutiveMisses >= 2 && webController() ? -1 : nextIndex(files);
         if (id >= 0) { selectTrack(id); return; }
         problem = 'Unavailable';
       }
@@ -352,6 +410,7 @@
       audio.onplaying = () => {
         if (clip !== audio) return;
         W.clearTimeout?.(timeout);
+        consecutiveMisses = 0;
         audible = true;
         runFades();
         // Count only songs that really started. A muted visit or a failed
@@ -551,7 +610,7 @@
     view.querySelector('.mcr-title').textContent = song?.name || 'No recordings';
     view.querySelector('.mcr-choose').value = String(track);
     view.querySelector('.mcr-index').textContent = song ? (track + 1) + ' of ' + songs.length : '';
-    view.querySelector('.mcr-style').textContent = song ?
+    view.querySelector('.mcr-style').textContent = problem === 'Offline' ? 'Reconnect or download Music for offline play.' : song ?
       [themed && groupName(song.universe), song.genre].filter(Boolean).join(' · ') : '';
     const follow = view.querySelector('[data-mcr-follow]');
     if (follow) follow.checked = prefs.follow;
@@ -685,6 +744,7 @@
     // The gear opens silently. Choosing a track respects a deliberate pause.
     function retry() {
       failed.clear();
+      consecutiveMisses = 0;
       problem = '';
       armed = true;
     }
@@ -727,7 +787,7 @@
   }
 
   W.VGRadio = {
-    mount, cue, set, sync, next, display, arrive, back: () => close(true),
+    mount, cue, set, sync, next, display, arrive, mediaFiles, back: () => close(true),
     get: () => ({...prefs, playing, track, title:songs[track]?.name || '', count:songs.length}),
     // The Android app calls this when it is left. Narration listens for the event.
     pause() { away = true; silence(); if (W.CustomEvent) W.dispatchEvent(new W.CustomEvent('mc-away', {detail:null})); },
@@ -740,6 +800,16 @@
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = {lengths, songs};
   if (!D?.addEventListener || !W.addEventListener) return;
+  mediaFiles();
+  W.addEventListener('offline', mediaFiles);
+  W.addEventListener('online', () => {
+    owner = inventory = null;
+    if (problem === 'Offline' || (playing && !clip)) {
+      stopMusic();
+      problem = 'Tap play';
+      paint();
+    }
+  });
   D.addEventListener('keydown', e => {
     if (e.key === 'Escape' && close(true)) { e.preventDefault(); e.stopPropagation(); return; }
     gesture(e);

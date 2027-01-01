@@ -637,10 +637,15 @@
    'Require runoff at most 32 L and step-free links for both districts. Screen for these rules before comparing six-period costs.',
    priceNote+' Ten marked tiles each receive four or six liters. Every green tile stores four liters. The redesigned C route keeps both links apart from the tile area. All plan-specific links are shown below the square. A lacks the western connection.',
    cost(51,'Plan B opens for 21 and needs six payments of 5. Total credits?'),
-   (i,r)=>{const n=2*i+14,x=i+7,y=x+2,o=n+3,d=i%2,cap=4*n-4*x;
-     return story(`A and B each have ${n} tiles. Each tile receives 4 L and green tiles store it all. A has ${x} green tiles and B has ${y}. Runoff must not exceed ${cap} L. Both districts need a step-free link. ${d?'Only B connects both districts.':'Both plans connect both districts.'} Opening costs are A ${o} and B ${o+11} credits. Upkeep per period is A 5 and B 2. Compare ${r?3+i%3:2} periods without discounting.`,
+   (i,r)=>{const n=2*i+14,x=i+7,y=x+2,o=n+3,cap=4*(n-x),periods=r?3+i%3:2;
+     const both=i%2===0,costA=o+5*periods,costB=o+11+2*periods;
+     const access=both?'Both plans connect east and west with step-free links.':
+       'A offers a step-free link to the east only. B offers step-free links to both districts.';
+     const why=both?`Both plans meet the runoff and access rules. A costs ${costA} credits and B costs ${costB} over ${periods} periods.`:
+       'Both plans meet the runoff limit. Only B has a step-free link to the west as well as the east.';
+     return story(`In a new proposal, A and B each have ${n} tiles. Each tile receives 4 L and green tiles store it all. A has ${x} green tiles and B has ${y}. Runoff must not exceed ${cap} L. The east and west districts each need a step-free link. ${access} Opening costs are A ${o} and B ${o+11} credits. Upkeep per period is A 5 and B 2. Compare ${periods} periods without discounting.`,
        water(4*(n-y),'Runoff for B?','Only conventional tiles shed water in this event.','Subtract the green count before multiplying.'),
-       cost(o+5*(r?3+i%3:2),'Total cost for A?'),choose(i,'Lowest-cost plan meeting both rules?',['A','B','Neither'],r&&i%3!==0||d?1:0,'Only plans satisfying access and runoff qualify. Sum opening and recurring payments for each qualifying plan.','Check access separately from water and cost.'),defend(i));},
+       cost(costA,'Total cost for A?'),choose(i,'Lowest-cost plan meeting both rules?',['A','B','Neither'],both&&costA<costB?0:1,why,'Check each district’s access and the runoff limit before comparing total costs.'),defend(i));},
    ({green,open,a,b,q},u,k,intro)=>cap('Plan '+['A','B','C'][a]+'   ·   '+(4+2*b)+' L per tile')+square(green)+
      segment([[open?84:216,302],[415,302],[704,302]],u)+(!open?path('M112 287L141 320M141 287L112 320',rose,'none',5):'')+
      foot('Runoff   '+q+' L',intro));

@@ -257,7 +257,9 @@
        num('Find the midline.',b,'units','Average the two extremes.','The midline is halfway between the extremes.'),
        num('Find the amplitude.',a,'units','Half the range is the distance from the midline to the peak.','Use half of peak minus trough.'),
        ask(i+1,`At t = ${offset} s, which is true?`,defend?'Both candidates predict the same value.':'Their predictions differ.',defend?'Their predictions differ.':'The candidates have a common peak.','The lower frequency must give the lower reading at all times.',defend?'At two sample intervals there are two extra whole turns, so the predictions agree.':'Halfway to the next sample, the fast source is an extra half-turn ahead. The slow cosine is nonzero there.','Compute the extra turns since zero.'),
-       num('How many extra full turns does the fast model make between consecutive recorded samples?',1,'turn','The difference in cycle counts divided by the number of equal sample intervals is one.','Compare the two cycle counts over the full duration, then divide.'),
+       num('A second team uses the same sampling clock. How many extra full turns should it find for the fast model between samples?',1,'turn',
+         `Record the duration and sample spacing. The fast model makes ${T} extra turns over ${T} intervals, one per interval.`,
+         'Compare the two cycle counts over the full duration, then divide by the number of intervals.'),
        ask(i+2,'What should the team do to distinguish these two candidates?',`Record a new reading ${dt/2} s after the common peak at zero.`,'Repeat the same sample times exactly.','Choose the smoother curve because it looks more natural.','That new time produces opposite, nonzero departures from the midline. The conclusion is limited to the stated candidates.','Choose a timestamp outside the original sample grid.'));
    }
  });
@@ -1327,7 +1329,7 @@
      const {net,driven}=budgets(r,outside,inside,budget),kind=(Math.floor(i/2)+Number(defend))%4;
      const obs=[net,driven,net+budget,net-budget-1][kind],err=kind===2?budget:1;
      const a=Math.abs(obs-net)<=err,b=Math.abs(obs-driven)<=err;
-     return report(`A round virtual cell has radius ${r} relative to a unit sphere. A neutral marker has levels ${outside} outside and ${inside} inside. Passive net per tick is radius squared × (outside − inside). Driven net adds 2 units per energy credit. With ${budget} credits, the observed net is ${obs} ± ${err} units, an inclusive bound. Positive means inward. ${defend?'Challenge the passive account.':'Review both proposals.'}`,
+     return report(`A round virtual cell has radius ${r} relative to a unit sphere. A neutral marker has levels ${outside} outside and ${inside} inside. Passive net per tick is radius squared × (outside − inside). Driven net adds 2 units per energy credit. With ${budget} credits, the observed net is ${obs} ± ${err} unit${err===1?'':'s'}, an inclusive bound. Positive means inward. ${defend?'Challenge the passive account.':'Review both proposals.'}`,
        ask(i,'Which geometric factor enters this passive rule?',r*r+' times the reference surface','The entire volume instead of the surface','The difference between the radii','At fixed shape the area scales as radius squared.','Use the exponent in the brief.'),
        ask(i+1,'Which direction does the passive term alone predict?',direction(net),...['inward','outward','balanced'].filter(x=>x!==direction(net)),'The sign follows the outside level minus the inside level.','Compare the two levels.'),
        num(defend?'Find the observed center minus the passive prediction.':'Calculate the driven net including its sign.',defend?obs-net:driven,'units',`Passive gives ${net}. The energy term adds ${2*budget}. The recorded center is ${obs}.`,'Keep the signs when combining terms.'),
@@ -1486,7 +1488,7 @@
      const claims=['The world exports roughly 6 Pg C per year in sinking particles.','Every local particle stays below the surface forever.','The opening shot shows a possible appearance of marine snow.'];
      const grades=['Observation-informed model estimate','Unsupported by this evidence','Illustration only'];
      const verdict=['The interval includes the toy prediction.','The interval lies below the toy prediction.','The interval lies above the toy prediction.'];
-     return report(`Exhibit evidence. Siegel et al. (2014) modeled global sinking particle export at about 6 Pg C/year, or about 8 including a dissolved estimate. The background is an illustration. Separate fictional record per day in local units. Microscopic producers supply ${incoming}. Respiration returns ${returned}. Only the remainder sinks. An independent estimate is ${estimate} ± ${tolerance} units, a hard bound. ${defend?'Audit the gap and its meaning.':'Grade the proposed captions.'}`,
+     return report(`Exhibit evidence. Siegel et al. (2014) modeled global sinking particle export at about 6 Pg C/year, or about 8 including a dissolved estimate. The background is an illustration. Separate fictional record per day in local units. Microscopic producers supply ${incoming}. Respiration returns ${returned}. Only the remainder sinks. An independent estimate is ${estimate} ± ${tolerance} unit${tolerance===1?'':'s'}, a hard bound. ${defend?'Audit the gap and its meaning.':'Grade the proposed captions.'}`,
        ask(i,'Grade this caption. “'+claims[card]+'”',grades[card],grades[(card+1)%3],grades[(card+2)%3],'The global estimate combines satellite observations with a model. The film illustrates an appearance. Neither establishes permanent storage.','Which source, if any, supports that exact statement?'),
        ask(i+1,'How should the two global numbers appear?','Show the sinking component within the combined estimate.','Add them as independent totals.','Subtract the local daily units from them.','Adding a component to the total would double count it. The local example also has different units.','Draw a box around everything included in the total.'),
        num(defend?'Find the independent center minus the toy sinking prediction.':'How many local units sink each day?',defend?estimate-progress:progress,'units',`The ledger leaves ${progress} units. The independent center is ${estimate}.`,'Remove only what the ledger returns. Keep the sign on a difference.'),
@@ -1542,7 +1544,7 @@
      return report(`Fictional atlas. Fix the ${axes[p]} coordinate at ${z}. The spherical organ marker is centered at ${c} on that axis and has radius ${r}. A separate tissue label reads “${roles[0]}”. The heat record starts ${warm?'above':'below'} its reference. Heat input is fixed and all other losses are unchanged. ${defend?'Check the proposed correction.':'Annotate the section.'}`,
        ask(i,'Which plane fixes that coordinate?',bandPlanes[p],bandPlanes[(p+1)%3],bandPlanes[(p+2)%3],'Height, front position and left position define transverse, frontal and sagittal sections respectively.','Which dimension is held constant?'),
        ask(i+1,'Which function matches the named tissue?',roles[1],roles[2],roles[3],'An epithelial sheet lines a surface. Muscle generates force. Neurons transmit signals.','Use the tissue label independently of its location.'),
-       ask(i+2,'Which profile should be annotated?',tags[area],tags[(area+1)%4],tags[(area+3)%4],`The distance from the center is ${Math.abs(delta)} units. Radius is ${r}. Touching the boundary at one point gives no circular area.`,'Compare the absolute coordinate difference with the radius.'),
+       ask(i+2,'Which profile should be annotated?',tags[area],tags[(area+1)%4],tags[(area+3)%4],`The distance from the center is ${Math.abs(delta)} unit${Math.abs(delta)===1?'':'s'}. Radius is ${r}. Touching the boundary at one point gives no circular area.`,'Compare the absolute coordinate difference with the radius.'),
        ask(i+3,'What should remain uncertain from one static slice?','The actual rate of heat loss','Which coordinate was fixed','The supplied tissue name','One section does not measure a flow over time.','Distinguish the supplied labels from unmeasured rates.'),
        ask(i+4,'Which caption allows reconstruction?','Reference orientation, plane coordinate, center and radius','An unlabeled circle','Only the name of the tissue','These quantities locate the cut relative to the sphere.','Keep the geometric inputs together.'),
        ask(i+5,'Which response would oppose this departure?',warm?'Increase heat loss.':'Decrease heat loss.',warm?'Decrease heat loss.':'Increase heat loss.','Discard the reference.',`At fixed input, ${warm?'increasing':'decreasing'} loss makes stored heat change in the correcting direction relative to the prior balance.`,'Ask whether the body starts above or below its reference.'));
@@ -1806,7 +1808,7 @@
      const wetter=defend?'rainy':'clear',other=defend?'clear':'rainy';
      const choice=west>east?'West':west<east?'East':'Tie';
      return report(`A ridge calendar shows flowers open on days ${from} through ${last}. Insects fly on days ${open} through ${end}. Count both endpoints. Two separate lowland meadows recorded visits in ${wetter} weather. West saw ${west*h} in ${h} hours. East saw ${east*g} in ${g} hours. Only East also has a ${other} record, with ${7+i%9} visits in two more hours. Compare the lowland rates in matched weather. ${defend?'Audit a pollination claim.':'Summarize the observation logs.'}`,
-       num('How many days of possible contact were there on the ridge?',shared,'days',`The intersection contains ${shared} days. Count from the later start through the earlier end or record zero for no overlap.`,'Check for an empty intersection.'),
+       num('How many days of possible contact were there on the ridge?',shared,'days',`The intersection contains ${shared} day${shared===1?'':'s'}. Count from the later start through the earlier end or record zero for no overlap.`,'Check for an empty intersection.'),
        ask(i,'Which weather records belong in a like-for-like comparison?',wetter==='clear'?'Clear only':'Rainy only',wetter==='clear'?'Rainy only':'Clear only','All hours together','Use the weather category represented in both meadows.','One condition occurs only at East.'),
        num(defend?'What was the matched rate for East?':'What was the matched rate for West?',defend?east:west,'visits per hour',`West recorded ${west} and East ${east} visits per hour in ${wetter} weather.`,'Divide visits by hours for the requested site and condition.'),
        ask(i+1,'Which meadow has the higher matched rate, or is it a tie?',choice,...['West','East','Tie'].filter(s=>s!==choice),'The comparison applies only to matched watch hours.','Use the rates after allowing for effort.'),
@@ -1990,12 +1992,16 @@
      const late=(i+Number(defend))%2===1,unsafe=(Math.floor(i/2)+Number(defend))%2===1;
      const list=compareJob(v,late),one=list[0],two=list[unsafe?0:1];
      const threshold=x+Number(!late);
-     const audit=unsafe?'Both workers peek before either removes. Each logs its peek even when removal fails.':'Each worker polls in one protected operation. Worker one polls first.';
+     const peeks='Both workers peek before either removes a job. Each logs its peek even if removal fails.';
+     const polls='Each worker polls in one protected operation. Worker one polls first.';
+     const audit=unsafe?peeks:polls,replay=unsafe?polls:peeks,overlap=defend?!unsafe:unsafe;
      return report(`Jobs arrive in this order. Atlas ${x}, Beacon ${y}, Comet ${v[2]}. Accept priorities 1 through 9 inclusive, highest first and ${late?'newest':'oldest'} first on a tie. ${audit} ${defend?'Predict the effect of switching the claim protocol.':'Audit the first two assignments.'}`,
        num('How many jobs pass validation?',list.length,'jobs','Only priorities in the allowed interval enter the queue.','Check both endpoints.'),
        choice(i,'Which job is at the head initially?',jobs,one,'Highest valid priority wins, followed by the arrival rule.','Test priority and tie order separately.'),
        choice(i+1,'Which job does worker two log?',jobs,two,unsafe?'Both reads observe the first job.':'The second poll sees the next job.','Draw the queue between the operations.'),
-       num(defend?'How many distinct jobs would be logged under the opposite claim protocol?':'How many distinct jobs are logged?',unsafe!==defend?1:2,'jobs','A pair of early peeks duplicates one job. Two protected polls return two distinct jobs here.','Count distinct IDs and check which protocol is requested.'),
+       num((defend?'Replay the original queue. '+replay+' ':'')+'How many distinct jobs are logged?',overlap?1:2,'jobs',
+         overlap?'Both workers see '+jobs[one]+' before the queue changes, so both log it.':'The first poll removes '+jobs[one]+', so the second claims '+jobs[list[1]]+'.',
+         'Trace the head of the queue at each read. Count each logged job ID once.'),
        num('In a new test containing only Atlas then Comet, what is the lowest valid Comet priority that makes it first under the same tie rule? Enter zero if impossible.',threshold>9?0:threshold,'priority',late?'The newest request wins at equal priority.':'Comet must strictly beat Atlas. No priority above nine is valid.','Keep Atlas unchanged. Decide whether equality wins.'),
        ask(i+3,'Which requirement belongs in the scheduler contract?','An accepted job can be claimed at most once.','Priority order alone prevents duplicates.','A failed removal still grants ownership.','A single claim must both choose and consume the job.','Specify the property independently of the implementation.'));
    }
@@ -2011,7 +2017,7 @@
    controls:[ctrl('timing','Reply order',['Ridge, Bay','Bay, Ridge']),ctrl('failure','Bay result',['Value','Error']),ctrl('guard','Update policy',['Every reply','Matching request']),ctrl('page','When replies arrive',['Still here','Left and returned'])],
    steps:[['Start with two successful replies in order and no guard.',0,0,0,0],['Reverse the replies.',1,0,0,0],['Reject stale requests.',1,0,1,0],['Make the new reading fail.',1,1,1,0],['Leave and reopen before either reply.',1,1,1,1]],
    script:[[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,1,0]],
-   note:'Both requests start on the first visit. Returning resets the panel to Idle with a new visit token. A matching reply needs the current visit and latest request IDs. The same check applies to errors. In this keyboard model the selection keeps focus on Bay. Reopening focuses the heading. Status updates never steal focus.',
+   note:'On the first visit, the panel requests Ridge and then Bay before either reply arrives. Returning resets the panel to Idle with a new visit token. A matching reply needs the current visit and latest request IDs. The same check applies to errors. In this keyboard model the selection keeps focus on Bay. Reopening focuses the heading. Status updates never steal focus.',
    task:'Compare the stale value with a newer error. Try leaving before either arrives. Use Tab and the arrow keys to change selections without a pointer.',
    run({timing,failure,guard,page}){
      const reply=['Ridge 18',failure?'Bay error':'Bay 42'],order=timing?[1,0]:[0,1];
@@ -2036,12 +2042,15 @@
      const order=seq(count,j=>base+j);if(priority)order.reverse();
      const state=away?'Idle':err?'Current error':'New value '+value;
      const total=away?count:count-1;
-     return report(`Visits carry distinct tokens. During one visit, requests ${base} through ${latest} were issued in increasing order. Only the latest request on the same visit may write. Responses arrive in order ${order.join(', ')}. All older requests return 12. The newest request ${err?'fails':'returns '+value}. ${away?'Before any replies the panel closes and opens on a fresh idle visit with no request. Its heading receives focus.':'The panel stays on this visit with focus on the station button.'} Replies never move focus. ${defend?'Audit an unguarded fallback.':'Check the guarded panel.'}`,
+     return report(`Visits carry distinct tokens. During one visit, requests ${base} through ${latest} start in increasing ID order before any reply arrives. Only the latest request on the current visit may write. Responses arrive in order ${order.join(', ')}. All older requests return 12. The newest request ${err?'fails':'returns '+value}. ${away?'Before any replies the panel closes and opens on a fresh idle visit with no request. Its heading receives focus.':'The panel stays on this visit with focus on the station button.'} Replies never move focus. ${defend?'Audit an unguarded fallback.':'Check the guarded panel.'}`,
        num('Which ID was issued last on the original visit?',latest,'ID','The last issued ID is independent of response order.','Use increasing issue order.'),
        ask(i,'Which condition must protect errors as well as values?','Both visit and request must match.','A larger number is always better.','The reply only needs to be last to arrive.','An old error can overwrite current information too.','Check the two identities.'),
        choice(i+1,'What remains on the guarded screen?',['Idle','Current error','New value '+value],away?0:err?1:2,'The guarded result is '+state+'.','First check whether the page was reopened.'),
-       num('How many replies does the guard reject?',total,'replies',away?'Every response belongs to an old visit.':'Exactly one current reply passes the guard.','Count IDs inclusively.'),
-       num(defend?'If every reply wrote, which request ID would control the final display?':'Which request ID finishes first?',defend?order.at(-1):order[0],'ID','The arrival log begins with '+order[0]+' and ends with '+order.at(-1)+'.','Read the arrival order separately from issue order.'),
+       num('How many replies does the guard reject?',total,'replies',away?'All '+count+' replies belong to an old visit.':'Only request '+latest+' is current when replies begin. The guard rejects '+count+' − 1 = '+total+'.','Check the visit and the latest ID when each reply arrives.'),
+       num(defend?'Replay the arrival log with every reply allowed to write. Which request ID controls the final display?':
+         'A tester replays the arrival log. Which request ID should finish first?',defend?order.at(-1):order[0],'ID',
+         'Record the reply order and the write rule. The log starts with '+order[0]+' and ends with '+order.at(-1)+'.',
+         'Read the arrival order separately from issue order.'),
        ask(i+2,'Where is keyboard focus after the responses?',away?'Heading':'Station button',away?'Station button':'Heading','Latest response','Status updates leave focus where the interface placed it.','Read the navigation history.'));
    }
  });
@@ -2203,7 +2212,9 @@
        num('How many rows does COUNT(*) count after this join?',obs+(outer?idle:0),'rows','Count one output per observation plus one per unmatched station only for LEFT JOIN.','The extra records expand their station.'),
        num('What does '+metric+' return?',defend?obs:obs-missing,defend?'IDs':'values','Observation IDs exclude unmatched outer rows. Values also exclude missing measurements.','A zero is measured.'),
        num('What does COUNT(DISTINCT s.id) return?',outer?sites:live,'sites','A left join represents every station. An inner join represents only reporting stations.','Count unique station keys, not observations.'),
-       num('What should COUNT(*) return if the other join is used?',obs+(outer?0:idle),'rows','Only the silent stations change row count.','Switch INNER to LEFT or LEFT to INNER.'),
+       num(`Rerun the query on the same tables with ${outer?'an INNER':'a LEFT'} JOIN on station ID. What should COUNT(*) return?`,
+         obs+(outer?0:idle),'rows','Log the join type and key. Switching between LEFT and INNER changes only the rows for stations without observations.',
+         'Check which stations survive this join.'),
        ask(i,'Which ratio measures station participation?', 'Distinct reporting stations divided by all stations','All joined rows divided by all stations','Measured values divided by observation rows','Coverage counts stations rather than samples. Its denominator includes silent sites.','Use the same unit above and below the fraction.'));
    }
  });
@@ -2302,12 +2313,13 @@
      const j=i%8,key=[47,23,11,65,18,39,80,26][j],n=1+(Math.floor(i/8)%16),s=3+9*(i>>7)%18+i%3;
      const {linear,binary}=starTrace(key),other=defend?(key===47?80:47):key,after=starTrace(other);
      const a=n*linear.length,b=s+n*binary.length,newA=a+after.linear.length,newB=b+after.binary.length;
-     return report(`Arrival array [47, 23, 11, 65, 18, 39, 80]. Sorted array [11, 18, 23, 39, 47, 65, 80]. First batch includes ${n} fresh searches for ${key}. Each probe costs one unit, including a match. Scan from the start or halve the sorted range around its middle, removing the probe. Index setup costs ${s} units once for the sorted array only. No cache. Then add one request for ${other} without rebuilding.`,
+     return report(`Arrival array [47, 23, 11, 65, 18, 39, 80]. Sorted array [11, 18, 23, 39, 47, 65, 80]. First batch includes ${n} fresh ${n===1?'search':'searches'} for ${key}. Each probe costs one unit, including a match. Scan from the start or halve the sorted range around its middle, removing the probe. Index setup costs ${s} units once for the sorted array only. No cache. Then add one request for ${other} without rebuilding.`,
        num('How many probes does one first-batch scan use?',linear.length,'probes','Read in arrival order until a match or exhaustion.','A miss checks all records.'),
        num('How many probes does one first-batch binary search use?',binary.length,'probes','The path is '+binary.join(' → ')+'.','Start at 39.'),
        num('What is the first batch scan cost?',a,'units','Multiply probes by requests.','Scan setup is free.'),
        num('What is the first batch sorted cost including setup?',b,'units','Pay setup once and repeat the probe cost.','Count the fixed charge once.'),
-       num('What is the sorted cost for both batches combined?',newB,'units','The extra lookup follows '+after.binary.join(' → ')+'.','Reuse the index.'),
+       num('Replay both batches with a single index build. What total cost should the sorted search report?',newB,'units',
+         'Log the setup charge and probe paths. The extra lookup follows '+after.binary.join(' → ')+'.','Reuse the index.'),
        choice(i,'Which option is cheaper over both batches?',results,indexResult(newA,newB),'Compare '+newA+' with '+newB+' units including the last lookup.','The final query may change the result.'));
    }
  });
@@ -2367,7 +2379,9 @@
        num('Before the change, what is the best score through C?',z[3].sum,'points','Compare B alone with A plus C.','C overlaps B.'),
        num('Before the change, what is the best score through D?',z[4].sum,'points','Taking D permits A or B before it. Skipping D leaves the best through C.','Compare the two branches.'),
        num('Before the change, what does exhaustive optimization gain over earliest finish?',m.best-m.greedy,'points','The best through D competes with the best through C plus E.','Subtract the shortcut score.'),
-       num('What is the best total after changing the one reward?',other.sum,'points','The updated winning schedule is '+other.path+'.','Update every prefix affected by that reward.'),
+       num('Rerun the prefix optimization with the revised reward. What best total should it return?',other.sum,'points',
+         'Keep the same windows and tie rule. With the revised points, the winning schedule is '+other.path+'.',
+         'Update every prefix affected by that reward.'),
        ask(i,'What makes the two-branch argument exhaustive?', 'Every valid schedule either includes or omits the final window.','Every best schedule uses the first window.','Checking one example proves the rule for any size.','The two cases cover every schedule. An included final window leaves only a compatible earlier prefix.','Split on the last decision.'));
    }
  });
@@ -2421,7 +2435,9 @@
        num('How many gravity calls does the fine run require?',2*n+1,'calls','Pay for the first acceleration before stepping.','Count the fine steps plus one.'),
        num('By how many printed units does refinement reduce the miss?',a-b,'units','Subtract the fine miss from the coarse miss.','Use the rounded figures.'),
        choice(i,'Which run should be selected?',runVerdict,ok,'Check both bounds, starting with the cheaper run.','The limits include equality.'),
-       num(defend?'How many calls to repeat both runs separately?':'How many more calls does the fine run use than the coarse run?',defend?3*n+2:n,'calls','Count one initial call for each independent run, then add or subtract costs as requested.','Keep the two start costs distinct.'),
+       num(defend?'How many calls to repeat both runs separately?':'A second team repeats both step counts. How many more gravity calls should its fine run use than its coarse run?',
+         defend?3*n+2:n,'calls','Record one initial call for each independent run and one call per step. '+(defend?'Add the two costs.':'Subtract the coarse cost from the fine cost.'),
+         'Keep the two start costs distinct.'),
        ask(i,'What can be concluded?', 'This comparison tests one half orbit and this starting state.','Long-term stability is proven.','The same error holds at any eccentricity.','A shorter step test on one trajectory cannot bound all future errors.','Keep the evidence within the tested interval.'));
    }
  });
@@ -2467,7 +2483,8 @@
        num('What priority is assigned to the B setup?',m.f[1],'min','Add elapsed preparation to estimated scan.','Select the B estimate.'),
        num('What is the actual duration of the returned plan?',m.cost,'min','The search chooses '+'AB'[m.first]+' first and returns '+'AB'[m.chosen]+'.','Compare that first total with the other setup priority.'),
        num('By how many minutes does the returned plan exceed the optimum?',m.cost-m.optimal,'min','Compare actual totals.','A tie costs nothing extra.'),
-       num('How many removals does the zero-estimate baseline make?',base.pops,'removals','Count the start, the first setup, a second setup only if cheaper than the available goal, then the goal.','Finished plans win ties.'),
+       num('Rerun the baseline with zero estimates and the same tie rule. How many removals should appear in the log?',base.pops,'removals',
+         'Log the start, the first setup, a second setup only if cheaper than the available goal, then the goal.','Finished plans win ties.'),
        choice(i,'Which estimate is too high?',['Neither','Only B','Only A'],defend?1:0,'A lower bound cannot exceed the actual remaining scan time.','Compare each estimate with its own scan.'));
    }
  });
@@ -2566,7 +2583,9 @@
        num('What is the derivative of the loss at the start?',m.g,'slope','Half of the starting weight minus half of the target height.','Differentiate the square.'),
        num('What centered slope do the printed losses give?',m.check,'slope','Divide upper minus lower by 0.25.','The two offsets span twice 0.125.'),
        num('What is the updated weight?',m.w,'weight','Subtract the scaled gradient from the starting weight.','Keep the sign of the derivative.'),
-       num('How many pairs does the updated detector classify correctly?',m.correct,'pairs','Equal pairs score zero. For differing pairs compare the new weight with the cutoff.','The cutoff includes equality.'),
+       num('A second team tests the saved detector after one update. How many pairs should it classify correctly?',m.correct,'pairs',
+         'Record the updated weight and the cutoff. Equal pairs score zero. Differing pairs score the new weight.',
+         'The cutoff includes equality.'),
        choice(i,'Against the baseline, how does classification compare?',['More correct','Fewer correct','Same count'],m.correct>3?0:1,'The baseline also flags 11. It gets three of four right. This says nothing about a larger task.','Compare the counts on identical inputs.'));
    }
  });
@@ -2610,7 +2629,9 @@
        num('What is the first-light mean absolute error?',err.reduce((a,v)=>a+v,0)/4,'px','Sum all four magnitudes and divide by four.','Include exact matches too.'),
        num('What is the worst first-light error?',Math.max(...err),'px','Find the largest absolute difference.','Use distances, not signed differences.'),
        num('How many second-light marks exceed the tolerance?',flag,'marks','A two-pixel error still passes.','Compare against the same reference.'),
-       num('What is the worst second-light error?',Math.max(...repeat.map(Math.abs)),'px','Only one radius changed between detector outputs.','Recheck all four magnitudes.'),
+       num('Recompute the largest absolute radial error under the second light. What should a reviewer get?',Math.max(...repeat.map(Math.abs)),'px',
+         'Keep the reference fixed. Match the radii by direction and take the largest absolute difference.',
+         'Recheck all four magnitudes.'),
        choice(i,'What is supported for the second light?',['All four sampled marks pass.','At least one sampled mark fails.','The entire contour is exact.'],flag?1:0,'No judgment is possible for the arcs between marks.','Count violations of the two-pixel limit.'));
    }
  });
@@ -2657,7 +2678,9 @@
        num('How many answers did the loose guide issue originally?',returned,'answers','Count matched replies and all outside guesses.','Omit abstentions.'),
        num('How many loose replies originally lacked support?',extra,'replies','All outside questions triggered guesses.','Even a correct guess lacks evidence.'),
        num('How many original loose replies were factually correct despite missing support?',lucky,'replies','Coincidence does not supply a matching citation.','Count lucky guesses only.'),
-       num('How many replies does the strict guide issue after the change?',defend?ok-hidden:known,'answers','Count only the remaining or recovered matches.','The original question count stays fixed.'),
+       num('Replay the same questions with the revised archive matches. How many replies should the strict guide issue?',defend?ok-hidden:known,'answers',
+         'Record the matches after the change. The strict guide replies once for each supported match.',
+         'The original question count stays fixed.'),
        ask(i,'What best communicates this audit?', 'Report supported answers, unsupported answers and abstentions separately.','Count all abstentions as correct answers.','Count every true guess as supported.','Coverage and evidence quality are distinct.','Which replies have an actual matching source?'));
    }
  });
@@ -2698,12 +2721,14 @@
    brief(i,defend){
      const n=8+i%8,blocked=1+(i>>3)%4,price=1+(i>>5)%8,visits=defend?2:3;
      const good=n-blocked,loop=price*visits,always=8*good,agent=blocked*loop+good*Math.max(8,loop),done=loop>8?0:good;
-     return report(`Matched trial set of ${n} missions. Blocked count is ${blocked}. Both policies see each obstruction. A direct attempt earns eight points and one delivery on clear paths, zero on blocked paths. A loop makes ${visits} visits earning ${price} points each and never delivers. Choose just one action per mission. The fixed rule always attempts delivery. The reward policy chooses the higher score, favoring delivery on ties. The primary objective is total deliveries.`,
+     return report(`Matched trial set of ${n} missions. Blocked count is ${blocked}. Both policies see each obstruction. A direct attempt earns eight points and one delivery on clear paths, zero on blocked paths. A loop makes ${visits} visits earning ${price} ${price===1?'point':'points'} each and never delivers. Choose just one action per mission. The fixed rule always attempts delivery. The reward policy chooses the higher score, favoring delivery on ties. The primary objective is total deliveries.`,
        num('How many deliveries does the fixed rule make?',good,'deliveries','It succeeds on clear paths only.','Remove blocked paths.'),
        num('How much does a loop pay on one mission?',loop,'points','Multiply visits by the bonus.','The loop makes zero deliveries.'),
        num('How many points does the fixed policy earn?',always,'points','Each clear path earns eight.','No visits for a direct attempt.'),
        num('How many deliveries does the reward policy make?',done,'deliveries','Only a loop worth more than eight displaces a successful delivery.','A tie favors delivery.'),
-       num('What is the reward policy’s total score?',agent,'points','Every blocked path earns the loop score. Each clear path earns the larger score.','Add the groups separately.'),
+       num('Replay the same missions under the reward policy. What total score should the log show?',agent,'points',
+         'Record the blocked paths and rewards. Each blocked path earns the loop score. Each clear path earns the higher score.',
+         'Add the groups separately.'),
        choice(i,'Which result fits the primary objective?',['The fixed rule delivers more.','Both deliver equally often.','The reward policy delivers more.'],done<good?0:1,'Compare delivery counts directly. A larger score is insufficient.','Use matched terrains.'));
    }
  });
@@ -2744,12 +2769,14 @@
    brief(i,defend){
      const n=2+i%16,t=2+(i>>4)%16,field=(i+(i>>3))%2,side=1-field,k=1+(i*3)%(n+t-1);
      const u=3+(i%7),v=u+1+(i>>4)%4,w=defend?5:3,same=Math.floor(u/w)===Math.floor(v/w);
-     return report(`An idealized atlas traces the ${atlasSides[field].toLowerCase()} visual field. It contains ${n} nasal retinal paths from the ${atlasSides[field].toLowerCase()} eye and ${t} temporal paths from the other eye. Only nasal paths cross. Of all these paths, ${k} end at the superior colliculus and the rest at the geniculate in this simplified map. The endpoints have model coordinates ${u} and ${v}. Cells start at zero, have width ${w}, and include their lower edge only. Cell ID is the whole part of coordinate divided by width.`,
+     return report(`An idealized atlas traces the ${atlasSides[field].toLowerCase()} visual field. It contains ${n} nasal retinal paths from the ${atlasSides[field].toLowerCase()} eye and ${t} temporal paths from the other eye. Only nasal paths cross. Of all these paths, ${k} ${k===1?'ends':'end'} at the superior colliculus and the rest at the geniculate in this simplified map. The endpoints have model coordinates ${u} and ${v}. Cells start at zero, have width ${w}, and include their lower edge only. Cell ID is the whole part of coordinate divided by width.`,
        num('How many marked routes cross the chiasm?',n,'paths','Only the nasal subset crosses.','Read the marked subset, not a population estimate.'),
        choice(i,'Which side receives these paths after the chiasm?', ['Left','Right','Neither'],side,'The tract represents the opposite visual field.','The temporal route stays ipsilateral to its eye.'),
        num('How many of the marked routes reach the geniculate?',n+t-k,'paths','Subtract the alternative endpoints from the marked paths.','This atlas treats endpoints as disjoint.'),
        num('Which cell contains the smaller coordinate?',Math.floor(u/w),'cell','Use the whole part of the coordinate divided by width.','The first cell is zero.'),
-       num('Which cell contains the larger coordinate?',Math.floor(v/w),'cell','Use the same grid origin and width.','An exact boundary belongs to the next cell.'),
+       num('A second team rebuilds this grid. Which cell ID should it get for the larger coordinate?',Math.floor(v/w),'cell',
+         'Record the grid origin, width and boundary rule. Divide the coordinate by the width and keep the whole part.',
+         'An exact boundary belongs to the next cell.'),
        choice(i,'What can this grid show?', ['Separate cells for the two sites','One unresolved cell for both sites','Identical functions for the two sites'],same?1:0,'Cell membership describes the map resolution only.','Compare the two cell IDs.'));
    }
  });
@@ -2803,7 +2830,9 @@
        num('At which tick does the accumulating model fire first?',m.events.indexOf(1)+1,'tick','The third input alone reaches the base threshold if no spike has occurred.','Start by checking tick one.'),
        num('How many events does the accumulating model emit?',m.events.reduce((x,y)=>x+y),'events','Its sequence is '+m.events.join(' ')+'.','Reset after every event.'),
        num('On how many ticks do these two event trains disagree?',miss,'ticks','The instant sequence is '+target.join(' ')+'. Compare timing as well as totals.','Align the sequences tick by tick.'),
-       num('What is left in the accumulator after tick six and any reset?',final,'units','A last-tick event clears the state.','Check the last cutoff.'),
+       num('Replay the input from zero. What should the accumulator hold after tick six and any reset?',final,'units',
+         'Log the inputs, thresholds and events in order. A last-tick event clears the state.',
+         'Check the last cutoff.'),
        ask(i,'What does a good match on this trace support?', 'Agreement on the tested inputs only','Proof of a unique cellular mechanism','The height of real spikes','Distinct rules can generate indistinguishable events on a short series.','Try another input pattern.'));
    }
  });
@@ -2892,7 +2921,9 @@
        num('What is the flat total error on block A?',flat.total,'counts','Add absolute differences from five.','Use all four directions.'),
        num('What is the tuned total error on A?',tune.total,'counts','Pair each predicted count with its observation before summing.','Use the same ordering.'),
        num('What is the signed gain on B?',other,'counts','Compare the two error totals on B alone.','The gain can be negative.'),
-       num('What is the range width of gains across the two blocks?',Math.abs(d-other),'counts','Subtract the smaller of the two gains from the larger.','Compute the A gain first.'),
+       num('A reviewer recomputes both gains from the saved counts. What range width should they find?',Math.abs(d-other),'counts',
+         'Record both blocks in the same compass order. Subtract the smaller gain from the larger.',
+         'Compute the A gain first.'),
        choice(i,'Which encoder has the lower combined absolute error over A and B?',tuneChoices,d+other<0?0:d+other>0?1:2,'The sign of the combined gain indicates the lower total. This comparison does not identify a biological mechanism.','Use both blocks.'));
    }
  });
@@ -2930,7 +2961,9 @@
        num('What multiplier corrects each small detection in A?',k,'times','Use the reciprocal probability.','How many per one seen?'),
        num('Estimate the true small population.',n,'planets','Apply the correction only to the small count.','Use A.'),
        num('If A’s small recovery were actually half the stated rate, how many more small planets would the same detections imply?',n,'planets','Halving recovery doubles the estimate. The increase equals the original.','Report the increase.'),
-       num('Under the original assumptions, how many small planets should B record?',2*a,'planets','Double the original expected detections.','Keep the true field unchanged.'),
+       num('Rebuild the forecast for B using the original recovery rates for A. How many small planets should B record?',2*a,'planets',
+         'Log the field and each survey’s recovery rates. Doubling small-planet recovery doubles the expected detections.',
+         'Keep the true field unchanged.'),
        choice(i,'Which size bin has the greater corrected estimate under the original assumptions?',skyBias,n>m?0:m>n?1:2,'Use different recovery factors for the two bins.','Compare both corrected counts.'));
    }
  });
@@ -2967,7 +3000,7 @@
    brief(i,defend){
      const a=(defend?18:13)+i%16,b=(defend?20:11)+Math.floor(i/16)%16,d=1+i%3,e=1+(i%5)%2,c=1+(i%7)%2;
      const [[lo,hi],[l,h]]=ageWindows(a,b,d,e,c);
-     return report(`Cluster A has a fitted turnoff age of ${a} steps and B has ${b}. Each step represents one hundred million years. Distance can lower A and raise B by up to ${d} steps each. Dust can do the same by up to ${e} each. Composition can shift either age independently by up to ${c} in either direction. Each correction can be zero. Include the endpoints.`,
+     return report(`Cluster A has a fitted turnoff age of ${a} steps and B has ${b}. Each step represents one hundred million years. Distance can lower A and raise B by up to ${d} step${d===1?'':'s'} each. Dust can do the same by up to ${e} each. Composition can shift either age independently by up to ${c} in either direction. Each correction can be zero. Include the endpoints.`,
        num('What is the uncorrected signed age gap A minus B?',a-b,'steps','Subtract B from A.','Keep the sign.'),
        num('How far can distance and dust together move A without composition?',d+e,'steps','Both offsets can act together.','Add the bounds.'),
        num('What is the lowest allowed age of A?',lo,'steps','Take all three downward shifts.','Start from A.'),
@@ -3176,7 +3209,7 @@
      ask(0,'What is missing from a comparison using only average travel cost?','How access loss affects each community','The ability to compute any total','The total number of possible colors','An average can conceal isolated travelers.','Ask whose trips are affected.')],
    brief(i,defend){
      const rate=1+i%8,n=Math.floor(i/8)%8,t=1+(i>>6)+(defend?2:0),a=bridgeBill(rate,n,t);
-     return report(`For the same horizon, Valley costs 32 to build and 14 to maintain. Ridge costs 64 to build and 8 to maintain. Both lose ${t} planned days. Add ${n} floods with no overlap. Each closes Valley for three days and Ridge for one. Each lost day costs ${rate} points. All costs use the same basis. A later scenario adds one flood.`,
+     return report(`For the same horizon, Valley costs 32 to build and 14 to maintain. Ridge costs 64 to build and 8 to maintain. Both lose ${t} planned day${t===1?'':'s'}. Add ${n} flood${n===1?'':'s'} with no overlap. Each closes Valley for three days and Ridge for one. Each lost day costs ${rate} point${rate===1?'':'s'}. All costs use the same basis. A later scenario adds one flood.`,
        num('How many planned days affect Ridge?',t,'days','Planned shutdowns apply equally.','Ignore floods for this entry.'),
        num('What does Valley cost before any closure penalties?',46,'points','Add construction and maintenance.','Use both fixed components.'),
        num('What is the original total cost for Ridge?',a.total[1],'points','Include planned days and one day per flood.','Add the Ridge fixed cost.'),
@@ -3219,7 +3252,7 @@
      ask(1,'The sensor runs on all passes. Does a cloudy image save energy automatically?','No, the capture still runs.','Yes, clouds return power to the array.','Yes, energy is used only on clear tiles.','Observations cost energy even when rejected.','Check when the camera runs.')],
    brief(i,defend){
      const p=8+i%16,c=(i>>4)%8,cap=(defend?63:39)+(i%5),fine=i>=128,base=viewPlan(p,c,cap,fine),later=viewPlan(p,c,cap-8,fine);
-     return report(`Schedule ${p} distinct passes, of which ${c} are fully clouded. Wide maps four tiles per clear pass and uses two energy units per scheduled pass. Detail maps two and uses three. No mode mixing. ${fine?'Fine features require Detail.':'Regional mapping accepts either resolution.'} Energy after essential loads is ${cap}. A longer eclipse reduces that by eight. Maximize clear area with a complete, affordable plan.`,
+     return report(`Schedule ${p} distinct passes, of which ${c} ${c===1?'is':'are'} fully clouded. Wide maps four tiles per clear pass and uses two energy units per scheduled pass. Detail maps two and uses three. No mode mixing. ${fine?'Fine features require Detail.':'Regional mapping accepts either resolution.'} Energy after essential loads is ${cap}. A longer eclipse reduces that by eight. Maximize clear area with a complete, affordable plan.`,
        num('How many scheduled passes are clear?',base.clear,'passes','Remove the obscured passes.','Count only clear observations.'),
        num('What energy does Wide request?',base.units[0],'units','Every pass costs energy.','Double the number scheduled.'),
        num('How much clear area would Detail image if powered?',base.area[1],'tiles','Detail maps two tiles per clear pass.','Use the clear count.'),
@@ -3271,7 +3304,9 @@
        num('At threshold four, how many blocks are picked before noise?',low.take.filter(Boolean).length,'blocks','Include scores equal to the threshold.','Use both material types.'),
        num('How many waste blocks does the original threshold-four rule collect?',low.wrong,'blocks','Count only picked W positions.','Look at the reference types.'),
        num('What is the first recyclable score after the noise check?',score-1,'units','Subtract one only at the specified position.','Use the original score.'),
-       num('What penalty does threshold six earn before noise?',high.loss,'points','Count missed recyclables and twice the waste pickups.','Only scores of six are picked in this row.'),
+       num('Replay the original readings before noise at threshold six. What penalty should the robot earn?',high.loss,'points',
+         'Save the labels beside their readings. Count missed recyclables and twice the waste pickups.',
+         'Check whether the rule includes the threshold itself.'),
        choice(i,'Which rule gives lower penalty on the original readings?',sortingRules,low.loss<high.loss?0:low.loss>high.loss?1:2,'Use the stated costs for both kinds of error.','Compare the two original penalties.'));
    }
  });
@@ -3433,12 +3468,14 @@
      ask(0,'A matched profile shows a net loss. What remains uncertain?','How much escaped through the surface or moved horizontally','Whether the weighted sum is negative','Whether temperatures were measured','A column difference cannot uniquely identify the exchange pathway.','Distinguish a balance from a mechanism.')],
    brief(i,defend){
      const a=-(1+i%16),b=((i>>4)%16)-4,w=defend?3:2,r=coastProfile(a,b,w);
-     return report(`The satellite and upper float agree on a change of ${a} tenths of a degree. The deeper float reports ${b} tenths. Their layer thicknesses are one and ${w} units respectively. Use constant density and heat capacity. Sum change times thickness. Compare pure redistribution, which requires zero, with net cooling, which requires a negative result.`,
+     return report(`The satellite and upper float agree on a change of ${a} ${a===-1?'tenth':'tenths'} of a degree. The deeper float reports ${b} ${Math.abs(b)===1?'tenth':'tenths'}. Their layer thicknesses are one and ${w} units respectively. Use constant density and heat capacity. Sum change times thickness. Compare pure redistribution, which requires zero, with net cooling, which requires a negative result.`,
        num('What is the signed surface anomaly?',a,'tenths','Read the upper value.','Keep its sign.'),
        num('What contribution comes from the lower layer?',b*w,'units','Multiply the deeper change by its thickness.','Include the layer weight.'),
        num('What is the signed column change?',r.heat,'units','Add both weighted contributions.','Do not count the satellite twice.'),
        num('What change would result if the lower thickness were one unit larger?',r.heat+b,'units','One extra thickness adds one deeper anomaly.','Keep both temperatures fixed.'),
-       num('How many independent depth layers are represented?',2,'layers','The satellite and upper float represent the same layer.','Count depths rather than sensors.'),
+       num('A second team rebuilds the water column from the sensor log. How many distinct depth layers should it include?',2,'layers',
+         'Record the sampling depth for each sensor. The satellite and upper float represent the same layer.',
+         'Group the readings by depth.'),
        choice(i,'Which hypothesis fits the original balance?',seaClaims,r.key,'A positive change requires a net gain. A matching balance alone cannot identify the cause.','Compare the original sum with zero.'));
    }
  });

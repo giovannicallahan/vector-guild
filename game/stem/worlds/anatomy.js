@@ -419,10 +419,15 @@
        'Skeletal muscle develops tension and can shorten. In this example repeating units shorten together. A neuron can transmit a signal along an axon. The moving point represents signal position, not a transported object. Drawings use different scales.');},
    select(0,'What role best fits a long axon with terminal branches?',twoRoles[1],twoRoles,'An axon carries a signal toward its terminals.','Look for a communication path.'),
    (i,rev)=>{const j=i%2,n=8+i,a=10+(i%9),b=a-2;
-     return story(`A diagram shows ${n} equal ${j?'intervals along an axon':'repeating contractile units'} of ${a} units each. ${j?'A signal advances by '+b+' intervals. The axon length stays fixed.':'Each repeat shortens to '+b+' units.'} ${rev?'Compare the final signal position from the start or the final fiber length, as applicable.':'Consider the starting length.'}`,
-       select(i,'Which role fits this drawing?',twoRoles[j],twoRoles,'Repeats that shorten indicate muscle. An axon conducts a signal.','Which change occurs in the drawing?'),
-       N(!rev?'Total span at the start?':j?'Distance the signal covered?':'Final length of the row of repeats?',!rev?n*a:j?a*b:n*b,'drawing units',
-         'Multiply the number of intervals involved by the length of each interval at the stated time.','Signal travel and structural shortening are different quantities.'));},
+     const scene=j?`An axon spans ${n} intervals of ${a} drawing units each. A signal advances by ${b} intervals. The axon length stays fixed.`:
+       `A fiber has ${n} repeating contractile units in a row. Each starts at ${a} drawing units long and shortens to ${b} drawing units.`;
+     const ask=j?(rev?'How far did the signal travel?':'How long was the axon at the start?'):
+       (rev?'How long is the fiber after shortening?':'How long was the fiber at the start?');
+     const count=rev&&j?b:n,size=rev&&!j?b:a;
+     return story(scene+(rev?(j?' Track the signal’s motion.':' Use the shortened fiber.'):' Use the starting length.'),
+       select(i,'Which role fits this drawing?',twoRoles[j],twoRoles,j?'An axon conducts a signal.':'Repeats that shorten indicate muscle.','Which change occurs in the drawing?'),
+       N(ask,count*size,'drawing units',`${count} ${j?'intervals':'repeats'} × ${size} drawing units each gives ${count*size} drawing units.`,
+         j?'Check whether to count the whole axon or just the intervals traveled.':'Check which length to use for each repeat.'));},
    ({intro,k,u,m})=>{const j=intro?k>1:m.j,t=intro?u:m.t;
      return (j?nerve(t):striations(t))+guide(400,63,j?'Branching ends':'Repeating bands',j?aqua:rose);});
 
@@ -760,9 +765,12 @@
    Q(1,'A signal passes three cells with the same compatible site. How many are potential targets?','Three','One','None',
      'The marker is a signal type, not a single molecule divided between cells.','Check the sites separately.'),
    (i,rev)=>{const a=(i+1)%3,b=(i+2)%3,ns=[3+i,7+2*i,8+i],j=rev?b:a;
-     return story(`Cell groups with circle, triangle and square sites number ${ns.join(', ')} respectively. Each cell has just the stated site type. A ${signals[a].toLowerCase()} signal reaches all groups. ${rev?'An independent second signal has the '+signals[b].toLowerCase()+' shape. Count cells recognizing either type.':'Count cells recognizing the first type.'}`,
-       select(i,'Which site recognizes the last signal in this model?',signals[j],signals,'This diagram uses identical symbols for compatible sites and signals.','Use the last signal mentioned.'),
-       N('How many potential targets in the requested count?',ns[a]+(rev?ns[b]:0),'cells','Add the appropriate, disjoint cell groups.','The symbols are site types. A cell belongs to only one group.'),receptorRule(i));},
+     const first=signals[a].toLowerCase(),second=signals[b].toLowerCase();
+     return story(`Cell groups with circle, triangle and square sites number ${ns.join(', ')} respectively. Each cell has one site type. A ${first} signal reaches all groups.`+(rev?` A ${second} signal reaches them next.`:''),
+       select(i,rev?'Which site recognizes the second signal?':'Which site recognizes this signal?',signals[j],signals,'In this model the signal and its matching site have the same shape.',rev?'Match the signal that arrived second.':'Compare the signal shape with the site shapes.'),
+       N(rev?`How many cells recognize either the ${first} signal or the ${second} signal?`:`How many cells have a site that matches the ${first} signal?`,ns[a]+(rev?ns[b]:0),'cells',
+         rev?`The ${first} and ${second} groups are separate. Add ${ns[a]} and ${ns[b]} to get ${ns[a]+ns[b]} cells.`:`The ${first} group contains ${ns[a]} cells. Only those cells match this signal.`,
+         'Read each cell count in the same order as the site names.'),receptorRule(i));},
    ({intro,k,u,m})=>receiver(intro?k%3:m.a,intro?+(k>1):m.b,u));
 
  const changes=['Rises','Falls','Stays constant'];

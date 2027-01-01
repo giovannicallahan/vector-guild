@@ -206,11 +206,11 @@
  [ticks('B finishes at tick six, with three ticks of work. Total ready waiting?',3,'The other three ticks were spent ready.','Subtract service time.')],
  (i,h)=>{
    const a=8+2*i,b=3+i%3,d=2+i%2;
-   return report(`Both jobs arrive at zero. A needs ${a} ticks and B needs ${b}. The old schedule completes A first. A new schedule runs A for ${d} ticks, finishes B without interruption, then resumes A.${h?' Switching now costs one tick at each change of job.':''}`,
-    ticks('B response improvement before overhead?',a-d,'Old first start minus new first start.','Both arrive at zero.'),
-    ticks('A total ready waiting before overhead?',b,'A waits for all of B.','Do not include A’s own work.'),
-    ...(h?[ticks('Adjusted A turnaround with overhead?',a+b+2,'A finishes last and both switches consume time.','Add the two switch ticks.')]:[]),
-    question(i,'Which statement fits both schedules before overhead?','B responds sooner while A finishes later.','Every job completes sooner.','The processor does less total work.','Reordering reallocates waiting time.','The resumed job must wait through B.'));
+   return report(`Both jobs arrive at tick zero. The old schedule runs A for all ${a} ticks without interruption before B starts its ${b} ticks. The new schedule runs A for ${d} ticks, finishes B without interruption, then finishes A.${h?' Each switch between jobs costs one extra tick.':''}`,
+    ticks('Ignoring switch overhead, how many ticks sooner does B start?',a-d,'B first runs at tick '+a+' in the old schedule and tick '+d+' in the new one. The difference is '+(a-d)+' ticks.','Mark the start of B in each schedule.'),
+    ticks('Ignoring switch overhead, how long does A wait while ready in the new schedule?',b,'A waits through all '+b+' ticks of B.','Follow A from its first pause until it resumes.'),
+    ...(h?[ticks('With overhead, what is A’s turnaround in the new schedule?',a+b+2,'A finishes last. Work and two switches take '+a+' + '+b+' + 2 = '+(a+b+2)+' ticks.','Count the changes of job before A finishes.')]:[]),
+    question(i,'What changes in the new schedule if switches cost nothing?','B responds sooner while A finishes later.','Every job completes sooner.','The processor does less total work.','Reordering reallocates waiting time.','The resumed job must wait through B.'));
  });
  // Memory
  function replay(refs,capacity,lru=false){
@@ -558,9 +558,9 @@
  [amount('Ten saved and four new IDs, then a duplicate and a partial record. Recovered?',14,'observations','Only the four unique committed records count.','Ignore the duplicate and incomplete tail.',16)],
  (i,h)=>{
    const base=28+i,n=7+i%4,inc=2+i%3;
-   return report(`A checkpoint holds ${base} entries. Replay ${n} unique complete changes adding ${inc} entries each, then one duplicate ID and one truncated record.${h?' Recovery is run a second time from the same checkpoint and unchanged log.':''}`,
-    amount('Recovered total?',base+n*inc,'entries','Only distinct committed IDs add entries.','Exclude both the duplicate and the partial record.'),
-    amount('Records examined including the tail?',n+2,'records','The duplicate and incomplete record are examined but contribute no new effect.','Count all records read.'),
+   return report(`A checkpoint holds ${base} entries. The log has ${n} committed changes with distinct IDs. Each adds ${inc} entries. A duplicate of the last change carries the same ID. A truncated record ends the log. Replay from the checkpoint.${h?' Run recovery again from the same checkpoint and unchanged log.':''}`,
+    amount('How many entries are there after one pass?',base+n*inc,'entries','Apply each complete change once. '+base+' + '+n+' × '+inc+' = '+(base+n*inc)+'.','Which records have a new committed ID?'),
+    amount('How many records are examined in one pass, including the duplicate and the truncated tail?',n+2,'records','One pass reads '+n+' + 1 + 1 = '+(n+2)+' records. The last two add no entries.','Follow one pass through the log. Count each record read, even if skipped.'),
     ...(h?[amount('Extra entries caused by the second replay?',0,'entries','The same starting state and log produce the same result.','Each replay starts from the original checkpoint.')]:[]),
     question(i,'Why record stable operation IDs?','Distinguish retries from new changes.','Make incomplete changes valid.','Force an extra application.','Exactly one effect should survive per committed identity.','An ID alone cannot complete a torn record.'));
  });
@@ -608,7 +608,9 @@
     amount('Largest safe cache after all stated reservations?',cap-fixed-4-(h?3:0),'tiles','Subtract fixed and reserved tiles from capacity.','Include the new feature only when listed.'),
     ticks('Tick at which touch finishes?',3,'Two export ticks precede the single touch tick.','Use the right boundary of the touch slot.',2),
     amount('Worst possible lost edits between completed checkpoints?',k-1,'edits','An edit on the boundary is saved immediately.','The longest incomplete prefix is one less than the interval.',k),
-    amount('Exact number of edits recovered at this stop?',n-n%k,'edits','Recover only full checkpoint groups.','Round the edit count down to a multiple of the interval.'),
+    amount('Replay the stop with the same checkpoint interval. How many edits should the restored notebook contain?',n-n%k,'edits',
+      'Record the stop edit and the save interval. Restore every complete group, including a checkpoint due at the stop.',
+      'Find the last checkpoint at or before the stop.'),
     question(i+1,'How should the result be presented?','Give the trace, resource assumptions and a replayed stop.','Claim every tablet meets these simulated times.','Report average speed without recovery.','This is evidence for the specified toy model.','Hardware timing requires separate measurements.'));
  },'dispatch');
 })(typeof window==='undefined'?globalThis:window);

@@ -552,7 +552,7 @@
   });
 
  const metalQ=i=>Q(i,'Why is a mass fraction of heavy elements insufficient to assign a unique age?', 'Different chemical histories can yield the same fraction.','It counts all the hydrogen in a star.','It directly measures elapsed years.','Composition affects stellar tracks, but a metal fraction by itself is not a clock.');
- const turnQ=i=>Q(i,'Why compare the brightest remaining main-sequence members?', 'Shorter-lived massive stars leave the sequence first.','The faintest stars always leave first.','All members stop burning hydrogen together.','In this coeval grid, the last occupied high-mass bin limits the age.');
+ const turnQ=i=>Q(i,'Why compare the brightest remaining main-sequence members?', 'Shorter-lived massive stars leave the sequence first.','The faintest stars always leave first.','All members stop burning hydrogen together.','Within each cluster the stars formed together, so its most massive remaining main-sequence star sets a limit on its age.');
  const pairQ=i=>Q(i,'Why can an unresolved pair mislead an age estimate?', 'Two stars may look like one brighter source.','Both stars stop emitting if unresolved.','A pair must appear fainter than either component.','In addition to blended light, binary mass exchange can change the individual tracks.');
  const bracketQ=i=>Q(i,'Why report an age bracket even with a perfect bin match?', 'Several ages leave the same occupied bins.','A match gives the birth year exactly.','A cluster has no measurable stars.','Finite mass bins limit resolution. Dust, distance and composition add real uncertainty.');
  lesson(61,'The heavy fraction','Interpret stellar metallicity as a mass fraction while separating it from an age estimate.',
@@ -583,7 +583,7 @@
      repeat(model,j=>{const [x,y]=point(clusters[j]);return rect(x-4,y-4,8,8,1,T,W,1);})+
      disk(q,12+4*(1-p),'none',T,1)+seg([q[0],q[1]-14],[q[0],68],T,2,'4 5');
  };
- const clusterNote=starNote+hrNote+'Amber rings show a reference cluster. Cyan squares show the trial model, with a dashed pointer at its highest surviving mass. Assume coeval, single stars, one per bin, with perfect membership and detection. Plot just the remaining main sequence. The base lifetimes are 20, 10, 6, 4, 2 and 1 billion years from low to high mass. Each marker disappears when age reaches its lifetime. ';
+ const clusterNote=starNote+hrNote+'Amber rings show a reference cluster. Cyan squares show the trial model, with a dashed pointer at its highest surviving mass. Stars within each cluster formed together. The two clusters may have different ages. Assume single stars, one per bin, with perfect membership and detection. Plot just the remaining main sequence. The base lifetimes are 20, 10, 6, 4, 2 and 1 billion years from low to high mass. Each marker disappears when age reaches its lifetime. ';
  const ageCtrl=step('Age in Gyr',...ages);
  const clusterCount=(t,f)=>clusters.filter(c=>c[2]*f>t).length;
  const gyr=(ask,n,why)=>count(ask,n,'billion years',why,'Gyr means a billion years.');
@@ -602,9 +602,9 @@
   [count('Using the base grid at five billion years, how many bins remain on the main sequence?',3,'bins','Only lifetimes twenty, ten and six exceed five.'),turnQ(0)],
   (i,r)=>{
     const n=2*i+(r?7:4),h=i%3+2;
-    return work('Two otherwise identical coeval groups originally had '+(n+2*h)+' main-sequence members each. The first has lost '+h+' from the sequence. The second has lost '+2*h+'. Only aging removes members in this model.',
-      count('Remaining in the second group?',n,'stars','Remove the second group’s evolved members.'),...(r?[count('Remaining in the first group?',n+h,'stars','Remove the first group’s evolved members.')]:[]),
-      Q(i,'Which group is older in this model?', 'The second','The first','The ages must match','Under equal starting conditions, more stars have left in the older group.'),turnQ(i));
+    return work('Stars within each cluster formed together. The two clusters may have different ages. Both began with the same mix of stellar masses and '+(n+2*h)+' main-sequence stars each. In the first cluster, '+h+' stars have left the main sequence. In the second, '+2*h+' have left. Only aging removes stars from the sequence in this model.',
+      count('How many main-sequence stars remain in the second cluster?',n,'stars','Subtract the stars that left the second cluster’s main sequence.'),...(r?[count('How many remain on the first cluster’s main sequence?',n+h,'stars','Subtract the stars that left the first cluster’s main sequence.')]:[]),
+      Q(i,'Which cluster is older?', 'The second','The first','The ages must match','Both clusters started with the same mix of stars. More have left the main sequence in the second cluster, so it has aged longer.'),turnQ(i));
   });
  lesson(63,'A blended pair','Separate the combined light of a binary from the effects of mass transfer on the individual stars.',
   'One point of light looks unusually bright.|Resolve it into two stellar sources.|Watch one component gain material.|How might this complicate an age estimate?',

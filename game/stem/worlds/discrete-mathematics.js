@@ -189,9 +189,9 @@
   },
   i=>{
     const k=8+i;
-    return work('A team claims all positive integer inputs pass. Tests cover every input through '+k+'. The device specification says it fails precisely for larger inputs.',
-      N('Smallest counterexample?',k+1,'input','Every smaller positive input passes.','Move just beyond the tested domain.'),
-      Q(i,'Which amended claim is proved by the tests alone?','Every tested input passes.','All but one input pass.','Every larger input fails.','Tests cover the stated finite interval only. The specification supplies extra information.','Ignore the specification for this question.'));
+    return work('A team claims all positive integer inputs pass. They tested every integer from one through '+k+'. All '+k+' passed. The device specification says every larger input fails.',
+      N('Using the specification, what is the smallest counterexample?',k+1,'input','All inputs through '+k+' passed. The specification makes '+(k+1)+' the first failure.','Which inputs does the specification say will fail?'),
+      Q(i,'Which amended claim is proved by the tests alone?','Every tested input passes.','All but one input pass.','Every larger input fails.','The tests establish what happened through '+k+'. Only the specification describes larger inputs.','Consider just the results the team observed.'));
   });
 
 

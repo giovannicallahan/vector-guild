@@ -160,7 +160,7 @@
    Q('Why exclude the roster?','It is unnecessary for the report','It has no value anywhere','It replaces the time','An event reference is sufficient to locate the record.','Limit disclosure to relevant facts.'),
    N('Four drafts have three fields each. Each has one unnecessary field. Retained fields?',8,'fields','Two per draft remain.','Remove one field per draft.'),
    (n,d)=>{const k=4+n%7,x=1+n%3;
-     return R(`${k} drafts reach the designated desk. Each requires reference and time. ${x} drafts lack the time and all include a reference.`,
+     return R(`${k} drafts reach the designated desk. Each requires reference and time. ${x} ${x===1?'draft lacks':'drafts lack'} the time and all include a reference.`,
        N(d?'Required field entries present across all drafts?':'Complete drafts?',d?2*k-x:k-x,d?'fields':'drafts','Only the missing times are absent.','Count the requested unit.'),
        Q('Which addition repairs an incomplete draft?','The event time','The entire roster','A guessed explanation','The record requires factual timing.','Use the school’s requested fields.',n));
    });
@@ -270,7 +270,7 @@
    Q('Does a read grant include editing?','No','Yes','For every draft','The two actions differ.','Use the matrix legend.'),
    N('A tutor reads both drafts and no roster. Readable records?',2,'records','Only the drafts count.','Count accessible cells.'),
    (n,d)=>{const a=3+n%7,b=1+n%3;
-     return R(`A tutor may read ${a} assigned drafts and edit none. A coordinator may read all these drafts plus ${b} rosters, with edit rights only on rosters.`,
+     return R(`A tutor may read ${a} assigned drafts and edit none. A coordinator may read all these drafts plus ${b} roster${b===1?'':'s'}, with edit rights only on rosters.`,
        N(d?'How many coordinator-readable records?':'How many tutor-readable records?',a+(d?b:0),'records','Edit includes read on the rosters.','Follow the named role.'),
        Q('Who may update a roster?','Coordinator only','Either role','Tutor only','Only the coordinator has roster editing rights.','Check the action.',n));
    });
@@ -373,7 +373,7 @@
    Q('Why restore in a separate preview?','Preserve the original during review','Replace the live class immediately','Skip verification','A separate copy permits comparison before a decision.','Keep the source available.'),
    N('Twelve rows with one duplicated ID appearing twice. Unique IDs?',11,'IDs','One occurrence is redundant.','Subtract one duplicate.'),
    (n,d)=>{const t=14+n%6,r=1+n%4;
-     return R(`A manifest expects ${t} distinct IDs. A preview has ${t} rows but ${r} are repeated occurrences replacing missing keys. There are no unexpected IDs.`,
+     return R(`A manifest expects ${t} distinct IDs. A preview has ${t} rows but ${r} ${r===1?'is a repeat replacing a missing key':'are repeats replacing missing keys'}. There are no unexpected IDs.`,
        N(d?'Missing IDs?':'Distinct recovered IDs?',d?r:t-r,'IDs','Each repeated occurrence displaces one expected ID.','Row counts include duplicates.'),
        Q('Can the preview pass?','No, hold for review','Yes, total rows agree','Yes, names look familiar','The key set differs from the manifest.','Check every expected identifier.',n));
    });
@@ -407,7 +407,7 @@
    Q('Where should a discrepancy go?','The designated recovery lead','A public post','An unreviewed release','The lead reviews the isolated result.','Use the class plan.'),
    N('One absent ID and two other changed records. Issues?',3,'records','Count each affected ID once.','These sets are separate.'),
    (n,d)=>{const t=20+n%8,a=1+n%4,b=2+n%3;
-     return R(`Expected ${t} records. ${a} are absent. ${b} other IDs have incorrect page counts. Only complete agreement with coordinator approval permits release.`,
+     return R(`Expected ${t} records. ${a} ${a===1?'is':'are'} absent. ${b} other IDs have incorrect page counts. Only complete agreement with coordinator approval permits release.`,
        N('Records matching both checks?',t-a-b,'records','Remove absent and changed records.','The two issue sets are distinct.'),
        N(d?'Total affected IDs?':'Present records?',d?a+b:t-a,'IDs','Present records include changed ones.','Read the requested set.'),
        Q('Release decision?','Hold and escalate','Open despite issues','Replace the source','The isolated preview has unresolved mismatches.','Both conditions must pass.',n));
@@ -440,7 +440,7 @@
    Q('Why brief the alternate?','To maintain coverage during absence','To remove the lead','To skip testing','A name alone does not show readiness.','Check the handoff.'),
    N('Six tasks, two lack a lead. How many have one?',4,'tasks','Six minus two.','Count assigned tasks.'),
    (n,d)=>{const t=10+n%7,a=1+n%3,b=2+n%4;
-     return R(`Of ${t} controls, ${a} have no lead. A separate ${b} have a lead but no briefed alternate. All others meet both roles.`,
+     return R(`Of ${t} controls, ${a} ${a===1?'has':'have'} no lead. A separate ${b} ${b===1?'has':'have'} a lead but no briefed alternate. All others meet both roles.`,
        N(d?'Controls requiring some follow-up?':'Controls ready?',d?a+b:t-a-b,'controls','The two gap sets are disjoint.','Review both roles.'),
        Q('What addresses an unbriefed alternate?','Rehearse the handoff','Name another lead instead','Remove the register','The alternate needs the procedure.','Check continuity.',n));
    });

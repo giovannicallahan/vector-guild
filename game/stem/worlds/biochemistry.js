@@ -402,7 +402,7 @@
  function gaps(i,rev){
    const n=i+5,same=1+i%3,zero=1+i%2;
    return testPair(rev,i,rev?'A sheet shows '+n+' separate contact pairs. The count of like-sign pairs is '+same+'. The count with a neutral member is '+zero+'. All others have unlike nonzero charges. Use charge signs alone.':
-     'A sheet shows '+n+' pairs of nonzero point charges. Exactly '+same+' have equal signs. The rest have opposite signs.',
+     'A sheet shows '+n+' pairs of nonzero point charges. Exactly '+same+(same===1?' pair has':' pairs have')+' equal signs. The rest have opposite signs.',
      'How many pairs have direct charge attraction in this model?',n-same-(rev?zero:0),'pairs',
      'Count only opposite nonzero charges in this simplified model.','Set aside like signs and any neutral partners.',
      'What does that attraction establish?','One possible favorable interaction.|A new covalent bond is certain.|The total structure is determined.',

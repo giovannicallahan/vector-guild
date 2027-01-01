@@ -22,8 +22,8 @@
   ],
   capital05:[
    {
-    kind:'table',title:'Complete the storm-bell tree',
-    prompt:'In 1,000 periods, 40 have storms. The bell rings in 90% of storm periods and 5% of calm periods. Fill the four leaves.',
+    kind:'table',title:'Complete the storm-bell tree at the coast',
+    prompt:'In 1,000 periods, 40 have storms. The bell rings in 90% of storm periods and 5% of calm periods. Fill the four leaves for this coastal site. The next question uses a different site.',
     items:['Storm with ring','Storm without ring','Calm with ring','Calm without ring'],
     unit:'periods',tolerance:0,key:[36,4,48,912],
     feedback:'Split by weather before applying each ring rate. The four leaves must account for all 1,000 periods.'

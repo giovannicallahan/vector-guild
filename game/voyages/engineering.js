@@ -988,11 +988,11 @@
         (int,j)=>{
           const a=int(2,6),b=int(1,4),n=10*int(4,48),extra=int(8,56),size=a*b*n;
           const view=(frames,total)=>model('samples','A short section of audio data','Gold marks one frame across the channels.',[a,b+' B/sample',frames+' frames',total+' B'],.69);
-          if(!j)return ask(`A stream has ${a} channels with ${b} bytes per sample. How many bytes are in ${n} frames?`,
+          if(!j)return ask(`A stream has ${a} channels with ${b} byte${b===1?'':'s'} per sample. How many bytes are in ${n} frames?`,
             'Bytes',size,`Each frame takes ${a*b} bytes. ${a*b} × ${n}`,view(n,'?'));
-          if(j===1)return ask(`A buffer stores ${size} bytes for ${a} channels at ${b} bytes per sample. How many full frames fit?`,
+          if(j===1)return ask(`A buffer stores ${size} bytes for ${a} channels at ${b} byte${b===1?'':'s'} per sample. How many full frames fit?`,
             'Frames',n,`Divide by the bytes in one frame. ${size} ÷ (${a} × ${b})`,view('?',size));
-          return ask(`A file holds ${n} frames of ${a} channels at ${b} bytes per sample. Its header adds ${extra} bytes. What is the complete file size?`,
+          return ask(`A file holds ${n} frames of ${a} channels at ${b} byte${b===1?'':'s'} per sample. Its header adds ${extra} bytes. What is the complete file size?`,
             'File (bytes)',size+extra,`Add the header once. ${n} × ${a} × ${b} + ${extra}`,view(n,'?'));
         },'Uncompressed samples. B means bytes.'),
       lesson('Scale the amplitude',
@@ -1598,7 +1598,7 @@
           if(j===1)return ask(`From the first of ${g+1} high tides to the last takes ${t} hours. What is the period in hours?`,
             'Period (h)',k/4,`The peaks enclose ${g} intervals. ${t} ÷ ${g}`,peaks(t+' hours in all','? hours per period'));
           const first=int(1,14);
-          return ask(`The first observed high tide is ${first} hours after logging starts. Highs repeat every ${k/4} hours. At what elapsed hour does high tide number ${g+1} arrive?`,
+          return ask(`The first observed high tide is ${first} hour${first===1?'':'s'} after logging starts. Highs repeat every ${k/4} hours. At what elapsed hour does high tide number ${g+1} arrive?`,
             'Elapsed (h)',first+t,`Wait ${g} intervals after the first high. ${first} + ${g} × ${k/4}`,peaks('time from start ?',k/4+' h per period'));
         },'Assume one high tide per cycle with constant period.'),
       lesson('Track a drifter',
@@ -1611,8 +1611,8 @@
             'Drift (km)',t*k/10,`Use the current speed for every hour. ${k/10} × ${t}`,view(k/10,t+' h','? km'));
           if(j===1)return ask(`A buoy drifts ${t*k/10} km in ${t} hours along a straight current. Find the average current speed.`,
             'Speed (km/h)',k/10,`Divide drift distance by time. ${t*k/10} ÷ ${t}`,view('?',t+' h',t*k/10+' km'));
-          return ask(`A buoy drifts east for ${t} hours at ${k/10} km/h. Then the current reverses for ${back} hours at the same speed. How far east does it finish?`,
-            'East (km)',k*(t-back)/10,`The return cancels ${back} hours of forward travel. (${t} − ${back}) × ${k/10}`,view(k/10,t+' h east','? km net'));
+          return ask(`A buoy drifts east for ${t} hours at ${k/10} km/h. Then the current reverses for ${back} hour${back===1?'':'s'} at the same speed. How far east does it finish?`,
+            'East (km)',k*(t-back)/10,`The return cancels ${back} hour${back===1?'':'s'} of forward travel. (${t} − ${back}) × ${k/10}`,view(k/10,t+' h east','? km net'));
         }),
       lesson('Measure a wave train',
         'In a snapshot, one wavelength runs from a crest to the next crest. Divide the distance from first to last by the number of spaces. One wavelength passes a fixed point each period.',
@@ -1756,7 +1756,7 @@
           if(!j)return ask(`Two model stations differ by ${15*n}° in longitude. How many hours apart are their local solar clocks?`,
             'Difference (h)',n,`Each hour accounts for 15°. ${15*n} ÷ 15`,view('west','east',15*n+'° apart'));
           if(j===1)return ask(`The western station’s solar clock reads hour ${hour}. A second station lies ${15*n}° farther east. What hour does its solar clock show?`,
-            'Hour',hour+n,`The eastern clock is ${n} hours ahead. ${hour} + ${n}`,view('hour '+hour,'hour ?',15*n+'° apart'));
+            'Hour',hour+n,`The eastern clock is ${n} hour${n===1?'':'s'} ahead. ${hour} + ${n}`,view('hour '+hour,'hour ?',15*n+'° apart'));
           return ask(`Two solar clocks lie at ${15*m}° west and ${15*n}° east. Moving east through zero longitude, how many hours ahead is the eastern clock?`,
             'Ahead (h)',m+n,`Add degrees across zero. (${15*m} + ${15*n}) ÷ 15`,view(15*m+'° W',15*n+'° E','? hours'));
         },'Use a 24 hour solar day and 15° of longitude per hour. Ignore civil time zones.'),

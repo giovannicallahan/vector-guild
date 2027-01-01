@@ -219,7 +219,7 @@
    'Each command may be scaled by any real number. The displayed settings are examples.','Imagining negative thrust is essential.');
  function combine(i,rev){
    const k=2+i%4,a=i-2,b=3-i%8,p=[k*a+b,b],change=1+i%5;
-   return story(`The controls give s(${k}, 0) + t(1, 1). The target is ${pair(p)}.${rev?' The dock then moves '+change+' units north without moving east.':''}`,
+   return story(`The controls give s(${k}, 0) + t(1, 1). The target is ${pair(p)}.${rev?' The dock then moves '+change+(change===1?' unit':' units')+' north without moving east.':''}`,
      N('What original s is needed?',a,'factor','The y equation sets t. Subtract t from x before dividing by the first engine length.','The horizontal engine never changes height.'),
      rev?N('What new t follows the moved dock?',b+change,'factor','Only the second engine contributes height.','Use the updated north coordinate.'):
        N('What t is needed?',b,'factor','One unit of t changes y by one.','Read the vertical equation.'),

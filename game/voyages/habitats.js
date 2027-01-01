@@ -333,7 +333,7 @@
           'Sightings per hour',r,`Scale the count to 60 minutes. ${n*r/4} × 60 ÷ ${15*n}`,logRate(n*r/4,n*15,'?'));
         if(j===1)return ask(`At a steady rate of ${r} sightings per hour, how many sightings would a ${n*15} minute watch record?`,
           'Sightings',n*r/4,`Multiply by the fraction of an hour. ${r} × ${15*n} ÷ 60`,logRate('?',15*n,r));
-        return ask(`West records ${h*(r+d)} sightings in ${h} hours. East records ${k*r} in ${k} hours. How many more sightings per hour does west record?`,
+        return ask(`West records ${h*(r+d)} sightings in ${h} hour${h===1?'':'s'}. East records ${k*r} in ${k} hour${k===1?'':'s'}. How many more sightings per hour does west record?`,
           'Rate gap per hour',d,`Compare rates. ${h*(r+d)} ÷ ${h} − ${k*r} ÷ ${k}`,
           table('Use each station’s own observation time.',['Lookout','Sightings','Hours'],['West',h*(r+d),h],['East',k*r,k]));
       }),
@@ -603,7 +603,7 @@
         const view=info=>solid('shuttle','Shuttle capacity','Each trip can carry up to the stated seat count.',
           [seats,total,info],.36,-1.14,3.63);
         if(!j)return ask(`${total} people are waiting. The shuttle has ${seats} passenger seats. What is the fewest trips that can carry everyone?`,
-          'Trips',full+1,`${full} full loads leave ${extra} riders. Add one final trip. ${full} + 1`,view('? trips'));
+          'Trips',full+1,`${full} full loads leave ${extra} rider${extra===1?'':'s'}. Add one final trip. ${full} + 1`,view('? trips'));
         if(j===1)return ask(`The shuttle seats ${seats} passengers. It carries ${total} visitors in ${full+1} trips. How many passenger seats went unused across those trips?`,
           'Unused seats',seats-extra,`Subtract actual riders from available places. ${seats} × ${full+1} − ${total}`,view(full+1+' trips'));
         return ask(`A group has ${total+first} visitors. A van carries ${first} away on the first trip. A shuttle with ${seats} passenger seats takes the rest. How many trips in all, counting the van?`,

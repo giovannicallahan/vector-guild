@@ -2,7 +2,7 @@
    explicit sign convention. Each advanced case introduces a second adjustment. */
 (function(w){
  'use strict';
- const {define,ctl,number:N,choice:Q,report,line:L,box:B,text:T,dot:D,seq:S,fmt:F,mint:M,gold:G,blue:C,red:R,white:W}=w.CourseWorkshop;
+ const {reading,define,ctl,number:N,choice:Q,report,line:L,box:B,text:T,dot:D,seq:S,fmt:F,mint:M,gold:G,blue:C,red:R,white:W}=w.CourseWorkshop;
  const curves=(a,b,t)=>{const u=i=>i?b:a;return L(115,312,633,312,C)+L(115,85,115,312,C)+S(2,i=>S(4,j=>{
    const y=k=>304-208*Math.pow(u(i)/100,k);
    return L(117+j*125,y(j),117+(j+t)*125,y(j)+(y(j+1)-y(j))*t,i?G:M,4)+D(117+j*125,y(j),6,i?G:M)
@@ -10,11 +10,11 @@
  function art({values:[a,b],labels,unit,kind},t){
    if(kind==='retention')return curves(a,b,t);
    const c=[M,G],max=Math.max(1,a,b),x=i=>143+i*430;
-   if(kind==='slope')return S(2,i=>T(x(i),104,labels[i],c[i])+T(x(i),339,[a,b][i]+' '+unit,c[i],24))+L(x(0),294-154*a/max,x(1),294-154*b/max,C,3)+D(x(0),294-154*a/max,11,M)+D(x(0)+430*t,294-154*(a+(b-a)*t)/max,11,G);
-   if(kind==='events')return S(2,i=>{let v=[a,b][i];return T(63,108+138*i,labels[i]+' · '+v+' '+unit,c[i],22,'start')+S(Math.max(20,max),j=>D(73+j%20*30,144+i*138+Math.floor(j/20)*28,10,j<Math.round(t*v)?c[i]:'#354862'))});
-   if(kind==='race')return S(2,i=>{let v=[a,b][i],y=146+i*122;return T(55,y-30,labels[i],c[i],22,'start')+L(60,y,642,y,'#293f5b',10)+L(60,y,60+t*580*v/max,y,c[i],8)+D(60+t*580*v/max,y,13,W)+T(644,y-30,v+' '+unit,W,22,'end')})+T(360,344,'Elapsed time from the same start',C);
-   if(kind==='interval')return S(2,i=>{let v=[a,b][i],z=194+i*56;return T(92+i*536,z+7,v+' '+unit,c[i],20)+L(150,z,150+420*v/max*t,z,c[i],12)+L(150,z-18,150,z+18)+L(150+420*v/max,z-18,150+420*v/max,z+18)+T(360,i?328:121,labels[i],c[i])});
-   return S(2,i=>{const v=[a,b][i],h=168*v/max;return B(129+275*i,282-h*t,184,h*t,c[i])+T(221+275*i,307,labels[i],W,21)+T(221+275*i,98,v+' '+unit,c[i],24)})+L(64,282,660,282,W);
+   if(kind==='slope')return S(2,i=>T(x(i),104,labels[i],c[i])+T(x(i),339,reading([a,b][i],unit),c[i],24))+L(x(0),294-154*a/max,x(1),294-154*b/max,C,3)+D(x(0),294-154*a/max,11,M)+D(x(0)+430*t,294-154*(a+(b-a)*t)/max,11,G);
+   if(kind==='events')return S(2,i=>{let v=[a,b][i];return T(63,108+138*i,labels[i]+' · '+reading(v,unit),c[i],22,'start')+S(Math.max(20,max),j=>D(73+j%20*30,144+i*138+Math.floor(j/20)*28,10,j<Math.round(t*v)?c[i]:'#354862'))});
+   if(kind==='race')return S(2,i=>{let v=[a,b][i],y=146+i*122;return T(55,y-30,labels[i],c[i],22,'start')+L(60,y,642,y,'#293f5b',10)+L(60,y,60+t*580*v/max,y,c[i],8)+D(60+t*580*v/max,y,13,W)+T(644,y-30,reading(v,unit),W,22,'end')})+T(360,344,'Elapsed time from the same start',C);
+   if(kind==='interval')return S(2,i=>{let v=[a,b][i],z=194+i*56;return T(92+i*536,z+7,reading(v,unit),c[i],20)+L(150,z,150+420*v/max*t,z,c[i],12)+L(150,z-18,150,z+18)+L(150+420*v/max,z-18,150+420*v/max,z+18)+T(360,i?328:121,labels[i],c[i])});
+   return S(2,i=>{const v=[a,b][i],h=168*v/max;return B(129+275*i,282-h*t,184,h*t,c[i])+T(221+275*i,307,labels[i],W,21)+T(221+275*i,98,reading(v,unit),c[i],24)})+L(64,282,660,282,W);
  }
  // A changed exercise supplies its own data and alternative explanation.
  function pair(p,k,title,kind,unit,names,axes,model,lesson,story,why,confound){
@@ -30,11 +30,14 @@
    define('U13-P0'+p,k,{title,goal,controls,lines:film,art,
     run(x,y){
      const result=measure(x,y),[a,b]=result.values;
-     return {model:result,rows:[[labels[0],a+' '+unit],[labels[1],b+' '+unit],['Second − first',F(b-a)+' '+delta]],
-      task:tryIt,note:(a===b?'The readings coincide. ':labels[b>a?1:0]+' is higher by '+F(Math.abs(b-a))+' '+delta+'. ')+interpret};
+     return {model:result,rows:[[labels[0],reading(a,unit)],[labels[1],reading(b,unit)],['Second − first',reading(F(b-a),delta)]],
+      task:tryIt,note:(a===b?'The readings coincide. ':labels[b>a?1:0]+' is higher by '+reading(F(Math.abs(b-a)),delta)+'. ')+interpret};
     },
     prediction:pick(k,why),reason:pick(k+1,confound),
-    guide:[N('At the opening settings, '+labels[1]+' minus '+labels[0]+'?',F(right-left),delta,`Subtract ${left} from ${right}. ${interpret}`,nudge)],
+    guide:[{...N(`${labels[0]} ${reading(left,unit)} · ${labels[1]} ${reading(right,unit)}. What is ${labels[1]} minus ${labels[0]}?`,
+      F(right-left),delta,`Subtract ${left} from ${right}. ${interpret}`,
+      'Start with the second opening reading and subtract the first. Keep the sign.'),
+      reference:'Use the two opening readings below. The live table and any pinned run can show different settings.'}],
     caseAt(i,b){
      const [scene,ask,answer,proof,clue]=story(i%7+1,b);
      return report(scene,N(ask,answer,unit,proof,clue||nudge),pick(i+4,b?confound:why));

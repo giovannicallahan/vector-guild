@@ -33,7 +33,7 @@
    cases[0].prediction=prediction;
    for(const c of cases){
      c.feedback={claim:limit,evidence:teach};
-     if(c.numeric)c.feedback.number=worked;
+     if(c.numeric)c.feedback.number=c.numericHint||'Use the values in this case for “'+c.numeric.label+'”. Report your result in '+c.numeric.unit+'.';
    }
    unit(id,objective,teach,worked,limit,'infer-'+id,cases,refs.split(' ').map(s=>'inf'+s));
  }
@@ -111,13 +111,35 @@
    challenge('A sequence has three lights. Each independently chooses one of four colors and repeats are allowed.','Which count covers every possible sequence?',
     '4 × 4 × 4|4 × 3 × 2|4 choose 3','Every position retains all four choices|Used colors leave the supply|The locations of the colors do not matter')
  ]);
+ // These scored records are separate from the adjustable bench and worked example.
+ function warningRecord(storm){
+   const hit=9,falseAlarms=99,total=hit+falseAlarms,share=100*hit/total;
+   const item=storm?
+     challenge(`A different site logs 1,000 observation periods. Only 10 have storms. The bell catches ${hit} and rings in ${falseAlarms} calm periods.`,
+      'What should Mira tell a listener who hears the bell?',
+      'A storm is still less likely than calm|The storm chance is 90%|The bell provides no information',
+      'False alarms outnumber true alarms, even though a ring raises the storm probability.|The storm branch alone determines the answer|Any false ring makes a bell useless',
+      measure('Total periods with a ring','periods',total)):
+     challenge(`In a new batch of 1,000 checks, 10 are faulty. A warning flags ${hit} faults and ${falseAlarms} sound checks.`,
+      'Which group defines the chance of a fault given a warning?',
+      `All ${total} warnings|The 10 faults|The 990 sound checks`,
+      'A warned check can come from either branch|Sensitivity already gives the chance of a fault after warning|Sound checks cannot trigger warnings',
+      pct('Faults among warnings',share));
+   item.caseLabel=storm?'Storm case · Use the new site below':'Fault case · Use the new batch below';
+   item.numericHint=storm?
+     `Use this site’s ${hit} storm rings and ${falseAlarms} calm rings. Count both groups, leaving out quiet periods.`:
+     `Of this batch’s warnings, ${hit} mark faults and ${falseAlarms} mark sound checks. What fraction of all warnings mark faults? Convert that fraction to a percentage.`;
+   item.solution=storm?
+     `There are ${hit} + ${falseAlarms} = ${total} rings. The storm share among rings is ${hit} ÷ ${total}, about ${share.toFixed(1)}%, up from 1% overall.`:
+     `The ${total} warnings include ${hit} faults and ${falseAlarms} sound checks. The fault share is ${hit} ÷ ${total} × 100%, about ${share.toFixed(1)}%.`;
+   return item;
+ }
  city('bayes','Bayes Tree','Update a base rate with a new signal.',
   'Begin with the share of real events before a signal. Multiply each branch by its own alert rate. Among alerts, divide the real alerts by all alerts to get the updated chance.',
   'In 1,000 checks, 20 events trigger 16 alerts. The other 980 checks trigger 49 alerts. Among the 65 alerts, 16/65 or about 24.6% are real.',
   'Sensitivity asks about alerts among events. A signal’s credibility also depends on the base rate and the false alerts among non-events.',
   'Could most flags be false despite high sensitivity?',[
-   challenge('Out of 1,000 checks, 10 are faulty. A warning flags 9 faults and 99 sound checks.','Which group defines the chance of a fault given a warning?',
-    'All 108 warnings|The 10 faults|The 990 sound checks','A warned check can come from either branch|Sensitivity already gives the chance of a fault after warning|Sound checks cannot trigger warnings',pct('Faults among warnings',100*9/108)),
+   warningRecord(false),
    challenge('Lens A makes 80% of images and B makes 20%. A blurs 5% of its images and B blurs 20%.','Which lens most likely took a randomly chosen blurry image?',
     'They are equally likely|A is four times as likely|B is four times as likely','Each lens contributes 4% of all images as blur|The bigger image source must dominate every subgroup|The larger blur rate determines origin by itself'),
    challenge('A scanner lights up 30% of the time for both polished and rough stones. Before scanning, 20% are rough.','What is the chance a lit stone is rough?',
@@ -128,8 +150,7 @@
   'At 10% prevalence in 1,000 checks, 80% sensitivity catches 80 events. A 5% false-alert rate adds 45. The resulting share is 80/125, or 64%.',
   'Moving a detector can change the mix of alerts. Recheck the branch rates at the new site before claiming a forecast.',
   'Will a detector that catches nine out of ten storms usually be right when it rings?',[
-   challenge('Of 1,000 observation periods, 10 have storms. The bell catches 9 and rings in 99 calm periods.','What should Mira tell a listener who hears the bell?',
-    'A storm is still less likely than calm|The storm chance is 90%|The bell provides no information','False alarms outnumber true alarms, even though a ring raises the storm probability.|The storm branch alone determines the answer|Any false ring makes a bell useless',measure('Total periods with a ring','periods',108)),
+   warningRecord(true),
    challenge('At a second site, 200 of 1,000 periods have storms. The bell rings during 90% of storms and 10% of calm periods.','With the same bell, why are more of its rings now reliable?',
     'Storms are more common here|The bell gained sensitivity|It no longer rings in calm weather','There are 180 true and 80 false rings|The denominator contains the 200 storms only|The 10% false-ring rate describes all rings',pct('True share of rings',100*180/260)),
    challenge('A ridge station reports 40 real alerts and 60 false ones. A valley has a lower event rate per observation period, with the same sensitivity and the same nonzero false-positive rate.','Can the valley quote the ridge’s 40% real-alert share?',

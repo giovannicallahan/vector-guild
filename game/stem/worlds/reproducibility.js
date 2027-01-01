@@ -87,9 +87,14 @@
    Q('Is 999 the longest duration here?','No','Yes','Only in minutes','It indicates missingness.','Read the dictionary first.'),
    Q('What changes when seconds become minutes?','The numeric scale','The number of valid rows','The event order','A unit change rescales each duration.','Separate filtering from conversion.'),
    N('A valid mean of 180 seconds equals how many minutes?',3,'minutes','180 divided by 60 is three.','Use sixty seconds per minute.'),
-   (n,d)=>{const k=2+n%6;
-     return R(`Durations in seconds are ${60*k}, 999, ${60*(k+2)}. The dictionary marks 999 as missing.`,
-       N(d?'Valid total in minutes?':'Valid mean in minutes?',(d?2:1)*(k+1),'min','Exclude 999 and divide valid seconds by 60.','Use two observations for the mean.'),
+   (n,d)=>{const a=60*(2+n%6),b=a+120,minutes=(a+b)/60;
+     return R(`Durations in seconds are ${a}, 999, ${b}. The dictionary marks 999 as missing.`,
+       d?N('Valid total in minutes?',minutes,'min',
+         `Without 999, the total is (${a} + ${b}) ÷ 60 = ${minutes} minutes.`,
+         'Skip 999. Add the valid durations in seconds, then divide the sum by 60.'):
+         N('Valid mean in minutes?',minutes/2,'min',
+         `The mean of the valid times is (${a} + ${b}) ÷ 2 seconds. Divide by 60 to get ${minutes/2} minutes.`,
+         'Skip 999. Find the mean of the valid times in seconds, then convert to minutes.'),
        Q('How many valid durations remain?','Two','Three','One','Only 999 is absent.','A code is not an additional event.',n));
    });
  lab(14,'Rebuild the figure caption','Recover a two-day chart of passenger minutes. Use the duration column and preserve the source keys in the caption.',
@@ -104,10 +109,15 @@
    Q('Can a passenger count alone reconstruct minutes?','No','Yes','Only for an even count','A count has no time dimension.','Check the source field.'),
    Q('What makes the result traceable?','Keys, field and conversion','Only the axis label','Only the total','Readers need the inputs and operation.','Include the recipe.'),
    N('240 plus 360 passenger seconds in minutes?',10,'minutes','600 seconds is ten minutes.','Sum then convert.'),
-   (n,d)=>{const k=4+n%6,j=2+n%4;
-     return R(`E1 has ${60*k} passenger seconds and E2 ${60*j}. A caption reports ${k+j+1} passenger minutes. Use E1 and E2 only.`,
-       N('Recalculated total?',k+j,'minutes','Add passenger seconds and divide by sixty.','Keep both keys.'),
-       N(d?'Correction to add to the caption?':'E2 contribution in minutes?',d?-1:j,'minutes','Corrected minus reported is the signed correction.','Check the requested quantity.'),
+   (n,d)=>{const k=4+n%6,j=2+n%4,minutes=k+j,reported=minutes+1;
+     return R(`E1 has ${60*k} passenger seconds and E2 ${60*j}. A caption reports ${reported} passenger minutes. Use E1 and E2 only.`,
+       N('Recalculated total?',minutes,'minutes','Add passenger seconds and divide by sixty.','Keep both keys.'),
+       d?N('Correction to add to the caption?',minutes-reported,'minutes',
+         `The signed correction is the recalculated total minus the reported total, ${minutes} − ${reported} = ${minutes-reported} minute.`,
+         'What signed change would bring the reported total to the recalculated total?'):
+         N('E2 contribution in minutes?',j,'minutes',
+         `E2 alone contributes ${60*j} ÷ 60 = ${j} passenger minutes.`,
+         'Convert just the seconds from E2 to minutes.'),
        Q('Which revision permits a rerun?','Record both keys and duration_s ÷ 60','Keep the passenger count alone','Drop the source keys','Provenance links the units to both records.','Keep the source fields.',n));
    });
  // 2 · Commitments and deviations.
@@ -265,7 +275,7 @@
    Q('Why keep the rejected row keys?','Audit exclusions','Erase the raw values','Turn missing into zero','Others can trace omitted records.','Preserve the log.'),
    N('Five rows with one missing and one negative. Valid counts?',3,'rows','Exclude the two invalid rows.','Retain zero.'),
    (n,d)=>{const t=18+n%9,k=1+n%4;
-     return R(`From ${t} count rows, ${k} are missing, two negative and three actual zeros. The sets are disjoint. Known nonnegative counts qualify.`,
+     return R(`From ${t} count rows, ${k} ${k===1?'is':'are'} missing, two are negative and three are actual zeros. The sets are disjoint. Known nonnegative counts qualify.`,
        N(d?'How many rejected rows?':'How many accepted rows?',d?k+2:t-k-2,'rows','Missing and negative rows fail the rule. Zero passes.','Do not exclude observed zero.'),
        Q('How should omissions be documented?','List keys and rejection reasons','Silently erase rows','Replace every omission with zero','A log preserves the reason for each decision.','Keep the original values.',n));
    });
@@ -411,7 +421,7 @@
    Q('What does a successful same-data rerun establish?','Computational agreement','A new population result','An independent replication','The same inputs were used.','Trace the source of the evidence.'),
    N('Two eight-day tables share three dates. Distinct days?',13,'days','16 entries minus three duplicates.','Subtract overlap once.'),
    (n,d)=>{const a=9+n%5,b=7+n%6,c=1+n%4;
-     return R(`Original ${a} dates, follow-up ${b} dates. ${c} are copied from the original. Each new date is independent by design.`,
+     return R(`Original ${a} dates, follow-up ${b} dates. ${c} ${c===1?'is':'are'} copied from the original. Each new date is independent by design.`,
        N(d?'Distinct dates across both tables?':'Fresh follow-up dates?',(d?a:0)+b-c,'days','Subtract repeated dates once.','Decide whether to include the original.'),
        Q('Is the full follow-up independent?','No, it reuses observations','Yes, the file is new','Yes, the team changed','Independence concerns the observations.','Look for shared dates.',n));
    });
@@ -488,7 +498,7 @@
    N('Before minus after totals 720 seconds over four days. Mean reduction in minutes?',3,'minutes','720 ÷ 4 ÷ 60 equals three.','Average and convert.'),
    (n,d)=>{
      const x=3+n%5,delta=(d?-1:1)*(1+n%3),y=x+delta;
-     return R(`${d?'Defense. A critic calls a copy of the source a new replication.':'Deliver the rerun report.'} Packet A has four before-minus-after differences [${60*x-60}, ${60*x}, ${60*x+60}, ${60*x}] seconds. v2 reports the mean in minutes. The published result is ${x} minutes. Packet B uses new independent days and gives ${y} minutes. Supplied SE of B minus A is 1 minute. Use a two-SE difference band.`,
+     return R(`${d?'Defense. A critic calls a copy of the source a new replication.':'Deliver the rerun report.'} Packet A has four before-minus-after differences [${60*x-60}, ${60*x}, ${60*x+60}, ${60*x}] seconds. v2 reports the mean in minutes. The published result is ${x} minutes. Packet B uses new independent days and gives ${y} minute${y===1?'':'s'}. Supplied SE of B minus A is 1 minute. Use a two-SE difference band.`,
        Q('Which input tests computational reproducibility?','Original A','New B','Only a new combined file','Replaying the original data checks the computation.','Distinguish reused and fresh observations.',n),
        Q('Which recipe matches v2?','Mean of differences divided by 60','Sum without conversion','Reverse signs and keep seconds','The report uses an average in minutes.','Check sign and units.',n+1),
        N('Rerun result on A?',x,'minutes','Average the four differences and convert seconds to minutes.','Adjacent offsets cancel.'),

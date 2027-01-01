@@ -708,15 +708,15 @@
     const n=2*(i+4),a=1+i%3;
     return work('Start with '+n*(a+1)+' dye units in 100 mL. Add '+100*a+' mL of pure water. Mix uniformly and transfer half of the mixture to storage.',
       ml('Remaining volume?',50*(a+1),'Halve the combined volume.','Add water first.'),
-      tracer('Dye remaining?',n*(a+1)/2,'The water brings no dye and half the final dye leaves.','Count dye at the mixing step.'),
+      tracer('Dye remaining?',n*(a+1)/2,'The water brings no dye. Removing half of the uniform mixture takes half of the original dye.','Count dye at the mixing step.'),
       concentration('Remaining concentration?',n,'Scale remaining dye to 100 mL.','Uniform removal preserves the post-dilution concentration.'),
       Q(i,'Which measurement distinguishes the split from dilution alone?','Total dye left in the display','Concentration alone after mixing','The color of a label','A uniform split affects amount without changing concentration.','Compare the two histories after mixing.'));
   },
   i=>{
-    const n=i+3;
-    return work('A display begins with '+4*n+' units in 200 mL and ends with '+2*n+' units in 200 mL. A log claims only one pure-water addition took place. Assume no leaks.',
-      ml('How much water would need to enter first if half the final mixed liquid were then removed?',200,'The volume before removing half must have been 400 mL.','Reconstruct volume backward.'),
-      tracer('Dye that must be outside the final display?',2*n,'Subtract final dye from initial dye.','Water addition accounts for no dye loss.'),
+    const n=i+3,start=200,end=200,mixed=2*end;
+    return work('A display begins with '+4*n+' dye units in '+start+' mL and ends with '+2*n+' dye units in '+end+' mL. A log claims only one pure-water addition took place. Assume no leaks.',
+      ml('Test another explanation. Add pure water, mix thoroughly, then remove half of that mixture. How much water was added if '+end+' mL remains?',mixed-start,'Before the split there were '+mixed+' mL. Subtract the starting '+start+' mL to find the '+(mixed-start)+' mL of added water.','Work back from the volume left after the split.'),
+      tracer('How much dye left the display?',2*n,'Subtract final dye from initial dye.','Water addition accounts for no dye loss.'),
       Q(i,'Can the claimed single addition explain both final readings?','No, an addition alone would retain all dye.','Yes, concentration fell.','Yes, provided the water was pure.','The dye balance rules out that proposed history. Other histories may still fit.','Check total amount separately from concentration.'));
   },[[0,0],[2,0],[2,2],[1,2]]);
 

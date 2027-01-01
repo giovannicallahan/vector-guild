@@ -704,7 +704,7 @@
    Q(2,'What explains the discrepancy?','The weak direction masks solution error.','The candidate is exact.','Every matrix has unit gain.','A large correction can produce a small data change.','Compare the scales.')],
   i=>{
     const n=i+4,k=1+i%4;
-    return work('A diagonal system has gains 1 and 1/'+n+'. The first equation is exact. The second residual is '+k+' units in magnitude.',
+    return work('A diagonal system has gains 1 and 1/'+n+'. The first equation is exact. The second residual is '+k+(k===1?' unit':' units')+' in magnitude.',
       N('Maximum-norm solution error?',n*k,'units','Divide the mismatched component by its gain.','Use the inverse direction.'),
       N('Factor relating that error to the residual?',n,'times','Use the inverse second gain.','Compare the two magnitudes.'),
       Q(i,'What would a residual-only report omit?','The weak direction amplifies the correction.','An exact solution always has a large residual.','All gains equal one.','A matrix scale or conditioning estimate adds context.','Inspect the coefficient.'));

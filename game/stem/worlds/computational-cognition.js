@@ -2,7 +2,7 @@
    never estimate traits of a player. All observations are synthetic. */
 (function(w){
  'use strict';
- const {define,ctl,number:N,choice:Q,report,line:L,box:B,text:T,dot:D,seq:S,fmt:F,mint:M,gold:G,blue:C,red:R,white:W}=w.CourseWorkshop;
+ const {reading,define,ctl,number:N,choice:Q,report,line:L,box:B,text:T,dot:D,seq:S,fmt:F,mint:M,gold:G,blue:C,red:R,white:W}=w.CourseWorkshop;
  const pid='U13-P05';
  const controls=s=>s.split('|').map(row=>ctl(...row.split('/')));
  const palette=[M,G,C,R];
@@ -13,11 +13,11 @@
    if(style==='tree'){
      return T(360,103,'Paths through the model',W)+S(count,j=>{
        const x=X(j),c=palette[j%4];
-       return L(360,146,x,244,c,3)+D(360+(x-360)*t,146+t*98,7,c)+B(x-79,244,158,52,'#173553')+T(x,278,y[j]+' '+unit,c)+row(y[j],j);
+       return L(360,146,x,244,c,3)+D(360+(x-360)*t,146+t*98,7,c)+B(x-79,244,158,52,'#173553')+T(x,278,reading(y[j],unit),c)+row(y[j],j);
      })+D(360,145,11,W);
    }
    if(style==='race'){
-     return S(count,j=>{let y0=110+j*(202/Math.max(1,count-1)),v=y[j],x=193+352*(v-lo)/(hi-lo);return T(166,y0+7,labels[j],C,20,'end')+L(192,y0,544,y0,'#284363',8)+L(192,y0,192+(x-192)*t,y0,palette[j],8)+D(192+(x-192)*t,y0,11,palette[j])+T(623,y0+7,v+' '+unit,W,20)});
+     return S(count,j=>{let y0=110+j*(202/Math.max(1,count-1)),v=y[j],x=193+352*(v-lo)/(hi-lo);return T(166,y0+7,labels[j],C,20,'end')+L(192,y0,544,y0,'#284363',8)+L(192,y0,192+(x-192)*t,y0,palette[j],8)+D(192+(x-192)*t,y0,11,palette[j])+T(623,y0+7,reading(v,unit),W,20)});
    }
    let axis=L(68,Y(0),652,Y(0),'#577599',2)+T(76,93,unit,C,19,'start');
    if(style==='trace')return axis+S(count,j=>{
@@ -55,7 +55,7 @@
      reason:Q(k+2,'Which idea explains the simulated pattern?',note,reasonX,reasonY,reason,caution),
      run(a,b){
        let {series,rows}=run(a,b);
-       return {model:{series,style,labels,unit},rows:[...series.map((s,i)=>[labels[i],s+' '+unit]),...rows],
+       return {model:{series,style,labels,unit},rows:[...series.map((s,i)=>[labels[i],reading(s,unit)]),...rows],
         task,note:note+' '+caution};
      },art:plot,guide:[N(sample[0]+' '+sample[1],F(sample[2]),sample[3],sample[4],sample[5])],caseAt});
  }
@@ -141,7 +141,7 @@
    film:'Move an accumulator one tick at a time.|Reverse the second pulse and keep step size fixed.|Equal positive steps give a steady drift here.|Real decisions can vary around the mean drift.'},
   'What does reversing a pulse change?|Both its contribution and the final evidence|Only the clock label|The number of sampled pulses|A reversal adds a negative step in place of a positive one.|'+
   'Equal positive steps speed up the drift at every tick.|Equal positive steps leave the evidence where it started.|Its own contribution but not the final evidence|The size of every later pulse',
-  (n,b)=>[`A trace starts at zero and receives ${n+4} pulses of magnitude 2. ${b?2:1} are negative, the rest positive.`,'Net evidence?',2*(n+4)-4*(b?2:1),'points','A reversal subtracts two and removes the two that would otherwise have been added.','Separate positive and negative counts.']);
+  (n,b)=>[`A trace starts at zero and receives ${n+4} pulses of magnitude 2. ${b?'2 are':'1 is'} negative, the rest positive.`,'Net evidence?',2*(n+4)-4*(b?2:1),'points','A reversal subtracts two and removes the two that would otherwise have been added.','Separate positive and negative counts.']);
  lesson(42,'Where should we stop?','race','ticks','Upper bound/4/8/12|Gain each tick/1/2','First crossing/Double bound',
   (a,b)=>seqModel([4*(a+1)/(b+1),8*(a+1)/(b+1)]),
   {study:'Stop a noiseless accumulator at the first crossing.|Move the boundary and keep gain fixed.|A farther boundary takes more ticks at the same drift.|This noiseless simulation alone cannot estimate error probability.',
@@ -168,7 +168,14 @@
   'Compare likelihoods for one ordered two-flip sequence.|Switch from two heads to one head followed by a tail.|Multiply trial probabilities under independence.|A likelihood does not assign a posterior to the model.',
   'With the same heads probability on both flips, which fits the ordered pair HT best?|One half|One fifth|Four fifths|The product of p and one minus p peaks at one half.|'+
   'Add trial probabilities under independence.|Average the two trial probabilities.|One quarter|Three quarters',
-  (n,b)=>[`The first flip has probability ${10*n}% of heads and the second has 50%. Assume independence.`,b?'Chance of TH, in percent?':'Chance of HH, in percent?',b?50-5*n:5*n,'%','For T on the first flip, use the complement. Multiply the two ordered probabilities.','Do not count the reverse order.']);
+  (n,b)=>{
+    const heads=10*n,first=b?100-heads:heads,chance=first*0.5;
+    return [`The first flip has probability ${heads}% of heads and the second has 50%. Assume independence.`,
+      b?'Chance of TH, in percent?':'Chance of HH, in percent?',chance,'%',
+      b?`The chance of tails first is 100% − ${heads}% = ${first}%. For TH, ${first}% × 50% = ${chance}%.`:
+        `For HH, multiply the chances of heads on the two independent flips. ${first}% × 50% = ${chance}%.`,
+      b?'Use the complement for tails first, then the chance of heads second.':'Which heads probability goes with each flip?'];
+  });
  lesson(52,'The same clock, different models','race','ticks','Boundary/6/12/18|Drift/1/2/3','Selected/Reference',
   (a,b)=>seqModel([6*(1+a)/(1+b),6]),
   'A six-tick decision can admit several explanations.|Double the threshold and the drift together.|The noiseless crossing time depends on their ratio.|Another measurement is needed to separate the parameters.',
@@ -207,7 +214,7 @@
    film:'A shortcut waits for a fixed number of ticks.|Match the easy trial and change difficulty.|An accumulator reacts to slower evidence growth.|Different processes can agree on one trial.'},
   'Which manipulation can separate the rules?|Change evidence strength|Repeat the matched condition indefinitely|Give both rules new names|Only one rule uses evidence strength.|'+
   'The fixed shortcut waits longer when evidence is weak.|Equal times on easy trials prove equal processes.|Delay both clocks equally|Collect more easy trials',
-  (n,b)=>[`The models agree at ${n} ticks on easy trials. On harder trials the accumulator requires ${b?3:2} times as long. The timer stays fixed.`,'Extra accumulator ticks on hard trials?',n*(b?2:1),'ticks','Compare the new crossing time with the unchanged timer.','Subtract the common easy time.']);
+  (n,b)=>[`The models agree at ${n} tick${n===1?'':'s'} on easy trials. On harder trials the accumulator requires ${b?3:2} times as long. The timer stays fixed.`,'Extra accumulator ticks on hard trials?',n*(b?2:1),'ticks','Compare the new crossing time with the unchanged timer.','Subtract the common easy time.']);
  lesson(64,'Design a decisive trial','race','ticks','Drift/1/2/4|Fixed timer/3/6','Threshold 12/Timer',
   (a,b)=>seqModel([12/2**a,3+3*b]),
   {study:'Choose a trial that separates two quantitative forecasts.|Compare drift values at the same threshold.|The largest time gap is informative under equal timing noise.|Choose the test condition before inspecting new outcomes.',
@@ -236,7 +243,9 @@
       N('Recovered training boundary?',d*4,'units','Multiply ticks by training gain.','Use training data only.'),
       N('Accumulator prediction?',a,'ticks','Divide recovered bound by the new gain.','The bound remains fixed.'),
       N('Absolute error of the timer?',Math.abs(seen-d),'ticks','Take the unsigned timer miss.','Compare training duration to observed duration.'),
-      N('Absolute error of the accumulator?',Math.abs(a-seen),'ticks','Compare the new forecast to the same observation.','Take the magnitude.'),
+      N('A second team reruns the accumulator on the held-out trial. What absolute error should it reproduce?',Math.abs(a-seen),'ticks',
+        `Record the training boundary, test gain and observed ticks. The absolute error is |${a} − ${seen}| = ${Math.abs(a-seen)}.`,
+        'Compare the accumulator forecast with the response after removing motor delay.'),
       Q(i+1,'Which model is closer on this probe?',i%2?'Timer':'Accumulator','Equal errors',i%2?'Accumulator':'Timer','State the held-out result and seek replication across gains.'));
   }
  });
