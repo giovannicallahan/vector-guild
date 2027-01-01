@@ -187,8 +187,14 @@ html.mira-ui[data-mv-scale="200"]{font-size:200%}
   color:#ffda94;border-color:#d5a863;background:#2c2530;-webkit-tap-highlight-color:transparent
 }
 .mira-ui[data-mv-scale="200"] .fl-number [data-mv-clue],.mira-ui .mv-tight [data-mv-clue] {display:inline-flex}
-.mira-ui .mv-tight .fl-number:has([data-mv-clue]) {gap:.22rem}
-.mira-ui .mv-tight .fl-number:has([data-mv-clue]) input {flex-basis:2.4rem;padding-inline:.25rem}
+/* Use the card's outer gutter for wide values. Keep a visible gap after
+   the focus ring and allow the clue to wrap on narrower screens. */
+.mira-ui .mv-tight .fl-number:has([data-mv-clue]) {gap:.22rem .35rem}
+.mira-ui .mv-tight .fl-number:has([data-mv-clue]) input {flex-basis:4rem;padding-inline:.25rem}
+@media (orientation:portrait) and (max-width:480px) {
+  .mira-ui[data-mv-scale="200"] .fl-work .mv-tight .fl-number:has([data-mv-clue]) {margin-inline:-.55rem}
+  .mira-ui[data-mv-scale="200"] .mv-tight [data-mv-clue] {padding-inline:.16rem}
+}
 .mira-ui .mv-dialog #mv-clue-text {margin:.45rem 0;line-height:1.25;color:#ffda94}
 .mira-ui .mv-dialog #mv-clue-text+button {
   justify-content:center;background:var(--mv-green);color:#07172b;padding:.25rem;border-radius:12px;
@@ -204,7 +210,8 @@ html.mira-ui[data-mv-scale="200"]{font-size:200%}
 .mira-ui .fl-form fieldset.mv-tight legend {line-height:1.16;padding:0;margin:0 0 .35rem}
 .mira-ui .mv-tight .fl-method {order:1;margin-top:.25rem;line-height:1.16}
 .mira-ui .mv-tight .fl-correction {display:contents}
-.mira-ui .mv-tight .fl-correction p {order:1}
+.mira-ui .mv-tight:has(.fl-method) .fl-correction p {order:1}
+.mira-ui .mv-tight:not(:has(.fl-method)) .fl-correction p.fl-clue {margin:.25rem 0 0;line-height:1.2}
 .mira-ui .mv-tight .fl-number input {flex-basis:4rem;padding:.28rem .5rem}
 .mira-ui [data-mv=lab] .mv-tight .mv-pad {margin:10px auto 0}
 .mira-ui [data-mv=lab] .mv-tight .mv-pad button {padding-block:0;line-height:1.12}
